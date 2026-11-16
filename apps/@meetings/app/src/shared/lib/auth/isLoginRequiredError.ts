@@ -17,12 +17,20 @@
 
 export const LOGIN_REQUIRED = "login_required";
 
-// Normalized `CredentialsManagerError.type` values meaning the session can't be
-// silently renewed. NO_NETWORK is excluded as transient, though on iOS an
-// offline renewal failure can still surface as RENEW_FAILED.
-const REAUTH_REQUIRED_TYPES = new Set([
-  "NO_CREDENTIALS",
-  "NO_REFRESH_TOKEN",
+// Normalized CredentialsManagerError.type values meaning the device holds
+// nothing to renew with.
+const NO_SESSION_TYPES = new Set(["NO_CREDENTIALS", "NO_REFRESH_TOKEN"]);
+
+// CredentialsManagerError.code values that, with type RENEW_FAILED, mean the
+// session can't be renewed without an interactive login. iOS and web pass
+// Auth0's OAuth error through as the code.
+const REJECTED_REFRESH_TOKEN_CODES = new Set([
+  // The refresh token expired, was revoked, or was rotated out.
+  "invalid_grant",
+  // Auth0 wants MFA or consent, which a silent renewal can't provide.
+  "mfa_required",
+  "consent_required",
+  // Android's only code here; Auth0.Android raises it solely for invalid_grant.
   "RENEW_FAILED",
 ]);
 
@@ -55,9 +63,10 @@ export function isKeystoreCredentialError(error: unknown): boolean {
 }
 
 /**
- * True when Auth0's silent refresh failed and the user must log in again. Web
- * exposes `login_required` on `name`/`code`/`error`; native (iOS/Android) only
- * exposes the normalized `CredentialsManagerError.type`.
+ * True when Auth0 rejected the session and the user must log in again: web
+ * login_required, an empty credential store, or a refresh token Auth0 refused.
+ * Network failures, timeouts, and Action errors return false; the stored
+ * session stays valid and a later attempt can succeed.
  */
 export function isLoginRequiredError(error: unknown): boolean {
   if (typeof error !== "object" || error === null) {
@@ -76,10 +85,19 @@ export function isLoginRequiredError(error: unknown): boolean {
     type?: unknown;
   };
 
-  return (
+  if (
     name === LOGIN_REQUIRED ||
     code === LOGIN_REQUIRED ||
-    errorCode === LOGIN_REQUIRED ||
-    (typeof type === "string" && REAUTH_REQUIRED_TYPES.has(type))
-  );
+    errorCode === LOGIN_REQUIRED
+  ) {
+    return true;
+  }
+  if (typeof type !== "string") {
+    return false;
+  }
+  const isRejectedRefreshToken =
+    type === "RENEW_FAILED" &&
+    typeof code === "string" &&
+    REJECTED_REFRESH_TOKEN_CODES.has(code);
+  return NO_SESSION_TYPES.has(type) || isRejectedRefreshToken;
 }

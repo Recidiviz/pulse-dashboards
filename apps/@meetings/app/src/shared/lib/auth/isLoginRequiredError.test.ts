@@ -39,18 +39,66 @@ describe("isLoginRequiredError", () => {
     ).toBe(true);
   });
 
-  it.each(["NO_CREDENTIALS", "NO_REFRESH_TOKEN", "RENEW_FAILED"])(
-    "matches the native CredentialsManagerError (type === '%s')",
+  it.each(["NO_CREDENTIALS", "NO_REFRESH_TOKEN"])(
+    "matches an empty credential store (type === '%s')",
     (type) => {
-      // Native sets a non-login_required name/code; only the normalized type matches.
-      const error = Object.assign(new Error("Renew failed"), {
-        name: "invalid_grant",
-        code: "invalid_grant",
+      const error = Object.assign(new Error("No credentials"), {
+        name: type,
+        code: type,
         type,
       });
       expect(isLoginRequiredError(error)).toBe(true);
     },
   );
+
+  it("matches an iOS or web refresh token rejected with invalid_grant", () => {
+    const error = Object.assign(
+      new Error("Unknown or invalid refresh token."),
+      {
+        name: "invalid_grant",
+        code: "invalid_grant",
+        type: "RENEW_FAILED",
+      },
+    );
+    expect(isLoginRequiredError(error)).toBe(true);
+  });
+
+  it("matches an Android RENEW_FAILED, which Auth0.Android raises only for invalid_grant", () => {
+    const error = Object.assign(new Error("Renew failed"), {
+      name: "RENEW_FAILED",
+      code: "RENEW_FAILED",
+      type: "RENEW_FAILED",
+    });
+    expect(isLoginRequiredError(error)).toBe(true);
+  });
+
+  it.each(["mfa_required", "consent_required"])(
+    "matches a RENEW_FAILED with code %s, which needs an interactive login",
+    (code) => {
+      const error = Object.assign(new Error("Renewal failed"), {
+        name: code,
+        code,
+        type: "RENEW_FAILED",
+      });
+      expect(isLoginRequiredError(error)).toBe(true);
+    },
+  );
+
+  it.each([
+    ["iOS offline renewal", "a0.sdk.internal_error.plain", "UNKNOWN_ERROR"],
+    ["iOS Action denial", "access_denied", "UNKNOWN_ERROR"],
+    ["iOS or web server error", "server_error", "API_ERROR"],
+    ["Android non-rejection server error", "API_ERROR", "API_ERROR"],
+    ["web silent-auth timeout", "timeout", "UNKNOWN_ERROR"],
+    ["web fetch failure", "GetCredentialsFailed", "UNKNOWN_ERROR"],
+  ])("does not match a %s (code %s, type %s)", (_label, code, type) => {
+    const error = Object.assign(new Error("Renewal failed"), {
+      name: code,
+      code,
+      type,
+    });
+    expect(isLoginRequiredError(error)).toBe(false);
+  });
 
   it("does not match a transient native network error (type === 'NO_NETWORK')", () => {
     const error = Object.assign(new Error("Network error"), {

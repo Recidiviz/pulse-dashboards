@@ -360,6 +360,92 @@ describe("UserContext", () => {
       expect(mockClearCredentials).not.toHaveBeenCalled();
     });
 
+    it.each([
+      ["iOS/web invalid_grant", "invalid_grant", "RENEW_FAILED"],
+      ["Android invalid_grant", "RENEW_FAILED", "RENEW_FAILED"],
+      ["an empty credential store", "NO_CREDENTIALS", "NO_CREDENTIALS"],
+    ])("signs out on %s (code %s, type %s)", async (_label, code, type) => {
+      mockGetCredentials.mockRejectedValue(
+        Object.assign(new Error("Rejected"), { name: code, code, type }),
+      );
+      mockClearCredentials.mockResolvedValue(undefined);
+
+      mockUseAuth0.mockReturnValue({
+        user: mockUser,
+        isLoading: false,
+        getCredentials: mockGetCredentials,
+        clearSession: mockClearSession,
+        clearCredentials: mockClearCredentials,
+      });
+
+      const wrapper = ({ children }: { children: React.ReactNode }) => (
+        <UserContextProvider isSkipAuthUser={false}>
+          {children}
+        </UserContextProvider>
+      );
+
+      const { result } = renderHook(() => useUserContext(), { wrapper });
+
+      await expect(
+        result.current.getCredentials(undefined, undefined, {
+          audience: "test-audience",
+        }),
+      ).resolves.toBeUndefined();
+      expect(mockClearCredentials).toHaveBeenCalled();
+    });
+
+    it.each([
+      ["iOS offline renewal", "a0.sdk.internal_error.plain", "UNKNOWN_ERROR"],
+      ["Android offline renewal", "NO_NETWORK", "NO_NETWORK"],
+      ["iOS Action denial", "access_denied", "UNKNOWN_ERROR"],
+      ["Android server error", "API_ERROR", "API_ERROR"],
+      ["web timeout", "timeout", "UNKNOWN_ERROR"],
+    ])(
+      "keeps the session and rethrows on %s (code %s, type %s)",
+      async (_label, code, type) => {
+        const transientError = Object.assign(new Error("Transient"), {
+          name: code,
+          code,
+          type,
+        });
+        mockGetCredentials.mockRejectedValue(transientError);
+
+        const warnLogSpy = jest
+          .spyOn(Sentry.logger, "warn")
+          .mockImplementation(() => undefined);
+
+        mockUseAuth0.mockReturnValue({
+          user: mockUser,
+          isLoading: false,
+          getCredentials: mockGetCredentials,
+          clearSession: mockClearSession,
+          clearCredentials: mockClearCredentials,
+        });
+
+        const wrapper = ({ children }: { children: React.ReactNode }) => (
+          <UserContextProvider isSkipAuthUser={false}>
+            {children}
+          </UserContextProvider>
+        );
+
+        const { result } = renderHook(() => useUserContext(), { wrapper });
+
+        await expect(
+          result.current.getCredentials(undefined, undefined, {
+            audience: "test-audience",
+          }),
+        ).rejects.toBe(transientError);
+        expect(mockClearCredentials).not.toHaveBeenCalled();
+        expect(mockClearSession).not.toHaveBeenCalled();
+        expect(warnLogSpy).toHaveBeenCalledWith(
+          "auth.refresh_transient_failure",
+          expect.objectContaining({ errorCode: code, errorType: type }),
+        );
+
+        warnLogSpy.mockRestore();
+      },
+    );
+
     it("logs a distinct keystore failure and rethrows on CRYPTO_EXCEPTION, without clearing", async () => {
       // On Android the SDK has already wiped the stored credentials before
       // throwing this, so it must not be mislabeled as a plain session expiry.

@@ -62,9 +62,10 @@ interface UserContextType {
   isRecidivizUser: boolean;
   onLogout: ReturnType<typeof useAuth0>["clearSession"];
   /**
-   * Wrapped Auth0 `getCredentials`. On session expiry it clears the local
-   * session, redirects to login, and resolves to `undefined` instead of
-   * rejecting, so callers must handle a missing token.
+   * Wrapped Auth0 `getCredentials`. When Auth0 rejected the session it clears
+   * the local session, redirects to login, and resolves to `undefined`
+   * instead of rejecting, so callers must handle a missing token. Any other
+   * failure (offline, timeout, Action error) rejects and keeps the session.
    */
   getCredentials: (
     scope?: string,
@@ -95,7 +96,7 @@ export const UserContextProvider: React.FC<{
   // See https://github.com/auth0/react-native-auth0/issues/1374.
   const inFlightRef = useRef<Promise<Credentials | undefined> | null>(null);
 
-  // On session expiry, clear local credentials so `user` becomes null and
+  // When Auth0 rejected the session, clear local credentials so `user` becomes null and
   // AppNavigator routes to login. clearCredentials (not clearSession) avoids a
   // federated-logout page redirect on web.
   const getCredentialsWithReauth = useCallback<
@@ -139,6 +140,14 @@ export const UserContextProvider: React.FC<{
           if (isKeystoreCredentialError(error)) {
             Sentry.logger.error(
               "auth.keystore_failure",
+              extractErrorDetails(error),
+            );
+          } else {
+            // Keep the stored session: signing out here would end an
+            // in-progress recording over a failure the next attempt can
+            // recover from.
+            Sentry.logger.warn(
+              "auth.refresh_transient_failure",
               extractErrorDetails(error),
             );
           }

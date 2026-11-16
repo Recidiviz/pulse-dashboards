@@ -31,10 +31,7 @@ import {
   StateCode,
   StateCodeProvider,
 } from "~@meetings/app/entities/state-code";
-import {
-  ACCESS_TOKEN_MIN_TTL_SECONDS,
-  useUserContext,
-} from "~@meetings/app/entities/user";
+import { useUserContext } from "~@meetings/app/entities/user";
 import { useImpersonationStore } from "~@meetings/app/features/impersonation";
 import { jiiTrpc, trpc } from "~@meetings/app/shared/api";
 import { env } from "~@meetings/app/shared/config";
@@ -42,6 +39,7 @@ import { queryCachePersister } from "~@meetings/app/shared/lib/queryCachePersist
 import { FirebaseAuthClient } from "~firebase-auth";
 
 import { AuthenticatedContent } from "./AuthenticatedContent";
+import { getAuthorizationHeader } from "./getAuthorizationHeader";
 
 const ONE_WEEK_MS = 1000 * 60 * 60 * 24 * 7;
 
@@ -151,21 +149,8 @@ const AuthenticatedApp: React.FC = () => {
               };
             }
 
-            const audience = env.EXPO_PUBLIC_AUTH0_AUDIENCE;
-            const creds = await getCredentials(
-              undefined,
-              ACCESS_TOKEN_MIN_TTL_SECONDS,
-              { audience },
-            );
-
-            // Omit the auth header when creds is undefined (session expiry)
-            // instead of sending "Bearer undefined".
-            if (!creds) {
-              return { statecode, ...impersonationHeaders };
-            }
-
             return {
-              Authorization: `Bearer ${creds.accessToken}`,
+              ...(await getAuthorizationHeader(getCredentials)),
               statecode,
               ...impersonationHeaders,
             };
