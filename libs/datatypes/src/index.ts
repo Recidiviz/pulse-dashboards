@@ -230,18 +230,18 @@ export * from "./people/Resident/workflowsResidentRecordSchema";
 
 // Staff Exports: Includes fixtures and schema related to Staff
 // -----------------------------------------------------------------------------
+// The Insights officer and supervisor factories under factory/ aren't exported
+// here. They import faker, and the staff app ships everything this file
+// exports to production. This project's ESLint config blocks importing factory
+// code anywhere but other factory code and tests.
 export * from "./people/Staff/Incarceration/Workflows/fixture";
 export * from "./people/Staff/Incarceration/Workflows/schema";
-export * from "./people/Staff/Supervision/Insights/SupervisionOfficer/factory/config";
-export * from "./people/Staff/Supervision/Insights/SupervisionOfficer/factory/factory";
 export * from "./people/Staff/Supervision/Insights/SupervisionOfficer/fixture";
 export * from "./people/Staff/Supervision/Insights/SupervisionOfficer/schema";
 export * from "./people/Staff/Supervision/Insights/SupervisionOfficerName/fixture";
 export * from "./people/Staff/Supervision/Insights/SupervisionOfficerName/schema";
 export * from "./people/Staff/Supervision/Insights/SupervisionOfficerOutcomes/fixture";
 export * from "./people/Staff/Supervision/Insights/SupervisionOfficerOutcomes/schema";
-export * from "./people/Staff/Supervision/Insights/SupervisionOfficerSupervisor/factory/config";
-export * from "./people/Staff/Supervision/Insights/SupervisionOfficerSupervisor/factory/factory";
 export * from "./people/Staff/Supervision/Insights/SupervisionOfficerSupervisor/fixture";
 export * from "./people/Staff/Supervision/Insights/SupervisionOfficerSupervisor/schema";
 export * from "./people/Staff/Supervision/Workflows/fixture";

@@ -21,14 +21,49 @@ import tseslint from "typescript-eslint";
 
 import baseConfig, { esmRestrictedImports } from "../../eslint.config.mjs";
 
-export default tseslint.config(baseConfig, {
-  files: ["**/*.*js", "**/*.*jsx", "**/*.*ts", "**/*.*tsx"],
-  rules: {
-    "no-restricted-imports": [
-      "error",
-      {
-        paths: [...esmRestrictedImports],
-      },
-    ],
+// The staff app ships everything the ~datatypes barrel exports, so faker and the
+// fixture factories that use it must stay out of it. Only factory code and tests
+// may import faker, ~fixture-generator or a factory module.
+const FAKER_MESSAGE =
+  "faker reaches production through the ~datatypes barrel. Only factory code and tests may import it.";
+const FAKER_RESTRICTED_PATHS = [
+  { name: "@faker-js/faker", message: FAKER_MESSAGE },
+  { name: "~fixture-generator", message: FAKER_MESSAGE },
+];
+const FACTORY_MODULE_RESTRICTION = {
+  regex: "(^|/)(factory|factories)(/|$)",
+  message: FAKER_MESSAGE,
+};
+
+export default tseslint.config(
+  baseConfig,
+  {
+    files: ["**/*.*js", "**/*.*jsx", "**/*.*ts", "**/*.*tsx"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [...esmRestrictedImports, ...FAKER_RESTRICTED_PATHS],
+          patterns: [FACTORY_MODULE_RESTRICTION],
+        },
+      ],
+    },
   },
-});
+  // Factory code and tests replace the block above with the shared paths only.
+  {
+    files: [
+      "**/factory/**",
+      "**/factories.ts",
+      "**/__tests__/**",
+      "**/*.test.*",
+    ],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [...esmRestrictedImports],
+        },
+      ],
+    },
+  },
+);
