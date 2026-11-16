@@ -15,13 +15,16 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { FC } from "react";
+import { observer } from "mobx-react-lite";
+import { rem } from "polished";
 import { useTypedParams } from "react-router-typesafe-routes/dom";
 import styled from "styled-components";
 
 import { Card, SlateCopy } from "~@jii/common-ui";
+import { useResidentsContext, useRootStore } from "~@jii/data";
 import { State } from "~@jii/paths";
 import { useUsArTranslations } from "~@jii/translation";
+import { Icon, palette, spacing } from "~design-system";
 
 const TightSlateCopy = styled(SlateCopy)`
   margin-bottom: 0;
@@ -31,9 +34,41 @@ const TightSlateCopy = styled(SlateCopy)`
   }
 `;
 
-export const PolicyExplainerCard: FC = () => {
+const DismissibleCard = styled(Card)`
+  position: relative;
+`;
+
+const DISMISS_BUTTON_SIZE = 32;
+
+//copied from MA ReentryVideoBanner.styles
+const DismissButton = styled.button`
+  align-items: center;
+  background: none;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  height: ${rem(DISMISS_BUTTON_SIZE)};
+  justify-content: center;
+  position: absolute;
+  right: ${rem(spacing.sm)};
+  top: ${rem(spacing.sm)};
+  width: ${rem(DISMISS_BUTTON_SIZE)};
+`;
+
+export const PolicyExplainerCard = observer(function PolicyExplainerCard() {
   const { t } = useUsArTranslations();
   const params = useTypedParams(State.Resident.UsArMoreInformation);
+  const { userProperties, residentsStore } = useResidentsContext();
+  const {
+    userStore: { segmentClient },
+  } = useRootStore();
+
+  if (userProperties?.hasDismissedPolicyExplainer) return null;
+
+  const dismiss = () => {
+    segmentClient.trackEdovoPolicyExplainerDismissed();
+    residentsStore.setUserDismissedPolicyExplainer();
+  };
 
   const policyUrl =
     State.Resident.UsArMoreInformation.EarnedReleaseCredits.buildPath(params);
@@ -41,13 +76,20 @@ export const PolicyExplainerCard: FC = () => {
   const resourcesUrl = policyUrl + "#resources";
 
   return (
-    <Card>
+    <DismissibleCard>
+      <DismissButton
+        type="button"
+        aria-label={t(($) => $.programs.onMyTablet.dismissExplainer)}
+        onClick={dismiss}
+      >
+        <Icon kind="Close" size={10} color={palette.slate85} />
+      </DismissButton>
       <TightSlateCopy options={{ forceBlock: true }}>
         {t(($) => $.programs.onMyTablet.progressExplainer, {
           coursesUrl,
           resourcesUrl,
         })}
       </TightSlateCopy>
-    </Card>
+    </DismissibleCard>
   );
-};
+});

@@ -246,6 +246,10 @@ export class SegmentClient implements IntakeAnalytics {
     this.track("frontend_edovo_banner_clicked");
   }
 
+  trackEdovoPolicyExplainerDismissed() {
+    this.track("frontend_edovo_policy_explainer_dismissed");
+  }
+
   // TODO(JII2-131): Merge the aet_callout events into the Edovo banner events above
   trackAetCalloutImpression(metadata: { placement: AetCalloutPlacement }) {
     this.track("frontend_aet_callout_impression", metadata);

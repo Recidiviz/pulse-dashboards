@@ -85,6 +85,7 @@
     "onMyTablet": {
       "coursesButton": "[US_AR]programs.onMyTablet.coursesButton",
       "progressExplainer": "[US_AR]programs.onMyTablet.progressExplainer",
+      "dismissExplainer": "[US_AR]programs.onMyTablet.dismissExplainer",
       "ineligible": {
         "title": "[US_AR]programs.onMyTablet.ineligible.title",
         "heading": "[US_AR]programs.onMyTablet.ineligible.heading",

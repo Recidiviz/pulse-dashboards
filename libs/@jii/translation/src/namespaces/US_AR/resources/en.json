@@ -85,6 +85,7 @@
     "onMyTablet": {
       "coursesButton": "Go to my courses",
       "progressExplainer": "The progress bar tracks how many hours of Edovo courses you have completed and passed this month. Only [courses]({{coursesUrl}}) count — not [resources]({{resourcesUrl}}). This updates once a day.",
+      "dismissExplainer": "Dismiss",
       "ineligible": {
         "title": "Programs on my tablet",
         "heading": "Courses on your tablet are available to you",
