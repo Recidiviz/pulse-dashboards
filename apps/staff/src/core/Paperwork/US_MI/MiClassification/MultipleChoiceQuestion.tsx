@@ -16,7 +16,7 @@
 // =============================================================================
 
 import { observer } from "mobx-react-lite";
-import { ChangeEventHandler, useEffect, useRef, useState } from "react";
+import { ChangeEventHandler, useState } from "react";
 
 import { AssessmentOption, UsMiAssessmentQuestionSpec } from "~datatypes";
 import * as Styled from "~sentencing-client/components/CaseDetails/CaseDetails.styles";
@@ -28,6 +28,11 @@ import { QuestionNotes } from "./FormNotes";
 import {
   FlexColumn,
   FormInput,
+  MultipleQuestionContainer,
+  MultipleSubsectionTitle,
+  MultipleSubsubsectionBox,
+  MultipleSubsubsectionLabel,
+  MultiplierLabel,
   NumberCalculation,
   NumberQuestionContainer,
   NumberQuestionError,
@@ -36,6 +41,7 @@ import {
   OptionSubtext,
   OptionText,
   PlacementsSection,
+  PlacementsSubsection,
   QuestionBox,
   QuestionDescription,
   QuestionHeader,
@@ -49,50 +55,161 @@ import {
   StyledQuestionButton,
 } from "./Styles";
 
-type MiNumberQuestionSpec = Extract<
-  UsMiAssessmentQuestionSpec,
-  { type: "NUMBER" }
->;
-
 function boundsMessage(bounds: number) {
   return `Counted as ${bounds} (max ${bounds})`;
 }
 
-export const NumberMultiplierQuestion = function NumberMultiplierQuestion({
-  question,
-  inputNumber,
-  onChange,
-  score,
-  showError,
+type MiMultipleQuestionSpec = Extract<
+  UsMiAssessmentQuestionSpec,
+  { type: "MULTIPLE" }
+>;
+
+type MiQuestionSubsection = MiMultipleQuestionSpec["subsections"][number];
+
+function useNumberInput(selectionKey: string, bounds: number) {
+  const opportunityForm = useOpportunityFormContext();
+  const inputNumber = opportunityForm.formData[selectionKey];
+
+  const [lastWrite, setLastWrite] = useState<{
+    value: number | "";
+    error: string | null;
+  } | null>(null);
+
+  // The error describes the value onChange last wrote. Once the selection holds
+  // anything else, such as after the form is reverted, the error no longer applies.
+  const error =
+    lastWrite && lastWrite.value === inputNumber ? lastWrite.error : null;
+
+  const writeSelection = (value: number | "", error: string | null) => {
+    setLastWrite({ value, error });
+    opportunityForm.updateDraftData(selectionKey, value);
+  };
+
+  const onChange: ChangeEventHandler<HTMLInputElement> = (event) => {
+    const value = event.target.value.trim();
+
+    if (value === "" || Number(value) < 0 || !/^\d+$/.test(value)) {
+      // this can't be deleteField() because that comes through as 0
+      // which then doesn't work for the remaining field section
+      writeSelection("", "Required. Enter a whole number of 0 or more");
+      return;
+    }
+
+    const number = Number(value);
+    if (bounds && number > bounds) {
+      writeSelection(bounds, boundsMessage(bounds));
+      return;
+    }
+    writeSelection(number, null);
+  };
+
+  return { inputNumber, onChange, error };
+}
+
+// Distributes over a union, so it collects the value types of every member
+// rather than only those of keys the members share.
+type ValueOf<T> = T extends unknown ? T[keyof T] : never;
+
+function hasKey<T extends object, K extends PropertyKey>(
+  obj: T,
+  key: K,
+): obj is T & Record<K, ValueOf<T>> {
+  return key in obj;
+}
+
+// The initial and review forms have different MULTIPLE questions, so their
+// interval score keys differ and hasKey checks that derivedData has scoreKey
+// before reading it.
+function useDerivedScore(scoreKey: string): number {
+  const { derivedData } = useOpportunityFormContext() as
+    | UsMiInitialClassificationForm
+    | UsMiReviewClassificationForm;
+  if (!hasKey(derivedData, scoreKey)) return 0;
+  const score = derivedData[scoreKey];
+  return typeof score === "number" ? score : 0;
+}
+
+// Renders both NUMBER and MULTIPLE questions - MULTIPLE questions are multiple
+// NUMBER questions - divided by time intervals - and grouped together to provide
+// a nested view displayed as one singular question with subsets such as 1a, 1b, 1c, etc.
+// They both accept user text input and then multiply that number by a multiplier
+// to deliver a bounded score.
+const NumberMultiplierQuestion = observer(function NumberMultiplierQuestion({
+  title,
+  multiplier,
+  bounds,
+  keyPrefix,
+  nested = false,
 }: {
-  question: MiNumberQuestionSpec;
-  inputNumber: number | string | null;
-  score: number | string;
-  onChange: ChangeEventHandler<HTMLInputElement>;
-  showError: string | null | undefined;
+  title?: string;
+  multiplier: number;
+  bounds: number;
+  keyPrefix: string;
+  nested?: boolean;
 }) {
-  const maxBound = question.bounds > 0 && question.bounds;
+  const { inputNumber, onChange, error } = useNumberInput(
+    `${keyPrefix}Selection`,
+    bounds,
+  );
+  const score = useDerivedScore(`${keyPrefix}Score`);
+
+  const Container = nested ? MultipleSubsubsectionBox : NumberQuestionContainer;
+  const Row = nested ? PlacementsSubsection : PlacementsSection;
+  const Label = nested ? MultipleSubsubsectionLabel : FlexColumn;
+
   return (
-    <NumberQuestionContainer>
-      {maxBound && <span>Max: {maxBound}</span>}
-      <PlacementsSection>
-        <FlexColumn>
-          <div>{question.countDescriptor}</div>
-          {showError && <NumberQuestionError>{showError}</NumberQuestionError>}
-        </FlexColumn>
+    <Container>
+      <Row>
+        <Label>
+          <div>{title}</div>
+          {error && <NumberQuestionError>{error}</NumberQuestionError>}
+        </Label>
         <NumberCalculation>
           <FormInput
             value={inputNumber ?? ""}
             onChange={onChange}
             type="text"
           />
-          <div>x {question.multiplier}</div>
-          <NumberScore>= {score}</NumberScore>
+          <MultiplierLabel>x {multiplier}</MultiplierLabel>
+          <div>=</div>
+          <NumberScore>{score}</NumberScore>
         </NumberCalculation>
-      </PlacementsSection>
-    </NumberQuestionContainer>
+      </Row>
+    </Container>
   );
-};
+});
+
+// Interval keys number the subsubsections across all subsections, starting at
+// 1, so firstInterval is the number of the section's first row.
+export const MultipleSectionQuestion = observer(
+  function MultipleSectionQuestion({
+    section,
+    questionKey,
+    firstInterval,
+  }: {
+    section: MiQuestionSubsection;
+    questionKey: string;
+    firstInterval: number;
+  }) {
+    return (
+      <div>
+        <MultipleSubsectionTitle>{section.subtitle}</MultipleSubsectionTitle>
+        <div>
+          {section.subsubsections.map((subsubsection, index) => (
+            <NumberMultiplierQuestion
+              key={subsubsection.title}
+              title={subsubsection.title}
+              multiplier={subsubsection.multiplier}
+              bounds={subsubsection.bounds}
+              keyPrefix={`${questionKey}_${firstInterval + index}`}
+              nested
+            />
+          ))}
+        </div>
+      </div>
+    );
+  },
+);
 
 export const SingleSelectionQuestion = function SingleSelectionQuestion({
   index,
@@ -101,7 +218,7 @@ export const SingleSelectionQuestion = function SingleSelectionQuestion({
   onChangeSingle,
 }: {
   index: number;
-  selection: number;
+  selection: number | undefined;
   value: AssessmentOption;
   onChangeSingle: (index: number) => void;
 }) {
@@ -109,12 +226,10 @@ export const SingleSelectionQuestion = function SingleSelectionQuestion({
     <StyledQuestionButton>
       <Styled.RecommendationOption
         selected={index === selection}
-        isDisabled={false}
         onClick={() => onChangeSingle(index)}
       >
         <Styled.InputSelection
           type="radio"
-          disabled={false}
           checked={index === selection}
           readOnly
         />
@@ -143,52 +258,18 @@ export const ClassificationQuestion = observer(function ClassificationQuestion({
   questionSection: number;
   question: UsMiAssessmentQuestionSpec;
 }) {
-  const selectionKey = `s${questionSection}q${questionNumber}Selection`;
-  const opportunityForm = useOpportunityFormContext();
-  const selection = opportunityForm.formData[selectionKey];
-
-  const [showError, setError] = useState<string | null>(null);
-  const lastWrittenSelection = useRef(selection);
-
-  // The error describes the value onChange last wrote. If the selection changes
-  // to anything else, such as when the form is reverted, the error is stale.
-  useEffect(() => {
-    if (selection !== lastWrittenSelection.current) setError(null);
-  }, [selection]);
-
-  const writeSelection = (value: number | "", error: string | null) => {
-    lastWrittenSelection.current = value;
-    setError(error);
-    opportunityForm.updateDraftData(selectionKey, value);
-  };
-
-  const onChange: ChangeEventHandler<HTMLInputElement> = (event) => {
-    if (question.type !== "NUMBER") return;
-    const { bounds } = question;
-    const value = event.target.value.trim();
-
-    if (value === "" || Number(value) < 0 || !/^\d+$/.test(value)) {
-      // this can't be deleteField() because that comes through as 0
-      // which then doesn't work for the remaining field section
-      writeSelection("", "Required. Enter a whole number of 0 or more");
-      return;
-    }
-
-    const number = Number(value);
-    if (bounds && number > bounds) {
-      writeSelection(bounds, boundsMessage(bounds));
-      return;
-    }
-    writeSelection(number, null);
-  };
-
-  const onChangeSingle = (index: number) => {
-    opportunityForm.updateDraftData(selectionKey, index);
-  };
-
-  const { derivedData } = useOpportunityFormContext() as
+  const questionKey = `s${questionSection}q${questionNumber}`;
+  const selectionKey = `${questionKey}Selection`;
+  const form = useOpportunityFormContext() as
     | UsMiInitialClassificationForm
     | UsMiReviewClassificationForm;
+  const selection = form.formData[selectionKey] as number | undefined;
+
+  const onChangeSingle = (index: number) => {
+    form.updateDraftData(selectionKey, index);
+  };
+
+  const { derivedData } = form;
   const scoreKey = `s${questionSection}q${questionNumber}Score` as Exclude<
     Extract<keyof typeof derivedData, `${string}Score`>,
     "totalScore"
@@ -196,21 +277,30 @@ export const ClassificationQuestion = observer(function ClassificationQuestion({
 
   const score = derivedData[scoreKey];
 
-  const notesKey = `s${questionSection}q${questionNumber}Notes` as Extract<
-    keyof typeof derivedData,
-    `${string}Notes`
-  >;
-  const note = derivedData[notesKey];
+  type NotesKey = Extract<keyof typeof derivedData, `${string}Notes`>;
+
+  // MULTIPLE questions split their notes into current and previous
+  // incarceration periods.
+  const isMultiple = question.type === "MULTIPLE";
+  const note =
+    derivedData[
+      `${questionKey}${isMultiple ? "Current" : ""}Notes` as NotesKey
+    ];
+  const pastNote = isMultiple
+    ? derivedData[`${questionKey}PastNotes` as NotesKey]
+    : undefined;
 
   const status = question.autofilled !== false && "AUTO-FILLED";
 
-  const required =
-    opportunityForm.formData[selectionKey] === "" ||
-    opportunityForm.formData[selectionKey] === undefined;
+  const required = form.isQuestionUnanswered(
+    selectionKey,
+    questionNumber,
+    question.type,
+  );
 
   return (
     <QuestionBox $required={required}>
-      <QuestionHeader id="question-header">
+      <QuestionHeader>
         <QuestionTitle>
           {questionNumber}: {question.title}
           {required && <RequiredAsterisk>{` *`}</RequiredAsterisk>}
@@ -228,8 +318,8 @@ export const ClassificationQuestion = observer(function ClassificationQuestion({
       </QuestionHeader>
       <QuestionDescription>{question.description}</QuestionDescription>
       <FlexColumn>
-        <QuestionOptions id="questions">
-          {question.type === "SINGLE" ? (
+        <QuestionOptions>
+          {question.type === "SINGLE" &&
             question.options.map((value: AssessmentOption, index: number) => (
               <SingleSelectionQuestion
                 key={value.text}
@@ -238,19 +328,38 @@ export const ClassificationQuestion = observer(function ClassificationQuestion({
                 index={index}
                 onChangeSingle={onChangeSingle}
               />
-            ))
-          ) : (
+            ))}
+          {question.type === "NUMBER" && (
             <NumberMultiplierQuestion
-              question={question}
-              inputNumber={selection}
-              score={score || 0}
-              onChange={onChange}
-              showError={showError}
+              title={question.countDescriptor}
+              multiplier={question.multiplier}
+              bounds={question.bounds}
+              keyPrefix={questionKey}
             />
           )}
+          {question.type === "MULTIPLE" && (
+            <MultipleQuestionContainer>
+              {question.subsections.map((section, index) => (
+                <MultipleSectionQuestion
+                  key={section.subtitle}
+                  section={section}
+                  questionKey={questionKey}
+                  firstInterval={question.subsections
+                    .slice(0, index)
+                    .reduce((n, s) => n + s.subsubsections.length, 1)}
+                />
+              ))}
+            </MultipleQuestionContainer>
+          )}
         </QuestionOptions>
-        <QuestionNotesSection id="bottom-half">
+        <QuestionNotesSection>
           <QuestionNotes noteInfo={question.note} note={note} />
+          {isMultiple && question.note?.secondary && (
+            <QuestionNotes
+              noteInfo={{ ...question.note, header: question.note.secondary }}
+              note={pastNote}
+            />
+          )}
         </QuestionNotesSection>
       </FlexColumn>
     </QuestionBox>

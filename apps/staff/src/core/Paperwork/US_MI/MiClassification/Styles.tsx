@@ -19,7 +19,7 @@ import { rem, rgba } from "polished";
 import { Form } from "react-bootstrap";
 import styled, { css } from "styled-components";
 
-import { palette } from "~design-system";
+import { palette, typography } from "~design-system";
 
 export const ClassificationForm = styled(Form)`
   padding: 40px;
@@ -305,15 +305,19 @@ export const NumberQuestionError = styled.div`
   color: rgb(138, 100, 32);
 `;
 
+// The columns are the count input, the multiplier, the equals sign, and the
+// score. The multiplier and score columns have fixed widths so that a longer
+// score does not move the input.
 export const NumberCalculation = styled.div`
-  display: flex;
-  flex-direction: row;
-  justify-content: space-around;
+  display: grid;
+  grid-template-columns: auto 6ch auto 5ch;
+  column-gap: 8px;
   align-items: center;
+  flex-shrink: 0;
 `;
 
 export const NumberScore = styled.div`
-  margin-left: 30px;
+  text-align: right;
 `;
 
 export const QuestionDescription = styled.div`
@@ -347,6 +351,16 @@ export const FormInput = styled.input`
   text-align: center;
 `;
 
+export const PlacementsSubsection = styled.div`
+  border-bottom: 1px ${palette.slate30} solid;
+  width: 100%;
+  padding: 12px;
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+`;
+
 export const PlacementsSection = styled.div`
   border-radius: 8px;
   border: 1px grey solid;
@@ -358,6 +372,37 @@ export const PlacementsSection = styled.div`
   align-items: center;
   margin: 5px;
   background: white;
+`;
+
+export const MultipleQuestionContainer = styled.div`
+  border: 1px solid ${palette.slate30};
+  border-radius: 10px;
+  width: 100%;
+  background: ${palette.marble1};
+`;
+
+export const MultipleSubsectionTitle = styled.div`
+  background: ${palette.slate05};
+  font-weight: 600;
+  font-size: ${rem(14)};
+  color: black;
+  padding: 8px 10px;
+  border-bottom: 1px solid ${palette.slate30};
+`;
+
+export const MultipleSubsubsectionBox = styled.div`
+  width: 100%;
+  &:last-child ${PlacementsSubsection} {
+    border-bottom: none;
+  }
+`;
+
+export const MultipleSubsubsectionLabel = styled(FlexColumn)`
+  ${typography.Sans14}
+`;
+
+export const MultiplierLabel = styled.div`
+  white-space: nowrap;
 `;
 
 export const ViewMoreQuestionNotes = styled.button`

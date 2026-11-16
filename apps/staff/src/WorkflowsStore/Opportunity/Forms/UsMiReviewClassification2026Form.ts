@@ -40,28 +40,6 @@ import {
   overridesCompleted,
 } from "./UsMiInitialClassification2026Form";
 
-const ReviewKeySelections = [
-  "s1q1Selection",
-  "s1q2Selection",
-
-  "s2q3Selection",
-  "s2q4Selection",
-  "s2q5Selection",
-  "s2q6Selection",
-  "s2q7Selection",
-  "s2q8Selection",
-  "s2q9Selection",
-  "s2q10Selection",
-  "s2q11Selection",
-  "s2q12Selection",
-  "s2q13Selection",
-
-  "s3q14Selection",
-  "s3q15Selection",
-  "s3q16Selection",
-  "s3q17Selection",
-] as const;
-
 function getHighProgramCompletion(count: number | null | undefined) {
   if (count === undefined || count === null) return 1;
   return count > 0 ? 0 : 1;
@@ -90,6 +68,28 @@ function getCoreProgramCompletion(
   );
 }
 
+function getMisconductNotes(
+  formInformation: Partial<UsMiFormReviewInformation>,
+) {
+  const violentIncidents =
+    formInformation.currentViolentIncNotes?.incidentsList;
+  const fightIncidents =
+    formInformation.currentFightThreatPowIncNotes?.incidentsList;
+
+  return {
+    s2q4_1Notes: getUsMiIncidentsInPeriod(violentIncidents, "0-6 months"),
+    s2q4_2Notes: getUsMiIncidentsInPeriod(violentIncidents, "6-12 months"),
+    s2q4_3Notes: getUsMiIncidentsInPeriod(violentIncidents, "12-24 months"),
+    s2q4_4Notes: getUsMiIncidentsInPeriod(violentIncidents, "24-36 months"),
+    s2q4_5Notes: formInformation.pastViolentIncNotes,
+
+    s2q5_1Notes: getUsMiIncidentsInPeriod(fightIncidents, "0-6 months"),
+    s2q5_2Notes: getUsMiIncidentsInPeriod(fightIncidents, "6-12 months"),
+    s2q5_3Notes: getUsMiIncidentsInPeriod(fightIncidents, "12-36 months"),
+    s2q5_4Notes: formInformation.pastFightThreatPowIncNotes,
+  };
+}
+
 function inferredMiClassificationData(
   formInformation: UsMiFormReviewInformation,
   gender: string | undefined,
@@ -100,161 +100,68 @@ function inferredMiClassificationData(
       ? miMaleReviewClassificationQuestions
       : miFemaleReviewClassificationQuestions;
 
-  const s1q1Selection = calculateUsMiAgeOptionSelection(
-    questionsList[0].questions[0],
-    formInformation.ageNotes,
-  );
-
-  const s1q2Selection = calculateUsMiVfoOptionSelection(
-    questionsList[0].questions[1],
-    formInformation.vfoNotes?.vfoLevelDetail,
-  );
-
-  const s2q3Selection =
-    formInformation?.pastAdSegNotes?.numAdSegStartsInPast36Months;
-
-  //  6 months
-  const s2q4Notes = getUsMiIncidentsInPeriod(
-    formInformation.currentViolentIncNotes?.incidentsList,
-    "0-6 months",
-  );
-  const s2q4Selection = countUsMiIncidents(s2q4Notes);
-
-  // 6-12 months
-  const s2q5Notes = getUsMiIncidentsInPeriod(
-    formInformation.currentViolentIncNotes?.incidentsList,
-    "6-12 months",
-  );
-
-  const s2q5Selection = countUsMiIncidents(s2q5Notes);
-
-  // 12 -24 months
-  const s2q6Notes = getUsMiIncidentsInPeriod(
-    formInformation.currentViolentIncNotes?.incidentsList,
-    "12-24 months",
-  );
-  const s2q6Selection = countUsMiIncidents(s2q6Notes);
-
-  // 24 - 36 months
-  const s2q7Notes = getUsMiIncidentsInPeriod(
-    formInformation.currentViolentIncNotes?.incidentsList,
-    "24-36 months",
-  );
-
-  const s2q7Selection = countUsMiIncidents(s2q7Notes);
-
-  // 0-36 months
-  const s2q8Selection = countUsMiIncidents(formInformation.pastViolentIncNotes);
-
-  // --- misconducts for fighting - etc etc
-
-  //  0 - 6 months
-  const s2q9Notes = getUsMiIncidentsInPeriod(
-    formInformation.currentFightThreatPowIncNotes?.incidentsList,
-    "0-6 months",
-  );
-  const s2q9Selection = countUsMiIncidents(s2q9Notes);
-
-  // 6-12 months
-  const s2q10Notes = getUsMiIncidentsInPeriod(
-    formInformation.currentFightThreatPowIncNotes?.incidentsList,
-    "6-12 months",
-  );
-
-  const s2q10Selection = countUsMiIncidents(s2q10Notes);
-
-  const s2q11Notes = getUsMiIncidentsInPeriod(
-    formInformation.currentFightThreatPowIncNotes?.incidentsList,
-    "12-36 months",
-  );
-
-  const s2q11Selection = countUsMiIncidents(s2q11Notes);
-
-  //  0 - 36 months
-  const s2q12Selection = countUsMiIncidents(
-    formInformation.pastFightThreatPowIncNotes,
-  );
-
-  const s2q13Selection = countUsMiIncidents(
-    formInformation.currentOtherIncNotes,
-  );
-
-  const s3q14Selection = getGoodBehaviorSelection(
-    formInformation.goodBehPastFourMonthScore,
-    formInformation.goodBehPastYearScore,
-  );
-
-  const s3q15Selection = getCoreProgramCompletion(
-    formInformation.programCompleteCoreNotes,
-  );
-
-  const s3q16Selection = getHighProgramCompletion(
-    formInformation.programCompleteHighNotes?.highProgramCompletionCount,
-  );
-
-  const s1q1Notes = formInformation.ageNotes;
-
-  const s1q2Notes = formInformation.vfoNotes;
-
-  const s2q3Notes = formInformation.pastAdSegNotes;
-  const s2q8Notes = formInformation.pastViolentIncNotes;
-
-  const s2q12Notes = formInformation.pastFightThreatPowIncNotes;
-
-  const s2q13Notes = formInformation.currentOtherIncNotes;
-
-  const s3q14Notes = hasUsMiFourMonthGoodBehavior(
-    formInformation.goodBehPastFourMonthScore,
-  )
-    ? formInformation.goodBehPastFourMonthNotes
-    : formInformation.goodBehPastYearNotes;
-
-  const s3q15Notes =
-    formInformation.programCompleteCoreNotes?.coreProgramCompletionsList;
-
-  const s3q16Notes =
-    formInformation.programCompleteHighNotes?.highProgramCompletionsList;
+  const misconducts = getMisconductNotes(formInformation);
 
   return {
-    s1q1Selection,
-    s1q2Selection,
+    // section 1
+    s1q1Selection: calculateUsMiAgeOptionSelection(
+      questionsList[0].questions[0],
+      formInformation.ageNotes,
+    ),
+    s1q2Selection: calculateUsMiVfoOptionSelection(
+      questionsList[0].questions[1],
+      formInformation.vfoNotes?.vfoLevelDetail,
+    ),
 
     // section 2
-    s2q3Selection,
-    s2q4Selection,
-    s2q5Selection,
-    s2q6Selection,
-    s2q7Selection,
-    s2q8Selection,
-    s2q9Selection,
-    s2q10Selection,
-    s2q11Selection,
-    s2q12Selection,
-    s2q13Selection,
+    s2q3Selection:
+      formInformation.pastAdSegNotes?.numAdSegStartsInPast36Months ?? undefined,
+    s2q4_1Selection: countUsMiIncidents(misconducts.s2q4_1Notes),
+    s2q4_2Selection: countUsMiIncidents(misconducts.s2q4_2Notes),
+    s2q4_3Selection: countUsMiIncidents(misconducts.s2q4_3Notes),
+    s2q4_4Selection: countUsMiIncidents(misconducts.s2q4_4Notes),
+    s2q4_5Selection: countUsMiIncidents(misconducts.s2q4_5Notes),
+    s2q5_1Selection: countUsMiIncidents(misconducts.s2q5_1Notes),
+    s2q5_2Selection: countUsMiIncidents(misconducts.s2q5_2Notes),
+    s2q5_3Selection: countUsMiIncidents(misconducts.s2q5_3Notes),
+    s2q5_4Selection: countUsMiIncidents(misconducts.s2q5_4Notes),
+    s2q6Selection: countUsMiIncidents(formInformation.currentOtherIncNotes),
 
     // section 3
-    s3q14Selection,
-    s3q15Selection,
-    s3q16Selection,
-
-    s1q1Notes,
-    s1q2Notes,
-    s2q3Notes,
-    s2q4Notes,
-    s2q5Notes,
-    s2q6Notes,
-    s2q7Notes,
-    s2q8Notes,
-    s2q9Notes,
-    s2q10Notes,
-    s2q11Notes,
-    s2q12Notes,
-    s2q13Notes,
-    s3q14Notes,
-    s3q15Notes,
-    s3q16Notes,
+    s3q7Selection: getGoodBehaviorSelection(
+      formInformation.goodBehPastFourMonthScore,
+      formInformation.goodBehPastYearScore,
+    ),
+    s3q8Selection: getCoreProgramCompletion(
+      formInformation.programCompleteCoreNotes,
+    ),
+    s3q9Selection: getHighProgramCompletion(
+      formInformation.programCompleteHighNotes?.highProgramCompletionCount,
+    ),
   };
 }
+
+const ReviewKeySelections = [
+  "s1q1Selection",
+  "s1q2Selection",
+
+  "s2q3Selection",
+  "s2q4_1Selection",
+  "s2q4_2Selection",
+  "s2q4_3Selection",
+  "s2q4_4Selection",
+  "s2q4_5Selection",
+  "s2q5_1Selection",
+  "s2q5_2Selection",
+  "s2q5_3Selection",
+  "s2q5_4Selection",
+  "s2q6Selection",
+
+  "s3q7Selection",
+  "s3q8Selection",
+  "s3q9Selection",
+  "s3q10Selection",
+] as const;
 
 export class UsMiReviewClassificationForm extends FormBase<UsMiReviewClassification2026DraftData> {
   get navigateToFormText(): string {
@@ -336,5 +243,32 @@ export class UsMiReviewClassificationForm extends FormBase<UsMiReviewClassificat
       usMiOverrideSelections,
       usMiSecurityLevelsForGender((this.person as Resident).gender),
     );
+  }
+
+  isQuestionUnanswered(
+    selectionKey: string,
+    questionNumber: number,
+    questionType: string,
+  ) {
+    // if question type is not multiple, check if selection key is
+    // undefined or ""
+    if (questionType !== "MULTIPLE") {
+      return (
+        this.formData[selectionKey] === "" ||
+        this.formData[selectionKey] === undefined
+      );
+    }
+    // else you need to look through each subsection question
+    // to determine if required
+    const regex = RegExp(`[a-zA-Z\\d]+q${questionNumber}_[\\da-zA-Z]+`);
+    const keys = Object.keys(this.formData).filter((key) => regex.test(key));
+
+    const required = keys.some((key) => {
+      if (this.formData[key] === undefined || this.formData[key] === "")
+        return true;
+      return false;
+    });
+
+    return required;
   }
 }

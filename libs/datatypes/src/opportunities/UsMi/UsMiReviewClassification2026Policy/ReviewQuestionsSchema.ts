@@ -63,129 +63,100 @@ export const miBaseReviewClassificationQuestions = [
       },
       {
         title:
-          "Number of misconducts for assault, homicide, sexual violence, inciting a riot or strike in past 6 months",
-        type: "NUMBER",
-        countDescriptor: "Misconducts",
-        description:
-          "Includes any incarceration periods overlapping the past 6 months.",
-        bounds: 0,
-        multiplier: 12.3,
+          "Number of misconducts for assault, homicide, sexual violence, inciting a riot or strike",
+        description: "",
+        autofilled: true,
+        type: "MULTIPLE",
         note: {
-          header: "Assaultive misconducts, past 6 months",
-          notfound: "None recorded in the last 6 months",
+          header:
+            "Misconducts, past 36 months in current incarceration period (incident date)",
+          secondary:
+            "Misconducts, past 36 months in previous incarceration periods (incident date)",
+          notfound: "None recorded in the past 36 months",
         },
+        subsections: [
+          {
+            subtitle: "Current incarceration period",
+            subsubsections: [
+              {
+                title: "In past 6 months",
+                multiplier: 12.3,
+                bounds: 0,
+              },
+              {
+                title: "In past 6-12 months",
+                multiplier: 7.5,
+                bounds: 0,
+              },
+              {
+                title: "In past 12-24 months",
+                multiplier: 4.6,
+                bounds: 0,
+              },
+              {
+                title: "In past 24-36 months",
+                multiplier: 3.7,
+                bounds: 0,
+              },
+            ],
+          },
+          {
+            subtitle: "Previous incarceration period(s)",
+            subsubsections: [
+              {
+                title: "In past 36 months",
+                multiplier: 3.7,
+                bounds: 4,
+              },
+            ],
+          },
+        ],
       },
       {
         title:
-          "Number of misconducts for assault, homicide, sexual violence, inciting a riot or strike in past 6-12 months",
-        type: "NUMBER",
-        countDescriptor: "Misconducts",
-        description:
-          "Includes any incarceration periods overlapping the past 6-12 months.",
-        bounds: 0,
-        multiplier: 7.5,
+          "Number of misconducts for fighting, threatening behavior, or possession of a weapon",
+        description: "",
+        autofilled: true,
+        type: "MULTIPLE",
         note: {
-          header: "Assaultive misconducts, past 6-12 months",
-          notfound: "None recorded in the last 6-12 months",
+          header:
+            "Misconducts, past 36 months in current incarceration period (incident date)",
+          secondary:
+            "Misconducts, past 36 months in previous incarceration periods (incident date)",
+          notfound: "None recorded in the past 36 months",
         },
-      },
-      {
-        title:
-          "Number of misconducts for assault, homicide, sexual violence, inciting a riot or strike in past 12-24 months",
-        type: "NUMBER",
-        countDescriptor: "Misconducts",
-        description:
-          "Includes any incarceration periods overlapping the past 12-24 months.",
-        bounds: 0,
-        multiplier: 4.6,
-        note: {
-          header: "Assaultive misconducts, past 12-24 months",
-          notfound: "None recorded in the last 12-24 months",
-        },
-      },
-      {
-        title:
-          "Number of misconducts for assault, homicide, sexual violence, inciting a riot or strike in past 24-36 months",
-        type: "NUMBER",
-        countDescriptor: "Misconducts",
-        description:
-          "Includes any incarceration periods overlapping the past 24-36 months.",
-        bounds: 0,
-        multiplier: 3.7,
-        note: {
-          header: "Assaultive misconducts, past 24-36 months",
-          notfound: "None recorded in the last 24-36 months",
-        },
-      },
-      {
-        title:
-          "Number of misconducts for assault, homicide, sexual violence, inciting a riot or strike in past incarceration period(s), within past 36 months (max 4)",
-        type: "NUMBER",
-        countDescriptor: "Misconducts",
-        bounds: 4,
-        description:
-          "Includes any incarceration periods overlapping the past 36 months.",
-        multiplier: 3.7,
-        note: {
-          header: "Assaultive misconducts, past 36 months",
-          notfound: "None recorded in the last 36 months",
-        },
-      },
-      {
-        title:
-          "Number of misconducts for fighting, threatening behavior, or possession of a weapon in past 6 months",
-        type: "NUMBER",
-        countDescriptor: "Misconducts",
-        description:
-          "Includes any incarceration periods overlapping the past 6 months.",
-        bounds: 0,
-        multiplier: 6,
-        note: {
-          header: "Fighting misconducts, past 6 months",
-          notfound: "None recorded in the last 6 months",
-        },
-      },
-      {
-        title:
-          "Number of misconducts for fighting, threatening behavior, or possession of a weapon in past 6-12 months",
-        type: "NUMBER",
-        countDescriptor: "Misconducts",
-        description:
-          "Includes any incarceration periods overlapping the past 6-12 months.",
-        bounds: 0,
-        multiplier: 3.5,
-        note: {
-          header: "Fighting misconducts, past 6-12 months",
-          notfound: "None recorded in the last 6-12 months",
-        },
-      },
-      {
-        title:
-          "Number of misconducts for fighting, threatening behavior, or possession of a weapon in past 12-36 months",
-        type: "NUMBER",
-        countDescriptor: "Misconducts",
-        description:
-          "Includes any incarceration periods overlapping the past 12-36 months.",
-        bounds: 0,
-        multiplier: 2,
-        note: {
-          header: "Fighting misconducts, past 12-36 months",
-          notfound: "None recorded in the last 12-36 months",
-        },
-      },
-      {
-        title:
-          "Number of misconducts for fighting, threatening behavior, or possession of a weapon in past incarceration period(s), within past 36 months (max 4)",
-        type: "NUMBER",
-        countDescriptor: "Misconducts",
-        description:
-          "Includes any incarceration periods overlapping the past 36 months.",
-        bounds: 4,
-        multiplier: 2,
-        note: {
-          header: "Fighting misconducts, past 36 months",
-          notfound: "None recorded in the last 36 months",
-        },
+        subsections: [
+          {
+            subtitle: "Current incarceration period",
+            subsubsections: [
+              {
+                title: "In the past 6 months",
+                multiplier: 6,
+                bounds: 0,
+              },
+              {
+                title: "In past 6-12 months",
+                multiplier: 3.5,
+                bounds: 0,
+              },
+              {
+                title: "In past 12-36 months",
+                multiplier: 2,
+                bounds: 0,
+              },
+            ],
+          },
+          {
+            subtitle: "Previous incarceration period(s)",
+            subsubsections: [
+              {
+                title: "In past 0-36 months",
+                multiplier: 2,
+                bounds: 4,
+              },
+            ],
+          },
+        ],
       },
       {
         title:

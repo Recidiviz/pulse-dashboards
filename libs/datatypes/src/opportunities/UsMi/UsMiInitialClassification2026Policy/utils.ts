@@ -452,6 +452,26 @@ export function getUsMiIncidentsInPeriod(
   return incidents.length ? { incidentsList: incidents } : undefined;
 }
 
+// Returns the intervals of a MULTIPLE question in display order, current
+// incarceration period first. In the review form's violent misconducts
+// question, indexes 0-3 are the current period intervals and index 4 is
+// previous periods.
+function getSubsubsections(question: UsMiAssessmentQuestionSpec) {
+  return question.type === "MULTIPLE"
+    ? question.subsections.flatMap((section) => section.subsubsections)
+    : [];
+}
+
+function getSubsubsectionScore(
+  subsubsection: { multiplier: number; bounds: number } | undefined,
+  amount: number | undefined,
+): number | undefined {
+  if (!subsubsection || typeof amount !== "number") return undefined;
+  const capped =
+    subsubsection.bounds > 0 ? Math.min(amount, subsubsection.bounds) : amount;
+  return Number((subsubsection.multiplier * capped).toFixed(2));
+}
+
 export function deriveMiInitialClassification(
   formData: Partial<UsMiInitialClassification2026DraftData>,
   gender: string | undefined,
@@ -465,12 +485,7 @@ export function deriveMiInitialClassification(
 
     s3q5Selection,
     s3q6Selection,
-
-    s3q7Selection,
-    s3q8Selection,
     s3q9Selection,
-    s3q10Selection,
-    s3q11Selection,
 
     // overrides
     override1_1Selection,
@@ -511,29 +526,41 @@ export function deriveMiInitialClassification(
   const s3q6 = questionsList[2].questions[1];
   const s3q6Score = getSingleScore(s3q6, s3q6Selection);
 
-  const s3q7 = questionsList[2].questions[2];
-  const s3q7Score = getMultiplierScore(s3q7, s3q7Selection);
+  const s3q7Subsubsections = getSubsubsections(questionsList[2].questions[2]);
+  const s3q7_1Score = getSubsubsectionScore(
+    s3q7Subsubsections[0],
+    formData.s3q7_1Selection,
+  );
+  const s3q7_2Score = getSubsubsectionScore(
+    s3q7Subsubsections[1],
+    formData.s3q7_2Selection,
+  );
+  const s3q7Score = Number(
+    ((s3q7_1Score || 0) + (s3q7_2Score || 0)).toFixed(2),
+  );
 
-  const s3q8 = questionsList[2].questions[3];
-  const s3q8Score = getMultiplierScore(s3q8, s3q8Selection);
+  const s3q8Subsubsections = getSubsubsections(questionsList[2].questions[3]);
+  const s3q8_1Score = getSubsubsectionScore(
+    s3q8Subsubsections[0],
+    formData.s3q8_1Selection,
+  );
+  const s3q8_2Score = getSubsubsectionScore(
+    s3q8Subsubsections[1],
+    formData.s3q8_2Selection,
+  );
+  const s3q8Score = Number(
+    ((s3q8_1Score || 0) + (s3q8_2Score || 0)).toFixed(2),
+  );
 
   const s3q9 = questionsList[2].questions[4];
   const s3q9Score = getMultiplierScore(s3q9, s3q9Selection);
 
-  const s3q10 = questionsList[2].questions[5];
-  const s3q10Score = getMultiplierScore(s3q10, s3q10Selection);
-
-  const s3q11 = questionsList[2].questions[6];
-  const s3q11Score = getMultiplierScore(s3q11, s3q11Selection);
-
   let s3SubScore =
     (s3q5Score || 0) +
     (s3q6Score || 0) +
-    (s3q7Score || 0) +
-    (s3q8Score || 0) +
-    (s3q9Score || 0) +
-    (s3q10Score || 0) +
-    (s3q11Score || 0);
+    s3q7Score +
+    s3q8Score +
+    (s3q9Score || 0);
 
   s3SubScore = Number(s3SubScore.toFixed(2));
 
@@ -550,23 +577,25 @@ export function deriveMiInitialClassification(
 
   const s3q5Notes = classificationNote("adSeg", formData.pastAdSegNotes);
 
-  const s3q7Notes = classificationNote(
+  // MULTIPLE questions get a CurrentNotes and a PastNotes entry, one for each
+  // incarceration period, instead of a single Notes entry.
+  const s3q7CurrentNotes = classificationNote(
     "incidents",
     formData.currentViolentIncNotes,
   );
-  const s3q8Notes = classificationNote(
+  const s3q7PastNotes = classificationNote(
     "incidents",
     formData.pastViolentIncNotes,
   );
-  const s3q9Notes = classificationNote(
+  const s3q8CurrentNotes = classificationNote(
     "incidents",
     formData.currentFightThreatPowIncNotes,
   );
-  const s3q10Notes = classificationNote(
+  const s3q8PastNotes = classificationNote(
     "incidents",
     formData.pastFightThreatPowIncNotes,
   );
-  const s3q11Notes = classificationNote(
+  const s3q9Notes = classificationNote(
     "incidents",
     formData.currentOtherIncNotes,
   );
@@ -584,10 +613,12 @@ export function deriveMiInitialClassification(
     s3q5Score,
     s3q6Score,
     s3q7Score,
+    s3q7_1Score,
+    s3q7_2Score,
     s3q8Score,
+    s3q8_1Score,
+    s3q8_2Score,
     s3q9Score,
-    s3q10Score,
-    s3q11Score,
     subscores: [s1SubScore, s2SubScore, s3SubScore],
     totalScore: Math.min(totalScore, US_MI_MAX_TOTAL_SCORE),
     s1q1Notes,
@@ -595,11 +626,11 @@ export function deriveMiInitialClassification(
     s2q3Notes,
     s2q4Notes,
     s3q5Notes,
-    s3q7Notes,
-    s3q8Notes,
+    s3q7CurrentNotes,
+    s3q7PastNotes,
+    s3q8CurrentNotes,
+    s3q8PastNotes,
     s3q9Notes,
-    s3q10Notes,
-    s3q11Notes,
 
     // overrides
     override1_1Selection,
@@ -614,188 +645,126 @@ export function deriveMiReviewClassification(
   gender: string | undefined,
 ) {
   const {
-    s1q1Selection,
-    s1q2Selection,
-
-    // section 2
-    s2q3Selection,
-    s2q4Selection,
-    s2q5Selection,
-    s2q6Selection,
-    s2q7Selection,
-    s2q8Selection,
-    s2q9Selection,
-    s2q10Selection,
-    s2q11Selection,
-    s2q12Selection,
-    s2q13Selection,
-
-    // section 3
-    s3q14Selection,
-    s3q15Selection,
-    s3q16Selection,
-    s3q17Selection,
-
     override1_1Selection,
     override1_2Selection,
     override2_1Selection,
     override2_2Selection,
   } = formData;
 
-  // section 1
   const questionsList =
     gender === "MALE"
       ? miMaleReviewClassificationQuestions
       : miFemaleReviewClassificationQuestions;
 
-  const s1q1 = questionsList[0].questions[0];
-  const s1q1Score = getSingleScore(s1q1, s1q1Selection);
-  const s1q2 = questionsList[0].questions[1];
-  const s1q2Score = getSingleScore(s1q2, s1q2Selection);
+  // section 1
+  const s1q1Score = getSingleScore(
+    questionsList[0].questions[0],
+    formData.s1q1Selection,
+  );
+  const s1q2Score = getSingleScore(
+    questionsList[0].questions[1],
+    formData.s1q2Selection,
+  );
 
-  let s1SubScore = (s1q1Score || 0) + (s1q2Score || 0);
-  s1SubScore = Number(s1SubScore.toFixed(2));
+  const s1SubScore = Number(((s1q1Score || 0) + (s1q2Score || 0)).toFixed(2));
 
   // section 2
+  const s2q3Score = getMultiplierScore(
+    questionsList[1].questions[0],
+    formData.s2q3Selection,
+  );
 
-  const s2q3 = questionsList[1].questions[0];
-  const s2q3Score = getMultiplierScore(s2q3, s2q3Selection);
-  const s2q4 = questionsList[1].questions[1];
-  const s2q4Score = getMultiplierScore(s2q4, s2q4Selection);
+  const s2q4Subsubsections = getSubsubsections(questionsList[1].questions[1]);
+  const s2q4_1Score = getSubsubsectionScore(
+    s2q4Subsubsections[0],
+    formData.s2q4_1Selection,
+  );
+  const s2q4_2Score = getSubsubsectionScore(
+    s2q4Subsubsections[1],
+    formData.s2q4_2Selection,
+  );
+  const s2q4_3Score = getSubsubsectionScore(
+    s2q4Subsubsections[2],
+    formData.s2q4_3Selection,
+  );
+  const s2q4_4Score = getSubsubsectionScore(
+    s2q4Subsubsections[3],
+    formData.s2q4_4Selection,
+  );
+  const s2q4_5Score = getSubsubsectionScore(
+    s2q4Subsubsections[4],
+    formData.s2q4_5Selection,
+  );
+  const s2q4Score = Number(
+    (
+      (s2q4_1Score || 0) +
+      (s2q4_2Score || 0) +
+      (s2q4_3Score || 0) +
+      (s2q4_4Score || 0) +
+      (s2q4_5Score || 0)
+    ).toFixed(2),
+  );
 
-  const s2q5 = questionsList[1].questions[2];
+  const s2q5Subsubsections = getSubsubsections(questionsList[1].questions[2]);
+  const s2q5_1Score = getSubsubsectionScore(
+    s2q5Subsubsections[0],
+    formData.s2q5_1Selection,
+  );
+  const s2q5_2Score = getSubsubsectionScore(
+    s2q5Subsubsections[1],
+    formData.s2q5_2Selection,
+  );
+  const s2q5_3Score = getSubsubsectionScore(
+    s2q5Subsubsections[2],
+    formData.s2q5_3Selection,
+  );
+  const s2q5_4Score = getSubsubsectionScore(
+    s2q5Subsubsections[3],
+    formData.s2q5_4Selection,
+  );
+  const s2q5Score = Number(
+    (
+      (s2q5_1Score || 0) +
+      (s2q5_2Score || 0) +
+      (s2q5_3Score || 0) +
+      (s2q5_4Score || 0)
+    ).toFixed(2),
+  );
 
-  const s2q5Score = getMultiplierScore(s2q5, s2q5Selection);
-  const s2q6 = questionsList[1].questions[3];
-  const s2q6Score = getMultiplierScore(s2q6, s2q6Selection);
-  const s2q7 = questionsList[1].questions[4];
-  const s2q7Score = getMultiplierScore(s2q7, s2q7Selection);
+  const s2q6Score = getMultiplierScore(
+    questionsList[1].questions[3],
+    formData.s2q6Selection,
+  );
 
-  const s2q8 = questionsList[1].questions[5];
-  const s2q8Score = getMultiplierScore(s2q8, s2q8Selection);
-  const s2q9 = questionsList[1].questions[6];
-  const s2q9Score = getMultiplierScore(s2q9, s2q9Selection);
-
-  const s2q10 = questionsList[1].questions[7];
-  const s2q10Score = getMultiplierScore(s2q10, s2q10Selection);
-  const s2q11 = questionsList[1].questions[8];
-  const s2q11Score = getMultiplierScore(s2q11, s2q11Selection);
-
-  const s2q12 = questionsList[1].questions[9];
-  const s2q12Score = getMultiplierScore(s2q12, s2q12Selection);
-  const s2q13 = questionsList[1].questions[10];
-  const s2q13Score = getMultiplierScore(s2q13, s2q13Selection);
-
-  let s2SubScore =
-    (s2q3Score || 0) +
-    (s2q4Score || 0) +
-    (s2q5Score || 0) +
-    (s2q6Score || 0) +
-    (s2q7Score || 0) +
-    (s2q8Score || 0) +
-    (s2q9Score || 0) +
-    (s2q10Score || 0) +
-    (s2q11Score || 0) +
-    (s2q12Score || 0) +
-    (s2q13Score || 0);
-
-  s2SubScore = Number(s2SubScore.toFixed(2));
+  const s2SubScore = Number(
+    ((s2q3Score || 0) + s2q4Score + s2q5Score + (s2q6Score || 0)).toFixed(2),
+  );
 
   // section 3
-
-  const s3q14 = questionsList[2].questions[0];
-  const s3q14Score = getSingleScore(s3q14, s3q14Selection);
-  const s3q15 = questionsList[2].questions[1];
-  const s3q15Score = getMultiplierScore(s3q15, s3q15Selection);
-  const s3q16 = questionsList[2].questions[2];
-  const s3q16Score = getSingleScore(s3q16, s3q16Selection);
-  const s3q17 = questionsList[2].questions[3];
-  const s3q17Score = getMultiplierScore(s3q17, s3q17Selection);
-
-  let s3SubScore =
-    (s3q14Score || 0) +
-    (s3q15Score || 0) +
-    (s3q16Score || 0) +
-    (s3q17Score || 0);
-
-  s3SubScore = Number(s3SubScore.toFixed(2));
-
-  const s1q1Notes = classificationNote("age", formData.ageNotes);
-
-  const s1q2Notes = classificationNote("vfo", formData.vfoNotes);
-
-  const s2q3Notes = classificationNote("adSeg", formData.pastAdSegNotes);
-
-  const currentViolentIncidents =
-    formData.currentViolentIncNotes?.incidentsList;
-  const s2q4Notes = classificationNote(
-    "incidents",
-    getUsMiIncidentsInPeriod(currentViolentIncidents, "0-6 months"),
+  const s3q7Score = getSingleScore(
+    questionsList[2].questions[0],
+    formData.s3q7Selection,
   );
-  const s2q5Notes = classificationNote(
-    "incidents",
-    getUsMiIncidentsInPeriod(currentViolentIncidents, "6-12 months"),
+  const s3q8Score = getMultiplierScore(
+    questionsList[2].questions[1],
+    formData.s3q8Selection,
   );
-  const s2q6Notes = classificationNote(
-    "incidents",
-    getUsMiIncidentsInPeriod(currentViolentIncidents, "12-24 months"),
+  const s3q9Score = getSingleScore(
+    questionsList[2].questions[2],
+    formData.s3q9Selection,
   );
-  const s2q7Notes = classificationNote(
-    "incidents",
-    getUsMiIncidentsInPeriod(currentViolentIncidents, "24-36 months"),
+  const s3q10Score = getMultiplierScore(
+    questionsList[2].questions[3],
+    formData.s3q10Selection,
   );
 
-  const s2q8Notes = classificationNote(
-    "incidents",
-    formData.pastViolentIncNotes,
-  );
-
-  const currentFightIncidents =
-    formData.currentFightThreatPowIncNotes?.incidentsList;
-  const s2q9Notes = classificationNote(
-    "incidents",
-    getUsMiIncidentsInPeriod(currentFightIncidents, "0-6 months"),
-  );
-  const s2q10Notes = classificationNote(
-    "incidents",
-    getUsMiIncidentsInPeriod(currentFightIncidents, "6-12 months"),
-  );
-  const s2q11Notes = classificationNote(
-    "incidents",
-    getUsMiIncidentsInPeriod(currentFightIncidents, "12-36 months"),
-  );
-
-  const s2q12Notes = classificationNote(
-    "incidents",
-    formData.pastFightThreatPowIncNotes,
-  );
-  const s2q13Notes = classificationNote(
-    "incidents",
-    formData.currentOtherIncNotes,
-  );
-
-  const s3q14Notes = hasUsMiFourMonthGoodBehavior(
-    formData.goodBehPastFourMonthScore,
-  )
-    ? classificationNote(
-        "goodBehaviorFourMonth",
-        formData.goodBehPastFourMonthNotes ?? {
-          latestAdSegPlacement: null,
-          latestIncidents: [],
-        },
-      )
-    : classificationNote(
-        "goodBehaviorPastYear",
-        formData.goodBehPastYearNotes ?? {},
-      );
-
-  const s3q15Notes = classificationNote(
-    "programs",
-    formData.programCompleteCoreNotes?.coreProgramCompletionsList,
-  );
-  const s3q16Notes = classificationNote(
-    "programs",
-    formData.programCompleteHighNotes?.highProgramCompletionsList,
+  const s3SubScore = Number(
+    (
+      (s3q7Score || 0) +
+      (s3q8Score || 0) +
+      (s3q9Score || 0) +
+      (s3q10Score || 0)
+    ).toFixed(2),
   );
 
   const totalScore = Number((s1SubScore + s2SubScore + s3SubScore).toFixed(2));
@@ -804,42 +773,73 @@ export function deriveMiReviewClassification(
     // section 1
     s1q1Score,
     s1q2Score,
+
     // section 2
     s2q3Score,
     s2q4Score,
+    s2q4_1Score,
+    s2q4_2Score,
+    s2q4_3Score,
+    s2q4_4Score,
+    s2q4_5Score,
     s2q5Score,
+    s2q5_1Score,
+    s2q5_2Score,
+    s2q5_3Score,
+    s2q5_4Score,
     s2q6Score,
-    s2q7Score,
-    s2q8Score,
-    s2q9Score,
-    s2q10Score,
-    s2q11Score,
-    s2q12Score,
-    s2q13Score,
 
     // section 3
-    s3q14Score,
-    s3q15Score,
-    s3q16Score,
-    s3q17Score,
+    s3q7Score,
+    s3q8Score,
+    s3q9Score,
+    s3q10Score,
+
     subscores: [s1SubScore, s2SubScore, s3SubScore],
     totalScore: Math.min(totalScore, US_MI_MAX_TOTAL_SCORE),
-    s1q1Notes,
-    s1q2Notes,
-    s2q3Notes,
-    s2q4Notes,
-    s2q5Notes,
-    s2q6Notes,
-    s2q7Notes,
-    s2q8Notes,
-    s2q9Notes,
-    s2q10Notes,
-    s2q11Notes,
-    s2q12Notes,
-    s2q13Notes,
-    s3q14Notes,
-    s3q15Notes,
-    s3q16Notes,
+
+    s1q1Notes: classificationNote("age", formData.ageNotes),
+    s1q2Notes: classificationNote("vfo", formData.vfoNotes),
+    s2q3Notes: classificationNote("adSeg", formData.pastAdSegNotes),
+    // MULTIPLE questions get a CurrentNotes and a PastNotes entry, one for
+    // each incarceration period, instead of a single Notes entry.
+    s2q4CurrentNotes: classificationNote(
+      "incidents",
+      formData.currentViolentIncNotes,
+    ),
+    s2q4PastNotes: classificationNote(
+      "incidents",
+      formData.pastViolentIncNotes,
+    ),
+    s2q5CurrentNotes: classificationNote(
+      "incidents",
+      formData.currentFightThreatPowIncNotes,
+    ),
+    s2q5PastNotes: classificationNote(
+      "incidents",
+      formData.pastFightThreatPowIncNotes,
+    ),
+    s2q6Notes: classificationNote("incidents", formData.currentOtherIncNotes),
+    s3q7Notes: hasUsMiFourMonthGoodBehavior(formData.goodBehPastFourMonthScore)
+      ? classificationNote(
+          "goodBehaviorFourMonth",
+          formData.goodBehPastFourMonthNotes ?? {
+            latestAdSegPlacement: null,
+            latestIncidents: [],
+          },
+        )
+      : classificationNote(
+          "goodBehaviorPastYear",
+          formData.goodBehPastYearNotes ?? {},
+        ),
+    s3q8Notes: classificationNote(
+      "programs",
+      formData.programCompleteCoreNotes?.coreProgramCompletionsList,
+    ),
+    s3q9Notes: classificationNote(
+      "programs",
+      formData.programCompleteHighNotes?.highProgramCompletionsList,
+    ),
 
     // overrides
     override1_1Selection,

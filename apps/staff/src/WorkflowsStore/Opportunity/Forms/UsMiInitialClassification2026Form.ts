@@ -61,21 +61,23 @@ export function inferredMiClassificationData(
   const s3q5Selection =
     formInformation?.pastAdSegNotes?.numAdSegStartsInPast36Months;
 
-  const s3q7Selection = countUsMiIncidents(
+  const s3q7_1Selection = countUsMiIncidents(
     formInformation.currentViolentIncNotes,
   );
 
-  const s3q8Selection = countUsMiIncidents(formInformation.pastViolentIncNotes);
+  const s3q7_2Selection = countUsMiIncidents(
+    formInformation.pastViolentIncNotes,
+  );
 
-  const s3q9Selection = countUsMiIncidents(
+  const s3q8_1Selection = countUsMiIncidents(
     formInformation.currentFightThreatPowIncNotes,
   );
 
-  const s3q10Selection = countUsMiIncidents(
+  const s3q8_2Selection = countUsMiIncidents(
     formInformation.pastFightThreatPowIncNotes,
   );
 
-  const s3q11Selection = countUsMiIncidents(
+  const s3q9Selection = countUsMiIncidents(
     formInformation.currentOtherIncNotes,
   );
 
@@ -89,32 +91,32 @@ export function inferredMiClassificationData(
 
   const s3q5Notes = formInformation.pastAdSegNotes;
 
-  const s3q7Notes = formInformation.currentViolentIncNotes;
-  const s3q8Notes = formInformation.pastViolentIncNotes;
-  const s3q9Notes = formInformation.currentFightThreatPowIncNotes;
-  const s3q10Notes = formInformation.pastFightThreatPowIncNotes;
-  const s3q11Notes = formInformation.currentOtherIncNotes;
+  const s3q7CurrentNotes = formInformation.currentViolentIncNotes;
+  const s3q7PastNotes = formInformation.pastViolentIncNotes;
+  const s3q8CurrentNotes = formInformation.currentFightThreatPowIncNotes;
+  const s3q8PastNotes = formInformation.pastFightThreatPowIncNotes;
+  const s3q9Notes = formInformation.currentOtherIncNotes;
 
   return {
     s1q1Selection,
     s1q2Selection,
     s2q3Selection,
     s3q5Selection,
-    s3q7Selection,
-    s3q8Selection,
+    s3q7_1Selection,
+    s3q7_2Selection,
+    s3q8_1Selection,
+    s3q8_2Selection,
     s3q9Selection,
-    s3q10Selection,
-    s3q11Selection,
     s1q1Notes,
     s1q2Notes,
     s2q3Notes,
     s2q4Notes,
     s3q5Notes,
-    s3q7Notes,
-    s3q8Notes,
+    s3q7CurrentNotes,
+    s3q7PastNotes,
+    s3q8CurrentNotes,
+    s3q8PastNotes,
     s3q9Notes,
-    s3q10Notes,
-    s3q11Notes,
   };
 }
 
@@ -125,11 +127,11 @@ const InitialKeySelections = [
   "s2q4Selection",
   "s3q5Selection",
   "s3q6Selection",
-  "s3q7Selection",
-  "s3q8Selection",
+  "s3q7_1Selection",
+  "s3q7_2Selection",
+  "s3q8_1Selection",
+  "s3q8_2Selection",
   "s3q9Selection",
-  "s3q10Selection",
-  "s3q11Selection",
 ] as const;
 
 /**
@@ -254,5 +256,32 @@ export class UsMiInitialClassificationForm extends FormBase<UsMiInitialClassific
       usMiOverrideSelections,
       usMiSecurityLevelsForGender((this.person as Resident).gender),
     );
+  }
+
+  isQuestionUnanswered(
+    selectionKey: string,
+    questionNumber: number,
+    questionType: string,
+  ) {
+    // if question type is not multiple, check if selection key is
+    // undefined or ""
+    if (questionType !== "MULTIPLE") {
+      return (
+        this.formData[selectionKey] === "" ||
+        this.formData[selectionKey] === undefined
+      );
+    }
+    // else you need to look through each subsection question
+    // to determine if required
+    const regex = RegExp(`[a-zA-Z\\d]+q${questionNumber}_[\\da-zA-Z]+`);
+    const keys = Object.keys(this.formData).filter((key) => regex.test(key));
+
+    const required = keys.some((key) => {
+      if (this.formData[key] === undefined || this.formData[key] === "")
+        return true;
+      return false;
+    });
+
+    return required;
   }
 }

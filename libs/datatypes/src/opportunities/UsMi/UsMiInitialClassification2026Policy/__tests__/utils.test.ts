@@ -18,6 +18,7 @@
 import {
   calculateUsMiClassificationLevels,
   calculateUsMiLevelIndex,
+  deriveMiInitialClassification,
   usMiFemaleLevelBreakdowns,
   usMiMaleLevelBreakdowns,
 } from "../utils";
@@ -141,5 +142,44 @@ describe("calculateUsMiClassificationLevels for female residents", () => {
     });
     expect(levels.calculatedLevel).toBe("Level IV");
     expect(levels.levelChange).toBeUndefined();
+  });
+});
+
+describe("deriveMiInitialClassification misconduct questions", () => {
+  it("scores the current and previous incarceration periods separately", () => {
+    const derived = deriveMiInitialClassification(
+      {
+        s3q7_1Selection: 1,
+        s3q7_2Selection: 2,
+        s3q8_1Selection: 3,
+        s3q8_2Selection: 1,
+      },
+      "MALE",
+    );
+
+    expect(derived.s3q7_1Score).toBe(24.1);
+    expect(derived.s3q7_2Score).toBe(19.4);
+    expect(derived.s3q7Score).toBe(43.5);
+    expect(derived.s3q8_1Score).toBe(18);
+    expect(derived.s3q8_2Score).toBe(2);
+    expect(derived.s3q8Score).toBe(20);
+    expect(derived.subscores[2]).toBe(63.5);
+  });
+
+  it("counts at most 4 misconducts from previous incarceration periods", () => {
+    const derived = deriveMiInitialClassification(
+      { s3q7_2Selection: 6, s3q8_2Selection: 9 },
+      "FEMALE",
+    );
+
+    expect(derived.s3q7_2Score).toBe(38.8);
+    expect(derived.s3q8_2Score).toBe(8);
+  });
+
+  it("leaves an unanswered interval without a score", () => {
+    const derived = deriveMiInitialClassification({}, "MALE");
+
+    expect(derived.s3q7_1Score).toBeUndefined();
+    expect(derived.s3q7Score).toBe(0);
   });
 });

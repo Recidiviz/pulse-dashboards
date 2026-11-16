@@ -91,11 +91,11 @@ export type UsMiInitialClassification2026DraftData =
 
     s3q5Selection: number;
     s3q6Selection: number;
-    s3q7Selection: number;
-    s3q8Selection: number;
+    s3q7_1Selection: number;
+    s3q7_2Selection: number;
+    s3q8_1Selection: number;
+    s3q8_2Selection: number;
     s3q9Selection: number;
-    s3q10Selection: number;
-    s3q11Selection: number;
 
     // override reasons
 

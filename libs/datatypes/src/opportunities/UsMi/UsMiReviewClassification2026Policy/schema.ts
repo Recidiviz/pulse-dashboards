@@ -137,21 +137,21 @@ export type UsMiReviewClassification2026DraftData =
     s1q2Selection: number;
 
     s2q3Selection: number;
-    s2q4Selection: number;
-    s2q5Selection: number;
+    s2q4_1Selection: number;
+    s2q4_2Selection: number;
+    s2q4_3Selection: number;
+    s2q4_4Selection: number;
+    s2q4_5Selection: number;
+    s2q5_1Selection: number;
+    s2q5_2Selection: number;
+    s2q5_3Selection: number;
+    s2q5_4Selection: number;
     s2q6Selection: number;
-    s2q7Selection: number;
-    s2q8Selection: number;
-    s2q9Selection: number;
-    s2q10Selection: number;
-    s2q11Selection: number;
-    s2q12Selection: number;
-    s2q13Selection: number;
 
-    s3q14Selection: number;
-    s3q15Selection: number;
-    s3q16Selection: number;
-    s3q17Selection: number;
+    s3q7Selection: number;
+    s3q8Selection: number;
+    s3q9Selection: number;
+    s3q10Selection: number;
 
     // for overrides
 
