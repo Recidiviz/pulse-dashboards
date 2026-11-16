@@ -38,17 +38,9 @@ import type { FeatureVariantRecord } from "~@meetings/trpc-types";
 import { logoutIntercom } from "./intercomLogout";
 
 // react-native-auth0's getCredentials(scope, minTtl, ...) minTtl is in seconds.
-// With a ~900s (15min) access-token TTL, a 60s buffer gives the SDK lead time
-// to refresh before a request fires, without materially increasing refresh
-// frequency.
+// The SDK refreshes an access token with less than 60s left, so a request
+// never goes out with a token that expires in flight.
 export const ACCESS_TOKEN_MIN_TTL_SECONDS = 60;
-
-// Covers a single continuous foreground session that outlasts the access
-// token's TTL without ever backgrounding (the foreground-transition refresh
-// below only fires on a background -> active transition, so it can't catch
-// this case). 5 minutes gives 3 checks within the ~15min TTL window, well
-// inside the minTtl buffer's margin.
-const PROACTIVE_REFRESH_INTERVAL_MS = 5 * 60 * 1000;
 
 interface UserContextType {
   isLoading: boolean;
@@ -230,27 +222,6 @@ export const UserContextProvider: React.FC<{
     );
 
     return () => subscription?.remove();
-  }, [isSkipAuthUser, user, getCredentialsWithReauth]);
-
-  // Also refresh on a plain interval, independent of any AppState transition,
-  // to cover a single continuous foreground session that outlasts the token
-  // TTL without ever backgrounding.
-  useEffect(() => {
-    if (isSkipAuthUser || !user) return;
-
-    const intervalId = setInterval(() => {
-      void getCredentialsWithReauth(undefined, ACCESS_TOKEN_MIN_TTL_SECONDS, {
-        audience: env.EXPO_PUBLIC_AUTH0_AUDIENCE,
-      }).catch((error) => {
-        Sentry.logger.error(
-          "auth.periodic_refresh.error",
-          extractErrorDetails(error),
-        );
-        Sentry.captureException(error);
-      });
-    }, PROACTIVE_REFRESH_INTERVAL_MS);
-
-    return () => clearInterval(intervalId);
   }, [isSkipAuthUser, user, getCredentialsWithReauth]);
 
   useEffect(() => {
