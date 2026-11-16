@@ -31,7 +31,7 @@ import { useEGTDataContext } from "../EGTDataContext/context";
 import { CardsWrapperOverride } from "../SentenceDatesOverrides/CardsWrapperOverride";
 import { DateCardBodyWrapperOverride } from "../SentenceDatesOverrides/DateCardBodyWrapperOverride";
 import { ActivityChart, ActivityChartSkeleton } from "./ActivityChart";
-import { DatesSection, DatesSectionSkeleton } from "./DatesSection";
+import { DatesSectionSkeleton } from "./DatesSection";
 import { EmptyState } from "./EmptyState";
 import { MonthlyReportHomepageCard } from "./MonthlyReport/MonthlyReportHomepageCard";
 import { MonthlyReportHomepageCardSkeleton } from "./MonthlyReport/MonthlyReportHomepageCardSkeleton";
@@ -54,8 +54,7 @@ const ManagedComponent: React.FC<{ presenter: ResidentHomepagePresenter }> =
     usePageTitle(t(($) => $.home.pageTitle));
 
     const showReentryBanner = residentFlags.usMaReentry;
-    const showSentenceDatesBanner =
-      residentFlags.usMaSentenceDatesV1 && !showReentryBanner;
+    const showSentenceDatesBanner = !showReentryBanner;
 
     return (
       <div>
@@ -82,20 +81,15 @@ const ManagedComponent: React.FC<{ presenter: ResidentHomepagePresenter }> =
           </>
         ) : (
           <>
-            {/* TODO(JII2-47): remove the flag check and DatesSection once usMaSentenceDatesV1 is on for all of US_MA */}
-            {residentFlags.usMaSentenceDatesV1 ? (
-              <SentenceDates
-                data={presenter.sentenceDatesData}
-                stateCode="US_MA"
-                componentOverrides={{
-                  DateCardBodyWrapper: DateCardBodyWrapperOverride,
-                  CardsWrapper: CardsWrapperOverride,
-                }}
-                showToggle
-              />
-            ) : (
-              <DatesSection />
-            )}
+            <SentenceDates
+              data={presenter.sentenceDatesData}
+              stateCode="US_MA"
+              componentOverrides={{
+                DateCardBodyWrapper: DateCardBodyWrapperOverride,
+                CardsWrapper: CardsWrapperOverride,
+              }}
+              showToggle
+            />
             <ActivityChart />
             <MonthlyReportHomepageCard />
             <TotalTimeEarnedSection />

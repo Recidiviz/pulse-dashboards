@@ -1,8 +1,4 @@
 {
-  "tags": {
-    "rts": "RTS",
-    "maxRelease": "MAX"
-  },
   "lastUpdated": "This information was last updated on {{lastUpdatedDate, formatFullDate}}. It updates once per month.",
   "creditRatings": {
     "S": "Satisfactory",
@@ -15,35 +11,10 @@
     "dates": {
       "sectionTitle": "Important dates",
       "rts": {
-        "label": "Release-to-supervision date",
-        "value": "{{rtsDate, formatFullDate(fallbackText: 'No RTS date')}}",
-        "summary": "The RTS Date is a release to parole supervision without the need for a parole hearing, based upon completion credits earned through programming and education pursuant to M.G.L.c.127, §129D.",
         "moreInfoLink": "Learn more about RTS"
-      },
-      "maxRelease": {
-        "label": "Maximum release / wrap date",
-        "value": "{{adjustedMaxReleaseDate, formatFullDate(fallbackText: 'No MAX date')}}",
-        "summary_one": "You’ve earned {{count, number}} day off your maximum release / wrap date.",
-        "summary_other": "You’ve earned {{count, number}} days off your maximum release / wrap date.",
-        "breakdown": {
-          "original": {
-            "label": "Original MAX date",
-            "value": "{{ originalMaxReleaseDate, formatFullDate}}"
-          },
-          "change": {
-            "label": "Total reduction",
-            "value_one": "-{{count, number}} day",
-            "value_other": "-{{count, number}} days"
-          },
-          "adjusted": {
-            "label": "Adjusted MAX date",
-            "value": "{{ adjustedMaxReleaseDate, formatFullDate}}"
-          }
-        }
       },
       "parole": {
         "label": "Parole eligibility date (PE)",
-        "tag": "PE",
         "summary": "Questions regarding the calculation of parole eligibility dates should be directed to the Institutional Parole Officer."
       }
     },

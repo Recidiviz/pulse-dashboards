@@ -18,13 +18,12 @@
 import styled from "styled-components";
 
 import { Card, SlateCopy } from "~@jii/common-ui";
+import { CardDateInfo } from "~@jii/earned-good-time";
 import {
   defaultComponents,
   SentenceDatesComponents,
 } from "~@jii/sentence-dates";
 import { useUsMaTranslations } from "~@jii/translation";
-
-import { DateInfo } from "../Homepage/DatesSection/DateInfo";
 
 const ParoleCard = styled(Card)`
   margin: 0;
@@ -42,7 +41,7 @@ export const CardsWrapperOverride: SentenceDatesComponents["CardsWrapper"] = ({
       {children}
       {!hidden && (
         <ParoleCard>
-          <DateInfo label={t(($) => $.home.dates.parole.label)} muted />
+          <CardDateInfo label={t(($) => $.home.dates.parole.label)} muted />
           <SlateCopy>{t(($) => $.home.dates.parole.summary)}</SlateCopy>
         </ParoleCard>
       )}

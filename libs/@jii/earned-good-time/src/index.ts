@@ -15,7 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-export * from "./components/BulletTimeline";
 export * from "./components/CardDateInfo";
 export * from "./components/DateInfoShell";
 export * from "./components/EgtCopyWrapper/EgtCopyWrapper";

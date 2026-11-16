@@ -1,8 +1,4 @@
 {
-  "tags": {
-    "rts": "[US_MA]tags.rts",
-    "maxRelease": "[US_MA]tags.maxRelease"
-  },
   "lastUpdated": "[US_MA]lastUpdated",
   "creditRatings": {
     "S": "[US_MA]creditRatings.S",
@@ -15,35 +11,10 @@
     "dates": {
       "sectionTitle": "[US_MA]home.dates.sectionTitle",
       "rts": {
-        "label": "[US_MA]home.dates.rts.label",
-        "value": "[US_MA]home.dates.rts.value",
-        "summary": "[US_MA]home.dates.rts.summary",
         "moreInfoLink": "[US_MA]home.dates.rts.moreInfoLink"
-      },
-      "maxRelease": {
-        "label": "[US_MA]home.dates.maxRelease.label",
-        "value": "[US_MA]home.dates.maxRelease.value",
-        "summary_one": "[US_MA]home.dates.maxRelease.summary_one",
-        "summary_other": "[US_MA]home.dates.maxRelease.summary_other",
-        "breakdown": {
-          "original": {
-            "label": "[US_MA]home.dates.maxRelease.breakdown.original.label",
-            "value": "[US_MA]home.dates.maxRelease.breakdown.original.value"
-          },
-          "change": {
-            "label": "[US_MA]home.dates.maxRelease.breakdown.change.label",
-            "value_one": "[US_MA]home.dates.maxRelease.breakdown.change.value_one",
-            "value_other": "[US_MA]home.dates.maxRelease.breakdown.change.value_other"
-          },
-          "adjusted": {
-            "label": "[US_MA]home.dates.maxRelease.breakdown.adjusted.label",
-            "value": "[US_MA]home.dates.maxRelease.breakdown.adjusted.value"
-          }
-        }
       },
       "parole": {
         "label": "[US_MA]home.dates.parole.label",
-        "tag": "[US_MA]home.dates.parole.tag",
         "summary": "[US_MA]home.dates.parole.summary"
       }
     },

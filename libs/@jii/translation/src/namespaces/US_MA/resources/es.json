@@ -1,8 +1,4 @@
 {
-  "tags": {
-    "rts": "RTS",
-    "maxRelease": "MÁX"
-  },
   "lastUpdated": "Esta información se actualizó por última vez en {{lastUpdatedDate, formatFullDate}}. Se actualiza una vez al mes.",
   "creditRatings": {
     "S": "Satisfactorio",
@@ -15,35 +11,10 @@
     "dates": {
       "sectionTitle": "Fechas importantes",
       "rts": {
-        "label": "Fecha de liberación bajo supervisión (fecha RTS, Release to Supervision)",
-        "value": "{{rtsDate, formatFullDate(fallbackText: 'Sin fecha RTS')}}",
-        "summary": "La fecha RTS es una liberación a supervisión sin necesidad de una audiencia de libertad condicional, basada en los créditos por finalización obtenidos a través de la programación y la educación, conforme a M.G.L. c. 127, §129D.",
         "moreInfoLink": "Obtenga más información sobre la fecha RTS"
-      },
-      "maxRelease": {
-        "label": "Fecha máxima de liberación (MÁX)",
-        "value": "{{adjustedMaxReleaseDate, formatFullDate(fallbackText: 'Sin fecha MÁX')}}",
-        "summary_one": "Has ganado {{count, number}} días menos en su fecha máxima de liberación.",
-        "summary_other": "Has ganado {{count, number}} días menos en su fecha máxima de liberación.",
-        "breakdown": {
-          "original": {
-            "label": "Fecha original MÁX",
-            "value": "{{ originalMaxReleaseDate, formatFullDate}}"
-          },
-          "change": {
-            "label": "Reducción total",
-            "value_one": "-{{count, number}} día",
-            "value_other": "-{{count, number}} días"
-          },
-          "adjusted": {
-            "label": "Fecha de MÁX ajustada",
-            "value": "{{ adjustedMaxReleaseDate, formatFullDate}}"
-          }
-        }
       },
       "parole": {
         "label": "Fecha de elegibilidad de liberación condicional\n (fecha PE, Parole Eligibility)",
-        "tag": "PE",
         "summary": "Las preguntas sobre el cálculo de las fechas de liberación condicional deben dirigirse al oficial de libertad condicional institucional (IPO, Institutional Parole Officer)."
       }
     },
