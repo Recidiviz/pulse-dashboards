@@ -46,6 +46,13 @@ export class ResidentNavBarPresenter {
   get homeLink() {
     if (!("personPseudoId" in this.routeParams)) return;
 
+    // TODO(OBT-57274) Grant usNycSentenceDatesV1 ResidentFlag
+    if (
+      this.routeParams.stateSlug === "new-york-city" &&
+      !this.residentFlags?.usNycSentenceDatesV1
+    )
+      return;
+
     return {
       to: State.Resident.buildPath(this.routeParams),
       end: true,

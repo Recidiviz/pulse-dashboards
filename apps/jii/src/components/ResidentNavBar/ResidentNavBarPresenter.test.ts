@@ -74,6 +74,30 @@ describe("with resident route", () => {
   });
 });
 
+describe("home link in New York City", () => {
+  const nycRouteParams = {
+    stateSlug: "new-york-city",
+    personPseudoId: testResident.pseudonymizedId,
+  } as const;
+
+  test("shown with usNycSentenceDatesV1", () => {
+    presenter = new ResidentNavBarPresenter(userStore, nycRouteParams, {
+      usNycSentenceDatesV1: true,
+    });
+
+    expect(presenter.homeLink).toEqual({
+      to: `/new-york-city/${testResident.pseudonymizedId}`,
+      end: true,
+    });
+  });
+
+  test("hidden without usNycSentenceDatesV1", () => {
+    presenter = new ResidentNavBarPresenter(userStore, nycRouteParams, {});
+
+    expect(presenter.homeLink).toBeUndefined();
+  });
+});
+
 describe("with non-resident route", () => {
   beforeEach(() => {
     presenter = new ResidentNavBarPresenter(userStore, { stateSlug });
