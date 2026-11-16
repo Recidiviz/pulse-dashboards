@@ -15,6 +15,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import * as Sentry from "@sentry/react-native";
+import { renderHook } from "@testing-library/react-native";
 import { addDays } from "date-fns";
 
 import {
@@ -22,11 +24,35 @@ import {
   IN_PROGRESS_PLANNER,
   NOT_STARTED_PLANNER,
 } from "../api/mockSuccessPlanner";
-import { canResendSuccessPlanner } from "./useSuccessPlanner";
+import {
+  canResendSuccessPlanner,
+  useSuccessPlanner,
+} from "./useSuccessPlanner";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
 );
+
+jest.mock("@sentry/react-native", () => ({
+  captureException: jest.fn(),
+}));
+
+jest.mock("./useIsSuccessPlannerVisible", () => ({
+  useIsSuccessPlannerVisible: () => true,
+}));
+
+const mockGetCheckInUseQuery = jest.fn();
+jest.mock("~@meetings/app/shared/api", () => ({
+  jiiTrpc: {
+    meetingsStaff: {
+      usNe: {
+        getCheckIn: {
+          useQuery: (...args: unknown[]) => mockGetCheckInUseQuery(...args),
+        },
+      },
+    },
+  },
+}));
 
 describe("canResendSuccessPlanner", () => {
   const sentAt = COMPLETED_PLANNER.createdAt;
@@ -47,5 +73,41 @@ describe("canResendSuccessPlanner", () => {
     const longAfter = addDays(sentAt, 365);
     expect(canResendSuccessPlanner(NOT_STARTED_PLANNER, longAfter)).toBe(false);
     expect(canResendSuccessPlanner(IN_PROGRESS_PLANNER, longAfter)).toBe(false);
+  });
+});
+
+describe("useSuccessPlanner", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  test("returns the planner for a known version", () => {
+    mockGetCheckInUseQuery.mockReturnValue({
+      data: COMPLETED_PLANNER,
+      isLoading: false,
+      isError: false,
+    });
+
+    const { result } = renderHook(() => useSuccessPlanner("pseudo-1", true));
+
+    expect(result.current.planner).toEqual(COMPLETED_PLANNER);
+    expect(Sentry.captureException).not.toHaveBeenCalled();
+  });
+
+  // A getCheckIn result persisted before the version field existed hydrates
+  // without one, and rendering it would throw.
+  test("hides and reports a check-in with no version", () => {
+    const { version: _version, ...checkInWithoutVersion } = COMPLETED_PLANNER;
+    mockGetCheckInUseQuery.mockReturnValue({
+      data: checkInWithoutVersion,
+      isLoading: false,
+      isError: false,
+    });
+
+    const { result } = renderHook(() => useSuccessPlanner("pseudo-1", true));
+
+    expect(result.current.planner).toBeNull();
+    expect(result.current.isError).toBe(true);
+    expect(Sentry.captureException).toHaveBeenCalledTimes(1);
   });
 });

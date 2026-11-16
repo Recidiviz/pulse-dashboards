@@ -15,10 +15,13 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import * as Sentry from "@sentry/react-native";
 import { differenceInDays } from "date-fns";
+import { useEffect } from "react";
 
 import { jiiTrpc } from "~@meetings/app/shared/api";
 
+import { SUCCESS_PLANNER_SECTIONS } from "../config/successPlannerSections";
 import { SuccessPlanner } from "../model/successPlanner";
 import { useIsSuccessPlannerVisible } from "./useIsSuccessPlannerVisible";
 
@@ -56,12 +59,27 @@ export function useSuccessPlanner(
       { enabled: isVisible },
     );
 
-  if (!isVisible || !data) {
+  // A cached result from an older server can lack a version we know how to
+  // render, so treat it as a load error instead of letting the card throw.
+  const hasUnknownVersion =
+    !!data && !Object.hasOwn(SUCCESS_PLANNER_SECTIONS, data.version);
+
+  useEffect(() => {
+    if (isVisible && hasUnknownVersion) {
+      Sentry.captureException(
+        new Error(
+          `Success planner check-in has unknown version: ${String(data?.version)}`,
+        ),
+      );
+    }
+  }, [isVisible, hasUnknownVersion, data?.version]);
+
+  if (!isVisible || !data || hasUnknownVersion) {
     return {
       planner: null,
       canResendSuccessPlanner: false,
       isLoading,
-      isError,
+      isError: isError || (isVisible && hasUnknownVersion),
     };
   }
 
