@@ -97,7 +97,8 @@ describe("ScheduledCourtDatesPresenter", () => {
         {
           id: "unknown-docket-0",
           label: "Scheduled court date for docket: Unknown Docket Number",
-          description: "9:00 AM at Manhattan Supreme Court - Female Area.",
+          description:
+            "9:00 AM at Manhattan Supreme Court - Female Area, 100 Centre St, New York, NY 10013.",
         },
         {
           id: "CR-000102-26NY",
@@ -144,6 +145,18 @@ describe("ScheduledCourtDatesPresenter", () => {
       expect(
         describeDocket(parseISO("2026-12-01T00:00:00"), null, "SKA3"),
       ).toBe("At Brooklyn Supreme Court - Adams / 3rd Floor, in Brooklyn.");
+    });
+
+    it("includes the address of a court that has one", () => {
+      expect(describeDocket(parseISO("2026-12-01"), "9:00 AM", "CKS1")).toBe(
+        "9:00 AM at Brooklyn Criminal Court - Arraignment 1, 120 Schermerhorn St, Brooklyn, NY 11201, in Brooklyn.",
+      );
+    });
+
+    it("includes the address without a time", () => {
+      expect(describeDocket(parseISO("2026-12-01"), null, "CKS1")).toBe(
+        "At Brooklyn Criminal Court - Arraignment 1, 120 Schermerhorn St, Brooklyn, NY 11201, in Brooklyn.",
+      );
     });
 
     it("shows only the borough with a time when there is no location", () => {

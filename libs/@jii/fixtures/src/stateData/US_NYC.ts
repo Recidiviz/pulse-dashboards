@@ -138,7 +138,7 @@ export const usNycResidentJiiDataFixtures: RawUsNycResidentJiiData[] = [
         docketNumber: "CR-000105-27NY",
         nextCourtDate: relativeFixtureDate({ weeks: 2 }),
         nextCourtTime: null,
-        nextCourtLocation: "RMSC",
+        nextCourtLocation: "I-RMSC",
         nextCourtBorough: "I",
       },
     ],

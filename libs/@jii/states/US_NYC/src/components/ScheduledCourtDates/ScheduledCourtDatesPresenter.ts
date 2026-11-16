@@ -27,19 +27,26 @@ type Docket = UsNycResidentJiiData["preSentenceDockets"][number];
  * Returns the i18next context that selects which nextCourtDateDescription
  * variant describes this docket, or undefined when the docket has a date but
  * no location or borough, in which case the card shows no description even if
- * the docket has a court time.
+ * the docket has a court time. hasAddress picks the variants that include the
+ * court's street address, so courts without one get no empty address slot.
  */
-// TODO(OBT-56217) Replace with court address
-function descriptionContext({
-  nextCourtDate,
-  nextCourtTime,
-  nextCourtLocation,
-  nextCourtBorough,
-}: Docket) {
+function descriptionContext(
+  { nextCourtDate, nextCourtTime, nextCourtLocation, nextCourtBorough }: Docket,
+  hasAddress: boolean,
+) {
   if (!nextCourtDate) return "noDate";
-  if (nextCourtLocation && nextCourtBorough)
+  if (nextCourtLocation && nextCourtBorough) {
+    if (hasAddress)
+      return nextCourtTime
+        ? "timeLocationAddressAndBorough"
+        : "locationAddressAndBorough";
     return nextCourtTime ? "timeLocationAndBorough" : "locationAndBorough";
-  if (nextCourtLocation) return nextCourtTime ? "timeLocation" : "location";
+  }
+  if (nextCourtLocation) {
+    if (hasAddress)
+      return nextCourtTime ? "timeLocationAddress" : "locationAddress";
+    return nextCourtTime ? "timeLocation" : "location";
+  }
   if (nextCourtBorough) return nextCourtTime ? "timeBorough" : "borough";
   return undefined;
 }
@@ -75,9 +82,14 @@ export class ScheduledCourtDatesPresenter {
   // card's id and label from here instead.
   get dateIdOverride(): DateLabels {
     return this.stateSpecificData.preSentenceDockets.map((docket, i) => {
-      const context = descriptionContext(docket);
       const courtCode = docket.nextCourtLocation;
       const boroughCode = docket.nextCourtBorough;
+      // Courts without a known address map to "" in the resource.
+      const address = courtCode
+        ? this.t(($) => $.scheduledCourtDates.courtAddress[courtCode]) ||
+          undefined
+        : undefined;
+      const context = descriptionContext(docket, Boolean(address));
       return {
         id: docketDateId(docket, i),
         label: this.t(($) => $.scheduledCourtDates.nextCourtDateLabel, {
@@ -91,6 +103,7 @@ export class ScheduledCourtDatesPresenter {
               location: courtCode
                 ? this.t(($) => $.scheduledCourtDates.courtName[courtCode])
                 : undefined,
+              address,
               borough: boroughCode
                 ? this.t(($) => $.scheduledCourtDates.borough[boroughCode])
                 : undefined,
