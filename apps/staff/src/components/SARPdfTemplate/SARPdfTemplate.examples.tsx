@@ -27,7 +27,8 @@
 import { PDFViewer } from "@react-pdf/renderer";
 import React from "react";
 
-import { SAR, SARInsight, SARPdfTemplate } from "~sentencing-client";
+import { SAR, SARInsight } from "~sentencing-client";
+import { SARPdfTemplate } from "~sentencing-client/components/Summary/SARPdfTemplate/SARPdfTemplate";
 
 import {
   mockSAR,

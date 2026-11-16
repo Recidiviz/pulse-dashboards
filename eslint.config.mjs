@@ -58,6 +58,35 @@ const PAROLE_BOARD_TESTING_RESTRICTION = {
   message: "Parole Board test helpers are for tests and examples only.",
 };
 
+// The SAR PDF renderer (@react-pdf/renderer, fontkit and the template) ships in
+// its own chunk, which downloadSARPdf.lazy.ts loads with a dynamic import. A
+// static import of it anywhere else puts it back in the staff app's initial
+// download. Outside the SARPdfTemplate folder, code may import only the folder
+// itself, the lazy wrapper, loadSARInsight and the types; type-only imports of
+// the rest are fine because they leave no code behind.
+const SAR_PDF_MESSAGE =
+  "The SAR PDF renderer loads on demand. Import downloadSARPdf from ~sentencing-client instead.";
+const SAR_PDF_PUBLIC_MODULES =
+  "(?:index|downloadSARPdf\\.lazy|loadSARInsight|SARPdfTemplate\\.types)$";
+const SAR_PDF_RENDERER_RESTRICTION = {
+  regex: `^@react-pdf/|/SARPdfTemplate/(?!${SAR_PDF_PUBLIC_MODULES})`,
+  allowTypeImports: true,
+  message: SAR_PDF_MESSAGE,
+};
+// The same rule for the files inside the folder that load before the chunk,
+// which import their neighbours by relative path.
+const SAR_PDF_RENDERER_RELATIVE_RESTRICTION = {
+  regex: `^\\./(?!${SAR_PDF_PUBLIC_MODULES})`,
+  allowTypeImports: true,
+  message: SAR_PDF_MESSAGE,
+};
+const SAR_PDF_FOLDER = "**/components/Summary/SARPdfTemplate";
+const SAR_PDF_EAGER_FILES = [
+  `${SAR_PDF_FOLDER}/index.ts`,
+  `${SAR_PDF_FOLDER}/downloadSARPdf.lazy.ts`,
+  `${SAR_PDF_FOLDER}/loadSARInsight.ts`,
+];
+
 export default tseslint.config(
   {
     ignores: [
@@ -217,6 +246,46 @@ export default tseslint.config(
       "**/.examples/**",
       ...TEST_FILES,
     ],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            MAGNETIC_DI_RESTRICTION,
+            PAROLE_BOARD_FIXTURES_RESTRICTION,
+            PAROLE_BOARD_TESTING_RESTRICTION,
+          ],
+          patterns: [SAR_PDF_RENDERER_RESTRICTION],
+        },
+      ],
+    },
+  },
+  // The SARPdfTemplate files that load before the renderer chunk also may not
+  // import the rest of the folder by relative path.
+  {
+    files: SAR_PDF_EAGER_FILES,
+    rules: {
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            MAGNETIC_DI_RESTRICTION,
+            PAROLE_BOARD_FIXTURES_RESTRICTION,
+            PAROLE_BOARD_TESTING_RESTRICTION,
+          ],
+          patterns: [
+            SAR_PDF_RENDERER_RESTRICTION,
+            SAR_PDF_RENDERER_RELATIVE_RESTRICTION,
+          ],
+        },
+      ],
+    },
+  },
+  // The rest of the SARPdfTemplate folder is the renderer chunk itself, so it
+  // may import the renderer.
+  {
+    files: [`${SAR_PDF_FOLDER}/**`],
+    ignores: [...SAR_PDF_EAGER_FILES, ...TEST_FILES],
     rules: {
       "@typescript-eslint/no-restricted-imports": [
         "error",

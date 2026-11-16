@@ -15,10 +15,12 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-export { downloadSARPdf } from "./downloadSARPdf";
+// downloadSARPdf comes from the lazy wrapper, and the SARPdfTemplate component
+// isn't re-exported, so this barrel never statically imports the PDF renderer.
+// The root ESLint config enforces this; only examples import the component.
+export { downloadSARPdf } from "./downloadSARPdf.lazy";
 export { loadSARInsight } from "./loadSARInsight";
 export type { SARPdfTemplateProps } from "./SARPdfTemplate";
-export { SARPdfTemplate } from "./SARPdfTemplate";
 export type {
   LegendGlyph,
   PdfStyle,
