@@ -390,27 +390,39 @@ export const meetingRouter = router({
     ),
   deleteRecordings: auth0Procedure
     .input(deleteRecordingsInputSchema)
-    .mutation(async ({ input: { meetingId }, ctx: { prisma } }) => {
-      const meeting = await prisma.meeting.findUnique({
-        where: { id: meetingId },
-        select: {
-          recordingsGCSBucket: true,
-          recordingsFolderPath: true,
-        },
-      });
-
-      if (!meeting) {
-        throw new TRPCError({
-          code: "NOT_FOUND",
-          message: "Meeting with that id was not found",
+    .mutation(
+      async ({ input: { meetingId }, ctx: { prisma, user, isSkipAuth } }) => {
+        const meeting = await prisma.meeting.findUnique({
+          where: { id: meetingId },
+          select: {
+            recordingsGCSBucket: true,
+            recordingsFolderPath: true,
+            staffEmail: true,
+          },
         });
-      }
 
-      await deleteRecordingFiles(
-        meeting.recordingsGCSBucket,
-        meeting.recordingsFolderPath,
-      );
-    }),
+        if (!meeting) {
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message: "Meeting with that id was not found",
+          });
+        }
+
+        // Only the meeting creator can delete its recordings.
+        if (!isSkipAuth && meeting.staffEmail !== user.email) {
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message: "Only the meeting creator can delete its recordings",
+          });
+        }
+
+        // Trailing slash so the prefix can't match another meeting's folder.
+        await deleteRecordingFiles(
+          meeting.recordingsGCSBucket,
+          `${meeting.recordingsFolderPath}/`,
+        );
+      },
+    ),
   discardMeeting: auth0Procedure
     .input(discardMeetingInputSchema)
     .mutation(async ({ input: { meetingId }, ctx: { prisma } }) => {

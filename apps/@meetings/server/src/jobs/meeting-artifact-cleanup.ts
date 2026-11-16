@@ -50,7 +50,8 @@ async function deleteAudioFilesInFolder(
   try {
     const [files] = await storage
       .bucket(bucket)
-      .getFiles({ prefix: folderPath });
+      // Trailing slash so the prefix can't match another meeting's folder.
+      .getFiles({ prefix: `${folderPath}/` });
 
     const audioFiles = files.filter((file) => !file.name.endsWith(".json"));
 

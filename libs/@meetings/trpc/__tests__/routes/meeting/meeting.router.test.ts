@@ -781,6 +781,41 @@ describe("meeting router", () => {
     });
   });
 
+  describe("deleteRecordings", () => {
+    test("Should throw FORBIDDEN when the user did not create the meeting, and not delete the recordings", async () => {
+      // fakeMeetingStaff1 is owned by fakeStaff[1]; test client authenticates
+      // as fakeStaff[0].
+      const deleteRecordingFilesSpy = vi
+        .spyOn(meetingsTasks, "deleteRecordingFiles")
+        .mockResolvedValueOnce();
+
+      await expect(
+        testTRPCClient.v1.meeting.deleteRecordings.mutate({
+          meetingId: fakeMeetingStaff1.id,
+        }),
+      ).rejects.toMatchObject({
+        data: { code: "FORBIDDEN" },
+      });
+
+      expect(deleteRecordingFilesSpy).not.toHaveBeenCalled();
+    });
+
+    test("Should delete the recordings when the caller owns the meeting", async () => {
+      const deleteRecordingFilesSpy = vi
+        .spyOn(meetingsTasks, "deleteRecordingFiles")
+        .mockResolvedValueOnce();
+
+      await testTRPCClient.v1.meeting.deleteRecordings.mutate({
+        meetingId: fakeActiveMeeting.id,
+      });
+
+      expect(deleteRecordingFilesSpy).toHaveBeenCalledWith(
+        fakeActiveMeeting.recordingsGCSBucket,
+        `${fakeActiveMeeting.recordingsFolderPath}/`,
+      );
+    });
+  });
+
   describe("discardMeeting", () => {
     test("Should succeed if meeting does not exist", async () => {
       await expect(

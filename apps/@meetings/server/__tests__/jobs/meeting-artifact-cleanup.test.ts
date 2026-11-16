@@ -245,6 +245,9 @@ describe("cleanupStateData", () => {
       false,
     );
 
+    expect(mockGetFiles).toHaveBeenCalledWith({
+      prefix: "meetings/keep-json/",
+    });
     expect(stats.gcsFilesDeleted).toBe(2);
     expect(mockListedFileDelete).toHaveBeenCalledTimes(2);
     expect(mockFileSave).not.toHaveBeenCalled();
