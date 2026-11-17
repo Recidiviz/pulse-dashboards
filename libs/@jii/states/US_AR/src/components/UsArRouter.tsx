@@ -40,37 +40,29 @@ export function UsArRouter() {
           path={UsArMoreInformation.ImportantDates.path}
           element={<PageMoreInformationImportantDates />}
         />
-        {residentFlags.usArEdovoCredits && (
+        <Route
+          path={UsArMoreInformation.EarnedReleaseCredits.path}
+          element={<PageMoreInformationEarnedReleaseCredits />}
+        />
+      </Route>
+      <Route path={ProgramCatalog.path} element={<UsArProgramsLayout />}>
+        <Route
+          index
+          element={
+            <UsArProgramCatalog bannerStickyOffset={PROGRAMS_NAV_BAR_HEIGHT} />
+          }
+        />
+        <Route
+          path={ProgramCatalog.OnMyTablet.path}
+          element={<UsArOnMyTablet />}
+        />
+        {residentFlags.usArEdovoHistory && (
           <Route
-            path={UsArMoreInformation.EarnedReleaseCredits.path}
-            element={<PageMoreInformationEarnedReleaseCredits />}
+            path={ProgramCatalog.OnMyTablet.History.path}
+            element={<UsArOnMyTabletHistory />}
           />
         )}
       </Route>
-      {residentFlags.usArEdovoCredits ? (
-        <Route path={ProgramCatalog.path} element={<UsArProgramsLayout />}>
-          <Route
-            index
-            element={
-              <UsArProgramCatalog
-                bannerStickyOffset={PROGRAMS_NAV_BAR_HEIGHT}
-              />
-            }
-          />
-          <Route
-            path={ProgramCatalog.OnMyTablet.path}
-            element={<UsArOnMyTablet />}
-          />
-          {residentFlags.usArEdovoHistory && (
-            <Route
-              path={ProgramCatalog.OnMyTablet.History.path}
-              element={<UsArOnMyTabletHistory />}
-            />
-          )}
-        </Route>
-      ) : (
-        <Route path={ProgramCatalog.path} element={<UsArProgramCatalog />} />
-      )}
       <Route path="*" element={<NotFound />} />
     </Routes>
   );

@@ -73,10 +73,10 @@ export class UsArImportantDatesPresenter {
     const { metadata, t } = this;
     return {
       date: metadata.eligibilityDate,
-      // TODO(JII2-128): move the label into card
       label: t(
         ($) =>
-          $.importantDates.eligibilityDate.labels[metadata.eligibilityDateName],
+          $.importantDates.eligibilityDate.card[metadata.eligibilityDateName]
+            .label,
       ),
       description: this.programUnitsText
         ? `${this.eligibilityDescription} ${this.programUnitsText}`
@@ -94,29 +94,18 @@ export class UsArImportantDatesPresenter {
     };
   }
 
-  // TODO(JII2-128): simplify after launch
   private get eligibilityDescription(): string {
     const { metadata, t } = this;
-    return this.residentFlags.usArEdovoCredits
-      ? t(
-          ($) =>
-            $.importantDates.eligibilityDate.card[metadata.eligibilityDateName]
-              .description,
-        )
-      : t(
-          ($) =>
-            $.importantDates.eligibilityDate.description[
-              metadata.eligibilityDateName
-            ],
-        );
+    return t(
+      ($) =>
+        $.importantDates.eligibilityDate.card[metadata.eligibilityDateName]
+          .description,
+    );
   }
 
   private get overlays(): DateInfoProps["overlays"] {
     const { metadata, t } = this;
-    if (
-      !this.residentFlags.usArEdovoCredits ||
-      metadata.eligibilityDateName !== "Release Eligibility Date"
-    )
+    if (metadata.eligibilityDateName !== "Release Eligibility Date")
       return undefined;
 
     const programmingOverlay = t(

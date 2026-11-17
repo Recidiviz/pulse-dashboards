@@ -32,16 +32,9 @@ const overlayFixture = (name: string) => ({
 const usArResourceFixture = {
   importantDates: {
     eligibilityDate: {
-      labels: {
-        "Release Eligibility Date": "RE label",
-        "Transfer Eligibility Date": "TE label",
-      },
-      description: {
-        "Release Eligibility Date": "old RE description",
-        "Transfer Eligibility Date": "old TE description",
-      },
       card: {
         "Release Eligibility Date": {
+          label: "RE label",
           description: "new RE description",
           programUnitsRequired_one: "{{count}} unit",
           programUnitsRequired_other: "{{count}} units",
@@ -49,6 +42,7 @@ const usArResourceFixture = {
           programmingOverlay: overlayFixture("RE programming"),
         },
         "Transfer Eligibility Date": {
+          label: "TE label",
           description: "new TE description",
           goodTimeOverlay: overlayFixture("TE good time"),
           programmingOverlay: overlayFixture("TE programming"),
@@ -75,7 +69,7 @@ const transferEligibilityResident = usArStateDataSchema.parse({
   eligibilityDateName: "Transfer Eligibility Date",
 });
 
-const allFlagsOn = { usArEdovoCredits: true, usArMaxCpus: true };
+const allFlagsOn = { usArMaxCpus: true };
 
 function createPresenter(
   metadata: UsArResidentJiiData,
@@ -89,15 +83,6 @@ function createPresenter(
 }
 
 describe("dateEntries", () => {
-  it("shows the old description and no overlays when the flags are off", () => {
-    const [eligibilityEntry] = createPresenter(
-      releaseEligibilityResident,
-    ).dateEntries;
-
-    expect(eligibilityEntry.description).toBe("old RE description");
-    expect(eligibilityEntry.overlays).toBeUndefined();
-  });
-
   it("adds the program units to the description for RE when the flags are on", () => {
     const [eligibilityEntry] = createPresenter(
       releaseEligibilityResident,
@@ -119,9 +104,9 @@ describe("dateEntries", () => {
   });
 
   it("leaves out the program units when usArMaxCpus is off", () => {
-    const [eligibilityEntry] = createPresenter(releaseEligibilityResident, {
-      usArEdovoCredits: true,
-    }).dateEntries;
+    const [eligibilityEntry] = createPresenter(
+      releaseEligibilityResident,
+    ).dateEntries;
 
     expect(eligibilityEntry.description).toBe("new RE description");
     expect(eligibilityEntry.overlays?.[1].body).toBe("RE programming body");
@@ -156,9 +141,9 @@ describe("dateEntries", () => {
   });
 
   it("links each overlay to its section of the dates page", () => {
-    const [eligibilityEntry] = createPresenter(releaseEligibilityResident, {
-      usArEdovoCredits: true,
-    }).dateEntries;
+    const [eligibilityEntry] = createPresenter(
+      releaseEligibilityResident,
+    ).dateEntries;
 
     expect(eligibilityEntry.overlays?.map((overlay) => overlay.id)).toEqual([
       "goodTime",
