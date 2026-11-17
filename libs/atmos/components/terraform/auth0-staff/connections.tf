@@ -68,7 +68,7 @@ resource "auth0_connection" "email" {
     fed_metadata_xml                       = null
     fields_map                             = null
     forward_request_info                   = false
-    from                                   = "Recidiviz Transitional Housing <no-reply@recidiviz.org>"
+    from                                   = "Recidiviz Reentry Housing <no-reply@recidiviz.org>"
     gateway_url                            = null
     global_token_revocation_jwt_iss        = null
     global_token_revocation_jwt_sub        = null
@@ -105,7 +105,7 @@ resource "auth0_connection" "email" {
     signature_algorithm                    = null
     signature_method                       = null
     strategy_version                       = 0
-    subject                                = "Sign in to Idaho Transitional Housing"
+    subject                                = "Sign in to Idaho Reentry Housing"
     syntax                                 = "liquid"
     team_id                                = null
     template                               = file("${path.module}/templates/passwordless_email.html")
