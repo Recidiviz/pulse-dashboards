@@ -49,7 +49,11 @@ const OrderSelectedCount = styled(SelectedCount)`
   ${hideWhenPrintingStyle}
 `;
 
-export const FormOrderStep = observer(function FormOrderStep() {
+export const FormOrderStep = observer(function FormOrderStep({
+  submitAttempted = false,
+}: {
+  submitAttempted?: boolean;
+}) {
   const form = useOpportunityFormContext() as UsIaEarlyDischargeForm;
   const { person, chargesByJurisdiction } = form.opportunity;
   const { selectedChargesByJurisdiction } = form;
@@ -99,6 +103,7 @@ export const FormOrderStep = observer(function FormOrderStep() {
               key={jurisdiction}
               jurisdiction={jurisdiction}
               charges={charges}
+              submitAttempted={submitAttempted}
             />
           ))}
         </>

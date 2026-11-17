@@ -39,12 +39,14 @@ const ErrorRow = styled.p`
 export function ErrorMessage({
   children,
   className,
+  id,
 }: {
   children: ReactNode;
   className?: string;
+  id?: string;
 }) {
   return (
-    <ErrorRow role="alert" className={className}>
+    <ErrorRow role="alert" className={className} id={id}>
       <Icon
         kind={IconSVG.Error}
         size={16}

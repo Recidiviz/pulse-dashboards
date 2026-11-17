@@ -291,6 +291,16 @@ export class UsIaEarlyDischargeForm extends FormBase<
     return [...this.selectedChargesByJurisdiction.values()].flat().length;
   }
 
+  /**
+   * Returns the selected jurisdictions whose narrative is empty after
+   * trimming, in the order the form shows them.
+   */
+  get jurisdictionsMissingNarrative(): string[] {
+    return [...this.selectedChargesByJurisdiction.keys()].filter(
+      (jurisdiction) => !this.formData[narrativeKey(jurisdiction)]?.trim(),
+    );
+  }
+
   get currentUserIsSupervisingOfficer(): boolean {
     // isDemoMode allows Recidiviz users to demo signature functionality
     return isDemoMode() || !!this.getCurrentUserFromFormRecord();

@@ -33,6 +33,7 @@ import {
 import {
   DeselectedChargeKey,
   deselectedChargeKey,
+  UsIaEarlyDischargeDraftData,
   UsIaEarlyDischargeForm,
 } from "../UsIaEarlyDischargeForm";
 
@@ -267,6 +268,10 @@ describe("selected charges", () => {
     vi.spyOn(form, "draftData", "get").mockReturnValue(draftData);
   }
 
+  function setDraft(draftData: Partial<UsIaEarlyDischargeDraftData>) {
+    vi.spyOn(form, "draftData", "get").mockReturnValue(draftData);
+  }
+
   describe("selectedChargesByJurisdiction", () => {
     test("includes every charge when nothing is deselected", () => {
       expect([...form.selectedChargesByJurisdiction]).toEqual([
@@ -334,6 +339,33 @@ describe("selected charges", () => {
     test("counts only selected charges", () => {
       deselect("CHARGE-001");
       expect(form.selectedChargeCount).toBe(2);
+    });
+  });
+
+  describe("jurisdictionsMissingNarrative", () => {
+    test("lists every selected jurisdiction when no narrative is written", () => {
+      expect(form.jurisdictionsMissingNarrative).toEqual(["POLK", "LINN"]);
+    });
+
+    test("leaves out a jurisdiction whose narrative is written", () => {
+      setDraft({ "narrative-POLK": "Paid restitution in full." });
+      expect(form.jurisdictionsMissingNarrative).toEqual(["LINN"]);
+    });
+
+    test("counts a narrative of only spaces and line breaks as missing", () => {
+      setDraft({
+        "narrative-POLK": "  \n ",
+        "narrative-LINN": "Paid restitution in full.",
+      });
+      expect(form.jurisdictionsMissingNarrative).toEqual(["POLK"]);
+    });
+
+    test("ignores a jurisdiction whose charges are all deselected", () => {
+      setDraft({
+        "deselected-CHARGE-003": true,
+        "narrative-POLK": "Paid restitution in full.",
+      });
+      expect(form.jurisdictionsMissingNarrative).toEqual([]);
     });
   });
 });

@@ -27,14 +27,17 @@ vi.mock("../FormJurisdictionBlock", () => ({
   FormJurisdictionBlock: ({
     jurisdiction,
     charges,
+    submitAttempted,
   }: {
     jurisdiction: string;
     charges: UsIaEarlyDischargeCharge[];
+    submitAttempted: boolean;
   }) => (
     <section aria-label={`${jurisdiction} block`}>
       {charges.map((c) => (
         <div key={c.chargeExternalId}>{c.description}</div>
       ))}
+      {submitAttempted && <p>{jurisdiction} block: Submit pressed</p>}
     </section>
   ),
 }));
@@ -54,6 +57,7 @@ function charge(
 function renderStep(
   selectedChargesByJurisdiction: Map<string, UsIaEarlyDischargeCharge[]>,
   chargesByJurisdiction = selectedChargesByJurisdiction,
+  submitAttempted = false,
 ) {
   const form = {
     opportunity: {
@@ -70,7 +74,7 @@ function renderStep(
 
   render(
     <OpportunityFormProvider value={form}>
-      <FormOrderStep />
+      <FormOrderStep submitAttempted={submitAttempted} />
     </OpportunityFormProvider>,
   );
 }
@@ -163,5 +167,16 @@ describe("FormOrderStep", () => {
     expect(
       screen.getByRole("region", { name: "Discharge Order Report" }),
     ).not.toHaveStyleRule("display", "none", { media: "print" });
+  });
+
+  it("tells each block when Submit has been pressed", () => {
+    const selected = new Map([
+      ["POLK", [charge("POLK", "CHARGE-001", "THEFT")]],
+      ["LINN", [charge("LINN", "CHARGE-002", "BURGLARY")]],
+    ]);
+    renderStep(selected, selected, true);
+
+    expect(screen.getByText("POLK block: Submit pressed")).toBeInTheDocument();
+    expect(screen.getByText("LINN block: Submit pressed")).toBeInTheDocument();
   });
 });

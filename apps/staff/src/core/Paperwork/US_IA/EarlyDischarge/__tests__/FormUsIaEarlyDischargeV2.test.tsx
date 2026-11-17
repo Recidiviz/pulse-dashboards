@@ -15,13 +15,14 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 
 import { UsIaEarlyDischargeForm } from "../../../../../WorkflowsStore/Opportunity/Forms/UsIaEarlyDischargeForm";
 import { UsIaEarlyDischargeOpportunity } from "../../../../../WorkflowsStore/Opportunity/UsIa";
 import { UsIaEarlyDischargeOpportunityUpdate } from "../../../../../WorkflowsStore/Opportunity/UsIa/UsIaEarlyDischargeOpportunity/types";
 import { FormHeaderProps } from "../../../FormContainer";
 import { FormUsIaEarlyDischargeV2 } from "../FormUsIaEarlyDischargeV2";
+import { CHARGES_STEP_ID, narrativeFieldId } from "../utils";
 
 vi.mock("../../../FormContainer", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../../FormContainer")>()),
@@ -47,12 +48,28 @@ vi.mock("../FormChargesStep", () => ({
     emptySelectionAction,
   }: {
     emptySelectionAction?: string;
-  }) =>
-    emptySelectionAction ? (
-      <p>Charges step: {emptySelectionAction} pressed</p>
-    ) : null,
+  }) => (
+    <section id={CHARGES_STEP_ID}>
+      <input type="checkbox" aria-label="First charge" />
+      <input type="checkbox" aria-label="Second charge" />
+      {emptySelectionAction && (
+        <p>Charges step: {emptySelectionAction} pressed</p>
+      )}
+    </section>
+  ),
 }));
-vi.mock("../FormOrderStep", () => ({ FormOrderStep: () => null }));
+vi.mock("../FormOrderStep", () => ({
+  FormOrderStep: ({ submitAttempted }: { submitAttempted: boolean }) => (
+    <section>
+      <textarea id={narrativeFieldId("POLK")} aria-label="POLK narrative" />
+      <textarea
+        id={narrativeFieldId("BLACK HAWK")}
+        aria-label="BLACK HAWK narrative"
+      />
+      {submitAttempted && <p>Order step: Submit pressed</p>}
+    </section>
+  ),
+}));
 vi.mock("../SubmitForApprovalModal", () => ({
   SubmitForApprovalModal: ({ isOpen }: { isOpen: boolean }) =>
     isOpen ? <div role="dialog" aria-label="Submit for approval" /> : null,
@@ -62,20 +79,34 @@ const SUBMIT = "Submit for supervisor approval";
 
 function renderForm({
   charges = {},
-  selectedChargeCount = 1,
+  form = {},
 }: {
   charges?: UsIaEarlyDischargeOpportunityUpdate["charges"];
-  selectedChargeCount?: number;
+  form?: Partial<UsIaEarlyDischargeForm>;
 } = {}) {
   const opportunity = Object.assign(
     Object.create(UsIaEarlyDischargeOpportunity.prototype),
     {
       person: { supervisionType: "PROBATION" },
       updatesSubscription: { data: { charges } },
-      form: { selectedChargeCount } as UsIaEarlyDischargeForm,
+      // Copies descriptors rather than values, so a getter in form stays live.
+      form: Object.defineProperties(
+        {
+          selectedChargeCount: 1,
+          jurisdictionsMissingNarrative: [],
+          flushPendingInputs: vi.fn().mockResolvedValue(undefined),
+        },
+        Object.getOwnPropertyDescriptors(form),
+      ),
     },
   ) as UsIaEarlyDischargeOpportunity;
   return render(<FormUsIaEarlyDischargeV2 opportunity={opportunity} />);
+}
+
+async function pressSubmit() {
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: SUBMIT }));
+  });
 }
 
 describe("FormUsIaEarlyDischargeV2", () => {
@@ -90,12 +121,21 @@ describe("FormUsIaEarlyDischargeV2", () => {
 
   it("tells the charges step, instead of printing, when no charge is selected", () => {
     const print = vi.spyOn(window, "print").mockImplementation(() => undefined);
-    renderForm({ selectedChargeCount: 0 });
+    renderForm({ form: { selectedChargeCount: 0 } });
 
     fireEvent.click(screen.getByRole("button", { name: "Print" }));
 
     expect(print).not.toHaveBeenCalled();
     expect(screen.getByText("Charges step: print pressed")).toBeInTheDocument();
+  });
+
+  it("moves focus to the first charge checkbox when Print is pressed with none selected", () => {
+    vi.spyOn(window, "print").mockImplementation(() => undefined);
+    renderForm({ form: { selectedChargeCount: 0 } });
+
+    fireEvent.click(screen.getByRole("button", { name: "Print" }));
+
+    expect(screen.getByLabelText("First charge")).toHaveFocus();
   });
 
   it("asks the form container to print only the form", () => {
@@ -104,26 +144,77 @@ describe("FormUsIaEarlyDischargeV2", () => {
     expect(container.querySelector('[data-printable="true"]')).not.toBeNull();
   });
 
-  it("opens the confirmation from the header's Submit button", () => {
+  it("opens the confirmation from the header's Submit button", async () => {
     renderForm();
 
-    fireEvent.click(screen.getByRole("button", { name: SUBMIT }));
+    await pressSubmit();
 
     expect(
       screen.getByRole("dialog", { name: "Submit for approval" }),
     ).toBeInTheDocument();
   });
 
-  it("tells the charges step, instead of opening the confirmation, when no charge is selected", () => {
-    renderForm({ selectedChargeCount: 0 });
-    const submit = screen.getByRole("button", { name: SUBMIT });
+  it("tells the charges step, instead of opening the confirmation, when no charge is selected", async () => {
+    renderForm({ form: { selectedChargeCount: 0 } });
 
-    expect(submit).toBeEnabled();
-    fireEvent.click(submit);
+    expect(screen.getByRole("button", { name: SUBMIT })).toBeEnabled();
+    await pressSubmit();
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(
       screen.getByText("Charges step: submit pressed"),
+    ).toBeInTheDocument();
+  });
+
+  it("tells the order step, instead of opening the confirmation, when a selected narrative is empty", async () => {
+    renderForm({ form: { jurisdictionsMissingNarrative: ["POLK"] } });
+
+    await pressSubmit();
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByText("Order step: Submit pressed")).toBeInTheDocument();
+  });
+
+  it("moves focus to the first empty narrative, so the officer sees which one", async () => {
+    renderForm({
+      form: { jurisdictionsMissingNarrative: ["BLACK HAWK", "POLK"] },
+    });
+
+    await pressSubmit();
+
+    expect(screen.getByLabelText("BLACK HAWK narrative")).toHaveFocus();
+  });
+
+  it("moves focus to the first charge checkbox when no charge is selected", async () => {
+    renderForm({
+      form: {
+        selectedChargeCount: 0,
+        jurisdictionsMissingNarrative: ["POLK"],
+      },
+    });
+
+    await pressSubmit();
+
+    expect(screen.getByLabelText("First charge")).toHaveFocus();
+  });
+
+  it("checks the narratives only after saving what was just typed", async () => {
+    let saved = false;
+    renderForm({
+      form: {
+        flushPendingInputs: vi.fn(async () => {
+          saved = true;
+        }),
+        get jurisdictionsMissingNarrative() {
+          return saved ? [] : ["POLK"];
+        },
+      },
+    });
+
+    await pressSubmit();
+
+    expect(
+      screen.getByRole("dialog", { name: "Submit for approval" }),
     ).toBeInTheDocument();
   });
 

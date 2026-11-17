@@ -33,14 +33,12 @@ import {
 } from "../../../../WorkflowsStore/Opportunity/Forms/UsIaEarlyDischargeForm";
 import { resolveCurrentUserName } from "../../../../WorkflowsStore/Opportunity/Forms/utils";
 import { WorkflowsBadgePill } from "../../../BadgePill/BadgePill";
-import {
-  DEFAULT_MAX_CHAR_LENGTH,
-  DEFAULT_MIN_CHAR_LENGTH,
-} from "../../../constants";
+import { DEFAULT_MAX_CHAR_LENGTH } from "../../../constants";
 import { hideWhenPrintingStyle } from "../../../sharedComponents";
 import { SecureDetailsContent } from "../../../WorkflowsJusticeInvolvedPersonProfile/styles";
 import { useOpportunityFormContext } from "../../OpportunityFormContext";
 import { useReactiveInput } from "../../utils";
+import { ErrorMessage } from "./ErrorMessage";
 import {
   FieldLabel,
   FieldRow,
@@ -49,7 +47,7 @@ import {
   SectionHeader,
   SectionLabel,
 } from "./styles";
-import { chargeMetaLine, jurisdictionSlug } from "./utils";
+import { chargeMetaLine, jurisdictionSlug, narrativeFieldId } from "./utils";
 
 // Block and ChargeTableScroller drop their overflow on paper, because clipped
 // or scrolling boxes don't continue onto the next printed page.
@@ -145,6 +143,11 @@ const PrintedNarrativeText = styled.p`
   color: ${palette.pine1};
 `;
 
+const NarrativeErrorMessage = styled(ErrorMessage)`
+  margin-top: ${rem(spacing.sm)};
+  ${hideWhenPrintingStyle}
+`;
+
 const Signatures = styled.div`
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -191,11 +194,13 @@ function Signature({ signer, name, title, autoFilled }: SignatureProps) {
 type FormJurisdictionBlockProps = {
   jurisdiction: string;
   charges: UsIaEarlyDischargeCharge[];
+  submitAttempted?: boolean;
 };
 
 export const FormJurisdictionBlock = observer(function FormJurisdictionBlock({
   jurisdiction,
   charges,
+  submitAttempted = false,
 }: FormJurisdictionBlockProps) {
   const form = useOpportunityFormContext() as UsIaEarlyDischargeForm;
   const { userStore, workflowsStore } = useRootStore();
@@ -217,6 +222,9 @@ export const FormJurisdictionBlock = observer(function FormJurisdictionBlock({
       : `${jurisdiction} · ${pluralize(charges.length, "charge")}`;
 
   const slug = jurisdictionSlug(jurisdiction);
+  const narrativeText = String(narrative ?? "");
+  const showNarrativeError = submitAttempted && !narrativeText.trim();
+  const narrativeErrorId = `${narrativeFieldId(jurisdiction)}-error`;
 
   return (
     <Block
@@ -259,20 +267,25 @@ export const FormJurisdictionBlock = observer(function FormJurisdictionBlock({
           </ChargeTable>
         </ChargeTableScroller>
         <NarrativeField
-          id={`narrative-${slug}`}
+          id={narrativeFieldId(jurisdiction)}
           label={NARRATIVE_LABEL}
-          value={String(narrative ?? "")}
+          value={narrativeText}
           onChange={setNarrative}
-          minLength={DEFAULT_MIN_CHAR_LENGTH}
+          minLength={1}
           maxLength={DEFAULT_MAX_CHAR_LENGTH}
           showRequired
           showCountBottomRight
+          ariaInvalid={showNarrativeError}
+          ariaDescribedBy={showNarrativeError ? narrativeErrorId : undefined}
         />
+        {showNarrativeError && (
+          <NarrativeErrorMessage id={narrativeErrorId}>
+            Narrative required for {jurisdiction}
+          </NarrativeErrorMessage>
+        )}
         <PrintedNarrative>
           <FieldLabel>{NARRATIVE_LABEL}</FieldLabel>
-          <PrintedNarrativeText>
-            {String(narrative ?? "") || BLANK}
-          </PrintedNarrativeText>
+          <PrintedNarrativeText>{narrativeText || BLANK}</PrintedNarrativeText>
         </PrintedNarrative>
         <SectionHeader>
           <SectionLabel>Signatures</SectionLabel>

@@ -38,3 +38,11 @@ export function chargeMetaLine(
 export function jurisdictionSlug(jurisdiction: string): string {
   return jurisdiction.replace(/\s+/g, "");
 }
+
+/** Returns the id of the narrative text box in a jurisdiction's block. */
+export function narrativeFieldId(jurisdiction: string): string {
+  return `narrative-${jurisdictionSlug(jurisdiction)}`;
+}
+
+/** The id of Step 1, which holds the charge checkboxes. */
+export const CHARGES_STEP_ID = "us-ia-ed-charges-step";

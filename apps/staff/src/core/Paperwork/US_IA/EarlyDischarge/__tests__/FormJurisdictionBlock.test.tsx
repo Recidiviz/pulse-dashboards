@@ -20,12 +20,14 @@ import { axe } from "jest-axe";
 import { Mock } from "vitest";
 
 import { UsIaEarlyDischargeCharge } from "~datatypes";
+import { palette } from "~design-system";
 
 import { useRootStore } from "../../../../../components/StoreProvider";
 import { UsIaEarlyDischargeForm } from "../../../../../WorkflowsStore/Opportunity/Forms/UsIaEarlyDischargeForm";
 import { OpportunityFormProvider } from "../../../OpportunityFormContext";
 import { REACTIVE_INPUT_UPDATE_DELAY } from "../../../utils";
 import { FormJurisdictionBlock } from "../FormJurisdictionBlock";
+import { narrativeFieldId } from "../utils";
 
 vi.mock("../../../../../components/StoreProvider");
 
@@ -47,6 +49,7 @@ function charge(causeNumber: string): UsIaEarlyDischargeCharge {
 function renderBlock(
   charges: UsIaEarlyDischargeCharge[],
   formData: Record<string, string> = {},
+  { submitAttempted }: { submitAttempted?: boolean } = {},
 ) {
   (useRootStore as Mock).mockReturnValue({
     userStore: { userFullName: undefined, userFullNameFromAdminPanel: "" },
@@ -62,7 +65,11 @@ function renderBlock(
 
   render(
     <OpportunityFormProvider value={form}>
-      <FormJurisdictionBlock jurisdiction="BLACK HAWK" charges={charges} />
+      <FormJurisdictionBlock
+        jurisdiction="BLACK HAWK"
+        charges={charges}
+        submitAttempted={submitAttempted}
+      />
     </OpportunityFormProvider>,
   );
   return form;
@@ -192,5 +199,83 @@ describe("FormJurisdictionBlock", () => {
       "narrative-BLACK HAWK",
       "Paid restitution in full.",
     );
+  });
+
+  it("shows a one-character narrative's count as valid, since only an empty one blocks Submit", () => {
+    renderBlock([charge("FECR002891")], { "narrative-BLACK HAWK": "A" });
+
+    expect(screen.getByText("1", { selector: "label span" })).toHaveStyle({
+      color: palette.slate85,
+    });
+  });
+
+  it("gives the narrative the id Submit uses to focus it", () => {
+    renderBlock([charge("FECR002891")]);
+
+    expect(screen.getByRole("textbox")).toHaveAttribute(
+      "id",
+      narrativeFieldId("BLACK HAWK"),
+    );
+  });
+
+  describe("narrative error", () => {
+    const ERROR = "Narrative required for BLACK HAWK";
+
+    it("asks for the narrative once Submit is pressed with none written", () => {
+      renderBlock([charge("FECR002891")], {}, { submitAttempted: true });
+
+      expect(screen.getByRole("alert")).toHaveTextContent(ERROR);
+      const narrative = screen.getByRole("textbox");
+      expect(narrative).toHaveAttribute("aria-invalid", "true");
+      expect(narrative).toHaveAccessibleDescription(ERROR);
+    });
+
+    it("counts a narrative of only spaces as missing", () => {
+      renderBlock(
+        [charge("FECR002891")],
+        { "narrative-BLACK HAWK": "   " },
+        { submitAttempted: true },
+      );
+
+      expect(screen.getByRole("alert")).toHaveTextContent(ERROR);
+    });
+
+    it("waits for Submit before asking", () => {
+      renderBlock([charge("FECR002891")]);
+
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(screen.getByRole("textbox")).not.toHaveAttribute(
+        "aria-invalid",
+        "true",
+      );
+    });
+
+    it("clears as soon as the officer types, before the text is saved", () => {
+      renderBlock([charge("FECR002891")], {}, { submitAttempted: true });
+
+      fireEvent.change(screen.getByRole("textbox"), {
+        target: { value: "P" },
+      });
+
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(screen.getByRole("textbox")).not.toHaveAttribute(
+        "aria-invalid",
+        "true",
+      );
+    });
+
+    it("stays off the printed report", () => {
+      renderBlock([charge("FECR002891")], {}, { submitAttempted: true });
+
+      expect(screen.getByRole("alert")).toHaveStyleRule("display", "none", {
+        media: "print",
+      });
+    });
+
+    it("has no detectable accessibility violations while shown", async () => {
+      renderBlock([charge("FECR002891")], {}, { submitAttempted: true });
+
+      expect(await axe(document.body)).toHaveNoViolations();
+    });
   });
 });

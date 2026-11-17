@@ -23,6 +23,7 @@ import { UsIaEarlyDischargeCharge } from "~datatypes";
 import { UsIaEarlyDischargeForm } from "../../../../../WorkflowsStore/Opportunity/Forms/UsIaEarlyDischargeForm";
 import { OpportunityFormProvider } from "../../../OpportunityFormContext";
 import { FormChargesStep } from "../FormChargesStep";
+import { CHARGES_STEP_ID } from "../utils";
 
 function charge(
   jurisdiction: string,
@@ -247,6 +248,14 @@ describe("Select all", () => {
       screen.getByRole("region", { name: "Select charges" }),
     ).toHaveStyleRule("display", "none", { media: "print" });
   });
+});
+
+it("puts its checkboxes inside the element Submit uses to find the first one", () => {
+  renderStep([charge("POLK", "FECR001", "THEFT IN THE THIRD DEGREE")]);
+
+  expect(
+    screen.getByRole("checkbox").closest(`#${CHARGES_STEP_ID}`),
+  ).not.toBeNull();
 });
 
 describe("no-charges error", () => {

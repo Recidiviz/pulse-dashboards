@@ -28,6 +28,7 @@ import {
 import { FormChargesStep } from "./FormChargesStep";
 import { FormOrderStep } from "./FormOrderStep";
 import { SubmitForApprovalModal } from "./SubmitForApprovalModal";
+import { CHARGES_STEP_ID, narrativeFieldId } from "./utils";
 
 export const FormUsIaEarlyDischargeV2 = observer(
   function FormUsIaEarlyDischargeV2({
@@ -39,6 +40,7 @@ export const FormUsIaEarlyDischargeV2 = observer(
     const [emptySelectionAction, setEmptySelectionAction] = useState<
       "submit" | "print"
     >();
+    const [submitAttempted, setSubmitAttempted] = useState(false);
 
     if (!(opportunity instanceof UsIaEarlyDischargeOpportunity)) {
       return null;
@@ -52,13 +54,36 @@ export const FormUsIaEarlyDischargeV2 = observer(
 
     // Submit and Print stay enabled so officers aren't left stuck on a
     // disabled button; with no charge selected, Step 1 says what's missing.
-    const handleSubmitClick = () => {
-      if (form?.selectedChargeCount) setShowSubmitModal(true);
-      else setEmptySelectionAction("submit");
+    // Focus then moves to the first problem, which scrolls it into view in
+    // case its error is off screen, and lets a screen reader read the error.
+    const showEmptySelection = (action: "submit" | "print") => {
+      setEmptySelectionAction(action);
+      document
+        .querySelector<HTMLInputElement>(
+          `#${CHARGES_STEP_ID} input[type="checkbox"]`,
+        )
+        ?.focus();
+    };
+    const handleSubmitClick = async () => {
+      if (!form) return;
+      setSubmitAttempted(true);
+      // A narrative typed in the last moment hasn't been saved yet, and
+      // would read as empty.
+      await form.flushPendingInputs();
+      const [firstMissingNarrative] = form.jurisdictionsMissingNarrative;
+      if (form.selectedChargeCount === 0) {
+        showEmptySelection("submit");
+      } else if (firstMissingNarrative) {
+        document
+          .getElementById(narrativeFieldId(firstMissingNarrative))
+          ?.focus();
+      } else {
+        setShowSubmitModal(true);
+      }
     };
     const handlePrintClick = () => {
       if (form?.selectedChargeCount) window.print();
-      else setEmptySelectionAction("print");
+      else showEmptySelection("print");
     };
     const submitButton = form && !opportunity.hasChargesInSupervisorReview && (
       <SubmitButton onClick={handleSubmitClick}>
@@ -79,7 +104,7 @@ export const FormUsIaEarlyDischargeV2 = observer(
         printable
       >
         <FormChargesStep emptySelectionAction={emptySelectionAction} />
-        <FormOrderStep />
+        <FormOrderStep submitAttempted={submitAttempted} />
         {form && (
           <SubmitForApprovalModal
             isOpen={showSubmitModal}

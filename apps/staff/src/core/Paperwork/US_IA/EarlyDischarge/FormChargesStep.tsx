@@ -39,7 +39,7 @@ import {
   StepLabel,
   StepTitle,
 } from "./styles";
-import { jurisdictionSlug } from "./utils";
+import { CHARGES_STEP_ID, jurisdictionSlug } from "./utils";
 
 const JurisdictionLabelRow = styled.div`
   display: flex;
@@ -165,7 +165,10 @@ export const FormChargesStep = observer(function FormChargesStep({
   const showJurisdictionLabels = chargesByJurisdiction.size > 1;
 
   return (
-    <ChargesStepCard aria-labelledby="us-ia-ed-charges-step-title">
+    <ChargesStepCard
+      id={CHARGES_STEP_ID}
+      aria-labelledby="us-ia-ed-charges-step-title"
+    >
       <StepHeader>
         <div>
           <StepLabel>Step 1</StepLabel>
