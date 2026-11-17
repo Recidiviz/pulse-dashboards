@@ -23,6 +23,7 @@ import { useUsNycTranslations } from "~@jii/translation";
 import { withPresenterManager } from "~hydration-utils";
 
 import { HiddenDatesCardOverride } from "../ScheduledCourtDates/HiddenDatesCardOverride";
+import { SectionWrapper } from "../SectionWrapper/SectionWrapper";
 import { CardsWrapperOverride } from "./CardsWrapperOverride";
 import { SentenceInfoPresenter } from "./SentenceInfoPresenter";
 
@@ -36,6 +37,7 @@ const ManagedComponent: React.FC<{ presenter: SentenceInfoPresenter }> =
         data={presenter.sentenceInfoData}
         stateCode="US_NYC"
         componentOverrides={{
+          SectionWrapper,
           CardsWrapper: CardsWrapperOverride,
           HiddenDatesCard: HiddenDatesCardOverride,
         }}

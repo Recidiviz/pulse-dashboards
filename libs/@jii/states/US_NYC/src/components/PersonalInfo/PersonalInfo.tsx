@@ -34,6 +34,7 @@ import { palette, spacing, Toggle, typography } from "~design-system";
 import { withPresenterManager } from "~hydration-utils";
 
 import { HiddenDatesCardOverride } from "../ScheduledCourtDates/HiddenDatesCardOverride";
+import { SectionWrapper } from "../SectionWrapper/SectionWrapper";
 import { PersonalInfoPresenter } from "./PersonalInfoPresenter";
 
 const FieldCard = styled(Card)`
@@ -90,7 +91,7 @@ const ManagedComponent: React.FC<{ presenter: PersonalInfoPresenter }> =
     if (!fields.length) return null;
 
     return (
-      <div>
+      <SectionWrapper>
         <HomepageSectionHeading>{heading}</HomepageSectionHeading>
         {hidden && <HiddenSubHeading>{hiddenSubheading}</HiddenSubHeading>}
         <StyledWrapper>
@@ -117,7 +118,7 @@ const ManagedComponent: React.FC<{ presenter: PersonalInfoPresenter }> =
             {toggleLabel}
           </Toggle>
         </ToggleWrapper>
-      </div>
+      </SectionWrapper>
     );
   });
 

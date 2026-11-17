@@ -22,15 +22,20 @@ import {
   HomepageSectionHeading as BaseHomepageSectionHeading,
   PageContainer as BasePageContainer,
 } from "~@jii/common-ui";
+import { spacing } from "~design-system";
+
+import { SectionWrapper } from "../../components/SectionWrapper/SectionWrapper";
 
 export const PageContainer = styled(BasePageContainer)`
   display: flex;
   flex-direction: column;
   gap: ${rem(64)};
   align-self: stretch;
+  padding-top: ${rem(spacing.xl)};
+  padding-bottom: ${rem(spacing.xxl)};
 `;
 
-export const SpacedDiv = styled.div<{
+export const SpacedDiv = styled(SectionWrapper)<{
   $gap?: number;
 }>`
   display: flex;
@@ -41,6 +46,11 @@ export const SpacedDiv = styled.div<{
   ${({ $gap }) => css`
     gap: ${$gap ? rem($gap) : rem(20)};
   `}
+
+  && > * {
+    margin-top: 0;
+    margin-bottom: 0;
+  }
 `;
 
 export const HomepageSectionHeading = styled(BaseHomepageSectionHeading)`
