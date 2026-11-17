@@ -104,9 +104,9 @@ export const usNycResidentJiiDataFixtures: RawUsNycResidentJiiData[] = [
       addressCity: "BRONX",
       addressState: "NY",
     },
-    legalStatus: "Sentenced",
+    legalStatus: null,
     preSentenceDockets: [],
-    sentencedDate: relativeFixtureDate({ months: -1 }),
+    sentencedDate: null,
     projectedDischargeDate: null,
   },
   {
@@ -125,7 +125,7 @@ export const usNycResidentJiiDataFixtures: RawUsNycResidentJiiData[] = [
       addressCity: "STATEN ISLAND",
       addressState: "NY",
     },
-    legalStatus: "Sentenced",
+    legalStatus: "Pre-sentence",
     preSentenceDockets: [
       {
         docketNumber: "CR-000105-26NY",
