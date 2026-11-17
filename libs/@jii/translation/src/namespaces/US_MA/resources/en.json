@@ -683,6 +683,19 @@
             "address": "Address",
             "county": "County"
           }
+        },
+        "factSheet": {
+          "heading": "More information",
+          "fileType": "PDF",
+          "tapToView": "Tap to view the document",
+          "close": "Close",
+          "pagesLabel": "Fact sheet pages",
+          "pageIndicator": "Page {{current}} of {{total}}",
+          "zoomIn": "Zoom in",
+          "zoomOut": "Zoom out",
+          "zoomLevel": "{{percent}}%",
+          "loadError": "We couldn't open this fact sheet.",
+          "tryAgain": "Try again"
         }
       },
       "housing": {

@@ -24,24 +24,52 @@ import baseConfig, {
   reactConfig,
 } from "../../../../eslint.config.mjs";
 
-export default tseslint.config(baseConfig, reactConfig, {
-  files: ["**/*.js", "**/*.jsx", "**/*.ts", "**/*.tsx"],
-  rules: {
-    "no-restricted-imports": [
-      "error",
-      {
-        paths: [
-          ...jiiRestrictedImports,
-          // states that fully adopt the translation framework can also adopt this rule;
-          // for now it's only here
-          {
-            name: "@jii/data",
-            importNames: ["hydrateTemplate"],
-            message:
-              "Please use templates from @jii/translation instead of Handlebars",
-          },
-        ],
-      },
-    ],
+const restrictedImportPaths = [
+  ...jiiRestrictedImports,
+  // states that fully adopt the translation framework can also adopt this rule;
+  // for now it's only here
+  {
+    name: "@jii/data",
+    importNames: ["hydrateTemplate"],
+    message: "Please use templates from @jii/translation instead of Handlebars",
   },
-});
+];
+
+export default tseslint.config(
+  baseConfig,
+  reactConfig,
+  {
+    files: ["**/*.js", "**/*.jsx", "**/*.ts", "**/*.tsx"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: restrictedImportPaths,
+          patterns: [
+            {
+              group: ["pdfjs-dist", "pdfjs-dist/*"],
+              message:
+                "Import pdf.js from FactSheetDocument/pdfjs.ts, which first loads the polyfills the Chrome 100 tablets need",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  // pdfjs.ts and pdfjsWorker.ts are allowed to import pdfjs-dist
+  {
+    files: [
+      "**/FactSheetDocument/pdfjs.ts",
+      "**/FactSheetDocument/pdfjsWorker.ts",
+    ],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          // Repeated because this rule replaces the one above for these files, rather than adding to it
+          paths: restrictedImportPaths,
+        },
+      ],
+    },
+  },
+);

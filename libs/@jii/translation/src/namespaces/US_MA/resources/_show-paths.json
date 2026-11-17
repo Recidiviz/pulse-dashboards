@@ -683,6 +683,19 @@
             "address": "[US_MA]reentry.resources.detail.contact.labels.address",
             "county": "[US_MA]reentry.resources.detail.contact.labels.county"
           }
+        },
+        "factSheet": {
+          "heading": "[US_MA]reentry.resources.detail.factSheet.heading",
+          "fileType": "[US_MA]reentry.resources.detail.factSheet.fileType",
+          "tapToView": "[US_MA]reentry.resources.detail.factSheet.tapToView",
+          "close": "[US_MA]reentry.resources.detail.factSheet.close",
+          "pagesLabel": "[US_MA]reentry.resources.detail.factSheet.pagesLabel",
+          "pageIndicator": "[US_MA]reentry.resources.detail.factSheet.pageIndicator",
+          "zoomIn": "[US_MA]reentry.resources.detail.factSheet.zoomIn",
+          "zoomOut": "[US_MA]reentry.resources.detail.factSheet.zoomOut",
+          "zoomLevel": "[US_MA]reentry.resources.detail.factSheet.zoomLevel",
+          "loadError": "[US_MA]reentry.resources.detail.factSheet.loadError",
+          "tryAgain": "[US_MA]reentry.resources.detail.factSheet.tryAgain"
         }
       },
       "housing": {

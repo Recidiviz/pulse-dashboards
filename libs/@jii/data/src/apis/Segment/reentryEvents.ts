@@ -139,6 +139,10 @@ export type ReentryEvents = {
     resourceName: string;
     source: "category_list" | "similar_resources" | "search";
   };
+  frontend_cre_fact_sheet_opened: {
+    resourceId: number;
+    resourceName: string;
+  };
   frontend_cre_description_toggled: {
     resourceId: number;
     resourceName: string;

@@ -15,10 +15,11 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { FC } from "react";
+import { FC, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { usePageTitle } from "~@jii/common-ui";
+import { useTrackEvent } from "~@jii/data";
 import { useUsMaTranslations } from "~@jii/translation";
 import { Button } from "~design-system";
 
@@ -26,6 +27,8 @@ import { useResource } from "../../../../hooks/useResource";
 import { Chip } from "../Chip/Chip";
 import { ContactInformation } from "../Contact/ContactInformation";
 import { buildContactInformation } from "../Contact/utils";
+import { FactSheetTile } from "../FactSheetTile/FactSheetTile";
+import { FactSheetViewer } from "../FactSheetViewer/FactSheetViewer";
 import { KeyDetails } from "../KeyDetails/KeyDetails";
 import { getKeyDetails } from "../KeyDetails/utils";
 import {
@@ -50,11 +53,23 @@ export const ResourceDetailContent: FC<ResourceDetailContentProps> = ({
   category,
   backPath,
 }) => {
+  const trackEvent = useTrackEvent();
+
   const { t } = useUsMaTranslations();
   const navigate = useNavigate();
   const resource = useResource(resourceId);
-  const { name, categories, tags, categoryAttributes } = resource;
+  const { name, categories, tags, categoryAttributes, hasFactSheet } = resource;
   usePageTitle(name);
+
+  const [isFactSheetOpen, setIsFactSheetOpen] = useState(false);
+
+  const openFactSheet = () => {
+    setIsFactSheetOpen(true);
+    trackEvent("frontend_cre_fact_sheet_opened", {
+      resourceId,
+      resourceName: name,
+    });
+  };
 
   const subcategories = categories
     .filter((cat) => cat.category.toLowerCase() === category.toLowerCase())
@@ -100,6 +115,21 @@ export const ResourceDetailContent: FC<ResourceDetailContentProps> = ({
         </SectionHeading>
         <ContactInformation rows={buildContactInformation(resource, t)} />
       </Section>
+
+      {hasFactSheet && (
+        <Section aria-labelledby="fact-sheet-heading">
+          <SectionHeading id="fact-sheet-heading">
+            {t(($) => $.reentry.resources.detail.factSheet.heading)}
+          </SectionHeading>
+          <FactSheetTile title={name} onClick={openFactSheet} />
+          <FactSheetViewer
+            isOpen={isFactSheetOpen}
+            onClose={() => setIsFactSheetOpen(false)}
+            resourceId={resourceId}
+            title={name}
+          />
+        </Section>
+      )}
 
       <BackButtonWrapper>
         <Button kind="secondary" onClick={() => navigate(backPath)}>

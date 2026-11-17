@@ -18,6 +18,20 @@ This requires an active gcloud login because it relies on your local Application
 
 **The offline database starts out empty and you will need to manually seed it with fixture data using `nx seed @jii/import`.** This is not run automatically when starting the server, but you can run it on demand for updated fixture data. The fixture data itself lives in `libs/@jii/fixtures`. This is the same fixture data that is used in deployments for the demo site and test accounts.
 
+### Testing on older browsers
+
+Most states reach this app through Edovo's tablet browser, which runs Chrome 100. Test anything that leans on newer browser features (like the fact sheet PDF viewer) in Chrome 100 before shipping.
+
+Use a production build, not the dev server. The build rewrites newer CSS and JS so Chrome 100 can read it, but the dev server serves files as-is, so Chrome 100 will look broken there even when the deployed app is fine.
+
+Chromium 100 has known security holes, so only use it for localhost. DO NOT log in to anything or browse other sites with it.
+
+1. Download Chromium 100: `npx @puppeteer/browsers@2.11.0 install chromium@972765`
+2. Start the backend: `nx offline @jii/server`
+3. Build the frontend in offline mode, from `apps/jii`: `npx vite build --mode offline --outDir ../../dist/apps/jii-offline`
+4. Serve the build, from `apps/jii`: `JII_BACKEND_PROXY_TARGET=http://localhost:4210 npx vite preview --mode offline --outDir ../../dist/apps/jii-offline`
+5. Open the preview URL in the Chromium you downloaded in step 1
+
 ### Reentry features
 
 Some states (e.g. Idaho) have integrated features shared with `apps/@reentry`; you will see them once you navigate to that state and select a resident from the search page. The Vite dev server includes proxy rules for communicating with the staging backend, so your dev environment will run against staging data for these features as well.
