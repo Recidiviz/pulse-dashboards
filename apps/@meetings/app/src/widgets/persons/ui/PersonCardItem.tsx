@@ -57,12 +57,12 @@ export function PersonCardItem({
 
   return (
     <View key={person.personId} className="mb-2 w-full px-4">
-      <View className="flex w-full flex-1 flex-col gap-2 rounded-[20px] bg-primary p-3">
+      <View className="flex w-full flex-col gap-2 rounded-[20px] bg-primary p-3">
         <BlockLink
           screen={personType === "client" ? "ClientProfile" : "ResidentProfile"}
           params={{ personId: person.personId.toString() }}
         >
-          <View className="w-full flex-1 flex-row items-center">
+          <View className="w-full flex-row items-center">
             <ImageBackground
               source={BgAvatarImage}
               className="mr-3 !size-11 items-center justify-center overflow-hidden rounded-full"
