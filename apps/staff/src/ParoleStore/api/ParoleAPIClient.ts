@@ -706,6 +706,8 @@ export class ParoleAPIClient implements ParoleAPI {
       ),
       fullTermDate: realSentenceDate(sentence.sentenceFullTermReleaseDate),
       isLife: sentence.sentenceIsLife,
+      isOutOfState: sentence.sentenceIsOutOfState,
+      isDeterminate: sentence.sentenceIsDeterminate,
       indeterminateStartDate: realSentenceDate(
         sentence.sentenceIndeterminateStartDate,
       ),

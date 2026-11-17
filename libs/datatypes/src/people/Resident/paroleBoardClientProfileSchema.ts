@@ -77,6 +77,8 @@ export const paroleBoardClientProfileSentenceSchema = z.object({
   sentenceMandatoryReleaseDate: nullishAsUndefined(z.string()),
   sentenceFullTermReleaseDate: nullishAsUndefined(z.string()),
   sentenceIsLife: nullishAsUndefined(z.boolean()),
+  sentenceIsOutOfState: nullishAsUndefined(z.boolean()),
+  sentenceIsDeterminate: nullishAsUndefined(z.boolean()),
   sentenceIndeterminateStartDate: nullishAsUndefined(z.string()),
   sentenceIndeterminateEndDateInclusive: nullishAsUndefined(z.string()),
 });

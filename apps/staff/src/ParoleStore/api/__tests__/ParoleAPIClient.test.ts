@@ -822,6 +822,52 @@ describe("ParoleAPIClient", () => {
       expect(offense.fullTermDate).toBeUndefined();
     });
 
+    it("carries each sentence's out-of-state and determinate flags onto its offense", async () => {
+      vi.spyOn(rootStore.firestoreStore, "getResident").mockResolvedValue(
+        buildUsIdResident({
+          metadata: {
+            stateCode: "US_ID",
+            crcFacilities: [],
+          },
+        }),
+      );
+      stubProfile(rootStore, {
+        demographics: {},
+        sentences: [
+          {
+            sentenceDocket: "CR-2020-001",
+            sentenceIsOutOfState: true,
+            sentenceIsDeterminate: true,
+          },
+          {
+            sentenceDocket: "CR-2021-002",
+            sentenceIsOutOfState: false,
+            sentenceIsDeterminate: false,
+          },
+          // US_CO sends both flags as null.
+          {
+            sentenceDocket: "CR-2022-003",
+            sentenceIsOutOfState: null,
+            sentenceIsDeterminate: null,
+          },
+        ],
+      });
+
+      const offenses = (await client.caseDetail("RES999")).offenseHistory
+        .offenses;
+
+      expect(
+        offenses.map(({ isOutOfState, isDeterminate }) => ({
+          isOutOfState,
+          isDeterminate,
+        })),
+      ).toEqual([
+        { isOutOfState: true, isDeterminate: true },
+        { isOutOfState: false, isDeterminate: false },
+        { isOutOfState: undefined, isDeterminate: undefined },
+      ]);
+    });
+
     it("maps US_CO's mrdTent/pedTent/incarcerationStartDate", async () => {
       rootStore.tenantStore.currentTenantId = "US_CO";
       vi.spyOn(rootStore.firestoreStore, "getResident").mockResolvedValue(

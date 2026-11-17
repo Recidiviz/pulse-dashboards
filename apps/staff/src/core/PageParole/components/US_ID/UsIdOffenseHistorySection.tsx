@@ -15,10 +15,12 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import { spacing, typography } from "@recidiviz/design-system";
 import { rem } from "polished";
 import styled from "styled-components";
 
 import { ParoleCase, ParoleOffense } from "~datatypes";
+import { Icon, IconSVG, palette } from "~design-system";
 
 import {
   ParoleFactLabel,
@@ -39,12 +41,28 @@ import {
   formatDateNumeric,
   SectionStack,
 } from "../shared";
+import { offenseFlagLabel } from "./offenseFlagLabel";
 
 // Shown for a date or date range that Idaho has not recorded on the offense yet.
 const EMPTY_PLACEHOLDER = "----";
 
 const OffenseCard = styled.div`
   ${paroleRecordCardStyles}
+`;
+
+// Holds the heading row and, under it, the offense's label, if it has one.
+const OffenseCardHeading = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: ${rem(spacing.xs)};
+`;
+
+const OffenseFlag = styled.div`
+  ${typography.Sans14}
+  display: flex;
+  align-items: center;
+  gap: ${rem(spacing.sm)};
+  color: ${palette.slate70};
 `;
 
 const OffenseFact = styled(ParoleFactStack)`
@@ -92,6 +110,8 @@ const formatDateRangeOrPlaceholder = (
 /**
  * US_ID-specific Offense Information section. Contains a card for each offense,
  * showing the conviction, its statute, and its case number, over a row of four sentencing facts.
+ * An out-of-state or determinate sentence also gets a label under its heading
+ * (see offenseFlagLabel).
  *
  * Each fact is either a date or a date range, or a placeholder if the date(s) are unknown.
  *
@@ -135,22 +155,36 @@ export function UsIdOffenseHistorySection({
                 ),
               },
             ];
+            const flagLabel = offenseFlagLabel(offense);
 
             return (
               <OffenseCard key={`${offense.docket}-${offense.conviction}`}>
-                <ParoleRecordHeader>
-                  <ParoleRecordHeading>
-                    {offense.conviction}
-                    {offense.statute && (
-                      <ParoleRecordHeaderDetail as="span">
-                        §{offense.statute}
-                      </ParoleRecordHeaderDetail>
-                    )}
-                  </ParoleRecordHeading>
-                  <ParoleRecordHeaderDetail>
-                    Case # {offense.docket}
-                  </ParoleRecordHeaderDetail>
-                </ParoleRecordHeader>
+                <OffenseCardHeading>
+                  <ParoleRecordHeader>
+                    <ParoleRecordHeading>
+                      {offense.conviction}
+                      {offense.statute && (
+                        <ParoleRecordHeaderDetail as="span">
+                          §{offense.statute}
+                        </ParoleRecordHeaderDetail>
+                      )}
+                    </ParoleRecordHeading>
+                    <ParoleRecordHeaderDetail>
+                      Case # {offense.docket}
+                    </ParoleRecordHeaderDetail>
+                  </ParoleRecordHeader>
+                  {flagLabel && (
+                    <OffenseFlag>
+                      <Icon
+                        kind={IconSVG.WarningCircle}
+                        size={16}
+                        color={palette.signal.important}
+                        aria-hidden="true"
+                      />
+                      {flagLabel}
+                    </OffenseFlag>
+                  )}
+                </OffenseCardHeading>
                 <FactRow>
                   {facts.map((fact) => (
                     <OffenseFact key={fact.label}>

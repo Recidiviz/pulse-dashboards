@@ -291,6 +291,10 @@ export const paroleOffenseSchema = z.object({
   offenseNarrative: z.string().optional(),
   statute: z.string().optional(),
   isLife: z.boolean().optional(),
+  // Whether another state imposed the sentence.
+  isOutOfState: z.boolean().optional(),
+  // Whether the sentence is a fixed term with no indeterminate portion.
+  isDeterminate: z.boolean().optional(),
   sentencingDate: z.string().optional(),
   sentenceStartDate: z.string().optional(),
   paroleEligibilityDate: z.string().optional(),

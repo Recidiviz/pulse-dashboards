@@ -210,4 +210,98 @@ describe("UsIdOffenseHistorySection", () => {
     expect(screen.getByText("Life")).toBeInTheDocument();
     expect(screen.getAllByText("----")).toHaveLength(2);
   });
+
+  describe("label under the heading", () => {
+    it("shows no label on a sentence that is neither out of state nor determinate", () => {
+      renderSection(caseWithOffenses(makeOffense({})));
+
+      expect(
+        screen.queryByText("Out-of-state offense"),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByText("Determinate sentence"),
+      ).not.toBeInTheDocument();
+    });
+
+    it("labels an out-of-state offense, even one with a parole eligibility date", () => {
+      renderSection(
+        caseWithOffenses(
+          makeOffense({
+            isOutOfState: true,
+            paroleEligibilityDate: "2026-03-01",
+          }),
+        ),
+      );
+
+      expect(screen.getByText("Out-of-state offense")).toBeInTheDocument();
+      expect(screen.getByText("March 1, 2026")).toBeInTheDocument();
+    });
+
+    it("labels a determinate sentence with no parole eligibility date", () => {
+      renderSection(
+        caseWithOffenses(
+          makeOffense({
+            isDeterminate: true,
+            paroleEligibilityDate: undefined,
+            indeterminateStartDate: undefined,
+            indeterminateEndDateInclusive: undefined,
+          }),
+        ),
+      );
+
+      expect(screen.getByText("Determinate sentence")).toBeInTheDocument();
+      // Parole Elig. and Indeterm. Length, the two facts the label explains.
+      expect(screen.getAllByText("----")).toHaveLength(2);
+    });
+
+    it("shows no label on a determinate sentence that has a parole eligibility date", () => {
+      renderSection(
+        caseWithOffenses(
+          makeOffense({
+            isDeterminate: true,
+            paroleEligibilityDate: "2026-03-01",
+          }),
+        ),
+      );
+
+      expect(
+        screen.queryByText("Determinate sentence"),
+      ).not.toBeInTheDocument();
+    });
+
+    it("shows only the out-of-state label on a sentence that is both", () => {
+      renderSection(
+        caseWithOffenses(
+          makeOffense({
+            isOutOfState: true,
+            isDeterminate: true,
+            paroleEligibilityDate: undefined,
+          }),
+        ),
+      );
+
+      expect(screen.getByText("Out-of-state offense")).toBeInTheDocument();
+      expect(
+        screen.queryByText("Determinate sentence"),
+      ).not.toBeInTheDocument();
+    });
+
+    it("labels each card by its own sentence", () => {
+      renderSection(
+        caseWithOffenses(
+          makeOffense({ docket: "CR25-08-1142", isOutOfState: true }),
+          makeOffense({
+            docket: "CR25-11-0877",
+            conviction: "Escape",
+            isDeterminate: true,
+            paroleEligibilityDate: undefined,
+          }),
+          makeOffense({ docket: "CR25-12-0310", conviction: "Burglary" }),
+        ),
+      );
+
+      expect(screen.getAllByText("Out-of-state offense")).toHaveLength(1);
+      expect(screen.getAllByText("Determinate sentence")).toHaveLength(1);
+    });
+  });
 });

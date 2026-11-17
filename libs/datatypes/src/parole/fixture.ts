@@ -17,6 +17,7 @@
 
 import {
   addDays,
+  addMonths,
   addYears,
   format,
   parseISO,
@@ -1307,6 +1308,48 @@ function buildOffenseHistory(
         indeterminateStartDate: iso(subMonths(today, 3)),
         indeterminateEndDateInclusive: iso(addYears(today, 3)),
       },
+      // Some residents also serve an out-of-state or a determinate sentence,
+      // so both of the Idaho card's labels have offline coverage. The
+      // out-of-state sentence is also determinate, as many are in Atlas, and
+      // keeps its parole eligibility date, so its card shows the out-of-state
+      // label alone.
+      ...(index % 5 === 1
+        ? [
+            {
+              county: "Sample County",
+              docket: `2020-CF-0${300 + index}`,
+              conviction: "Robbery",
+              classFelony: "Class 2 Felony",
+              sentence: "10 years",
+              dateOfOffense: iso(subYears(today, 6)),
+              convictionDate: iso(subYears(today, 5)),
+              statute: "18-6501",
+              isOutOfState: true,
+              isDeterminate: true,
+              sentencingDate: iso(subYears(today, 5)),
+              sentenceStartDate: iso(subYears(today, 5)),
+              paroleEligibilityDate: iso(addMonths(today, 4)),
+            },
+          ]
+        : []),
+      ...(index % 5 === 2
+        ? [
+            {
+              county: "Sample County",
+              docket: `2023-CF-0${400 + index}`,
+              conviction: "Escape",
+              classFelony: "Class 4 Felony",
+              sentence: "2 years",
+              dateOfOffense: iso(subYears(today, 2)),
+              convictionDate: iso(subMonths(today, 20)),
+              statute: "18-2505",
+              isDeterminate: true,
+              sentencingDate: iso(subMonths(today, 20)),
+              sentenceStartDate: iso(subMonths(today, 20)),
+              fullTermDate: iso(addMonths(today, 4)),
+            },
+          ]
+        : []),
       // Every fifth resident also carries a life sentence, so the card's
       // "Life" rows have offline coverage. A life sentence has no full term
       // or indeterminate end -- that is what `isLife` explains.
