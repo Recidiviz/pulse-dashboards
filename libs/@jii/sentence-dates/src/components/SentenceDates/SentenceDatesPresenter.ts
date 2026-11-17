@@ -120,7 +120,10 @@ export class SentenceDatesPresenter {
   }
 
   setHidden(nextHidden: boolean) {
-    this.segmentClient?.trackSentenceDatesToggled({ hidden: nextHidden });
+    this.segmentClient?.trackSentenceDatesToggled({
+      hidden: nextHidden,
+      section: this.copyKey,
+    });
     if (this.sessionHiddenState) {
       this.sessionHiddenState.setHidden(nextHidden);
     } else {

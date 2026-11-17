@@ -43,6 +43,7 @@ export class PersonalInfoPresenter {
     private readonly stateSpecificData: UsNycResidentJiiData,
     private readonly t: UsNycTFunction,
     private readonly hiddenState: PersonalInfoHiddenState,
+    private readonly trackToggled?: (hidden: boolean) => void,
   ) {
     makeAutoObservable(this, undefined, { autoBind: true });
   }
@@ -70,6 +71,7 @@ export class PersonalInfoPresenter {
   }
 
   setHidden(hidden: boolean) {
+    this.trackToggled?.(hidden);
     this.hiddenState.setHidden(hidden);
   }
 

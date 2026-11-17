@@ -121,6 +121,7 @@ export type ReentryEvents = {
 
   // Community Resource Explorer (CRE).
   // Search queries are logged server-side instead, so they never carry the resident's identity.
+  frontend_cre_entrypoint_clicked: { entryPoint: "home_card" };
   frontend_cre_category_selected: { category: string };
   frontend_cre_subcategory_selected: {
     category: string;

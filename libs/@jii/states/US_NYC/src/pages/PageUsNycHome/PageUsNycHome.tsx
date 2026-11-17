@@ -19,8 +19,11 @@ import { observer } from "mobx-react-lite";
 import { useTypedParams } from "react-router-typesafe-routes/dom";
 
 import { CallToActionCard, Redirect } from "~@jii/common-ui";
-import { useSingleResidentContext } from "~@jii/data";
-import { useResidentMetadata } from "~@jii/data";
+import {
+  useResidentMetadata,
+  useSingleResidentContext,
+  useTrackEvent,
+} from "~@jii/data";
 import { LastUpdatedBanner } from "~@jii/layout";
 import { State } from "~@jii/paths";
 import { palette } from "~design-system";
@@ -51,6 +54,7 @@ const ManagedComponent: React.FC<{ presenter: UsNycHomePresenter }> = observer(
   function PageUsNycHome({ presenter }) {
     const residentUrlParams = useTypedParams(State.Resident);
     const stateSpecificData = useResidentMetadata("US_NYC");
+    const trackEvent = useTrackEvent();
 
     // Residents without usNycSentenceDatesV1 keep the redirect until a US_NYC
     // home page is designed.
@@ -80,7 +84,6 @@ const ManagedComponent: React.FC<{ presenter: UsNycHomePresenter }> = observer(
               {COPY.communityResourceTitle}
             </HomepageSectionHeading>
             <CallToActionCard
-              //TODO(OBT-55734) Add Segment tracking
               linkTo={State.Resident.ResourceExplorer.buildPath(
                 residentUrlParams,
               )}
@@ -89,6 +92,11 @@ const ManagedComponent: React.FC<{ presenter: UsNycHomePresenter }> = observer(
               linkText={COPY.reentryAction}
               illustrationSrc={connectionsCoverSrc}
               illustrationBackground={palette.white}
+              onLinkClick={() =>
+                trackEvent("frontend_cre_entrypoint_clicked", {
+                  entryPoint: "home_card",
+                })
+              }
             />
           </SpacedDiv>
         </PageContainer>

@@ -234,7 +234,30 @@ describe("SentenceDatesPresenter", () => {
     it("saves and tracks the new value when setHidden is called", () => {
       presenterWithSetting(true).setHidden(false);
       expect(setHideSentenceDates).toHaveBeenCalledWith(false);
-      expect(trackSentenceDatesToggled).toHaveBeenCalledWith({ hidden: false });
+      expect(trackSentenceDatesToggled).toHaveBeenCalledWith({
+        hidden: false,
+        section: "sentenceDates",
+      });
+    });
+
+    it("tracks the copy key as the section", () => {
+      new SentenceDatesPresenter(
+        sentenceDatesFixture,
+        i18n.getFixedT("en", ["US_OZ", "common"]),
+        undefined,
+        {
+          userProperties: { hideSentenceDates: true },
+          setHideSentenceDates,
+        } as unknown as ResidentsStore,
+        { trackSentenceDatesToggled } as unknown as SegmentClient,
+        undefined,
+        sentenceDatesFixture.dates.map(({ id }) => ({ id, label: id })),
+        "scheduledCourtDates",
+      ).setHidden(false);
+      expect(trackSentenceDatesToggled).toHaveBeenCalledWith({
+        hidden: false,
+        section: "scheduledCourtDates",
+      });
     });
 
     describe("with session hidden state", () => {
@@ -263,6 +286,7 @@ describe("SentenceDatesPresenter", () => {
         expect(setSessionHidden).toHaveBeenCalledWith(false);
         expect(trackSentenceDatesToggled).toHaveBeenCalledWith({
           hidden: false,
+          section: "sentenceDates",
         });
         expect(setHideSentenceDates).not.toHaveBeenCalled();
       });

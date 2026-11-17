@@ -30,10 +30,11 @@ import { stateCodeFromCurrentUrl } from "../../utils/stateCodeFromCurrentUrl";
 import type { ReentryEvents } from "./reentryEvents";
 import type { SegmentEventName } from "./types";
 import { UsNeCheckInToolEvents } from "./usNeCheckInToolEvents";
+import type { UsNycEvents } from "./usNycEvents";
 
 // Every event JII sends. Add a list here with & to make it trackable.
 // TODO(OBT-55751): Add the event lists for the per-event methods below as they move over
-export type JiiEvents = ReentryEvents;
+export type JiiEvents = ReentryEvents & UsNycEvents;
 
 /**
  * Routes that exist only to move users through a login flow. Their URLs can contain
@@ -221,7 +222,9 @@ export class SegmentClient implements IntakeAnalytics {
   }
 
   /* Sentence Dates events */
-  trackSentenceDatesToggled(metadata: { hidden: boolean }) {
+  // section is the SentenceDates copyKey, which tells apart sections that share
+  // this event, such as US_NYC's sentence info and scheduled court dates.
+  trackSentenceDatesToggled(metadata: { hidden: boolean; section: string }) {
     this.track("frontend_sentence_dates_toggled", metadata);
   }
 

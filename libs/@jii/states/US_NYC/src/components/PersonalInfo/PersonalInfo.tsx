@@ -28,7 +28,7 @@ import {
   HomepageSectionHeading,
   SlateCopy,
 } from "~@jii/common-ui";
-import { useResidentMetadata } from "~@jii/data";
+import { useResidentMetadata, useTrackEvent } from "~@jii/data";
 import { useUsNycTranslations } from "~@jii/translation";
 import { palette, spacing, Toggle, typography } from "~design-system";
 import { withPresenterManager } from "~hydration-utils";
@@ -126,7 +126,14 @@ function usePresenter() {
   const stateSpecificData = useResidentMetadata("US_NYC");
   const { t } = useUsNycTranslations();
   const [hidden, setHidden] = useState(true);
-  return new PersonalInfoPresenter(stateSpecificData, t, { hidden, setHidden });
+  const trackEvent = useTrackEvent();
+  return new PersonalInfoPresenter(
+    stateSpecificData,
+    t,
+    { hidden, setHidden },
+    (nextHidden) =>
+      trackEvent("frontend_personal_info_toggled", { hidden: nextHidden }),
+  );
 }
 
 export const PersonalInfo = withPresenterManager({
