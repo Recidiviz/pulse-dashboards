@@ -46,6 +46,7 @@ export const InsightsSupervisorOpportunityDetailCard: React.FC<
   labels,
   cardInfo: {
     label,
+    insightsSupervisorOpportunityDetailCardTitle,
     priority,
     relevantClientsCount,
     officersWithRelevantClients,
@@ -59,7 +60,9 @@ export const InsightsSupervisorOpportunityDetailCard: React.FC<
     <CardWrapper>
       <CardHeader>
         <CardHeaderText>
-          <CardTitle>{label}</CardTitle>
+          <CardTitle>
+            {insightsSupervisorOpportunityDetailCardTitle ?? label}
+          </CardTitle>
           <CardSubtitle>{simplur`${relevantClientsCount} ${labels.supervisionJiiLabel} opportunities`}</CardSubtitle>
         </CardHeaderText>
         {priority === "HIGH" ? (

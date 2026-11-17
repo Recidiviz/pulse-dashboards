@@ -696,11 +696,13 @@ export class SupervisionSupervisorOpportunitiesPresenter extends WithJusticeInvo
       zeroGrantsTooltip,
       urlSection,
       insightsSupervisorOpportunityReviewCardTitle,
+      insightsSupervisorOpportunityDetailCardTitle,
     } = this.opportunityConfigurationStore.opportunities[opportunityType];
     return {
       priority,
       label,
       insightsSupervisorOpportunityReviewCardTitle,
+      insightsSupervisorOpportunityDetailCardTitle,
       officersWithRelevantClients: [],
       relevantClientsCount: 0,
       homepagePosition,

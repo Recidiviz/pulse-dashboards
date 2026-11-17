@@ -93,10 +93,15 @@ export class UsTxArsErsV2Configuration extends ApiOpportunityConfiguration {
     return "Awaiting Review";
   }
 
-  // The supervisor homepage card counts requests that may not need any
+  // The supervisor homepage review card counts requests that may not need any
   // supervisor action, so the title omits "requires supervisor review"
   get insightsSupervisorOpportunityReviewCardTitle(): string {
-    return this.label;
+    return `Clients in review for ${this.label}`;
+  }
+
+  // Distinguishes the eligible-clients card from the review card above it
+  get insightsSupervisorOpportunityDetailCardTitle(): string {
+    return `New clients eligible for ${this.label}`;
   }
 
   get grantApprovedTabTitle(): OpportunityTab {

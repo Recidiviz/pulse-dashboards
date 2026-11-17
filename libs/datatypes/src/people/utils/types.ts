@@ -82,5 +82,6 @@ export type OpportunityCardInfo = {
   zeroGrantsTooltip?: string;
   supervisorReviewCounts?: Record<string, number>;
   insightsSupervisorOpportunityReviewCardTitle?: string;
+  insightsSupervisorOpportunityDetailCardTitle?: string;
   urlSection: string;
 };
