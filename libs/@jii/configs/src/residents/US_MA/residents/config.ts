@@ -27,9 +27,6 @@ export const usMaResidentsConfig: ResidentsConfig = {
   translation: {
     additionalLanguages: ["es"],
   },
-  enabledUserFlags: {
-    useNewResidentData: parseISO("2026-10-08T12:00:00-07:00"),
-  },
   enabledResidentFacilityFlags: {
     NEC: {
       usMaReentry: parseISO("2026-11-09T07:00:00-05:00"),

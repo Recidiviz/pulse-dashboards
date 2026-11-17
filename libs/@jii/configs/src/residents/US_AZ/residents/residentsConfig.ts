@@ -33,7 +33,4 @@ export const usAzResidentsConfig: ResidentsConfig = {
   enabledResidentFlags: {
     usAzClassification: parseISO("2026-11-19T08:00:00-07:00"),
   },
-  enabledUserFlags: {
-    useNewResidentData: parseISO("2026-10-08T12:00:00-07:00"),
-  },
 };
