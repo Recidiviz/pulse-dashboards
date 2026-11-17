@@ -24,10 +24,10 @@ import { useUsAzTranslations } from "~@jii/translation";
 import { palette, spacing, typography } from "~design-system";
 
 import { useUsAzInfoPageFooterContents } from "../../../hooks/useUsAzInfoPageFooterContents";
-import { UsAzLastUpdatedBanner } from "../../UsAzLastUpdatedBanner";
 import { useUsAzSingleResidentContext } from "../../UsAzSingleResidentContext/UsAzSingleResidentContext";
 import { ExplainerCard } from "./ExplainerCard";
 import { Intro } from "./Intro";
+import { ClassificationLastUpdatedBanner } from "./LastUpdatedBanner";
 import { PointsAccordion } from "./PointsAccordion";
 import { ValuesCard } from "./ValuesCard";
 
@@ -51,7 +51,7 @@ export const ClassificationPage = () => {
   return (
     <>
       <SectionsWrapper>
-        <UsAzLastUpdatedBanner />
+        <ClassificationLastUpdatedBanner />
         <div>
           <Heading as="h1">
             {t(($) => $.classificationPoints.page.heading)}

@@ -102,8 +102,7 @@ export const ValuesCard = () => {
   } = t(($) => $.classificationPoints.page, {
     returnObjects: true,
     replace: {
-      faqPageUrl:
-        State.Resident.UsAzClassificationPoints.$.FAQ.buildRelativePath({}),
+      faqPageUrl: `${State.Resident.UsAzClassificationPoints.$.FAQ.buildRelativePath({})}#pointsChange-finishedProgramNoChange`,
     },
   });
 

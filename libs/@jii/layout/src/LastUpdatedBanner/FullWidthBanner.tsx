@@ -37,6 +37,7 @@ const Container = styled.div<{ $hideHeader: boolean; $stickyOffset: number }>`
   background: ${palette.marble3};
   color: ${palette.slate85};
   text-align: center;
+  text-wrap: balance;
   ${stickyHeader}
   top: ${({ $hideHeader, $stickyOffset }) =>
     $hideHeader

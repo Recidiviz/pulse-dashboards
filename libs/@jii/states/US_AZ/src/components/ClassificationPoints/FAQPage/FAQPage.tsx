@@ -15,19 +15,44 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { BackLink, CopyWrapper, PageLinksFooter } from "~@jii/common-ui";
-import { ScreenFillingWrapper } from "~@jii/layout";
+import { rem } from "polished";
+import { Link } from "react-router-dom";
+import styled from "styled-components";
+
+import {
+  BackLink,
+  CopyWrapper,
+  PageLinksFooter,
+  styles,
+} from "~@jii/common-ui";
+import { ScreenFillingWrapper, useScrollToHash } from "~@jii/layout";
 import { State } from "~@jii/paths";
-import { useUsAzTranslations } from "~@jii/translation";
+import { useCommonTranslations, useUsAzTranslations } from "~@jii/translation";
+import { palette, spacing, typography } from "~design-system";
 
 import { useUsAzInfoPageFooterContents } from "../../../hooks/useUsAzInfoPageFooterContents";
 import { AccordionSection } from "../../AccordionSection/AccordionSection";
 import { linkToDateSection } from "../../utils/utils";
 
+// copied from the info page, didn't seem worth sharing on its own
+const TOCWrapper = styled.section`
+  ${styles}
+
+  margin-bottom: ${rem(spacing.xxl)};
+
+  h2 {
+    ${typography.Sans14}
+
+    color: ${palette.slate85};
+  }
+`;
+
 export function ClassificationFAQ() {
   const { t } = useUsAzTranslations();
+  const { t: commonT } = useCommonTranslations();
+  useScrollToHash();
 
-  const { heading, backLink, questions } = t(
+  const { heading, backLink, ...sections } = t(
     ($) => $.classificationPoints.faq,
     {
       replace: {
@@ -39,20 +64,34 @@ export function ClassificationFAQ() {
     },
   );
 
+  const tocLinks = Object.entries(sections).map(([id, section]) => (
+    <li key={id}>
+      <Link to={`#${id}`}>{section.heading}</Link>
+    </li>
+  ));
+
   return (
     <ScreenFillingWrapper
       top={
         <article>
           <BackLink to={"../"}>{backLink}</BackLink>
           <CopyWrapper>{`# ${heading}`}</CopyWrapper>
-          <AccordionSection
-            accordionCopy={questions}
-            id="classification-points-faq"
-            sectionCopy={{
-              openAllCopy: t(($) => $.openAll),
-              closeAllCopy: t(($) => $.closeAll),
-            }}
-          />
+          <TOCWrapper>
+            <h2>{commonT(($) => $.infoPage.tocHeading)}</h2>
+            <ol>{tocLinks}</ol>
+          </TOCWrapper>
+          {Object.entries(sections).map(([id, section]) => (
+            <AccordionSection
+              key={id}
+              accordionCopy={section.questions}
+              id={id}
+              sectionCopy={{
+                header: section.heading,
+                openAllCopy: t(($) => $.openAll),
+                closeAllCopy: t(($) => $.closeAll),
+              }}
+            />
+          ))}
         </article>
       }
       bottom={<PageLinksFooter contents={useUsAzInfoPageFooterContents()} />}

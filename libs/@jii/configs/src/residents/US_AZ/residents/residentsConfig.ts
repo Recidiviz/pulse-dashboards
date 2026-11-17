@@ -28,11 +28,10 @@ export const usAzResidentsConfig: ResidentsConfig = {
   enabledResidentFacilityFlags: {
     PERRYVILLE: {
       usAzIonReferral: parseISO("2026-09-25T05:00:00-07:00"),
-      usAzClassification: parseISO("2026-10-08T07:00:00-07:00"),
     },
-    WINSLOW: {
-      usAzClassification: parseISO("2026-10-08T07:00:00-07:00"),
-    },
+  },
+  enabledResidentFlags: {
+    usAzClassification: parseISO("2026-11-19T08:00:00-07:00"),
   },
   enabledUserFlags: {
     useNewResidentData: parseISO("2026-10-08T12:00:00-07:00"),
