@@ -30,6 +30,7 @@ import { CaseloadView } from "../CaseloadView";
 import ModelHydrator from "../ModelHydrator";
 import MyCaseload from "../MyCaseload";
 import { OpportunityCaseloadView } from "../OpportunityCaseloadView";
+import { PastClassificationPage } from "../PastClassifications";
 import { UsNcRNASingleResident, UsNcRNAViewer } from "../UsNcRNA";
 import { workflowsRoute } from "../views";
 import WorkflowsHomepage from "../WorkflowsHomepage";
@@ -133,6 +134,10 @@ const PageWorkflows: React.FC = () => {
                 routeName: "tasksRoutePlanner",
               })}
               element={<WorkflowsTasksRoutePlanner />}
+            />
+            <Route
+              path={workflowsRoute({ routeName: "pastClassification" })}
+              element={<PastClassificationPage />}
             />
             <Route
               path={workflowsRoute({

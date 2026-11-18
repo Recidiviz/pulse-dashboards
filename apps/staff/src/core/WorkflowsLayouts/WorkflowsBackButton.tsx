@@ -28,6 +28,12 @@ import { isWorkflowsPathSection, workflowsUrl } from "../views";
 
 // Return the parent section of the URL based on the current page.
 export function parentOf(pathSections: string[]): string {
+  const [section, personId, subsection] = pathSections;
+  if (section === "residents" && subsection === "classifications") {
+    return workflowsUrl("residentProfile", {
+      justiceInvolvedPersonId: personId,
+    });
+  }
   if (isWorkflowsPathSection(pathSections[0])) {
     return workflowsUrl(pathSections[0]);
   }

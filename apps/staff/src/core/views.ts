@@ -116,6 +116,7 @@ export const WorkflowsPageIdList = [
   "opportunityAction",
   "tasksRoutePlanner",
   "rnaSingleResidentResults",
+  "pastClassification",
 ] as const;
 export type WorkflowsPage = (typeof WorkflowsPageIdList)[number];
 
@@ -141,6 +142,7 @@ export const WORKFLOWS_PATHS: Record<WorkflowsPage | "workflows", string> = {
   residentProfile: `/${DASHBOARD_VIEWS.workflows}/residents/${PERSON_ID_SLUG}`,
   rna: `/${DASHBOARD_VIEWS.workflows}/rna`,
   rnaSingleResidentResults: `/${DASHBOARD_VIEWS.workflows}/rna/${PERSON_ID_SLUG}`,
+  pastClassification: `/${DASHBOARD_VIEWS.workflows}/residents/${PERSON_ID_SLUG}/classifications/:classificationId`,
 };
 
 // Compute which pre-defined path sections never contain a person ID or opportunity ID
@@ -182,6 +184,7 @@ type WorkflowsPageParams = {
   opportunityPseudoId?: string;
   justiceInvolvedPersonId?: string;
   urlSection?: string;
+  classificationId?: string;
 };
 
 /**

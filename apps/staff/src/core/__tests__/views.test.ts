@@ -22,6 +22,7 @@ import {
   paroleUrl,
   WORKFLOWS_PATHS,
   WorkflowsPage,
+  workflowsUrl,
 } from "../views";
 
 describe("getRelativePath", () => {
@@ -41,6 +42,7 @@ describe("getRelativePath", () => {
       residentProfile: `/residents/:justiceInvolvedPersonId`,
       rna: `/rna`,
       rnaSingleResidentResults: `/rna/:justiceInvolvedPersonId`,
+      pastClassification: `/residents/:justiceInvolvedPersonId/classifications/:classificationId`,
     };
 
   test.each([...Object.keys(WORKFLOWS_PATHS)])(
@@ -74,6 +76,17 @@ describe("getRelativePath", () => {
       ).toEqual(INSIGHTS_RELATIVE_PATHS[routeName as InsightsPage]);
     },
   );
+});
+
+describe("workflowsUrl", () => {
+  it("fills in the past classification path", () => {
+    expect(
+      workflowsUrl("pastClassification", {
+        justiceInvolvedPersonId: "PSEUDO-1",
+        classificationId: "form-1",
+      }),
+    ).toEqual("/workflows/residents/PSEUDO-1/classifications/form-1");
+  });
 });
 
 describe("paroleUrl", () => {

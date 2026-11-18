@@ -38,6 +38,7 @@ import { CaseNoteSearch } from "../CaseNoteSearch";
 import { trpc } from "../CaseNoteSearch/trpc";
 import { usePersonTracking } from "../hooks/usePersonTracking";
 import OpportunityNotifications from "../OpportunityCaseloadView/OpportunityNotifications";
+import { PastClassifications } from "../PastClassifications";
 import { ProfileCapsule } from "../PersonCapsules";
 import {
   SectionCard,
@@ -349,6 +350,7 @@ const ResidentDetails = observer(function ResidentDetails({
     <>
       <ResidentHousing resident={resident} />
       <StateSpecificResidentInformation resident={resident} />
+      <PastClassifications resident={resident} />
       <Divider />
     </>
   );

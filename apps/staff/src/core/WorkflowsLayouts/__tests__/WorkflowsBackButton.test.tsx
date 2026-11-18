@@ -69,6 +69,12 @@ describe("parentOf", () => {
     expect(parentOf(["clients", "personId"])).toEqual("/workflows/clients");
     expect(parentOf(["residents", "personId"])).toEqual("/workflows/residents");
   });
+
+  it("returns the resident profile for a past classification", () => {
+    expect(
+      parentOf(["residents", "personId", "classifications", "formId"]),
+    ).toEqual("/workflows/residents/personId");
+  });
 });
 
 describe("WorkflowsBackButton", () => {
@@ -78,6 +84,12 @@ describe("WorkflowsBackButton", () => {
     renderAt("/workflows/clients/p1");
     const link = screen.getByRole("link", { name: /back/i });
     expect(link).toHaveAttribute("href", "/workflows/clients");
+  });
+
+  it("falls back to the resident profile on a past classification", () => {
+    renderAt("/workflows/residents/p1/classifications/form-1");
+    const link = screen.getByRole("link", { name: /back/i });
+    expect(link).toHaveAttribute("href", "/workflows/residents/p1");
   });
 
   it("renders a 'Home' link on a top-level page that isn't the homepage", () => {

@@ -20,6 +20,7 @@ import React from "react";
 
 import { useRootStore } from "../../components/StoreProvider";
 import { Client } from "../../WorkflowsStore";
+import { PastClassifications } from "../PastClassifications";
 import {
   ActiveSentences,
   ClientEmployer,
@@ -132,6 +133,7 @@ export const ResidentDetailSidebarComponents = {
   UsIdParoleDates,
   UsAzDates,
   UsNeGoodTimeLedger,
+  PastClassifications,
 };
 
 type ResidentDetailComponentName = keyof typeof ResidentDetailSidebarComponents;

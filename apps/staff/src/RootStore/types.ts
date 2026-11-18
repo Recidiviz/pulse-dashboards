@@ -78,6 +78,7 @@ export type FeatureVariant =
   | "hideWorkflowsOpportunities"
   | "hideWorkflowsResidentsPage"
   | "indefiniteSnooze"
+  | "pastClassifications"
   | "showMaskPIIToggle"
   | "supervisionUnrestrictedSearch"
   | "taskSnoozeReason"
@@ -320,6 +321,7 @@ export const allFeatureVariants: FeatureVariantMapping = {
   usNcCrrApprover: {},
   usNcRNAAutoEnablement: {},
   indefiniteSnooze: {},
+  pastClassifications: {},
   usIdDistrictSearch: {},
   usIaFinesAndFees: {},
   customTasks: {},
