@@ -40,6 +40,7 @@ import FirestoreStore, {
   ParoleBoardReportRef,
   ParoleBoardReportRow,
   ParoleBoardReportRowEntry,
+  ParoleBoardReportRowFieldName,
   ParoleBoardReportRowValues,
 } from "../../FirestoreStore";
 import UserStore from "../../RootStore/UserStore";
@@ -52,6 +53,25 @@ import { ResolvedRow } from "../report/resolveSection";
  * the submitted report, read-only, rendered from its snapshots.
  */
 export type ParoleBoardReportMode = "EDIT" | "READ";
+
+/**
+ * Returns how the report's writers identify a resolved row: its id, where it
+ * came from, and for a row from Atlas its label. The writers save the label
+ * as atlasLabel, which names the row after it drops out of Atlas, so every
+ * edit to a row from Atlas should pass the row through here.
+ *
+ * @param row - The row as resolveSection returned it.
+ */
+export function reportRowFor(
+  row: Pick<ResolvedRow<unknown>, "id" | "status" | "label">,
+): ParoleBoardReportRow {
+  if (row.status === "ADDED_BY_PHI") return { id: row.id, source: "PHI" };
+  return {
+    id: row.id,
+    source: "ATLAS",
+    ...(row.label !== null && { atlasLabel: row.label }),
+  };
+}
 
 /**
  * Starts the subscription if it hasn't started, and throws its error if it
@@ -239,11 +259,7 @@ export class ParoleBoardReportPresenter implements Hydratable {
     row: Pick<ResolvedRow<unknown>, "id" | "status" | "label">,
   ): { done: Promise<void>; undo: () => Promise<void> } {
     if (row.status === "IN_ATLAS") {
-      const reportRow = {
-        id: row.id,
-        source: "ATLAS" as const,
-        ...(row.label !== null && { atlasLabel: row.label }),
-      };
+      const reportRow = reportRowFor(row);
       const setRemoved = (removed: boolean) =>
         this.editReport((report) =>
           this.firestoreStore.setParoleBoardReportRowRemoved(
@@ -330,6 +346,32 @@ export class ParoleBoardReportPresenter implements Hydratable {
         section,
         row,
         values,
+      ),
+    );
+  }
+
+  /**
+   * Reverts a correctable field on one row, such as an instant offense's
+   * sentencing date, to its Atlas value by deleting the PHI's. Unlike saving
+   * null, which records that the PHI cleared the field, this shows Atlas's
+   * value again.
+   *
+   * @param section - The section's key in the report, such as
+   *   "offenseInformation".
+   * @param rowId - The row's Atlas id.
+   * @param field - The field's name within the row.
+   */
+  revertRowValue<Section extends ParoleBoardReportSectionKey>(
+    section: Section,
+    rowId: string,
+    field: ParoleBoardReportRowFieldName<Section>,
+  ): Promise<void> {
+    return this.editReport((report) =>
+      this.firestoreStore.revertParoleBoardReportRowValue(
+        report,
+        section,
+        rowId,
+        field,
       ),
     );
   }

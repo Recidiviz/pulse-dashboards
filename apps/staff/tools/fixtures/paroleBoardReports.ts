@@ -15,9 +15,12 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { subDays } from "date-fns";
+import { addDays, format, parseISO, subDays } from "date-fns";
 
-import { paroleHearingsFixtureByState } from "~datatypes";
+import {
+  paroleCasesFixtureByState,
+  paroleHearingsFixtureByState,
+} from "~datatypes";
 
 // The first US_ID resident on the Parole docket fixture, so the report is for
 // the same hearing the offline docket shows.
@@ -25,6 +28,18 @@ const [hearing] = paroleHearingsFixtureByState.US_ID;
 
 const PHI_EMAIL = "phi@example.com";
 const EDITED_AT = subDays(new Date(), 1);
+
+// The offense whose sentencing date the PHI corrected, and the date Atlas has
+// for it in the offline case fixture.
+const CORRECTED_OFFENSE_ID = "900101";
+const atlasSentencingDate = paroleCasesFixtureByState.US_ID[
+  hearing.pseudonymizedId
+].offenseHistory.offenses.find(
+  (offense) => offense.id === CORRECTED_OFFENSE_ID,
+)?.sentencingDate;
+const correctedSentencingDate = atlasSentencingDate
+  ? format(addDays(parseISO(atlasSentencingDate), 3), "yyyy-MM-dd")
+  : "2022-11-21";
 
 /**
  * A US_ID PHI report in progress, for nx offline staff. Offline Parole cases
@@ -64,6 +79,33 @@ export const paroleBoardReportsFixture = {
             updatedAt: EDITED_AT,
           },
           victim: { value: "YES", updatedBy: PHI_EMAIL, updatedAt: EDITED_AT },
+        },
+        rows: {
+          // Three days later than Atlas's date, so the card shows the PHI's.
+          [CORRECTED_OFFENSE_ID]: {
+            source: "ATLAS",
+            atlasLabel: "Armed Robbery §18-6501, Case # 2021-CF-0489",
+            fields: {
+              sentencingDate: {
+                value: correctedSentencingDate,
+                updatedBy: PHI_EMAIL,
+                updatedAt: EDITED_AT,
+              },
+            },
+          },
+          // An offense that has since dropped out of Atlas, which stays on
+          // the report under its saved label because the PHI dated it.
+          "900099": {
+            source: "ATLAS",
+            atlasLabel: "Burglary §18-1401, Case # 2019-CF-0077",
+            fields: {
+              sentencingDate: {
+                value: "2019-04-02",
+                updatedBy: PHI_EMAIL,
+                updatedAt: EDITED_AT,
+              },
+            },
+          },
         },
       },
       criminalHistory: {

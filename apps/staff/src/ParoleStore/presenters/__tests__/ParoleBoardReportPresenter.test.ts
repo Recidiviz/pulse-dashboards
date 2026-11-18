@@ -29,7 +29,10 @@ import type FirestoreStore from "../../../FirestoreStore";
 import type { ParoleBoardReportRef } from "../../../FirestoreStore";
 import type UserStore from "../../../RootStore/UserStore";
 import { FirestoreSubscription } from "../../../WorkflowsStore/subscriptions/FirestoreSubscription";
-import { ParoleBoardReportPresenter } from "../ParoleBoardReportPresenter";
+import {
+  ParoleBoardReportPresenter,
+  reportRowFor,
+} from "../ParoleBoardReportPresenter";
 
 const RECORD_ID = "us_id_000001";
 const HEARING_DATE = "2026-11-11";
@@ -106,6 +109,7 @@ let firestoreStore: {
   setParoleBoardReportRowRemoved: ReturnType<typeof vi.fn>;
   setParoleBoardReportFieldValue: ReturnType<typeof vi.fn>;
   setParoleBoardReportRowValues: ReturnType<typeof vi.fn>;
+  revertParoleBoardReportRowValue: ReturnType<typeof vi.fn>;
 };
 let userStore: {
   activeFeatureVariants: Record<string, unknown>;
@@ -150,6 +154,7 @@ beforeEach(() => {
     setParoleBoardReportRowRemoved: vi.fn().mockResolvedValue(undefined),
     setParoleBoardReportFieldValue: vi.fn().mockResolvedValue(undefined),
     setParoleBoardReportRowValues: vi.fn().mockResolvedValue(undefined),
+    revertParoleBoardReportRowValue: vi.fn().mockResolvedValue(undefined),
   };
   // A PHI with the report's feature variant on.
   userStore = {
@@ -549,6 +554,53 @@ describe("editReport", () => {
     );
   });
 
+  test("revertRowValue deletes the PHI's value so the row shows Atlas's again", async () => {
+    givenReportsForResident({
+      stateCode: "US_ID",
+      activeReportId: "report_1",
+      latestReport: null,
+    });
+    givenReport("report_1", makeReport("IN_PROGRESS"));
+    const presenter = makePresenter();
+    await presenter.hydrate();
+
+    await presenter.revertRowValue(
+      "offenseInformation",
+      "1001",
+      "sentencingDate",
+    );
+
+    expect(firestoreStore.revertParoleBoardReportRowValue).toHaveBeenCalledWith(
+      { recordId: RECORD_ID, reportId: "report_1" },
+      "offenseInformation",
+      "1001",
+      "sentencingDate",
+    );
+  });
+
+  test("revertRowValue refuses a report the profile shows read-only", async () => {
+    givenReportsForResident({
+      stateCode: "US_ID",
+      activeReportId: null,
+      latestReport: {
+        reportId: "report_1",
+        status: "SUBMITTED",
+        hearingDate: HEARING_DATE,
+      },
+    });
+    const presenter = makePresenter();
+    await presenter.hydrate();
+
+    await expect(
+      presenter.revertRowValue("offenseInformation", "1001", "sentencingDate"),
+    ).rejects.toThrow(
+      "Trying to edit a PHI report the profile shows read-only",
+    );
+    expect(
+      firestoreStore.revertParoleBoardReportRowValue,
+    ).not.toHaveBeenCalled();
+  });
+
   test("refuses to edit for a commissioner", async () => {
     userStore.canEditParoleBoardReports = false;
     const presenter = makePresenter();
@@ -663,5 +715,42 @@ describe("removeRow", () => {
 
     expect(firestoreStore.deleteParoleBoardReportRow).not.toHaveBeenCalled();
     expect(firestoreStore.restoreParoleBoardReportRow).not.toHaveBeenCalled();
+  });
+});
+
+describe("reportRowFor", () => {
+  test("names a row from Atlas by its label, so it keeps a name after leaving Atlas", () => {
+    expect(
+      reportRowFor({
+        id: "1001",
+        status: "IN_ATLAS",
+        label: "Robbery §18-6501, Case # CR25-08-1142",
+      }),
+    ).toEqual({
+      id: "1001",
+      source: "ATLAS",
+      atlasLabel: "Robbery §18-6501, Case # CR25-08-1142",
+    });
+    expect(
+      reportRowFor({
+        id: "0998",
+        status: "NO_LONGER_IN_ATLAS",
+        label: "Burglary §18-1401, Case # 2019-CF-0077",
+      }),
+    ).toEqual({
+      id: "0998",
+      source: "ATLAS",
+      atlasLabel: "Burglary §18-1401, Case # 2019-CF-0077",
+    });
+  });
+
+  test("gives a row the PHI added no label", () => {
+    expect(
+      reportRowFor({
+        id: "phi_1793800000000_a1b2c3d4",
+        status: "ADDED_BY_PHI",
+        label: null,
+      }),
+    ).toEqual({ id: "phi_1793800000000_a1b2c3d4", source: "PHI" });
   });
 });
