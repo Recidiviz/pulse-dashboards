@@ -24,7 +24,7 @@ On a runner without the image, `node-yarn-nx-setup` falls back to the `actions/c
 - every Monday, to pick up RunsOn's newest base image;
 - on manual dispatch.
 
-It assumes the `AWS_PACKER_ROLE_ARN` role through GitHub OIDC, with the permissions listed in recidiviz-data's runner_images README, and installs from the StepSecurity npm registry with `STEPSECURITY_NPM_TOKEN`. The token reaches yarn only as an environment variable during the build, so the AMI contains no credentials. The workflow keeps the newest four images per architecture.
+It assumes the `AWS_PACKER_ROLE_ARN` role through GitHub OIDC, with the permissions listed in recidiviz-data's runner_images README, and installs from the StepSecurity npm registry with `STEPSECURITY_NPM_TOKEN`. The token reaches yarn only as an environment variable during the build, so the AMI contains no credentials. Packer builds in the workflow's `REGION` (us-west-2) and copies each AMI under the same name to every other region in its `RUNS_ON_REGIONS`, since RunsOn stacks in both us-east-2 and us-west-2 launch our jobs; add a region there if another stack appears. The workflow keeps the newest four images per architecture in each region.
 
 To build by hand with AWS credentials for the RunsOn account:
 

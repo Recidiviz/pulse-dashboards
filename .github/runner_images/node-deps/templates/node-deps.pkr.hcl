@@ -21,6 +21,14 @@ variable "region" {
   default = "us-east-2"
 }
 
+# The other regions with a RunsOn stack. Packer copies each AMI there under the
+# same name, which runs-on.yml's wildcard lookup needs. Must not include
+# var.region.
+variable "ami_copy_regions" {
+  type    = list(string)
+  default = []
+}
+
 variable "image_name_prefix" {
   type    = string
   default = "pulse-node-deps"
@@ -91,6 +99,7 @@ source "amazon-ebs" "build-x64" {
   ami_name       = "x64-${var.image_name_prefix}-${local.ami_timestamp}-${var.deps_hash}"
   instance_type  = "m7i.2xlarge"
   region         = var.region
+  ami_regions    = var.ami_copy_regions
   source_ami     = data.amazon-ami.runs-on-ami-x64.id
   ssh_username   = "ubuntu"
   subnet_id      = var.subnet_id
@@ -121,6 +130,7 @@ source "amazon-ebs" "build-arm64" {
   ami_name       = "arm64-${var.image_name_prefix}-${local.ami_timestamp}-${var.deps_hash}"
   instance_type  = "m7g.2xlarge"
   region         = var.region
+  ami_regions    = var.ami_copy_regions
   source_ami     = data.amazon-ami.runs-on-ami-arm64.id
   ssh_username   = "ubuntu"
   subnet_id      = var.subnet_id
