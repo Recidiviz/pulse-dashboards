@@ -16,7 +16,7 @@
 // =============================================================================
 
 import { observer } from "mobx-react-lite";
-import { useState } from "react";
+import { ReactElement, useState } from "react";
 
 import {
   adSeg,
@@ -124,178 +124,211 @@ function goodBehaviorNotes(
 
 type NoteRowData = { event: string; date: Date | string };
 
-export const QuestionNotes = function QuestionNotes({
-  note,
-  noteInfo,
-  preview = false,
-}: {
-  note?: ClassificationNote | null;
-  noteInfo?: UsMiAssessmentQuestionNote;
-  // The preview screen omits the note headers and renders the notes in black.
-  preview?: boolean;
-}) {
-  const [showMore, updateShowMore] = useState(false);
+type QuestionNoteRows = {
+  header?: string;
+  // One element per line of the note, each with its own key.
+  rows: ReactElement[];
+  // Whether to show the question's "not found" text in place of the rows.
+  notFound: boolean;
+  // Whether the form shows only the first rows until the user asks for more.
+  collapsible: boolean;
+};
 
-  const sliceAmount = showMore ? undefined : 4;
-
-  if (!noteInfo) return null;
-
+/**
+ * Returns the lines of a question's note as separate elements, so that the
+ * printed form can break a long list across pages between any two of them.
+ */
+export function questionNoteRows(
+  note: ClassificationNote | null | undefined,
+  noteInfo: UsMiAssessmentQuestionNote,
+): QuestionNoteRows {
   if (
     !note ||
     (note.kind === "vfo" && note.data.vfoLevelDetail === null) ||
     (note.kind === "releases" && note.data.prevReleaseDate === null) ||
     (note.kind === "adSeg" && note.data.numAdSegStartsInPast36Months === 0)
-  )
-    return (
-      <NotesContainer $preview={preview}>
-        {!preview && <NoteHeader>{noteInfo?.header}</NoteHeader>}
-        <NoNoteFound>{noteInfo?.notfound}</NoNoteFound>
-      </NotesContainer>
-    );
-
-  const listLength =
-    (note.kind === "adSeg" && note.data.adSegStartsList?.length) ||
-    (note.kind === "incidents" && note.data.incidentsList?.length) ||
-    (note.kind === "programs" && note.data.length) ||
-    0;
+  ) {
+    return {
+      header: noteInfo.header,
+      rows: [],
+      notFound: true,
+      collapsible: false,
+    };
+  }
 
   const goodBehavior = goodBehaviorNotes(note, noteInfo);
+  if (goodBehavior) {
+    return {
+      header: goodBehavior.header,
+      rows: goodBehavior.rows.map(({ event, date }) => (
+        <NoteRow
+          key={`good-behavior-note-${event}-${dateKey(date)}`}
+          event={event}
+          date={date}
+        />
+      )),
+      notFound: goodBehavior.rows.length === 0,
+      collapsible: true,
+    };
+  }
 
-  if (goodBehavior?.rows.length === 0) {
+  const found = { header: noteInfo.header, notFound: false };
+
+  switch (note.kind) {
+    case "vfo":
+      return {
+        ...found,
+        rows: [
+          <NoteRow
+            key="vfo-note"
+            event={`VFO: ${note.data.vfoLevelDetail}`}
+            date={note.data.assessmentDate}
+          />,
+        ],
+        collapsible: false,
+      };
+    case "age":
+      return {
+        ...found,
+        rows: [
+          <NotesRow key="age-note" className="fs-exclude">
+            {`${note.data.birthdate ? formatWorkflowsDate(note.data.birthdate) : "Not Found"} (age: ${note.data.age})`}
+          </NotesRow>,
+        ],
+        collapsible: false,
+      };
+    case "felony":
+      return {
+        ...found,
+        rows: note.data.map((felony) => (
+          <NoteRow
+            key={`felony-note-${felony.description}-${dateKey(felony.imposedDate)}`}
+            event={felony.description}
+            date={felony.imposedDate}
+          />
+        )),
+        collapsible: false,
+      };
+    case "adSeg":
+      return {
+        ...found,
+        rows: (note.data.adSegStartsList ?? []).map((listItem) => (
+          <NotesRow
+            key={`adseg-note-${dateKey(listItem.adSegStartDate)}`}
+            className="fs-exclude"
+          >
+            <NoteField>Placement</NoteField>
+            <NoteMisconducts>
+              {`${formatClassificationNote(listItem.adSegStartDate)} – ${
+                formatClassificationNote(listItem.adSegEndDateExclusive) ??
+                "present"
+              }`}
+            </NoteMisconducts>
+          </NotesRow>
+        )),
+        collapsible: true,
+      };
+    case "releases":
+      return {
+        ...found,
+        rows: [
+          <NotesRow key="release-date-note" className="fs-exclude">
+            <NoteField>{`Most recent release: `}</NoteField>
+            <NoteField>
+              {formatClassificationNote(note.data.prevReleaseDate)}
+            </NoteField>
+          </NotesRow>,
+          <NotesRow key="release-level-note" className="fs-exclude">
+            <NoteField>TRUE security level at release</NoteField>
+            <NoteField>
+              {" "}
+              {note.data.prevReleaseTrueLevel
+                ? `Level ${note.data.prevReleaseTrueLevel}`
+                : `Unknown`}
+            </NoteField>
+          </NotesRow>,
+        ],
+        collapsible: false,
+      };
+    case "programs":
+      return {
+        ...found,
+        rows: note.data.map((program) => (
+          <NoteRow
+            key={`program-note-${program.programName}-${dateKey(program.completionDate)}`}
+            event={program.programName}
+            date={program.completionDate}
+          />
+        )),
+        collapsible: true,
+      };
+    case "incidents":
+      return {
+        ...found,
+        rows: newestIncidentsFirst(note.data.incidentsList ?? []).map(
+          (incident) => (
+            <NoteRow
+              key={`incidents-note-${incident.infractionTypeRawText}-${dateKey(incident.incidentDate)}`}
+              event={incident.infractionTypeRawText.replaceAll("@@", " & ")}
+              date={incident.incidentDate}
+            />
+          ),
+        ),
+        collapsible: true,
+      };
+    default:
+      return { ...found, rows: [], collapsible: false };
+  }
+}
+
+const COLLAPSED_ROW_COUNT = 4;
+
+export const QuestionNotes = function QuestionNotes({
+  note,
+  noteInfo,
+}: {
+  note?: ClassificationNote | null;
+  noteInfo?: UsMiAssessmentQuestionNote;
+}) {
+  const [showMore, updateShowMore] = useState(false);
+
+  if (!noteInfo) return null;
+
+  const { header, rows, notFound, collapsible } = questionNoteRows(
+    note,
+    noteInfo,
+  );
+
+  if (notFound)
     return (
-      <NotesContainer $preview={preview}>
-        {!preview && <NoteHeader>{goodBehavior.header}</NoteHeader>}
+      <NotesContainer>
+        <NoteHeader>{header}</NoteHeader>
         <NoNoteFound>{noteInfo.notfound}</NoNoteFound>
       </NotesContainer>
     );
-  }
 
-  if (goodBehavior) {
-    return (
-      <NotesContainer $preview={preview}>
-        {!preview && <NoteHeader>{goodBehavior.header}</NoteHeader>}
-        <NotesBox>
-          {goodBehavior.rows.slice(0, sliceAmount).map(({ event, date }) => (
-            <NoteRow
-              key={`good-behavior-note-${event}-${dateKey(date)}`}
-              event={event}
-              date={date}
-            />
-          ))}
-          {goodBehavior.rows.length > 4 && (
-            <ViewMoreQuestionNotes
-              onClick={(e) => {
-                e.preventDefault();
-                updateShowMore(!showMore);
-              }}
-            >
-              {showMore ? "Show Fewer" : "Show More"}
-            </ViewMoreQuestionNotes>
-          )}
-        </NotesBox>
-      </NotesContainer>
-    );
-  }
+  const viewMore = collapsible && rows.length > COLLAPSED_ROW_COUNT && (
+    <ViewMoreQuestionNotes
+      onClick={(e) => {
+        e.preventDefault();
+        updateShowMore(!showMore);
+      }}
+    >
+      {showMore ? "Show Fewer" : "Show More"}
+    </ViewMoreQuestionNotes>
+  );
+  const isGoodBehavior =
+    note?.kind === "goodBehaviorFourMonth" ||
+    note?.kind === "goodBehaviorPastYear";
 
   return (
-    <NotesContainer $preview={preview}>
-      {!preview && <NoteHeader>{noteInfo?.header}</NoteHeader>}
+    <NotesContainer>
+      <NoteHeader>{header}</NoteHeader>
       <NotesBox>
-        {note.kind === "vfo" && (
-          <NoteRow
-            event={`VFO: ${note.data.vfoLevelDetail}`}
-            date={note.data.assessmentDate}
-          />
-        )}
-        {note.kind === "age" && (
-          <NotesRow className="fs-exclude">
-            {`${note.data.birthdate ? formatWorkflowsDate(note.data.birthdate) : "Not Found"} (age: ${note.data.age})`}
-          </NotesRow>
-        )}
-        {note.kind === "felony" &&
-          note.data.map((felony) => (
-            <NoteRow
-              key={`felony-note-${felony.description}-${dateKey(felony.imposedDate)}`}
-              event={felony.description}
-              date={felony.imposedDate}
-            />
-          ))}
-
-        {note.kind === "adSeg" &&
-          note.data.adSegStartsList?.slice(0, sliceAmount).map((listItem) => (
-            <NotesRow
-              key={`adseg-note-${dateKey(listItem.adSegStartDate)}`}
-              className="fs-exclude"
-            >
-              <NoteField>Placement</NoteField>
-              <NoteMisconducts>
-                {`${formatClassificationNote(listItem.adSegStartDate)} – ${
-                  formatClassificationNote(listItem.adSegEndDateExclusive) ??
-                  "present"
-                }`}
-              </NoteMisconducts>
-            </NotesRow>
-          ))}
-
-        {note.kind === "releases" && (
-          <>
-            <NotesRow className="fs-exclude">
-              <NoteField>{`Most recent release: `}</NoteField>
-              <NoteField>
-                {formatClassificationNote(note.data.prevReleaseDate)}
-              </NoteField>
-            </NotesRow>
-            <NotesRow className="fs-exclude">
-              <NoteField>TRUE security level at release</NoteField>
-              <NoteField>
-                {" "}
-                {note.data.prevReleaseTrueLevel
-                  ? `Level ${note.data.prevReleaseTrueLevel}`
-                  : `Unknown`}
-              </NoteField>
-            </NotesRow>
-          </>
-        )}
-
-        {note.kind === "programs" &&
-          note.data
-            .slice(0, sliceAmount)
-            .map((program) => (
-              <NoteRow
-                key={`program-note-${program.programName}-${dateKey(program.completionDate)}`}
-                event={program.programName}
-                date={program.completionDate}
-              />
-            ))}
-        {note.kind === "incidents" &&
-          newestIncidentsFirst(note.data.incidentsList ?? [])
-            .slice(0, sliceAmount)
-            .map((incident) => {
-              const incidents = incident.infractionTypeRawText.replaceAll(
-                "@@",
-                " & ",
-              );
-
-              return (
-                <NoteRow
-                  key={`incidents-note-${incident.infractionTypeRawText}-${dateKey(incident.incidentDate)}`}
-                  event={incidents}
-                  date={incident.incidentDate}
-                />
-              );
-            })}
+        {collapsible && !showMore ? rows.slice(0, COLLAPSED_ROW_COUNT) : rows}
+        {isGoodBehavior && viewMore}
       </NotesBox>
-
-      {listLength > 4 && (
-        <ViewMoreQuestionNotes
-          onClick={(e) => {
-            e.preventDefault();
-            updateShowMore(!showMore);
-          }}
-        >
-          {showMore ? "Show Fewer" : "Show More"}
-        </ViewMoreQuestionNotes>
-      )}
+      {!isGoodBehavior && viewMore}
     </NotesContainer>
   );
 };

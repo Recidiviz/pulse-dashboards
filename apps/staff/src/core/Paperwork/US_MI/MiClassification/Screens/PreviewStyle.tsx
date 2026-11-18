@@ -20,7 +20,7 @@ import styled from "styled-components";
 
 import { palette } from "~design-system";
 
-import { FlexColumn, FullWidthHr, SectionHeading } from "../Styles";
+import { FlexColumn, FullWidthHr, NotesBox, SectionHeading } from "../Styles";
 
 export const CenteredSpaceBetweenRow = styled(SectionHeading)`
   align-items: center;
@@ -116,6 +116,19 @@ export const PreviewFormSection = styled(FlexColumn)`
   width: 100%;
 `;
 
+export const DownloadBar = styled.div`
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  margin: 5px;
+  padding: 5px;
+  background: white;
+  border: 0.5px solid ${palette.slate80};
+  border-radius: 8px;
+`;
+
 export const PageTitle = styled.div`
   font-size: ${rem(16)};
   font-weight: 600;
@@ -156,6 +169,10 @@ export const LevelStep = styled.div`
   width: 33%;
 `;
 
+export const PreviewBlock = styled.div`
+  margin: 0 5px;
+`;
+
 export const FullWidth = styled.div`
   width: 100%;
 `;
@@ -179,6 +196,17 @@ export const QuestionRow = styled.div`
 
 export const QuestionNotesIndent = styled.div`
   margin: 0 10px;
+`;
+
+// Each note row prints in its own box so that a list can continue on the next
+// page. Only the first and last rows keep the vertical padding of NotesBox,
+// which makes consecutive boxes read as one.
+export const PreviewNotesBox = styled(NotesBox)<{
+  $first: boolean;
+  $last: boolean;
+}>`
+  padding-top: ${({ $first }) => ($first ? "2px" : 0)};
+  padding-bottom: ${({ $last }) => ($last ? "2px" : 0)};
 `;
 
 export const SubtotalRow = styled.div`

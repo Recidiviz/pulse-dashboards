@@ -31,6 +31,66 @@ export const DIMENSIONS_PX = {
   MARGIN: DIMENSIONS_IN.MARGIN * PDF_DPI,
 };
 
+// Renders SVG rasters at this multiple of their on-screen size so that they
+// stay sharp when the PDF is zoomed or printed.
+const SVG_RASTER_SCALE = 4;
+
+/**
+ * Returns a PNG data URL of the svg at the given size, or undefined when the
+ * browser cannot draw it.
+ */
+async function rasterizeSvg(
+  svg: SVGSVGElement,
+  width: number,
+  height: number,
+): Promise<string | undefined> {
+  // A serialized svg loses the styles it inherits from the page, so its size
+  // and the color that currentColor resolves to are set on the copy.
+  const copy = svg.cloneNode(true) as SVGSVGElement;
+  copy.setAttribute("width", `${width}`);
+  copy.setAttribute("height", `${height}`);
+  const view = svg.ownerDocument.defaultView ?? window;
+  copy.style.color = view.getComputedStyle(svg).color;
+
+  try {
+    const image = new Image();
+    image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
+      new XMLSerializer().serializeToString(copy),
+    )}`;
+    await image.decode();
+
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.ceil(width * SVG_RASTER_SCALE);
+    canvas.height = Math.ceil(height * SVG_RASTER_SCALE);
+    canvas
+      .getContext("2d")
+      ?.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+    return canvas.toDataURL("image/png");
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Replaces the svg with a PNG img of the same size, or removes it when it has
+ * no size or the browser cannot draw it.
+ */
+async function replaceSvgWithRaster(svg: SVGSVGElement) {
+  const { width, height } = svg.getBoundingClientRect();
+  const src =
+    width && height ? await rasterizeSvg(svg, width, height) : undefined;
+  if (!src) {
+    svg.remove();
+    return;
+  }
+  const image = svg.ownerDocument.createElement("img");
+  image.src = src;
+  image.style.width = `${width}px`;
+  image.style.height = `${height}px`;
+  svg.replaceWith(image);
+}
+
 export const generate = async (
   element: HTMLElement,
   selector: string,
@@ -59,6 +119,23 @@ export const generate = async (
       autoPaging: "text",
       html2canvas: {
         scale: currentViewportScale / PDF_DPI,
+        // jsPDF cannot draw an inline svg. Its renderer stops partway through
+        // the page that contains one and leaves every later page blank, so
+        // each svg goes into the PDF as a PNG instead. The html2canvas types
+        // say onclone returns void, but html2canvas waits for the returned
+        // promise before it renders.
+        onclone: async (clonedDocument) => {
+          // jsPDF renders its own copy of the page inside this container.
+          const clonedPage = clonedDocument.querySelector<HTMLElement>(
+            ".html2pdf__container",
+          );
+          if (!clonedPage) return;
+          await Promise.all(
+            Array.from(clonedPage.querySelectorAll("svg")).map(
+              replaceSvgWithRaster,
+            ),
+          );
+        },
       },
     });
     pageIndex += 1;
