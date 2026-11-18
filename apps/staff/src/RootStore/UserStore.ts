@@ -67,6 +67,7 @@ import {
 
 const METADATA_NAMESPACE = import.meta.env.VITE_METADATA_NAMESPACE;
 export const SESSION_FEATURE_VARIANT_OVERRIDES = "featureVariantOverrides";
+export const SESSION_SHOULD_MASK_PII = "shouldMaskPII";
 
 type ConstructorProps = {
   authSettings?: Auth0ClientOptions;
@@ -100,7 +101,7 @@ export default class UserStore {
 
   isAuthorized: boolean;
 
-  shouldMaskPII: boolean;
+  private shouldMaskPII: boolean;
 
   userIsLoading: boolean;
 
@@ -133,7 +134,9 @@ export default class UserStore {
 
     this.isAuthorized = false;
     this.userIsLoading = true;
-    this.shouldMaskPII = true;
+    // Unmasked unless masking is explicitly turned on.
+    this.shouldMaskPII =
+      sessionStorage.getItem(SESSION_SHOULD_MASK_PII) === "true";
   }
 
   /**
@@ -225,6 +228,27 @@ export default class UserStore {
         this.setAuthError(error);
       }
     }
+  }
+
+  getShouldMaskPII(): boolean {
+    const { showMaskPIIToggle } = this.activeFeatureVariants;
+    return !!showMaskPIIToggle && this.shouldMaskPII;
+  }
+
+  /**
+   * Switches person data between the real and the pseudonymized Firestore
+   * collections, and triggers an app reload since all the underlying data has
+   * changed. The value is saved in session storage so it survives the reload.
+   */
+  setShouldMaskPII(shouldMaskPII: boolean): void {
+    const { showMaskPIIToggle } = this.activeFeatureVariants;
+    if (!showMaskPIIToggle) return;
+
+    if (this.shouldMaskPII === shouldMaskPII) return;
+    this.shouldMaskPII = shouldMaskPII;
+
+    sessionStorage.setItem(SESSION_SHOULD_MASK_PII, String(shouldMaskPII));
+    window.location.reload();
   }
 
   /**

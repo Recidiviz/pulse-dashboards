@@ -82,6 +82,7 @@ describe("CoreLayout tests", () => {
           system: ["page1", "page2", "page3"],
         },
         getRoutePermission: vi.fn().mockReturnValue(false),
+        getShouldMaskPII: () => false,
       },
       currentTenantId: "US_ID",
       workflowsStore: {

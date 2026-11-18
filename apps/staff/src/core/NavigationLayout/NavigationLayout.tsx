@@ -706,15 +706,19 @@ const MaskPIIMenuItem = styled(DropdownMenuItem)`
 const MaskPIIToggle = observer(function MaskPIIToggle() {
   const { showMaskPIIToggle } = useFeatureVariants();
   const { userStore } = useRootStore();
+  const [toggleValue, setToggleValue] = React.useState(
+    userStore.getShouldMaskPII(),
+  );
 
   if (!showMaskPIIToggle) return null;
-
-  const toggleValue = userStore.shouldMaskPII;
 
   return (
     <MaskPIIMenuItem
       onClick={() => {
-        userStore.shouldMaskPII = !toggleValue;
+        const newValue = !toggleValue;
+        setToggleValue(newValue);
+        // Give the toggle time to redraw before the page reloads
+        setTimeout(() => userStore.setShouldMaskPII(newValue), 80);
       }}
       preventCloseOnClickEvent
     >

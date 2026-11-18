@@ -28,13 +28,15 @@ describe("collectionNameForCurrentEnv", () => {
     });
 
     test("collection key", () => {
-      expect(collectionNameForCurrentEnv({ key: "residents" }, {})).toBe(
+      expect(collectionNameForCurrentEnv({ key: "residents" }, false, {})).toBe(
         "residents",
       );
     });
 
     test("raw name", () => {
-      expect(collectionNameForCurrentEnv({ raw: "foo" }, {})).toBe("foo");
+      expect(collectionNameForCurrentEnv({ raw: "foo" }, false, {})).toBe(
+        "foo",
+      );
     });
   });
 
@@ -44,13 +46,15 @@ describe("collectionNameForCurrentEnv", () => {
     });
 
     test("collection key", () => {
-      expect(collectionNameForCurrentEnv({ key: "residents" }, {})).toBe(
+      expect(collectionNameForCurrentEnv({ key: "residents" }, false, {})).toBe(
         "DEMO_residents",
       );
     });
 
     test("raw name", () => {
-      expect(collectionNameForCurrentEnv({ raw: "foo" }, {})).toBe("DEMO_foo");
+      expect(collectionNameForCurrentEnv({ raw: "foo" }, false, {})).toBe(
+        "DEMO_foo",
+      );
     });
   });
 
@@ -61,20 +65,102 @@ describe("collectionNameForCurrentEnv", () => {
 
     test("collection key", () => {
       expect(
-        collectionNameForCurrentEnv(
-          { key: "residents" },
-          { forceWorkflowsDemoData: true },
-        ),
+        collectionNameForCurrentEnv({ key: "residents" }, false, {
+          forceWorkflowsDemoData: true,
+        }),
       ).toBe("DEMO_residents");
     });
 
     test("raw name", () => {
       expect(
-        collectionNameForCurrentEnv(
-          { raw: "foo" },
-          { forceWorkflowsDemoData: true },
-        ),
+        collectionNameForCurrentEnv({ raw: "foo" }, false, {
+          forceWorkflowsDemoData: true,
+        }),
       ).toBe("DEMO_foo");
+    });
+  });
+
+  describe("PII masking", () => {
+    describe("demo mode disabled", () => {
+      beforeEach(() => {
+        vi.mocked(isDemoMode).mockReturnValue(false);
+      });
+
+      test("clients collection key gets pseudonymized when shouldMaskPII is true", () => {
+        expect(collectionNameForCurrentEnv({ key: "clients" }, true, {})).toBe(
+          "PSEUDONYMIZED_clients",
+        );
+      });
+
+      test("residents collection key gets pseudonymized when shouldMaskPII is true", () => {
+        expect(
+          collectionNameForCurrentEnv({ key: "residents" }, true, {}),
+        ).toBe("PSEUDONYMIZED_residents");
+      });
+
+      test("clients collection raw name gets pseudonymized when shouldMaskPII is true", () => {
+        expect(collectionNameForCurrentEnv({ raw: "clients" }, true, {})).toBe(
+          "PSEUDONYMIZED_clients",
+        );
+      });
+
+      test("residents collection raw name gets pseudonymized when shouldMaskPII is true", () => {
+        expect(
+          collectionNameForCurrentEnv({ raw: "residents" }, true, {}),
+        ).toBe("PSEUDONYMIZED_residents");
+      });
+
+      test("collection key without a pseudonymized version is not pseudonymized", () => {
+        expect(
+          collectionNameForCurrentEnv({ key: "locations" }, true, {}),
+        ).toBe("locations");
+      });
+
+      test("collection raw name without a pseudonymized version is not pseudonymized", () => {
+        expect(
+          collectionNameForCurrentEnv({ key: "locations" }, true, {}),
+        ).toBe("locations");
+      });
+
+      test("collection not pseudonymized when shouldMaskPII false", () => {
+        expect(collectionNameForCurrentEnv({ key: "clients" }, false, {})).toBe(
+          "clients",
+        );
+      });
+
+      test("collection pseudonymized when missing user metadata", () => {
+        expect(
+          collectionNameForCurrentEnv({ key: "clients" }, true, undefined),
+        ).toBe("PSEUDONYMIZED_clients");
+      });
+
+      test("collection pseudonymized when forceWorkflowsDemoData is false", () => {
+        expect(
+          collectionNameForCurrentEnv({ key: "clients" }, true, {
+            forceWorkflowsDemoData: false,
+          }),
+        ).toBe("PSEUDONYMIZED_clients");
+      });
+
+      test("uses demo data instead of pseudonymized data when forceWorkflowsDemoData is true", () => {
+        expect(
+          collectionNameForCurrentEnv({ key: "clients" }, true, {
+            forceWorkflowsDemoData: true,
+          }),
+        ).toBe("DEMO_clients");
+      });
+    });
+
+    describe("demo mode enabled", () => {
+      beforeEach(() => {
+        vi.mocked(isDemoMode).mockReturnValue(true);
+      });
+
+      test("uses demo data instead of pseudonymized data", () => {
+        expect(
+          collectionNameForCurrentEnv({ key: "residents" }, true, undefined),
+        ).toBe("DEMO_residents");
+      });
     });
   });
 });

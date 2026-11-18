@@ -49,6 +49,7 @@ beforeEach(() => {
       userAllowedNavigation: {},
       isRecidivizUser: false,
       getRoutePermission: () => false,
+      getShouldMaskPII: () => false,
     },
     tenantStore: {},
     sentencingStore: {},
@@ -100,5 +101,64 @@ describe("the Transitional Housing link", () => {
     expect(link).toHaveAttribute("href", href);
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  });
+});
+
+describe("the mask PII toggle", () => {
+  const setShouldMaskPII = vi.fn();
+
+  function mockShouldMaskPII(shouldMaskPII: boolean) {
+    const rootStore = vi.mocked(useRootStore)();
+    vi.mocked(useRootStore).mockReturnValue({
+      ...rootStore,
+      userStore: {
+        ...rootStore.userStore,
+        getShouldMaskPII: () => shouldMaskPII,
+        setShouldMaskPII,
+      },
+    } as never);
+  }
+
+  beforeEach(() => {
+    setShouldMaskPII.mockClear();
+    useFeatureVariantsMock.mockReturnValue({ showMaskPIIToggle: {} });
+  });
+
+  it("is hidden without the showMaskPIIToggle feature variant", async () => {
+    useFeatureVariantsMock.mockReturnValue({});
+
+    await renderAndOpenProfileMenu();
+
+    expect(screen.queryByRole("switch")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    { shouldMaskPII: true, label: "Masked PII" },
+    { shouldMaskPII: false, label: "Unmasked PII" },
+  ])(
+    "shows $label when shouldMaskPII is $shouldMaskPII",
+    async ({ shouldMaskPII, label }) => {
+      mockShouldMaskPII(shouldMaskPII);
+
+      await renderAndOpenProfileMenu();
+
+      const toggle = screen.getByRole("switch", { name: label });
+      expect(toggle).toHaveProperty("checked", shouldMaskPII);
+    },
+  );
+
+  it("flips right away, then saves the new value", async () => {
+    mockShouldMaskPII(false);
+
+    await renderAndOpenProfileMenu();
+    await userEvent.click(
+      screen.getByRole("menuitem", { name: "Unmasked PII" }),
+    );
+
+    expect(screen.getByRole("switch", { name: "Masked PII" })).toHaveProperty(
+      "checked",
+      true,
+    );
+    await vi.waitFor(() => expect(setShouldMaskPII).toHaveBeenCalledWith(true));
   });
 });

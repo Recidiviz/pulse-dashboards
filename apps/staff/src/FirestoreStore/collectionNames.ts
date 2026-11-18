@@ -21,6 +21,10 @@ import {
   FirestoreCollectionKey,
 } from "~firestore-config";
 
+const PSEUDONYMIZED_COLLECTION_PREFIX = "PSEUDONYMIZED_";
+
+const PSEUDONYMIZED_COLLECTIONS: string[] = ["clients", "residents"];
+
 /**
  * Given a Firestore collection specifier, returns the collection name that should
  * be used in Firestore queries. In demo environments (identified via environment variable)
@@ -29,10 +33,23 @@ import {
  */
 export function collectionNameForCurrentEnv(
   collectionKey: FirestoreCollectionKey,
+  shouldMaskPII: boolean,
   userMetadata: { forceWorkflowsDemoData?: boolean } | undefined,
 ) {
-  return collectionNameFromConfig({
+  const isDemo = isDemoMode() || Boolean(userMetadata?.forceWorkflowsDemoData);
+
+  const collectionName = collectionNameFromConfig({
     name: collectionKey,
-    demo: isDemoMode() || Boolean(userMetadata?.forceWorkflowsDemoData),
+    demo: isDemo,
   });
+
+  if (
+    !isDemo &&
+    shouldMaskPII &&
+    PSEUDONYMIZED_COLLECTIONS.includes(collectionName)
+  ) {
+    return PSEUDONYMIZED_COLLECTION_PREFIX + collectionName;
+  }
+
+  return collectionName;
 }

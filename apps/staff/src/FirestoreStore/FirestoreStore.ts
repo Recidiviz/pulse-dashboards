@@ -259,9 +259,11 @@ export default class FirestoreStore {
   }
 
   collectionName(collectionKey: FirestoreCollectionKey) {
+    const userStore = this.rootStore.userStore;
     return collectionNameForCurrentEnv(
       collectionKey,
-      this.rootStore.userStore.userAppMetadata,
+      userStore.getShouldMaskPII?.() ?? false,
+      userStore.userAppMetadata,
     );
   }
 
