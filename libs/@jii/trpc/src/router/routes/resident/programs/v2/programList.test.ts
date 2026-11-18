@@ -120,6 +120,7 @@ describe("programList", () => {
           lang: "en",
           title: "GED prep",
           description: "Study for the GED",
+          eligibilityRequirements: [],
         },
       },
     ]);
@@ -138,6 +139,7 @@ describe("programList", () => {
         lang: "es",
         title: "Preparación para el GED",
         description: "Estudia para el GED",
+        eligibilityRequirements: [],
       },
     ]);
     expect(result.categories).toEqual([

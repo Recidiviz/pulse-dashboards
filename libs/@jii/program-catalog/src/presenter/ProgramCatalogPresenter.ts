@@ -22,6 +22,7 @@ import { isUndefined, sortBy, uniq } from "lodash";
 import { makeAutoObservable, runInAction } from "mobx";
 
 import { DataAPI, ResidentRecord, UserStore } from "~@jii/data";
+import { TranslationLanguage } from "~@jii/schemas";
 import {
   Hydratable,
   HydratesFromSource,
@@ -29,9 +30,12 @@ import {
 } from "~hydration-utils";
 
 import type { Program, ProgramCatalogProps } from "../types";
+import { programDataV2Adapter } from "./programDataV2Adapter";
 
 export class ProgramCatalogPresenter implements Hydratable {
   programs?: Program[];
+
+  private v2Facilities?: Array<string>;
 
   // Filter state (observable)
   selectedCategory?: string;
@@ -46,7 +50,7 @@ export class ProgramCatalogPresenter implements Hydratable {
     private readonly apiClient: DataAPI,
     readonly config: ProgramCatalogProps,
     private readonly userStore: UserStore,
-    private readonly language: string,
+    private readonly language: TranslationLanguage,
   ) {
     makeAutoObservable(this, { config: false }, { autoBind: true });
 
@@ -73,6 +77,19 @@ export class ProgramCatalogPresenter implements Hydratable {
   }
 
   private async populatePrograms() {
+    if (this.config.v2Data) {
+      const catalog = await this.apiClient.trpc.resident.programList.query({
+        pseudonymizedId: this.residentId,
+        language: this.language,
+      });
+      const { programs, facilities } = programDataV2Adapter(catalog);
+      runInAction(() => {
+        this.programs = programs;
+        this.v2Facilities = facilities;
+      });
+      return;
+    }
+
     this.programs = await this.apiClient.trpc.resident.getPrograms.query({
       pseudonymizedId: this.residentId,
       language: this.language,
@@ -118,6 +135,10 @@ export class ProgramCatalogPresenter implements Hydratable {
   }
 
   get facilities(): string[] {
+    if (this.config.v2Data) {
+      return sortBy(this.v2Facilities ?? []);
+    }
+
     if (!this.programs) return [];
     // programs available everywhere carry no facilities, so they contribute
     // nothing here — there is no magic value to filter back out

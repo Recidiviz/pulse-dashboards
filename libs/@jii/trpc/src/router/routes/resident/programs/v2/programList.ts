@@ -27,6 +27,7 @@ import {
 
 import { residentRestrictedMiddleware } from "../../../../../middleware/residentRestrictedMiddleware";
 import { firebaseAuthedResidentProcedure } from "../../../../../procedures/firebaseAuthedResidentProcedure";
+import { splitEligibilityRequirements } from "./splitEligibilityRequirements";
 
 export const programList = firebaseAuthedResidentProcedure
   .input(
@@ -65,7 +66,15 @@ export const programList = firebaseAuthedResidentProcedure
             programsList,
             programTranslations,
             input.language,
-          ),
+          ).map(({ translations, ...program }) => ({
+            ...program,
+            translations: {
+              ...translations,
+              eligibilityRequirements: splitEligibilityRequirements(
+                translations.eligibilityRequirements,
+              ),
+            },
+          })),
         ),
       prisma.programCategory
         .findMany({

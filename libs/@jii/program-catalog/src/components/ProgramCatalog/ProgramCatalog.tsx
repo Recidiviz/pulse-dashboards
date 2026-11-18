@@ -34,6 +34,7 @@ import {
   LastUpdatedBanner,
   MainContentHydratorWithErrorLogging,
 } from "~@jii/layout";
+import { canonicalLanguageCode } from "~@jii/schemas";
 import { Icon, palette } from "~design-system";
 import { withPresenterManager } from "~hydration-utils";
 
@@ -162,7 +163,7 @@ function usePresenter(props: ProgramCatalogProps): ProgramCatalogPresenter {
     rootStore.apiClient,
     props,
     rootStore.userStore,
-    rootStore.translationStore.currentLanguage,
+    canonicalLanguageCode(rootStore.translationStore.currentLanguage),
   );
 }
 

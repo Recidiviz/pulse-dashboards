@@ -71,6 +71,7 @@ enum ResidentFlagId {
     usNycSentenceDatesV1
     usTnMaintenanceBanner
     usTnMaintenanceDowntime
+    programCatalogV2
 }
 
 model ResidentFlagInstance {

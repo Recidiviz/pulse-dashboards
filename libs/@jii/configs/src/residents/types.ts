@@ -24,6 +24,7 @@ export type TranslationConfig = {
 // This type must stay in sync with the ResidentFlagId enum
 // defined in the prisma schema.
 type ResidentFlag =
+  | "programCatalogV2"
   | "usNeGoodTimeAlerts"
   | "usNeChecklistDocuments"
   | "usAzClassification"

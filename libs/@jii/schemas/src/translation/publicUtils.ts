@@ -26,7 +26,18 @@ import {
 
 export const languageCodeSchema = en.or(additionalLangsEnum);
 
-type TranslationLanguage = z.infer<typeof languageCodeSchema>;
+export type TranslationLanguage = z.infer<typeof languageCodeSchema>;
+
+/**
+ * Strips away region/dialect codes and validates that the result is a supported language.
+ * Rather than throwing on an unsupported language, falls back to "en".
+ *
+ * For example, reduces both "es-US" and "es-MX" to "es"
+ */
+export function canonicalLanguageCode(code: string) {
+  const [baseLanguage] = code.split("-");
+  return languageCodeSchema.safeParse(baseLanguage).data ?? "en";
+}
 
 /**
  * English is the reference language in terms of which fields exist and

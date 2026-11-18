@@ -80,4 +80,9 @@ export type ProgramCatalogProps = {
    * sticky banners have been added
    */
   bannerStickyOffset?: number;
+
+  /**
+   * Use v2 data source instead of Google Sheet
+   */
+  v2Data?: boolean;
 };

@@ -77,6 +77,16 @@ describe("eligibilityRequirements", () => {
     ).toEqual(["Must have GED/HSD", "Over 18 years old"]);
   });
 
+  test("drops empty items left by a trailing semicolon", () => {
+    expect(
+      processProgram(
+        buildRow({
+          eligibilityRequirements: "must have GED/HSD; over 18 years old;",
+        }),
+      ).eligibilityRequirements,
+    ).toEqual(["Must have GED/HSD", "Over 18 years old"]);
+  });
+
   test("ignores a trailing conjunction", () => {
     expect(
       processProgram(
