@@ -17,7 +17,7 @@
 
 import type { QueryClient } from "@tanstack/react-query";
 import { createTRPCClient, httpBatchLink } from "@trpc/client";
-import { TRPCBuiltRouter } from "@trpc/server";
+import type { TRPCBuiltRouter } from "@trpc/server";
 import {
   createTRPCOptionsProxy,
   type TRPCOptionsProxy,
@@ -35,6 +35,8 @@ type ModuleTrpcSettings = {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   tokenStore: { getToken?: () => Promise<any> | undefined };
   queryClient: QueryClient;
+  // Read before each request; state-scoped modules reject requests without it
+  getStateCode?: () => string | undefined;
 };
 
 type ModuleRouter = TRPCBuiltRouter<
@@ -43,7 +45,6 @@ type ModuleRouter = TRPCBuiltRouter<
 >;
 
 type ModuleWithRouter = keyof RouterByModule;
-
 type BackendLocation = "local" | "deployed";
 type ModuleTrpcClient<Module extends ModuleWithRouter> = TRPCOptionsProxy<
   RouterByModule[Module],
@@ -63,6 +64,16 @@ export function initModuleTrpcClients(settings: ModuleTrpcSettings) {
   SETTINGS = settings;
 }
 
+/**
+ * Key prefix of every query in a module, equal to its querier's pathKey(),
+ * available without creating a client.
+ */
+export function moduleQueryKey(
+  moduleName: ModuleWithRouter,
+): [[ModuleWithRouter]] {
+  return [[moduleName]];
+}
+
 export function useModuleTrpcQuerier<Module extends ModuleWithRouter>(
   moduleName: Module,
   useLocalInstance = false,
@@ -73,7 +84,7 @@ export function useModuleTrpcQuerier<Module extends ModuleWithRouter>(
     );
   }
 
-  const { url, tokenStore, queryClient } = SETTINGS;
+  const { url, tokenStore, queryClient, getStateCode } = SETTINGS;
   const location = useLocalInstance ? "local" : "deployed";
 
   if (MODULE_CLIENTS[moduleName]?.[location])
@@ -85,9 +96,13 @@ export function useModuleTrpcQuerier<Module extends ModuleWithRouter>(
       httpBatchLink<ModuleRouter>({
         url: useLocalInstance ? LOCAL_URL : url,
         transformer: superjson,
+        // POST keeps query input, such as resident ids, out of URLs and logs
+        methodOverride: "POST",
         async headers() {
+          const stateCode = getStateCode?.();
           return {
             Authorization: `Bearer ${await tokenStore.getToken?.()}`,
+            ...(stateCode ? { StateCode: stateCode } : {}),
           };
         },
       }),

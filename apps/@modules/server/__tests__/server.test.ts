@@ -62,6 +62,17 @@ describe("server", () => {
     expect(greeting).toEqual("hi there");
   });
 
+  it("should accept queries sent as POST", async () => {
+    const response = await testServer.inject({
+      method: "POST",
+      url: "/hello",
+      headers: { "content-type": "application/json" },
+      payload: "{}",
+    });
+
+    expect(response.statusCode).toBe(200);
+  });
+
   it("should forbid access to protected routes", async () => {
     const response = await testServer.inject({
       method: "GET",

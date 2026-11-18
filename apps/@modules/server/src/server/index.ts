@@ -38,6 +38,8 @@ export function buildServer() {
   const server = buildCommonServer({
     appRouter,
     createContext,
+    // Module clients send queries as POST so resident ids stay out of URLs
+    allowMethodOverride: true,
     auth0Options: {
       domain,
       audience: audiences,

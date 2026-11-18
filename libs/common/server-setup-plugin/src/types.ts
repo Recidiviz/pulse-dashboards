@@ -68,10 +68,14 @@ export type BuildServerOptions<TRouter extends AnyRouter> = {
   >;
   useWSS?: boolean;
   trpcPrefix?: string;
-  allowMethodOverride?: boolean;
   auth0Options?: Auth0Config;
   jwtOptions?: JwtConfig;
   firebaseAuthOptions?: FirebaseAuthConfig;
+  /**
+   * Accept queries sent as POST as well as GET, so a client using tRPC's
+   * methodOverride can keep query input out of the URL. Off by default.
+   */
+  allowMethodOverride?: boolean;
   /**
    * Browser origins allowed to call this server cross-origin, in the forms
    * @fastify/cors accepts: exact origins ("https://opportunities.app") or
