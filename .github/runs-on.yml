@@ -48,16 +48,18 @@ images:
     owner: "135269210855" # RunsOn owner
     name: "runs-on-v2.2-ubuntu24-stepsecurity-arm64-*" # RunsOn StepSecurity arm64 most recent image
 
-  # The newest image built by .github/workflows/rebuild-node-deps-amis.yml. The
-  # owner must be the account that workflow builds in; it checks this.
+  # Pinned to the image built for this branch's dependency inputs, so a branch
+  # keeps matching images when main's yarn.lock moves on. Pins are updated by
+  # the PRs .github/workflows/rebuild-node-deps-amis.yml opens. The owner must
+  # be the account that workflow builds in; it checks this.
   node-deps-x64:
     platform: "linux"
     arch: "x64"
     owner: "475312562243"
-    name: "x64-pulse-node-deps-*"
+    name: "x64-pulse-node-deps-2026-11-17-200311-2ce3202c1c33bd96"
 
   node-deps-arm64:
     platform: "linux"
     arch: "arm64"
     owner: "475312562243"
-    name: "arm64-pulse-node-deps-*"
+    name: "arm64-pulse-node-deps-2026-11-17-200311-2ce3202c1c33bd96"
