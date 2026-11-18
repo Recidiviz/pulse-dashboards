@@ -66,6 +66,94 @@ export const paroleBoardReportsFixture = {
           victim: { value: "YES", updatedBy: PHI_EMAIL, updatedAt: EDITED_AT },
         },
       },
+      criminalHistory: {
+        fields: {
+          detainersWarrantsNoContactOrders: {
+            value:
+              "No contact order with the victim, issued by Canyon County, " +
+              "through 2030.",
+            updatedBy: PHI_EMAIL,
+            updatedAt: EDITED_AT,
+          },
+          prosecutorContact: {
+            value: "CONTACTED_WITH_COMMENT",
+            updatedBy: PHI_EMAIL,
+            updatedAt: EDITED_AT,
+          },
+          prosecutorComment: {
+            value:
+              "The prosecutor's office opposes parole until the resident " +
+              "completes the recommended programming.",
+            updatedBy: PHI_EMAIL,
+            updatedAt: EDITED_AT,
+          },
+        },
+        rows: {
+          phi_1793800000000_a1b2c3d4: {
+            source: "PHI",
+            fields: {
+              date: {
+                value: "2025-02-18",
+                updatedBy: PHI_EMAIL,
+                updatedAt: EDITED_AT,
+              },
+              jurisdictionAndCaseNumber: {
+                value: "Canyon County, Idaho\nCR25-08-1142",
+                updatedBy: PHI_EMAIL,
+                updatedAt: EDITED_AT,
+              },
+              crime: {
+                value:
+                  "1) Robbery (F)\n2) Unlawful Possession of a Firearm (F)",
+                updatedBy: PHI_EMAIL,
+                updatedAt: EDITED_AT,
+              },
+              disposition: {
+                value:
+                  "1) 6 months fixed, 9 years 6 months indeterminate\n" +
+                  "2) 5 years fixed, concurrent",
+                updatedBy: PHI_EMAIL,
+                updatedAt: EDITED_AT,
+              },
+            },
+          },
+          phi_1793800060000_e5f6a7b8: {
+            source: "PHI",
+            fields: {
+              date: {
+                value: "2011-06-30",
+                updatedBy: PHI_EMAIL,
+                updatedAt: EDITED_AT,
+              },
+              jurisdictionAndCaseNumber: {
+                value: "Ada County, Idaho\nCR11-06-0877",
+                updatedBy: PHI_EMAIL,
+                updatedAt: EDITED_AT,
+              },
+              crime: {
+                value: "Petit Theft",
+                updatedBy: PHI_EMAIL,
+                updatedAt: EDITED_AT,
+              },
+              disposition: {
+                value: "Fines and fees, 1 year probation",
+                updatedBy: PHI_EMAIL,
+                updatedAt: EDITED_AT,
+              },
+            },
+          },
+          phi_1793800120000_c9d0e1f2: {
+            source: "PHI",
+            fields: {
+              crime: {
+                value: "Escape (F)",
+                updatedBy: PHI_EMAIL,
+                updatedAt: EDITED_AT,
+              },
+            },
+          },
+        },
+      },
       personalHistory: {
         fields: {
           socialHistory: {

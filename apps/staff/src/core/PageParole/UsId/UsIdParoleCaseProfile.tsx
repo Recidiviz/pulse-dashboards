@@ -31,6 +31,7 @@ import {
 import { useRootStore } from "../../../components/StoreProvider";
 import { ParoleBoardReportPresenter } from "../../../ParoleStore/presenters/ParoleBoardReportPresenter";
 import { resolveCommunityReentryPlan } from "../../../ParoleStore/report/communityReentryPlan";
+import { resolveCriminalHistory } from "../../../ParoleStore/report/criminalHistory";
 import { resolvePersonalHistory } from "../../../ParoleStore/report/personalHistory";
 import { resolveSummary } from "../../../ParoleStore/report/summary";
 import ModelHydrator from "../../ModelHydrator";
@@ -42,6 +43,7 @@ import {
 import { SectionAnchor } from "../components/SectionAnchor";
 import { PAROLE_SECTION_IDS } from "../components/shared";
 import { UsIdCommunityReentryPlanSection } from "../components/US_ID/UsIdCommunityReentryPlanSection";
+import { UsIdCriminalHistorySection } from "../components/US_ID/UsIdCriminalHistorySection";
 import { UsIdHearingHistorySection } from "../components/US_ID/UsIdHearingHistorySection";
 import { UsIdInstitutionalHistorySection } from "../components/US_ID/UsIdInstitutionalHistorySection";
 import { UsIdOffenseHistorySection } from "../components/US_ID/UsIdOffenseHistorySection";
@@ -62,6 +64,11 @@ const SECTION_NAV: ReadonlyArray<ParoleSectionNavItem & { reportOnly?: true }> =
     {
       id: PAROLE_SECTION_IDS.institutionalHistory,
       label: "Institutional History",
+    },
+    {
+      id: PAROLE_SECTION_IDS.criminalHistory,
+      label: "Criminal History",
+      reportOnly: true,
     },
     {
       id: PAROLE_SECTION_IDS.personalHistory,
@@ -128,6 +135,39 @@ const UsIdParoleCaseProfileContents = observer(
             config={config}
           />
         </SectionAnchor>
+
+        {mode && (
+          <SectionAnchor id={PAROLE_SECTION_IDS.criminalHistory}>
+            <UsIdCriminalHistorySection
+              mode={mode}
+              history={resolveCriminalHistory(
+                presenter.report?.sections.criminalHistory,
+              )}
+              onSaveText={(field, value) =>
+                presenter.setFieldValue("criminalHistory", field, value)
+              }
+              onSaveProsecutorContact={(value) =>
+                presenter.setFieldValue(
+                  "criminalHistory",
+                  "prosecutorContact",
+                  value,
+                )
+              }
+              // The report doesn't pre-fill criminal history from Atlas, so
+              // every case is one the PHI added.
+              onSaveCase={(rowId, changes) =>
+                presenter.setRowValues(
+                  "criminalHistory",
+                  { id: rowId, source: "PHI" },
+                  changes,
+                )
+              }
+              onRemoveCase={(row) =>
+                presenter.removeRow("criminalHistory", row)
+              }
+            />
+          </SectionAnchor>
+        )}
 
         {mode && (
           <SectionAnchor id={PAROLE_SECTION_IDS.personalHistory}>

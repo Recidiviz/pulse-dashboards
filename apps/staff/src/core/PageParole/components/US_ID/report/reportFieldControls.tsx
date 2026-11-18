@@ -17,6 +17,7 @@
 
 import { spacing, typography } from "@recidiviz/design-system";
 import { rem } from "polished";
+import { forwardRef } from "react";
 import styled, { css } from "styled-components";
 
 import { DropdownMenu, DropdownToggle, Icon, palette } from "~design-system";
@@ -55,6 +56,41 @@ export const reportLinkButtonStyles = css`
     opacity: 0.6;
   }
 `;
+
+const DateButton = styled.button.attrs({ type: "button" })`
+  ${reportLinkButtonStyles}
+  font-weight: 500;
+`;
+
+// react-datepicker clones customInput with the formatted value and an onClick
+// that opens the picker. The button ignores the other props it passes.
+type ReportDateButtonProps = {
+  value?: string;
+  onClick?: () => void;
+  disabled?: boolean;
+  label: string;
+};
+
+/**
+ * The button a report date picker opens from, such as the month picker's.
+ * It shows "Enter Date" until a date is picked, then the formatted date.
+ */
+export const ReportDateButton = forwardRef<
+  HTMLButtonElement,
+  ReportDateButtonProps
+>(function ReportDateButton({ value, onClick, disabled, label }, ref) {
+  return (
+    <DateButton
+      ref={ref}
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={value ? `${label}: ${value}` : `Enter ${label}`}
+    >
+      <span>{value || "Enter Date"}</span>
+      <Icon kind="CalendarSimple" size={12} color="currentColor" />
+    </DateButton>
+  );
+});
 
 const ClearButton = styled.button.attrs({ type: "button" })`
   ${reportLinkButtonStyles}

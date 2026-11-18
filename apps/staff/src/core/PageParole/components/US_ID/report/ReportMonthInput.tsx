@@ -17,19 +17,13 @@
 
 import { spacing } from "@recidiviz/design-system";
 import { rem } from "polished";
-import { forwardRef } from "react";
 import styled from "styled-components";
-
-import { Icon } from "~design-system";
 
 import {
   DatePicker,
   MonthYearHeader,
 } from "../../../../../components/DatePicker";
-import {
-  ReportClearButton,
-  reportLinkButtonStyles,
-} from "./reportFieldControls";
+import { ReportClearButton, ReportDateButton } from "./reportFieldControls";
 import { parseReportMonth, toReportMonth } from "./reportMonth";
 
 const MonthInputRow = styled.div`
@@ -37,36 +31,6 @@ const MonthInputRow = styled.div`
   align-items: center;
   gap: ${rem(spacing.xs)};
 `;
-
-const MonthButton = styled.button.attrs({ type: "button" })`
-  ${reportLinkButtonStyles}
-  font-weight: 500;
-`;
-
-// react-datepicker clones customInput with the formatted value and an onClick
-// that opens the picker. The button ignores the other props it passes.
-type MonthButtonInputProps = {
-  value?: string;
-  onClick?: () => void;
-  disabled?: boolean;
-  label: string;
-};
-
-const MonthButtonInput = forwardRef<HTMLButtonElement, MonthButtonInputProps>(
-  function MonthButtonInput({ value, onClick, disabled, label }, ref) {
-    return (
-      <MonthButton
-        ref={ref}
-        onClick={onClick}
-        disabled={disabled}
-        aria-label={value ? `${label}: ${value}` : `Enter ${label}`}
-      >
-        <span>{value || "Enter Date"}</span>
-        <Icon kind="CalendarSimple" size={12} color="currentColor" />
-      </MonthButton>
-    );
-  },
-);
 
 /**
  * Lets the PHI pick a month and year, for a report field stored as YYYY-MM.
@@ -108,7 +72,7 @@ export function ReportMonthInput({
         renderCustomHeader={(headerProps) => (
           <MonthYearHeader {...headerProps} />
         )}
-        customInput={<MonthButtonInput label={label} />}
+        customInput={<ReportDateButton label={label} />}
       />
       {value && !disabled && (
         <ReportClearButton label={label} onClick={() => onChange(null)} />

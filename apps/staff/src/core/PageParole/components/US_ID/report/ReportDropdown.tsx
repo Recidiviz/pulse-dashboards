@@ -17,7 +17,6 @@
 
 import { spacing, typography } from "@recidiviz/design-system";
 import { rem } from "polished";
-import { useRef, useState } from "react";
 import styled from "styled-components";
 
 import { Dropdown, DropdownMenuItem, palette } from "~design-system";
@@ -28,6 +27,7 @@ import {
   ReportDropdownMenu,
   ReportDropdownToggle,
 } from "./reportFieldControls";
+import { usePickedOption } from "./usePickedOption";
 
 const Field = styled.div`
   display: flex;
@@ -83,32 +83,12 @@ export function ReportDropdown<Value extends string>({
   onSave: (value: Value) => Promise<void>;
   placeholder?: string;
 }) {
-  const [pending, setPending] = useState<Value>();
-  const [saveFailed, setSaveFailed] = useState(false);
-  // Numbers each pick, so only the latest pick's save clears the pending
-  // option or shows an error.
-  const latestPick = useRef(0);
-
-  const shown = pending ?? value;
+  const { shown, pick, saveFailed } = usePickedOption({ value, onSave });
   const shownLabel = options.find((option) => option.value === shown)?.label;
 
   if (mode === "READ") {
     return <ReadValue>{shownLabel ?? MISSING_VALUE_TEXT}</ReadValue>;
   }
-
-  const pick = async (picked: Value) => {
-    latestPick.current += 1;
-    const thisPick = latestPick.current;
-    setPending(picked);
-    setSaveFailed(false);
-    try {
-      await onSave(picked);
-    } catch {
-      if (thisPick === latestPick.current) setSaveFailed(true);
-    } finally {
-      if (thisPick === latestPick.current) setPending(undefined);
-    }
-  };
 
   return (
     <Field>

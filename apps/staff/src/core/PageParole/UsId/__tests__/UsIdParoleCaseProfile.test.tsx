@@ -162,6 +162,7 @@ describe("UsIdParoleCaseProfile with the PHI report", () => {
   const REPORT_NAV_LABELS = [
     "Offense Information",
     "Institutional History",
+    "Criminal History",
     "Personal History",
     "Hearing History",
     "Community Reentry Plan",
