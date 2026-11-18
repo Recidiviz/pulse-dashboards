@@ -16,9 +16,11 @@
 // =============================================================================
 
 import { useIsFocused } from "@react-navigation/native";
+import { useEffect } from "react";
 import { View } from "react-native";
 
 import { useSuppressFeedbackLauncher } from "~@meetings/app/features/intercom";
+import { useAnalytics } from "~@meetings/app/shared/analytics";
 import { useIsMobileWidth } from "~@meetings/app/shared/lib/platform";
 import Modal from "~@meetings/app/shared/ui/Modal";
 
@@ -39,6 +41,11 @@ export function OnboardingScreen() {
   const step = useOnboardingStore((state) => state.step);
   useSuppressFeedbackLauncher(isFocused);
   const isMobile = useIsMobileWidth();
+  const { track } = useAnalytics();
+
+  useEffect(() => {
+    if (isFocused) track("onboarding_step_viewed", { step });
+  }, [isFocused, step, track]);
 
   const content = (
     <>

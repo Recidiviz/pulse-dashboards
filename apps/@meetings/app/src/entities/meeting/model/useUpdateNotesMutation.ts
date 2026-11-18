@@ -28,7 +28,7 @@ import { useOfflineEventFactory } from "./useOfflineEventFactory";
 type Params = inferRouterInputs<AppRouter>["v1"]["meeting"]["updateNotes"];
 
 export function useUpdateNotes(options?: {
-  onSuccess?: () => void;
+  onSuccess?: (vars: Params) => void;
   onError?: () => void;
 }) {
   const { dispatch: dispatchOfflineEvent } = useOfflineEventFactory();
@@ -52,8 +52,8 @@ export function useUpdateNotes(options?: {
 
       return updateNotes(vars);
     },
-    onSuccess: () => {
-      options?.onSuccess?.();
+    onSuccess: (_data, vars) => {
+      options?.onSuccess?.(vars);
     },
     onError: (err) => {
       console.error("[updateNotes] Failed:", err);

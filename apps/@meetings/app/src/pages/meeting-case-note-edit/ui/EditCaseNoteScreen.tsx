@@ -32,11 +32,13 @@ import {
   useMeetingDetails,
   useUpdateNotes,
 } from "~@meetings/app/entities/meeting";
+import { useAnalytics } from "~@meetings/app/shared/analytics";
 import { trpc } from "~@meetings/app/shared/api";
 import {
   ClientsStackParamList,
   ResidentsStackParamList,
 } from "~@meetings/app/shared/config";
+import { getTextEditStats } from "~@meetings/app/shared/lib/textEditStats";
 import { Button } from "~@meetings/app/shared/ui/Button";
 import Loading from "~@meetings/app/shared/ui/Loading";
 import { useSnackbar } from "~@meetings/app/shared/ui/Snackbar";
@@ -50,7 +52,7 @@ type EditCaseNoteRouteProp =
 
 export function EditCaseNoteScreen() {
   const route = useRoute<EditCaseNoteRouteProp>();
-  const { meetingId } = route.params;
+  const { meetingId, personId } = route.params;
   const { data: meetingDetails, isLoading } = useMeetingDetails(meetingId);
 
   if (isLoading) return <Loading message="Loading..." />;
@@ -59,6 +61,7 @@ export function EditCaseNoteScreen() {
   return (
     <CaseNoteEditor
       meetingId={meetingId}
+      personId={personId}
       initialNote={meetingDetails.caseNote || ""}
     />
   );
@@ -66,19 +69,33 @@ export function EditCaseNoteScreen() {
 
 type CaseNoteEditorProps = {
   meetingId: string;
+  personId: string;
   initialNote: string;
 };
 
-function CaseNoteEditor({ meetingId, initialNote }: CaseNoteEditorProps) {
+function CaseNoteEditor({
+  meetingId,
+  personId,
+  initialNote,
+}: CaseNoteEditorProps) {
   const navigation = useNavigation();
   const utils = trpc.useUtils();
   const { showSnackbar } = useSnackbar();
+  const { track } = useAnalytics();
   const [draft, setDraft] = useState(initialNote);
   const [isSaved, setIsSaved] = useState(false);
   const [pendingLeaveAction, setPendingLeaveAction] =
     useState<NavigationAction | null>(null);
   const updateNotesMutation = useUpdateNotes({
-    onSuccess: () => {
+    onSuccess: ({ caseNote: savedNote }) => {
+      if (savedNote !== undefined && savedNote !== initialNote) {
+        track("case_note_edited", {
+          meetingId,
+          personId,
+          source: "edit_screen",
+          ...getTextEditStats(initialNote, savedNote),
+        });
+      }
       utils.v1.meeting.getDetails.invalidate({ meetingId });
       showSnackbar("Case note changes saved", 6000);
       setIsSaved(true);

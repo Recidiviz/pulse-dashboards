@@ -29,6 +29,7 @@ import {
   SortOption,
 } from "~@meetings/app/entities/person";
 import { feedbackLauncherScrollProps } from "~@meetings/app/features/intercom";
+import { useAnalytics } from "~@meetings/app/shared/analytics";
 import {
   CaseloadScope,
   Person,
@@ -60,6 +61,7 @@ export function PersonsMobileList({
   setSort,
 }: Props) {
   const isFocused = useIsFocused();
+  const { track } = useAnalytics();
   const serializedSortBy = serializeSort(sort.sortBy as SortOption);
 
   const caseloadProbe = trpc.v1.client.list.useQuery(
@@ -163,15 +165,19 @@ export function PersonsMobileList({
             searchQuery={searchQuery}
             setSearchQuery={setSearchQuery}
             sortBy={sort.sortBy}
-            setSortBy={(value: string) =>
-              setSort({
+            setSortBy={(value: string, caseload?: CaseloadScope) => {
+              const direction =
+                value === SortOption.LastMeeting
+                  ? SortDirection.Descending
+                  : SortDirection.Ascending;
+              track("persons_list_sorted", {
+                personType,
+                caseload,
                 sortBy: value,
-                direction:
-                  value === SortOption.LastMeeting
-                    ? SortDirection.Descending
-                    : SortDirection.Ascending,
-              })
-            }
+                direction,
+              });
+              setSort({ sortBy: value, direction });
+            }}
             {...caseloadSortProps}
             isFetching={activeQuery.isFetching}
           />

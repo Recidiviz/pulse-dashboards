@@ -20,6 +20,7 @@ import { useNavigation } from "@react-navigation/native";
 import { Image, Platform, ScrollView, View } from "react-native";
 
 import { useGetUser, useUserContext } from "~@meetings/app/entities/user";
+import { useAnalytics } from "~@meetings/app/shared/analytics";
 import WordmarkSvg from "~@meetings/app/shared/assets/icons/wordmark.svg";
 import { RootStackParamList } from "~@meetings/app/shared/config";
 import { Button } from "~@meetings/app/shared/ui/Button";
@@ -37,8 +38,12 @@ export function ProTip4() {
   const { data: userData } = useGetUser();
   const { mutate: completeOnboarding } = useCompleteOnboarding();
   const reset = useOnboardingStore((state) => state.reset);
+  const { track } = useAnalytics();
 
   const handleFinishSetup = () => {
+    track("onboarding_completed", {
+      isRevisit: !!userData?.hasSeenOnboarding,
+    });
     const onNavigate = () => {
       if (hasSupervisionAccess) {
         navigation.navigate("ClientsRoot", { screen: "Clients" });

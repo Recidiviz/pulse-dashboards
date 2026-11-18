@@ -112,16 +112,26 @@ const MeetingCardItem = ({
       track("case_notes_copied", {
         meetingId: meeting.id,
         personId: person.personId.toString(),
+        source: "meeting_card",
       });
     }
   };
 
+  const trackSheetOpened = (mode: "edit" | "view") =>
+    track("draft_case_note_sheet_opened", {
+      meetingId: meeting.id,
+      personId: person.personId.toString(),
+      mode,
+    });
+
   const handleDraftCaseNoteEdit = () => {
+    trackSheetOpened("edit");
     setIsDraftCaseNoteSheetOpen(true);
     setCanEditNote(true);
   };
 
   const handleDraftCaseNoteShow = () => {
+    trackSheetOpened("view");
     setIsDraftCaseNoteSheetOpen(true);
     setCanEditNote(false);
   };

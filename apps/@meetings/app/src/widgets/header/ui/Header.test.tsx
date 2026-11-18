@@ -32,6 +32,10 @@ import { UserContextProvider } from "~@meetings/app/entities/user";
 
 import { Header } from "./Header";
 
+jest.mock("~@meetings/app/shared/analytics", () => ({
+  useAnalytics: () => ({ track: jest.fn() }),
+}));
+
 jest.mock("~@meetings/app/entities/agency-config", () => ({
   useAgencyConfigs: () => ({ agencyConfigs: {}, isLoading: false }),
   AgencyConfigProvider: ({ children }: { children: React.ReactNode }) =>

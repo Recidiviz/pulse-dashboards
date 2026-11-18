@@ -18,6 +18,7 @@
 import { ScrollView, TouchableOpacity, View } from "react-native";
 import PrinterIcon from "react-native-heroicons/outline/PrinterIcon";
 
+import { useAnalytics } from "~@meetings/app/shared/analytics";
 import { Person } from "~@meetings/app/shared/api";
 import { usePlatform } from "~@meetings/app/shared/lib/platform";
 import { Drawer } from "~@meetings/app/shared/ui/Drawer.web";
@@ -38,7 +39,15 @@ type Props = {
 
 export function SuccessPlannerDrawer({ person, planner, onClose }: Props) {
   const { status, statusLabel, subtitle } = getSuccessPlannerSummary(planner);
-  const print = usePrintSuccessPlanner({ person, planner });
+  const printPlanner = usePrintSuccessPlanner({ person, planner });
+  const { track } = useAnalytics();
+
+  const print = () => {
+    track("success_planner_printed", {
+      personId: person.personId.toString(),
+    });
+    printPlanner();
+  };
   const { isWeb } = usePlatform();
 
   return (

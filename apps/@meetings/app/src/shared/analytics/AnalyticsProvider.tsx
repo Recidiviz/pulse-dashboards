@@ -15,13 +15,23 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import React, { createContext, useContext, useEffect } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+} from "react";
 
 import { env } from "~@meetings/app/shared/config/env";
 import { segmentClient } from "~@meetings/app/shared/lib/monitoring";
 
+import type { AnalyticsEventName } from "./events";
+
 interface AnalyticsContextType {
-  track: (eventName: string, metadata?: Record<string, unknown>) => void;
+  track: (
+    eventName: AnalyticsEventName,
+    metadata?: Record<string, unknown>,
+  ) => void;
   screen: (screenName: string, metadata?: Record<string, unknown>) => void;
 }
 
@@ -31,6 +41,11 @@ const AnalyticsContext = createContext<AnalyticsContextType | undefined>(
 
 const isAnalyticsEnabledForEnv = () =>
   ["staging", "production"].includes(env.EXPO_PUBLIC_DEPLOY_ENV);
+
+const resetIdentity = async (isCancelled: () => boolean) => {
+  const { userId } = await segmentClient.userInfo.get(true);
+  if (userId && !isCancelled()) await segmentClient.reset();
+};
 
 interface AnalyticsProviderProps {
   children: React.ReactNode;
@@ -52,36 +67,57 @@ export const AnalyticsProvider: React.FC<AnalyticsProviderProps> = ({
     isAnalyticsEnabledForEnv() &&
     (!isInternalUser || env.EXPO_PUBLIC_DEPLOY_ENV === "staging");
 
-  const track = (eventName: string, metadata?: Record<string, unknown>) => {
-    const fullMetadata = { ...metadata, isInternalUser };
-    if (shouldWriteToSegment) {
-      void segmentClient.track(`frontend_meetings_${eventName}`, fullMetadata);
-    } else {
-      console.log(
-        `[Analytics] Tracking event: ${eventName}, metadata: ${JSON.stringify(fullMetadata)}`,
-      );
-    }
-  };
+  const track = useCallback(
+    (eventName: AnalyticsEventName, metadata?: Record<string, unknown>) => {
+      const fullMetadata = { ...metadata, isInternalUser };
+      if (shouldWriteToSegment) {
+        void segmentClient.track(
+          `frontend_meetings_${eventName}`,
+          fullMetadata,
+        );
+      } else {
+        console.log(
+          `[Analytics] Tracking event: ${eventName}, metadata: ${JSON.stringify(fullMetadata)}`,
+        );
+      }
+    },
+    [isInternalUser, shouldWriteToSegment],
+  );
 
-  const screen = (screenName: string, metadata?: Record<string, unknown>) => {
-    const fullMetadata = { ...metadata, isInternalUser };
-    if (shouldWriteToSegment) {
-      void segmentClient.screen(screenName, fullMetadata);
-    } else {
-      console.log(
-        `[Analytics] Screen: ${screenName}, metadata: ${JSON.stringify(fullMetadata)}`,
-      );
-    }
-  };
+  const screen = useCallback(
+    (screenName: string, metadata?: Record<string, unknown>) => {
+      const fullMetadata = { ...metadata, isInternalUser };
+      if (shouldWriteToSegment) {
+        void segmentClient.screen(screenName, fullMetadata);
+      } else {
+        console.log(
+          `[Analytics] Screen: ${screenName}, metadata: ${JSON.stringify(fullMetadata)}`,
+        );
+      }
+    },
+    [isInternalUser, shouldWriteToSegment],
+  );
 
   useEffect(() => {
+    let isCancelled = false;
+
     if (email && !isSkipAuthUser) {
       if (shouldWriteToSegment) {
         void segmentClient.identify(email, { isInternalUser });
       } else {
         console.log(`[Analytics] Identifying user: ${email}`);
       }
+    } else if (!email) {
+      if (shouldWriteToSegment) {
+        void resetIdentity(() => isCancelled);
+      } else {
+        console.log("[Analytics] Clearing identified user");
+      }
     }
+
+    return () => {
+      isCancelled = true;
+    };
   }, [email, isInternalUser, isSkipAuthUser, shouldWriteToSegment]);
 
   return (

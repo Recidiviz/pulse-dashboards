@@ -103,10 +103,10 @@ describe("DraftCaseNoteSheet", () => {
       fireEvent.changeText(screen.getByDisplayValue(NOTES), "Edited note");
       fireEvent.press(screen.getByText("Save changes"));
 
-      expect(mockMutate).toHaveBeenCalledWith({
-        meetingId: "m1",
-        caseNote: "Edited note",
-      });
+      expect(mockMutate).toHaveBeenCalledWith(
+        { meetingId: "m1", caseNote: "Edited note" },
+        expect.anything(),
+      );
       expect(mockOnClose).toHaveBeenCalled();
     });
 

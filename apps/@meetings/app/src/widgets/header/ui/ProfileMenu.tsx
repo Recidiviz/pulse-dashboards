@@ -36,6 +36,7 @@ import {
   ImpersonationModal,
   useIsImpersonating,
 } from "~@meetings/app/features/impersonation";
+import { useAnalytics } from "~@meetings/app/shared/analytics";
 import BgAvatarImage from "~@meetings/app/shared/assets/images/bg-avatar.png";
 import { IS_PROD } from "~@meetings/app/shared/config";
 import { getInitials } from "~@meetings/app/shared/lib/format";
@@ -61,6 +62,7 @@ export const ProfileMenu = () => {
   const { canSelectStateCode, currentStateName } = useStateSelection();
   const isImpersonating = useIsImpersonating();
   const lastAdminScreen = useAdminNavigationStore((s) => s.lastScreen);
+  const { track } = useAnalytics();
 
   const handleDropdownMenuPress = (callback?: () => void) => {
     setProfileDropdownOpen(false);
@@ -220,7 +222,11 @@ export const ProfileMenu = () => {
               )}
               <ProfileMenuItem
                 pressable={{
-                  onPress: () => handleDropdownMenuPress(onLogout),
+                  onPress: () =>
+                    handleDropdownMenuPress(() => {
+                      track("logged_out", { source: "profile_menu" });
+                      onLogout();
+                    }),
                 }}
                 label="Log Out"
               />

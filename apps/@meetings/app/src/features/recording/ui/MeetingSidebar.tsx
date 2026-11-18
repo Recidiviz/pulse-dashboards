@@ -37,6 +37,7 @@ import {
   useSuccessPlanner,
 } from "~@meetings/app/entities/success-planner";
 import { useFeatureVariants } from "~@meetings/app/entities/user";
+import { useAnalytics } from "~@meetings/app/shared/analytics";
 import { Person } from "~@meetings/app/shared/api";
 import SidebarSvg from "~@meetings/app/shared/assets/icons/sidebar.svg";
 import { Typography } from "~@meetings/app/shared/ui/Typography";
@@ -77,6 +78,7 @@ export function MeetingSidebar({
 
   const [isPlannerOpen, setIsPlannerOpen] = useState(false);
   const { planner } = useSuccessPlanner(person.pseudonymizedId, isClient);
+  const { track } = useAnalytics();
 
   const { data: meetings } = useMeetings({
     personId: person.personId,
@@ -158,7 +160,13 @@ export function MeetingSidebar({
           {isPlannerVisible && (
             <SuccessPlannerPanelCard
               planner={planner}
-              onOpen={() => setIsPlannerOpen(true)}
+              onOpen={() => {
+                track("success_planner_opened", {
+                  personId: person.personId.toString(),
+                  source: "meeting_sidebar",
+                });
+                setIsPlannerOpen(true);
+              }}
             />
           )}
 

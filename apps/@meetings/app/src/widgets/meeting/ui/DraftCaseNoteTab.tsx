@@ -17,7 +17,7 @@
 
 import Clipboard from "@react-native-clipboard/clipboard";
 import { debounce } from "lodash";
-import { ReactNode, useCallback, useEffect, useState } from "react";
+import { ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import DocumentDuplicateIcon from "react-native-heroicons/solid/DocumentDuplicateIcon";
 import PencilIcon from "react-native-heroicons/solid/PencilIcon";
@@ -31,6 +31,7 @@ import { useUserContext } from "~@meetings/app/entities/user";
 import { ReviewBeforeCopyModal } from "~@meetings/app/features/meeting-section-approval";
 import { useAnalytics } from "~@meetings/app/shared/analytics";
 import { trpc } from "~@meetings/app/shared/api";
+import { getTextEditStats } from "~@meetings/app/shared/lib/textEditStats";
 import { Button } from "~@meetings/app/shared/ui/Button";
 import { FadeContainer } from "~@meetings/app/shared/ui/FadeContainer";
 import { useSnackbar } from "~@meetings/app/shared/ui/Snackbar";
@@ -94,18 +95,34 @@ const DraftCaseNoteTab = ({
   });
   const isNoteShown = !isPending && !isTyping;
   const isEditable = canEdit && isNoteShown && !isProcessing;
+  // The last successfully saved text, so a failed save's changes are counted
+  // once, by the next save that succeeds. Null until the first keystroke,
+  // because the generated note can still arrive after mount.
+  const editBaselineRef = useRef<string | null>(null);
+
   const { isBannerShown, needsEdit } =
     getFlaggedSections(meetingDetails).caseNote;
   const updateNotesMutation = useUpdateNotes({
-    onSuccess: () => {
+    onSuccess: ({ caseNote: savedNote }) => {
       utils.v1.meeting.getDetails.invalidate({ meetingId });
       showSnackbar("Case note changes saved", 6000);
+
+      if (savedNote === undefined) return;
+      const baseline = editBaselineRef.current ?? savedNote;
+      editBaselineRef.current = savedNote;
+      if (baseline === savedNote) return;
+      track("case_note_edited", {
+        meetingId,
+        personId,
+        source: "inline",
+        ...getTextEditStats(baseline, savedNote),
+      });
     },
   });
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const debouncedSave = useCallback(
-    debounce((nextValue) => {
+    debounce((nextValue: string) => {
       updateNotesMutation.mutate({ meetingId, caseNote: nextValue });
     }, 5000),
     [],
@@ -113,6 +130,7 @@ const DraftCaseNoteTab = ({
 
   const handleChange = (newValue: string) => {
     if (!canEdit) return;
+    if (editBaselineRef.current === null) editBaselineRef.current = inputNotes;
     setInputNotes(newValue);
     debouncedSave(newValue);
   };
@@ -120,7 +138,11 @@ const DraftCaseNoteTab = ({
   const copyToClipboard = () => {
     Clipboard.setString(caseNote);
     showSnackbar("Case note copied to clipboard");
-    track("case_notes_copied", { meetingId, personId });
+    track("case_notes_copied", {
+      meetingId,
+      personId,
+      source: "case_note_tab",
+    });
   };
 
   const onCopy = () => {
@@ -134,6 +156,12 @@ const DraftCaseNoteTab = ({
   };
 
   const handleCopyAnyway = () => {
+    track("unreviewed_output_prompt_resolved", {
+      meetingId,
+      personId,
+      action: "copy",
+      choice: "proceed",
+    });
     setIsReviewModalVisible(false);
     copyToClipboard();
   };
@@ -153,7 +181,12 @@ const DraftCaseNoteTab = ({
     <View className="flex-1 gap-3 pb-4">
       {!!notepadNotes?.trim() && (
         <View className="mb-5">
-          <NotepadNotesSection notes={notepadNotes} />
+          <NotepadNotesSection
+            notes={notepadNotes}
+            onCopied={() =>
+              track("notepad_notes_copied", { meetingId, personId })
+            }
+          />
         </View>
       )}
       <View className="flex-row items-center justify-between">
@@ -217,7 +250,15 @@ const DraftCaseNoteTab = ({
       </View>
       {isReviewModalVisible && (
         <ReviewBeforeCopyModal
-          onClose={() => setIsReviewModalVisible(false)}
+          onClose={(reason) => {
+            track("unreviewed_output_prompt_resolved", {
+              meetingId,
+              personId,
+              action: "copy",
+              choice: reason,
+            });
+            setIsReviewModalVisible(false);
+          }}
           onConfirm={handleCopyAnyway}
           isMeetingCreator={isMeetingCreator}
           action="copy"

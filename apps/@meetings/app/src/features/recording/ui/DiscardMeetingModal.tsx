@@ -25,7 +25,11 @@ import { useErrorCapture } from "~@meetings/app/shared/lib/errors";
 import { Button } from "../../../shared/ui/Button";
 import Modal from "../../../shared/ui/Modal";
 import { Typography } from "../../../shared/ui/Typography";
-import { useActiveMeetingStore, useAudioRecording } from "../model";
+import {
+  useActiveMeetingStore,
+  useAudioRecording,
+  useTrackRecordingEvent,
+} from "../model";
 import { ModalConfirmationBackdrop } from "./ModalConfirmationBackdrop";
 
 export function DiscardMeetingModal() {
@@ -42,6 +46,7 @@ export function DiscardMeetingModal() {
   const discard = useDiscardMeeting();
   const { captureError } = useErrorCapture();
   const [discardCountdown, setDiscardCountdown] = useState(3);
+  const trackRecordingEvent = useTrackRecordingEvent();
 
   useEffect(() => {
     setDiscardCountdown(3);
@@ -62,6 +67,7 @@ export function DiscardMeetingModal() {
   if (!person) return null;
 
   const onContinue = () => {
+    trackRecordingEvent("meeting_discard_cancelled");
     setShowDiscardModal(false);
     resumeRecording();
   };
@@ -69,6 +75,7 @@ export function DiscardMeetingModal() {
   const onDiscard = async () => {
     if (!meetingId || !personType) return;
 
+    trackRecordingEvent("meeting_discard_confirmed");
     try {
       setControlsDisabled(true);
       await discardRecording();

@@ -100,6 +100,7 @@ export const ProfileMeetings = ({
   const { stateCode } = useStateSelection();
   const meetingTypes = agencyConfigs[stateCode].meetingTypes;
   const isPlannerVisible = useIsSuccessPlannerVisible(personType === "client");
+  const { track } = useAnalytics();
   const { openMeeting, setNote: setRecordingNote } = useActiveMeetingStore();
   const { startRecording, state: recordingState } = useAudioRecording();
 
@@ -128,6 +129,13 @@ export const ProfileMeetings = ({
 
   const handleAudioUpload = useCallback(() => {
     const startUpload = () => {
+      track("audio_upload_started", {
+        personId: person.personId.toString(),
+        personType,
+        meetingType: meetingTypeValue,
+        meetingTypeCategory: meetingTypeCategoryValue,
+        hasPreMeetingNote: !!preMeetingNote,
+      });
       setIsNewMeetingModalOpen(false);
       setIsNewMeetingSheetOpen(false);
       openAudioUpload({
@@ -158,9 +166,8 @@ export const ProfileMeetings = ({
     resetMeetingTypeStore,
     setMeetingTypeCategoryError,
     setUploadNotepadNotes,
+    track,
   ]);
-
-  const { track } = useAnalytics();
 
   const { handleCreateMeeting, isCreating } = useCreateMeeting({
     person,
@@ -172,6 +179,9 @@ export const ProfileMeetings = ({
         meetingId,
         personId: person.personId.toString(),
         personType,
+        meetingType: meetingTypeValue,
+        meetingTypeCategory: meetingTypeCategoryValue,
+        hasPreMeetingNote: !!preMeetingNote,
       });
       openMeeting({
         meetingId,
@@ -196,6 +206,14 @@ export const ProfileMeetings = ({
   useEffect(() => {
     setPage(1);
   }, [searchQuery, sortBy]);
+
+  const handleSortChange = (value: string) => {
+    track("meetings_list_sorted", {
+      personId: person.personId.toString(),
+      sortBy: value,
+    });
+    setSortBy(value);
+  };
 
   useEffect(() => {
     if (meetingTypes.length > 0) {
@@ -336,7 +354,7 @@ export const ProfileMeetings = ({
                 searchQuery={searchQuery}
                 setSearchQuery={setSearchQuery}
                 sortOptions={Object.values(MeetingsSort)}
-                setSortBy={setSortBy}
+                setSortBy={handleSortChange}
                 personType={personType}
               />
               <MeetingControlsMobile onHeightChange={setControlsHeight} />
@@ -354,7 +372,7 @@ export const ProfileMeetings = ({
                     searchQuery={searchQuery}
                     setSearchQuery={setSearchQuery}
                     sortOptions={Object.values(MeetingsSort)}
-                    setSortBy={setSortBy}
+                    setSortBy={handleSortChange}
                     personType={personType}
                   />
                 </View>
@@ -387,7 +405,7 @@ export const ProfileMeetings = ({
                       searchQuery={searchQuery}
                       setSearchQuery={setSearchQuery}
                       sortOptions={Object.values(MeetingsSort)}
-                      setSortBy={setSortBy}
+                      setSortBy={handleSortChange}
                     />
                     {filteredMeetings.length === 0 ? (
                       <MeetingsPlaceholder

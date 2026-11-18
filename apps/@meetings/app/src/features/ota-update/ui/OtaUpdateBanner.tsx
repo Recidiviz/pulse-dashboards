@@ -19,6 +19,7 @@ import clsx from "clsx";
 import { ActivityIndicator, TouchableOpacity } from "react-native";
 import RefreshIcon from "react-native-heroicons/solid/RefreshIcon";
 
+import { useAnalytics } from "~@meetings/app/shared/analytics";
 import { theme } from "~@meetings/app/shared/config";
 import { Typography } from "~@meetings/app/shared/ui/Typography";
 
@@ -26,6 +27,7 @@ import { useOtaUpdate } from "../model/useOtaUpdate";
 
 export const OtaUpdateBanner = () => {
   const { isVisible, isApplying, hasError, applyUpdate } = useOtaUpdate();
+  const { track } = useAnalytics();
 
   if (!isVisible) {
     return null;
@@ -40,7 +42,11 @@ export const OtaUpdateBanner = () => {
 
   return (
     <TouchableOpacity
-      onPress={applyUpdate}
+      onPress={() => {
+        // A successful apply reloads the JS runtime, so only the click can be tracked.
+        track("ota_update_apply_clicked", { isRetry: hasError });
+        applyUpdate();
+      }}
       disabled={isApplying}
       className={clsx(
         "flex-row items-center justify-center gap-2 px-4 py-2.5",

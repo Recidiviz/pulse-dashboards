@@ -24,6 +24,7 @@ import {
   SuccessPlannerDrawer,
   useSuccessPlanner,
 } from "~@meetings/app/entities/success-planner";
+import { useAnalytics } from "~@meetings/app/shared/analytics";
 import { Person } from "~@meetings/app/shared/api";
 
 import { SendSuccessPlannerButton } from "./SendSuccessPlannerButton";
@@ -34,6 +35,7 @@ export function ProfileSuccessPlanner({ person }: { person: Person }) {
     person.pseudonymizedId,
     getPersonType(person) === "client",
   );
+  const { track } = useAnalytics();
 
   if (!planner) return null;
 
@@ -41,7 +43,13 @@ export function ProfileSuccessPlanner({ person }: { person: Person }) {
     <View className="gap-3 px-4 pt-4 md:px-0">
       <SuccessPlannerCard
         planner={planner}
-        onOpen={() => setIsDrawerOpen(true)}
+        onOpen={() => {
+          track("success_planner_opened", {
+            personId: person.personId.toString(),
+            source: "profile",
+          });
+          setIsDrawerOpen(true);
+        }}
         secondaryAction={
           <SendSuccessPlannerButton person={person} allowResend />
         }

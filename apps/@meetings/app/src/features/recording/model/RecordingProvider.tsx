@@ -28,14 +28,25 @@ import { useActiveMeetingStore } from "./activeMeetingStore";
 import { RecorderState } from "./recorderStates";
 import { useLeavePageWarning } from "./useLeavePageWarning";
 import { useRecorder } from "./useRecorder";
+import {
+  type RecordingControlsSource,
+  useTrackRecordingEvent,
+} from "./useRecordingAnalytics";
 import { useScreenWakeLock } from "./useScreenWakeLock";
+
+/**
+ * Pass `source` when the user pressed a pause or resume button, so the press
+ * is tracked. Leave it out when the app pauses or resumes on its own, e.g.
+ * around the End meeting prompt.
+ */
+type PauseResumeOptions = { source?: RecordingControlsSource };
 
 type RecordingContextValue = {
   state: RecorderState;
   audioLevel: number;
   startRecording: () => Promise<void>;
-  pauseRecording: () => void;
-  resumeRecording: () => void;
+  pauseRecording: (options?: PauseResumeOptions) => void;
+  resumeRecording: (options?: PauseResumeOptions) => void;
   finalizeRecording: () => Promise<string>;
   discardRecording: () => Promise<void>;
   durationMs: number;
@@ -61,6 +72,7 @@ export function RecordingProvider({ children }: { children: ReactNode }) {
   const ping = useAudioPlayer(pingSound);
   const { markActivity } = useActiveMeetingStore();
   const [durationReached, setDurationReached] = useState(false);
+  const trackRecordingEvent = useTrackRecordingEvent();
 
   const onDurationLimitReached = () => {
     ping.play();
@@ -91,13 +103,14 @@ export function RecordingProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const pauseRecording = () => {
+  const pauseRecording = ({ source }: PauseResumeOptions = {}) => {
     recorder.pause();
     markActivity();
     Sentry.logger.info("recording.pause");
+    if (source) trackRecordingEvent("recording_paused", { source });
   };
 
-  const resumeRecording = () => {
+  const resumeRecording = ({ source }: PauseResumeOptions = {}) => {
     if (durationReached) {
       showSnackbar(DUR_REACHED_MSG);
       return;
@@ -106,6 +119,7 @@ export function RecordingProvider({ children }: { children: ReactNode }) {
     recorder.resume();
     markActivity();
     Sentry.logger.info("recording.resume");
+    if (source) trackRecordingEvent("recording_resumed", { source });
   };
 
   const finalizeRecording = async (): Promise<string> => {

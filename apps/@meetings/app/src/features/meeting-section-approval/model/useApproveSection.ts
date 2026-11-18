@@ -37,13 +37,20 @@ export function useApproveSection(meetingId: string) {
     },
   });
 
-  const setApproval = (section: ApprovableSectionKey, value: ApprovalValue) => {
+  const setApproval = (
+    section: ApprovableSectionKey,
+    value: ApprovalValue,
+    options?: { onSuccess?: () => void },
+  ) => {
     if (mutation.isPending) return;
-    mutation.mutate({
-      meetingId,
-      section: APPROVABLE_SECTION_TO_NOTE_SECTION[section],
-      value,
-    });
+    mutation.mutate(
+      {
+        meetingId,
+        section: APPROVABLE_SECTION_TO_NOTE_SECTION[section],
+        value,
+      },
+      options,
+    );
   };
 
   return { ...mutation, setApproval };

@@ -27,14 +27,16 @@ import { Typography } from "~@meetings/app/shared/ui/Typography";
 
 type Props = {
   notes: string;
+  onCopied?: () => void;
 };
 
-export const NotepadNotesSection = ({ notes }: Props) => {
+export const NotepadNotesSection = ({ notes, onCopied }: Props) => {
   const { showSnackbar, isShowing: isSnackbarShowing } = useSnackbar();
 
   const onCopy = () => {
     Clipboard.setString(notes);
     showSnackbar("Notepad notes copied to clipboard");
+    onCopied?.();
   };
 
   return (

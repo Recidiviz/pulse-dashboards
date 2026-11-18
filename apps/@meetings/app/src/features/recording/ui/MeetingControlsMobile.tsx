@@ -49,10 +49,10 @@ export function MeetingControlsMobile({ onHeightChange }: Props) {
     setShowDiscardModal,
   } = useActiveMeetingStore();
   const {
-    resumeRecording,
     durationMs,
     audioLevel,
     pauseRecording,
+    resumeRecording,
     state: recorderState,
     durationReached,
   } = useAudioRecording();
@@ -138,7 +138,7 @@ export function MeetingControlsMobile({ onHeightChange }: Props) {
           {recorderState === "recording" ? (
             <TouchableOpacity
               className="flex-1 disabled:opacity-50"
-              onPress={pauseRecording}
+              onPress={() => pauseRecording({ source: "mobile_controls" })}
               disabled={controlsDisabled}
             >
               <View className="flex h-[44px] flex-row items-center justify-center gap-1.5 rounded-full bg-secondary">
@@ -151,7 +151,7 @@ export function MeetingControlsMobile({ onHeightChange }: Props) {
           ) : (
             <TouchableOpacity
               className="flex-1 disabled:opacity-50"
-              onPress={resumeRecording}
+              onPress={() => resumeRecording({ source: "mobile_controls" })}
               disabled={controlsDisabled || durationReached}
             >
               <View className="flex h-[44px] flex-row items-center justify-center gap-1.5 rounded-full bg-brand">

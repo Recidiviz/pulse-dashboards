@@ -32,6 +32,7 @@ import {
   ImpersonationModal,
   useIsImpersonating,
 } from "~@meetings/app/features/impersonation";
+import { useAnalytics } from "~@meetings/app/shared/analytics";
 import BgAvatarImage from "~@meetings/app/shared/assets/images/bg-avatar.png";
 import { IS_PROD } from "~@meetings/app/shared/config";
 import { getInitials } from "~@meetings/app/shared/lib/format";
@@ -47,6 +48,7 @@ export const DrawerContent = (props: DrawerContentComponentProps) => {
   const { canSelectStateCode, currentStateName } = useStateSelection();
   const [showImpersonationModal, setShowImpersonationModal] = useState(false);
   const { isWeb } = usePlatform();
+  const { track } = useAnalytics();
   const isImpersonating = useIsImpersonating();
   const lastAdminScreen = useAdminNavigationStore((s) => s.lastScreen);
   const {
@@ -153,7 +155,14 @@ export const DrawerContent = (props: DrawerContentComponentProps) => {
             onPress={() => setShowImpersonationModal(true)}
           />
         )}
-        <MobileMenuTextItem title="Log Out" onPress={onLogout} color="danger" />
+        <MobileMenuTextItem
+          title="Log Out"
+          onPress={() => {
+            track("logged_out", { source: "navigation_drawer" });
+            onLogout();
+          }}
+          color="danger"
+        />
         <ImpersonationModal
           visible={showImpersonationModal}
           onClose={() => setShowImpersonationModal(false)}

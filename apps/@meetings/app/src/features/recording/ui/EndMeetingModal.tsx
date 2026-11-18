@@ -27,7 +27,11 @@ import { AUDIO_FORMATS } from "~@meetings/config";
 import { Button } from "../../../shared/ui/Button";
 import Modal from "../../../shared/ui/Modal";
 import { Typography } from "../../../shared/ui/Typography";
-import { useActiveMeetingStore, useAudioRecording } from "../model";
+import {
+  useActiveMeetingStore,
+  useAudioRecording,
+  useTrackRecordingEvent,
+} from "../model";
 import { ModalConfirmationBackdrop } from "./ModalConfirmationBackdrop";
 
 export function EndMeetingModal() {
@@ -47,10 +51,12 @@ export function EndMeetingModal() {
   const upload = useUploadSegment();
   const { showError, captureError } = useErrorCapture();
   const { isOnline } = useIsOnline();
+  const trackRecordingEvent = useTrackRecordingEvent();
 
   if (!person) return null;
 
   const onContinue = () => {
+    trackRecordingEvent("meeting_end_cancelled");
     setShowEndModal(false);
     resumeRecording();
   };
@@ -67,6 +73,7 @@ export function EndMeetingModal() {
       return;
     }
 
+    trackRecordingEvent("meeting_end_confirmed", { isOnline });
     const endTime = new Date();
     let audioUri: string | undefined;
     // Web keeps the recording as a blob; native keeps a file URI.

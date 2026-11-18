@@ -18,4 +18,8 @@
 export { useActiveMeetingStore } from "./activeMeetingStore";
 export { RecordingProvider, useAudioRecording } from "./RecordingProvider";
 export * from "./types";
+export {
+  type RecordingControlsSource,
+  useTrackRecordingEvent,
+} from "./useRecordingAnalytics";
 export { useStillTherePrompt } from "./useStillTherePrompt";

@@ -35,6 +35,7 @@ import {
   useStateSelection,
 } from "~@meetings/app/entities/state-code";
 import { feedbackLauncherScrollProps } from "~@meetings/app/features/intercom";
+import { useAnalytics } from "~@meetings/app/shared/analytics";
 import { theme } from "~@meetings/app/shared/config";
 import { RootStackParamList } from "~@meetings/app/shared/config";
 import { useSetDocumentTitle } from "~@meetings/app/shared/lib/platform";
@@ -51,12 +52,14 @@ export const StateSelectionScreen = () => {
     useStateSelection();
   const [isSaving, setIsSaving] = useState(false);
   const { agencyConfigs } = useAgencyConfigs();
+  const { track } = useAnalytics();
 
   const handleStateCodeSelect = async (stateCode: StateCode) => {
     try {
       setIsSaving(true);
       // StateCodeProvider resets the query cache when the state code changes.
       await setSelectedStateCode(stateCode);
+      track("state_switched", { stateCode });
       // Navigate back to Clients screen after selecting
       navigation.navigate("ClientsRoot", { screen: "Clients" });
     } catch (error) {

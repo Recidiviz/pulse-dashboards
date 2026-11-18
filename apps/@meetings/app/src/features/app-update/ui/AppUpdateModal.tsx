@@ -18,6 +18,7 @@
 import React from "react";
 import { TouchableOpacity, View } from "react-native";
 
+import { useAnalytics } from "~@meetings/app/shared/analytics";
 import Modal from "~@meetings/app/shared/ui/Modal";
 import { Typography } from "~@meetings/app/shared/ui/Typography";
 
@@ -28,6 +29,17 @@ export const AppUpdateModal = () => {
     useAppVersionCheck();
 
   const { title, message, forceUpgrade } = options;
+  const { track } = useAnalytics();
+
+  const handleUpdate = () => {
+    track("app_update_prompt_resolved", { choice: "update", forceUpgrade });
+    openStore();
+  };
+
+  const handleLater = () => {
+    track("app_update_prompt_resolved", { choice: "later", forceUpgrade });
+    hideModal();
+  };
 
   if (!isModalVisible) {
     return null;
@@ -38,7 +50,7 @@ export const AppUpdateModal = () => {
       visible={isModalVisible}
       transparent
       animationType="fade"
-      onClickOutside={hideModal}
+      onClickOutside={handleLater}
       containerClassName="w-80"
     >
       <View className="p-6">
@@ -54,7 +66,7 @@ export const AppUpdateModal = () => {
         </Typography>
 
         <TouchableOpacity
-          onPress={openStore}
+          onPress={handleUpdate}
           className="mb-3 items-center rounded-full bg-brand py-4"
           accessibilityRole="button"
           accessibilityLabel="Update app"
@@ -66,7 +78,7 @@ export const AppUpdateModal = () => {
 
         {!forceUpgrade && (
           <TouchableOpacity
-            onPress={hideModal}
+            onPress={handleLater}
             className="items-center py-3"
             accessibilityRole="button"
             accessibilityLabel="Update later"

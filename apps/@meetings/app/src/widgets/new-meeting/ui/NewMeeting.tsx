@@ -30,6 +30,7 @@ import {
   MeetingControlsMobile,
   useActiveMeetingStore,
 } from "~@meetings/app/features/recording";
+import { useAnalytics } from "~@meetings/app/shared/analytics";
 import { Person } from "~@meetings/app/shared/api";
 import { Typography } from "~@meetings/app/shared/ui/Typography";
 
@@ -53,8 +54,27 @@ export const NewMeeting = ({
   const [isNotepadOpen, setIsNotepadOpen] = useState(false);
   useFeedbackLauncherBottomOffset(controlsHeight);
 
-  const { meetingType, meetingTypeCategory, note, setNote, controlsDisabled } =
-    useActiveMeetingStore();
+  const {
+    meetingId,
+    meetingType,
+    meetingTypeCategory,
+    note,
+    setNote,
+    controlsDisabled,
+  } = useActiveMeetingStore();
+  const { track } = useAnalytics();
+
+  const handleNotepadConfirm = (nextNote: string) => {
+    if (meetingId) {
+      track("meeting_notepad_updated", {
+        meetingId,
+        personId: person.personId.toString(),
+        source: "mobile_sheet",
+        noteLength: nextNote.length,
+      });
+    }
+    setNote(nextNote);
+  };
 
   if (controlsDisabled) {
     return (
@@ -97,7 +117,7 @@ export const NewMeeting = ({
           />
           <NotepadSheet
             note={note ?? ""}
-            onConfirm={setNote}
+            onConfirm={handleNotepadConfirm}
             visible={isNotepadOpen}
             onClose={() => setIsNotepadOpen(false)}
           />

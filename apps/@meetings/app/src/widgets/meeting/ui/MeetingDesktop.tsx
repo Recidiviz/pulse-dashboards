@@ -31,7 +31,10 @@ import {
 } from "~@meetings/app/entities/meeting";
 import { MeetingTypeTag } from "~@meetings/app/entities/meeting-type";
 import { useUserContext } from "~@meetings/app/entities/user";
-import { useAnalytics } from "~@meetings/app/shared/analytics";
+import {
+  type AnalyticsEventName,
+  useAnalytics,
+} from "~@meetings/app/shared/analytics";
 import { Person, PersonType } from "~@meetings/app/shared/api";
 import PlaySvg from "~@meetings/app/shared/assets/icons/play.svg";
 import BgAvatarImage from "~@meetings/app/shared/assets/images/bg-avatar.png";
@@ -144,7 +147,18 @@ const MeetingDesktop = ({
     duration,
   });
 
+  const trackMeetingEvent = (
+    event: AnalyticsEventName,
+    metadata?: Record<string, unknown>,
+  ) =>
+    track(event, {
+      meetingId,
+      personId: person.personId.toString(),
+      ...metadata,
+    });
+
   const handleTabPress = (tab: Tab) => {
+    trackMeetingEvent("meeting_tab_clicked", { tab, layout: "desktop" });
     setActiveTab(tab);
     ignoreVisibleUntilRef.current = Date.now() + TAB_SCROLL_MS;
     scrollToSection(tab, scrollView);
@@ -249,7 +263,10 @@ const MeetingDesktop = ({
                 <Button
                   variant="primary"
                   icon={{ icon: PlaySvg }}
-                  onPress={() => setIsPlayerVisible(true)}
+                  onPress={() => {
+                    trackMeetingEvent("audio_player_opened");
+                    setIsPlayerVisible(true);
+                  }}
                 >
                   Play meeting
                 </Button>
@@ -260,6 +277,7 @@ const MeetingDesktop = ({
               <View className="pb-4">
                 <AudioPlayer
                   url={meetingDetails.audioUrl}
+                  onTrack={trackMeetingEvent}
                   onClose={() => setIsPlayerVisible(false)}
                 />
               </View>

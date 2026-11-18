@@ -32,6 +32,7 @@ import {
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import XIcon from "react-native-heroicons/outline/XIcon";
 
+import type { AnalyticsEventName } from "~@meetings/app/shared/analytics";
 import DashSvg from "~@meetings/app/shared/assets/icons/dash.svg";
 import PauseSvg from "~@meetings/app/shared/assets/icons/pause.svg";
 import PlaySvg from "~@meetings/app/shared/assets/icons/play.svg";
@@ -44,9 +45,13 @@ const PLAYBACK_RATES = [1, 1.5, 2] as const;
 type Props = {
   url: string;
   onClose: () => void;
+  onTrack?: (
+    event: AnalyticsEventName,
+    metadata?: Record<string, unknown>,
+  ) => void;
 };
 
-const AudioPlayer = ({ url, onClose }: Props) => {
+const AudioPlayer = ({ url, onClose, onTrack }: Props) => {
   const player = useAudioPlayer({ uri: url });
   const { currentTime, duration, playing } = useAudioPlayerStatus(player);
   const barWidthRef = useRef(0);
@@ -101,14 +106,27 @@ const AudioPlayer = ({ url, onClose }: Props) => {
 
   const cycleRate = () => {
     const next = (rateIndex + 1) % PLAYBACK_RATES.length;
+    onTrack?.("audio_playback_rate_changed", { rate: PLAYBACK_RATES[next] });
     setRateIndex(next);
     player.setPlaybackRate(PLAYBACK_RATES[next]);
+  };
+
+  const togglePlayback = () => {
+    if (playing) {
+      player.pause();
+      return;
+    }
+    onTrack?.("audio_play_clicked", {
+      positionSeconds: Math.round(currentTime),
+      durationSeconds: Math.round(duration),
+    });
+    player.play();
   };
 
   return (
     <View className="flex-row items-center gap-3 rounded-full bg-secondary px-3 py-2">
       <TouchableOpacity
-        onPress={() => (playing ? player.pause() : player.play())}
+        onPress={togglePlayback}
         className="size-8 items-center justify-center rounded-full bg-brand"
       >
         {playing ? (

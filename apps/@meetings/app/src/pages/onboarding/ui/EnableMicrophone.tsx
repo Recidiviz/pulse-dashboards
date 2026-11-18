@@ -17,6 +17,7 @@
 
 import { Platform, View } from "react-native";
 
+import { useAnalytics } from "~@meetings/app/shared/analytics";
 import WordmarkSvg from "~@meetings/app/shared/assets/icons/wordmark.svg";
 import { Button } from "~@meetings/app/shared/ui/Button";
 import { Typography } from "~@meetings/app/shared/ui/Typography";
@@ -29,9 +30,11 @@ import { DescriptionContainer } from "./DescriptionContainer";
 export function EnableMicrophone() {
   const setNextStep = useOnboardingStore((state) => state.setStep);
   const { requestPermission } = useMicPermissionRequest();
+  const { track } = useAnalytics();
 
   const handleEnableMicrophone = async () => {
-    await requestPermission();
+    const granted = await requestPermission();
+    track("onboarding_mic_permission_requested", { granted });
     setNextStep(OnboardingStep.SetupMicrophone);
   };
 

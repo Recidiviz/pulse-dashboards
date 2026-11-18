@@ -65,6 +65,11 @@ jest.mock("~@meetings/app/shared/ui/Snackbar", () => ({
   useSnackbar: () => ({ showSnackbar: mockShowSnackbar, isShowing: false }),
 }));
 
+const mockTrack = jest.fn();
+jest.mock("~@meetings/app/shared/analytics", () => ({
+  useAnalytics: () => ({ track: mockTrack }),
+}));
+
 function wrapper({ children }: { children: React.ReactNode }) {
   return <RecordingProvider>{children}</RecordingProvider>;
 }
@@ -215,6 +220,23 @@ describe("RecordingProvider", () => {
       expect(mockPause).toHaveBeenCalled();
       expect(Sentry.logger.info).toHaveBeenCalledWith("recording.pause");
     });
+
+    it("tracks the pause only when a source is passed", () => {
+      const { result } = renderHook(() => useAudioRecording(), { wrapper });
+
+      act(() => {
+        result.current.pauseRecording();
+      });
+      expect(mockTrack).not.toHaveBeenCalled();
+
+      act(() => {
+        result.current.pauseRecording({ source: "mobile_controls" });
+      });
+      expect(mockTrack).toHaveBeenCalledWith(
+        "recording_paused",
+        expect.objectContaining({ source: "mobile_controls" }),
+      );
+    });
   });
 
   describe("resumeRecording", () => {
@@ -227,6 +249,33 @@ describe("RecordingProvider", () => {
 
       expect(mockResume).toHaveBeenCalled();
       expect(Sentry.logger.info).toHaveBeenCalledWith("recording.resume");
+    });
+
+    it("tracks the resume when a source is passed", () => {
+      const { result } = renderHook(() => useAudioRecording(), { wrapper });
+
+      act(() => {
+        result.current.resumeRecording({ source: "full_size_modal" });
+      });
+
+      expect(mockTrack).toHaveBeenCalledWith(
+        "recording_resumed",
+        expect.objectContaining({ source: "full_size_modal" }),
+      );
+    });
+
+    it("does not track a resume blocked by the duration limit", () => {
+      const { result } = renderHook(() => useAudioRecording(), { wrapper });
+
+      act(() => {
+        mockOnDurationLimitReached();
+      });
+      act(() => {
+        result.current.resumeRecording({ source: "full_size_modal" });
+      });
+
+      expect(mockResume).not.toHaveBeenCalled();
+      expect(mockTrack).not.toHaveBeenCalled();
     });
   });
 

@@ -30,6 +30,7 @@ import {
   MeetingModal,
   RecordingProvider,
 } from "~@meetings/app/features/recording";
+import { useAnalytics } from "~@meetings/app/shared/analytics";
 import useIsOnline from "~@meetings/app/shared/lib/useIsOnline";
 
 import DrawerNavigator from "./navigation/DrawerNavigator";
@@ -40,6 +41,17 @@ export function AuthenticatedContent() {
     isOnline,
   });
   const { openMessenger } = useIntercom();
+  const { track } = useAnalytics();
+
+  const handleSyncRetry = () => {
+    track("offline_sync_retry_clicked");
+    forceDrain();
+  };
+
+  const handleOpenFeedback = () => {
+    track("feedback_launcher_opened");
+    openMessenger();
+  };
 
   return (
     <RecordingProvider>
@@ -47,8 +59,8 @@ export function AuthenticatedContent() {
         <DrawerNavigator />
         <MeetingModal />
         <AudioUpload />
-        <ReconnectStatus onRetry={forceDrain} isVisible={isDraining} />
-        <FeedbackLauncher onPress={openMessenger} />
+        <ReconnectStatus onRetry={handleSyncRetry} isVisible={isDraining} />
+        <FeedbackLauncher onPress={handleOpenFeedback} />
       </SafeAreaProvider>
     </RecordingProvider>
   );

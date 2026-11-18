@@ -33,6 +33,7 @@ import {
   useUpdateNotes,
 } from "~@meetings/app/entities/meeting";
 import { useAnalytics } from "~@meetings/app/shared/analytics";
+import { getTextEditStats } from "~@meetings/app/shared/lib/textEditStats";
 import { Button } from "~@meetings/app/shared/ui/Button";
 import { Sheet } from "~@meetings/app/shared/ui/Sheet";
 import { useSnackbar } from "~@meetings/app/shared/ui/Snackbar";
@@ -71,10 +72,21 @@ export const DraftCaseNoteSheet = ({
   }, [visible, notes]);
 
   const handleSave = () => {
-    updateNotesMutation.mutate({
-      meetingId,
-      caseNote: inputNotes,
-    });
+    const originalNotes = notes || "";
+    updateNotesMutation.mutate(
+      { meetingId, caseNote: inputNotes },
+      {
+        onSuccess: () => {
+          if (inputNotes === originalNotes) return;
+          track("case_note_edited", {
+            meetingId,
+            personId,
+            source: "edit_sheet",
+            ...getTextEditStats(originalNotes, inputNotes),
+          });
+        },
+      },
+    );
     onClose();
     showSnackbar("Case note saved", 6000);
   };
@@ -82,7 +94,7 @@ export const DraftCaseNoteSheet = ({
   const handleCopyNotes = () => {
     Clipboard.setString(notes);
     showSnackbar("Case note copied to clipboard");
-    track("case_notes_copied", { meetingId, personId });
+    track("case_notes_copied", { meetingId, personId, source: "edit_sheet" });
   };
 
   // this use effect is used to remove footer while keyboard is active

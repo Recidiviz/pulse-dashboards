@@ -29,16 +29,19 @@ jest.mock("@react-native-async-storage/async-storage", () =>
 
 // Capture the onSuccess callback the component hands to useUpdateNotes so we can
 // simulate a successful save without wiring up a real tRPC mutation.
-let mockCapturedOnSuccess: (() => void) | undefined;
+type UpdateNotesVars = { meetingId: string; caseNote?: string };
+let mockCapturedOnSuccess: ((vars: UpdateNotesVars) => void) | undefined;
 const mockMutate = jest.fn();
 jest.mock("~@meetings/app/entities/meeting", () => ({
   getFlaggedSections: jest.requireActual(
     "~@meetings/app/entities/meeting/lib/getFlaggedSections",
   ).getFlaggedSections,
-  useUpdateNotes: jest.fn((options?: { onSuccess?: () => void }) => {
-    mockCapturedOnSuccess = options?.onSuccess;
-    return { mutate: mockMutate };
-  }),
+  useUpdateNotes: jest.fn(
+    (options?: { onSuccess?: (vars: UpdateNotesVars) => void }) => {
+      mockCapturedOnSuccess = options?.onSuccess;
+      return { mutate: mockMutate };
+    },
+  ),
 }));
 
 const CREATOR_EMAIL = "creator@example.com";
@@ -212,6 +215,7 @@ describe("DraftCaseNoteTab", () => {
     expect(mockTrack).toHaveBeenCalledWith("case_notes_copied", {
       meetingId: MEETING_ID,
       personId: PERSON_ID,
+      source: "case_note_tab",
     });
   });
 
@@ -241,6 +245,7 @@ describe("DraftCaseNoteTab", () => {
       expect(mockTrack).toHaveBeenCalledWith("case_notes_copied", {
         meetingId: MEETING_ID,
         personId: PERSON_ID,
+        source: "case_note_tab",
       });
       expect(queryByText(REVIEW_PROMPT)).toBeNull();
     });
@@ -345,7 +350,7 @@ describe("DraftCaseNoteTab", () => {
       renderTab();
 
       act(() => {
-        mockCapturedOnSuccess?.();
+        mockCapturedOnSuccess?.({ meetingId: MEETING_ID, caseNote: "Saved" });
       });
 
       expect(mockInvalidate).toHaveBeenCalledWith({ meetingId: MEETING_ID });

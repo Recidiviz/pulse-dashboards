@@ -21,6 +21,7 @@ import { Image, Platform, TouchableOpacity, View } from "react-native";
 import { ChevronDownIcon } from "react-native-heroicons/solid";
 
 import { MicIndicator, MicStatus } from "~@meetings/app/features/recording";
+import { useAnalytics } from "~@meetings/app/shared/analytics";
 import { Button } from "~@meetings/app/shared/ui/Button";
 import { Typography } from "~@meetings/app/shared/ui/Typography";
 
@@ -35,6 +36,7 @@ export function SetupMicrophone() {
   const [showMicErrorModal, setShowMicErrorModal] = useState(false);
   const setNextStep = useOnboardingStore((state) => state.setStep);
   const { audioLevel, errorType, retry } = useMicLevelMonitor();
+  const { track } = useAnalytics();
 
   const getMicStatus = (): MicStatus => {
     if (errorType) return "error";
@@ -77,7 +79,12 @@ export function SetupMicrophone() {
           <Button
             variant="secondary"
             className="w-full md:w-fit"
-            onPress={() => setShowMicErrorModal(true)}
+            onPress={() => {
+              track("onboarding_mic_not_working_clicked", {
+                errorType: errorType ?? null,
+              });
+              setShowMicErrorModal(true);
+            }}
           >
             It's not moving
           </Button>

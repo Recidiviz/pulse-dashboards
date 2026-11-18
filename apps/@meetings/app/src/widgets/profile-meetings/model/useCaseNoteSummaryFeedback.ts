@@ -22,6 +22,7 @@ import type {
   CaseNoteInsightsSummary,
   CaseNoteSummarySegment,
 } from "~@meetings/app/entities/case-note-summary";
+import { useAnalytics } from "~@meetings/app/shared/analytics";
 import { Person, trpc } from "~@meetings/app/shared/api";
 import { useSnackbar } from "~@meetings/app/shared/ui/Snackbar";
 import type { AppRouter, OutputVoteValue } from "~@meetings/trpc-types";
@@ -42,8 +43,15 @@ export function useCaseNoteSummaryFeedback({
 }: Params) {
   const [isMessageFormVisible, setIsMessageFormVisible] = useState(false);
   const { showSnackbar } = useSnackbar();
+  const { track } = useAnalytics();
 
   const submitCNIVote = trpc.v1.client.submitCNIVote.useMutation({
+    onSuccess: (_, { vote }) => {
+      track("cni_summary_voted", {
+        personId: person.personId.toString(),
+        vote,
+      });
+    },
     onError: () => {
       showSnackbar(
         "Something went wrong while submitting your feedback. Please try again.",
@@ -85,7 +93,17 @@ export function useCaseNoteSummaryFeedback({
   const feedbackId = submitCNIVote.data?.id;
 
   const submitMessage = (message: string) => {
-    if (feedbackId) submitCNIVoteMessage.mutate({ feedbackId, message });
+    if (!feedbackId) return;
+    submitCNIVoteMessage.mutate(
+      { feedbackId, message },
+      {
+        onSuccess: () =>
+          track("cni_summary_feedback_message_submitted", {
+            personId: person.personId.toString(),
+            messageLength: message.length,
+          }),
+      },
+    );
   };
 
   return {

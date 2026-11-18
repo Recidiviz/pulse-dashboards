@@ -55,6 +55,10 @@ import {
   useIsFeedbackLauncherPresent,
 } from "~@meetings/app/features/intercom";
 import { ReviewBeforeCopyModal } from "~@meetings/app/features/meeting-section-approval";
+import {
+  type AnalyticsEventName,
+  useAnalytics,
+} from "~@meetings/app/shared/analytics";
 import { Person, PersonType } from "~@meetings/app/shared/api";
 import PlaySvg from "~@meetings/app/shared/assets/icons/play.svg";
 import BgAvatarImage from "~@meetings/app/shared/assets/images/bg-avatar.png";
@@ -139,6 +143,22 @@ const MeetingMobile = ({
       meetingDetails.staffEmail.toLowerCase() || isSkipAuthUser;
   const collapse = useSharedValue(0);
   const isCollapsed = useSharedValue(false);
+  const { track } = useAnalytics();
+
+  const trackMeetingEvent = (
+    event: AnalyticsEventName,
+    metadata?: Record<string, unknown>,
+  ) =>
+    track(event, {
+      meetingId,
+      personId: person.personId.toString(),
+      ...metadata,
+    });
+
+  const handleTabPress = (tab: Tab) => {
+    trackMeetingEvent("meeting_tab_clicked", { tab, layout: "mobile" });
+    setActiveTab(tab);
+  };
 
   const {
     footerTab,
@@ -276,15 +296,12 @@ const MeetingMobile = ({
         message: meetingDetails.caseNote,
       });
 
-      if (result.action === Share.sharedAction) {
-        if (result.activityType) {
-          console.log(`Shared via ${result.activityType}`);
-        } else {
-          console.log("Shared successfully");
-        }
-      } else if (result.action === Share.dismissedAction) {
-        console.log("Share dismissed");
-      }
+      trackMeetingEvent("case_note_shared", {
+        result: result.action === Share.sharedAction ? "shared" : "dismissed",
+        activityType:
+          result.action === Share.sharedAction ? result.activityType : null,
+        isApproved: meetingDetails.approvals.caseNote.isApproved,
+      });
     } catch (error) {
       let errorMessage = "An unknown error occurred during sharing.";
       if (error instanceof Error) {
@@ -305,6 +322,10 @@ const MeetingMobile = ({
   };
 
   const handleShareAnyway = () => {
+    trackMeetingEvent("unreviewed_output_prompt_resolved", {
+      action: "share",
+      choice: "proceed",
+    });
     setIsShareReviewModalVisible(false);
     onShare();
   };
@@ -516,13 +537,14 @@ const MeetingMobile = ({
             <View className="pb-4">
               <AudioPlayer
                 url={meetingDetails.audioUrl}
+                onTrack={trackMeetingEvent}
                 onClose={() => setIsPlayerVisible(false)}
               />
             </View>
           )}
           <MeetingTabs
             activeTab={activeTab}
-            setActiveTab={setActiveTab}
+            setActiveTab={handleTabPress}
             isTranscriptionUnavailable={
               !meetingDetails?.transcription &&
               !meetingDetails?.transcriptDeletedAt
@@ -561,7 +583,10 @@ const MeetingMobile = ({
           <Button
             variant="primary"
             icon={{ icon: PlaySvg }}
-            onPress={() => setIsPlayerVisible(true)}
+            onPress={() => {
+              trackMeetingEvent("audio_player_opened");
+              setIsPlayerVisible(true);
+            }}
           >
             Play meeting
           </Button>
@@ -569,7 +594,13 @@ const MeetingMobile = ({
       )}
       {isShareReviewModalVisible && (
         <ReviewBeforeCopyModal
-          onClose={() => setIsShareReviewModalVisible(false)}
+          onClose={(reason) => {
+            trackMeetingEvent("unreviewed_output_prompt_resolved", {
+              action: "share",
+              choice: reason,
+            });
+            setIsShareReviewModalVisible(false);
+          }}
           onConfirm={handleShareAnyway}
           isMeetingCreator={isMeetingCreator}
           action="share"

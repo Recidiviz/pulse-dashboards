@@ -29,7 +29,11 @@ import { FloatingCard } from "../../../shared/ui/FloatingCard";
 import LinearProgressBar from "../../../shared/ui/LinearProgressBar";
 import { RecordingIndicator } from "../../../shared/ui/RecordingIndicator";
 import { Typography } from "../../../shared/ui/Typography";
-import { useActiveMeetingStore, useAudioRecording } from "../model";
+import {
+  useActiveMeetingStore,
+  useAudioRecording,
+  useTrackRecordingEvent,
+} from "../model";
 
 export function MeetingMinimizedModal() {
   const {
@@ -49,6 +53,12 @@ export function MeetingMinimizedModal() {
     state: recorderState,
     durationReached,
   } = useAudioRecording();
+  const trackRecordingEvent = useTrackRecordingEvent();
+
+  const onExpand = () => {
+    trackRecordingEvent("meeting_modal_expanded");
+    setIsMinimized(false);
+  };
 
   const onEnd = () => {
     pauseRecording();
@@ -75,7 +85,7 @@ export function MeetingMinimizedModal() {
           </Typography>
           <TouchableOpacity
             className="relative -right-1 -top-1"
-            onPress={() => setIsMinimized(false)}
+            onPress={onExpand}
           >
             <MaximizeSvg className="size-5 text-secondary" />
           </TouchableOpacity>
@@ -93,7 +103,7 @@ export function MeetingMinimizedModal() {
           {recorderState === "recording" ? (
             <TouchableOpacity
               className="h-[44px] w-[130px] flex-row items-center justify-center rounded-full bg-screen aria-disabled:opacity-40"
-              onPress={pauseRecording}
+              onPress={() => pauseRecording({ source: "minimized_modal" })}
               disabled={controlsDisabled}
             >
               <PauseSvg className="size-6 fill-primary" />
@@ -104,7 +114,7 @@ export function MeetingMinimizedModal() {
           ) : (
             <TouchableOpacity
               className="h-[44px] w-[130px] flex-row items-center justify-center rounded-full bg-brand aria-disabled:opacity-40"
-              onPress={resumeRecording}
+              onPress={() => resumeRecording({ source: "minimized_modal" })}
               disabled={controlsDisabled || durationReached}
             >
               <PlaySvg className="size-4 fill-on-brand" />

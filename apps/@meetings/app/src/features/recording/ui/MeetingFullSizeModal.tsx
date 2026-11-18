@@ -31,8 +31,11 @@ import LinearProgressBar from "../../../shared/ui/LinearProgressBar";
 import { OfflineIndicator } from "../../../shared/ui/OfflineIndicator";
 import { RecordingIndicator } from "../../../shared/ui/RecordingIndicator";
 import { Typography } from "../../../shared/ui/Typography";
-import { useActiveMeetingStore } from "../model";
-import { useAudioRecording } from "../model";
+import {
+  useActiveMeetingStore,
+  useAudioRecording,
+  useTrackRecordingEvent,
+} from "../model";
 import { useAudioErrorDetection } from "../model/useAudioErrorDetection";
 import { MeetingModalLayout } from "./MeetingModalLayout";
 import { MicIndicator } from "./MicIndicator";
@@ -59,6 +62,8 @@ export const MeetingFullSizeModal = () => {
     state: recorderState,
     durationReached,
   } = useAudioRecording();
+  const trackRecordingEvent = useTrackRecordingEvent();
+  const noteOnFocusRef = useRef(note);
 
   const onEnd = () => {
     pauseRecording();
@@ -95,7 +100,18 @@ export const MeetingFullSizeModal = () => {
 
   if (!person) return null;
 
-  const minimize = () => setIsMinimized(true);
+  const minimize = () => {
+    trackRecordingEvent("meeting_modal_minimized");
+    setIsMinimized(true);
+  };
+
+  const onNotepadBlur = () => {
+    if (note === noteOnFocusRef.current) return;
+    trackRecordingEvent("meeting_notepad_updated", {
+      source: "full_size_modal",
+      noteLength: note.length,
+    });
+  };
 
   return (
     <MeetingModalLayout
@@ -116,6 +132,8 @@ export const MeetingFullSizeModal = () => {
             <TextInput
               value={note}
               onChangeText={setNote}
+              onFocus={() => (noteOnFocusRef.current = note)}
+              onBlur={onNotepadBlur}
               multiline
               className="mt-4 grow justify-start rounded-lg border border-subtle px-4 py-3 text-base leading-[22px] text-primary outline-none"
               placeholder="Start typing here... Try adding details you want saved, discussion topics, or other notes."
@@ -233,7 +251,7 @@ export const MeetingFullSizeModal = () => {
             {recorderState === "recording" ? (
               <TouchableOpacity
                 className="w-[150px] flex-row items-center justify-center rounded-full bg-primary py-3 aria-disabled:opacity-40"
-                onPress={pauseRecording}
+                onPress={() => pauseRecording({ source: "full_size_modal" })}
                 disabled={controlsDisabled}
               >
                 <PauseSvg className="size-6 fill-primary" />
@@ -244,7 +262,7 @@ export const MeetingFullSizeModal = () => {
             ) : (
               <TouchableOpacity
                 className="w-[150px] flex-row items-center justify-center rounded-full bg-brand py-3 aria-disabled:opacity-40"
-                onPress={resumeRecording}
+                onPress={() => resumeRecording({ source: "full_size_modal" })}
                 disabled={controlsDisabled || durationReached}
               >
                 <PlaySvg className="size-4 fill-on-brand" />

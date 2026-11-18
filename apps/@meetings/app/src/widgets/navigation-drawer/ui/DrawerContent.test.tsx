@@ -28,6 +28,10 @@ import { DrawerContent } from "./DrawerContent";
 // DrawerContentScrollView needs a real drawer navigation context to render, so
 // stand it in with a plain passthrough — these tests are about which menu
 // entries appear, not about the scroll container.
+jest.mock("~@meetings/app/shared/analytics", () => ({
+  useAnalytics: () => ({ track: jest.fn() }),
+}));
+
 jest.mock("@react-navigation/drawer", () => {
   const { View } = jest.requireActual("react-native");
   return {

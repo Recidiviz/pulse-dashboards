@@ -25,6 +25,7 @@ import {
   SendSuccessPlannerModal,
   useSuccessPlanner,
 } from "~@meetings/app/entities/success-planner";
+import { useAnalytics } from "~@meetings/app/shared/analytics";
 import { jiiTrpc, Person } from "~@meetings/app/shared/api";
 import { Button } from "~@meetings/app/shared/ui/Button";
 import { Typography } from "~@meetings/app/shared/ui/Typography";
@@ -46,6 +47,7 @@ export function SendSuccessPlannerButton({
   const { planner, canResendSuccessPlanner, isLoading, isError } =
     useSuccessPlanner(person.pseudonymizedId, isClient);
   const utils = jiiTrpc.useUtils();
+  const { track } = useAnalytics();
   const createCheckIn = jiiTrpc.meetingsStaff.usNe.createCheckIn.useMutation({
     onSettled: () =>
       utils.meetingsStaff.usNe.getCheckIn.invalidate({
@@ -86,16 +88,31 @@ export function SendSuccessPlannerButton({
       </Button>
       {isModalOpen && (
         <SendSuccessPlannerModal
-          onCancel={closeModal}
-          onSend={() =>
+          onCancel={() => {
+            track("success_planner_send_cancelled", {
+              personId: person.personId.toString(),
+              isResend: canResendSuccessPlanner,
+            });
+            closeModal();
+          }}
+          onSend={() => {
+            const isResend = canResendSuccessPlanner;
             createCheckIn.mutate(
               {
                 pseudonymizedId: person.pseudonymizedId,
                 id: checkInId,
               },
-              { onSuccess: closeModal },
-            )
-          }
+              {
+                onSuccess: () => {
+                  track("success_planner_sent", {
+                    personId: person.personId.toString(),
+                    isResend,
+                  });
+                  closeModal();
+                },
+              },
+            );
+          }}
           isSending={createCheckIn.isPending}
           isError={createCheckIn.isError}
           isResend={canResendSuccessPlanner}

@@ -16,3 +16,4 @@
 // =============================================================================
 
 export { AnalyticsProvider, useAnalytics } from "./AnalyticsProvider";
+export type { AnalyticsEventName } from "./events";

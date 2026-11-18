@@ -37,9 +37,14 @@ import {
   MeetingDetails,
   useCompleteActionItem,
 } from "~@meetings/app/entities/meeting";
+import {
+  type AnalyticsEventName,
+  useAnalytics,
+} from "~@meetings/app/shared/analytics";
 import { PersonType, trpc } from "~@meetings/app/shared/api";
 import { extractError } from "~@meetings/app/shared/lib/errors";
 import { useIsMobileWidth } from "~@meetings/app/shared/lib/platform";
+import { getTextEditStats } from "~@meetings/app/shared/lib/textEditStats";
 import useIsOnline from "~@meetings/app/shared/lib/useIsOnline";
 import { Button } from "~@meetings/app/shared/ui/Button";
 import { Checkbox } from "~@meetings/app/shared/ui/Checkbox";
@@ -87,6 +92,7 @@ export const ActionItemsTab = ({
   >(null);
   const agencyConfig = useCurrentAgencyConfig();
   const { isOnline } = useIsOnline();
+  const { track } = useAnalytics();
 
   const createActionItem = trpc.v1.meeting.createActionItem.useMutation({
     onSuccess: (data) => {
@@ -128,7 +134,10 @@ export const ActionItemsTab = ({
 
   const handleAddActionItem = (assignee: string) => {
     setPendingAssignee(assignee);
-    createActionItem.mutate({ meetingId, task: "", assignee });
+    createActionItem.mutate(
+      { meetingId, task: "", assignee },
+      { onSuccess: () => track("action_item_added", { meetingId, assignee }) },
+    );
   };
 
   if (!items || items.filter((item) => !item.deleted).length === 0) {
@@ -166,7 +175,13 @@ export const ActionItemsTab = ({
           <Button
             variant="secondary"
             icon={{ icon: isMobileEditMode ? CheckIcon : PencilIcon }}
-            onPress={() => setIsMobileEditMode((prev) => !prev)}
+            onPress={() => {
+              track("action_items_edit_mode_toggled", {
+                meetingId,
+                enabled: !isMobileEditMode,
+              });
+              setIsMobileEditMode(!isMobileEditMode);
+            }}
           >
             {isMobileEditMode ? "Done" : "Edit"}
           </Button>
@@ -301,8 +316,43 @@ function ActionItemRow({
   const { showSnackbar } = useSnackbar();
   const isMobileReviewMode = isMobile && !isMobileEditMode;
   const { isOnline } = useIsOnline();
+  const { track } = useAnalytics();
 
   const toggleCompletion = useCompleteActionItem(meetingId);
+
+  const trackActionItemEvent = (
+    event: AnalyticsEventName,
+    metadata?: Record<string, unknown>,
+  ) =>
+    track(event, {
+      meetingId,
+      actionItemId: actionItem.id,
+      // Items added by the user start with an empty generated task.
+      isAiGenerated: actionItem.generatedTask !== "",
+      ...metadata,
+    });
+
+  const handleToggleCompletion = () => {
+    toggleCompletion.mutate(
+      { actionItemId: actionItem.id },
+      {
+        onSuccess: (data) =>
+          trackActionItemEvent("action_item_completion_toggled", {
+            completed: data.completed,
+          }),
+      },
+    );
+  };
+
+  const handleEditComplete = (task: string) => {
+    const editStats = getTextEditStats(taskText, task);
+    updateActionItem.mutate(
+      { actionItemId: actionItem.id, task },
+      {
+        onSuccess: () => trackActionItemEvent("action_item_edited", editStats),
+      },
+    );
+  };
 
   const updateActionItem = trpc.v1.meeting.updateActionItem.useMutation({
     onMutate: async ({ actionItemId, task }) => {
@@ -361,7 +411,10 @@ function ActionItemRow({
 
   const onDeleteConfirmed = () => {
     setIsDeleting(true);
-    softDeleteActionItem.mutate({ actionItemId: actionItem.id });
+    softDeleteActionItem.mutate(
+      { actionItemId: actionItem.id },
+      { onSuccess: () => trackActionItemEvent("action_item_deleted") },
+    );
   };
 
   const deletionConfirmationDialog = (
@@ -409,18 +462,12 @@ function ActionItemRow({
         <TouchableOpacity
           activeOpacity={isMobileReviewMode ? undefined : 1}
           disabled={!isMobileReviewMode}
-          onPress={
-            isMobileReviewMode
-              ? () => toggleCompletion.mutate({ actionItemId: actionItem.id })
-              : undefined
-          }
+          onPress={isMobileReviewMode ? handleToggleCompletion : undefined}
           className="flex-row items-start gap-2"
         >
           <Checkbox
             checked={actionItem.completed}
-            onCheckedChange={() =>
-              toggleCompletion.mutate({ actionItemId: actionItem.id })
-            }
+            onCheckedChange={handleToggleCompletion}
             disabled={(isMobile && isMobileEditMode) || !isOnline}
             className="mt-0.5"
           />
@@ -428,9 +475,7 @@ function ActionItemRow({
             <EditableTypography
               variant="body-m-regular"
               value={taskText}
-              onEditComplete={(task) =>
-                updateActionItem.mutate({ actionItemId: actionItem.id, task })
-              }
+              onEditComplete={handleEditComplete}
               className={clsx(
                 "flex-1",
                 actionItem.completed && "text-tertiary",

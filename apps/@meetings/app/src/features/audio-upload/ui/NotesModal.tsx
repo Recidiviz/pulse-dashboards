@@ -25,6 +25,7 @@ import Modal from "~@meetings/app/shared/ui/Modal";
 import { Typography } from "~@meetings/app/shared/ui/Typography";
 
 import { useAudioUploadStore } from "../model/store";
+import { useTrackAudioUploadEvent } from "../model/useTrackAudioUploadEvent";
 
 type Props = {
   onClose: () => void;
@@ -34,8 +35,16 @@ export function NotesModal({ onClose }: Props) {
   const { userNotepadNotes, setUserNotepadNotes } = useAudioUploadStore();
   const [inputValue, setInputValue] = useState(userNotepadNotes);
   const [isConfirmationModalOpen, setIsConfirmationModalOpen] = useState(false);
+  const trackUploadEvent = useTrackAudioUploadEvent();
+
+  const trackNotesSaved = (via: "save" | "save_and_exit") =>
+    trackUploadEvent("audio_upload_notes_saved", {
+      via,
+      noteLength: inputValue?.length ?? 0,
+    });
 
   const handleSave = () => {
+    trackNotesSaved("save");
     setUserNotepadNotes(inputValue);
     onClose();
   };
@@ -49,12 +58,14 @@ export function NotesModal({ onClose }: Props) {
   };
 
   const handleSaveAndExit = () => {
+    trackNotesSaved("save_and_exit");
     setUserNotepadNotes(inputValue);
     setIsConfirmationModalOpen(false);
     onClose();
   };
 
   const handleDiscardAndExit = () => {
+    trackUploadEvent("audio_upload_notes_discarded");
     setIsConfirmationModalOpen(false);
     onClose();
   };

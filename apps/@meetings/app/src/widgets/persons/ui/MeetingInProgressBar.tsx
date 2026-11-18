@@ -92,7 +92,11 @@ const MeetingInProgressBar = ({
               ? "border border-brand bg-brand"
               : "border border-subtle bg-transparent",
           )}
-          onPress={isPaused ? resumeRecording : pauseRecording}
+          onPress={() =>
+            (isPaused ? resumeRecording : pauseRecording)({
+              source: "in_progress_bar",
+            })
+          }
         >
           <View className="flex-row items-center">
             {isPaused ? (

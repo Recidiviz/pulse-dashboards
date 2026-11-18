@@ -15,7 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { renderHook, waitFor } from "@testing-library/react-native";
+import { act, renderHook, waitFor } from "@testing-library/react-native";
 import React from "react";
 
 import * as segmentModule from "~@meetings/app/shared/lib/monitoring/segment";
@@ -26,6 +26,8 @@ jest.mock("~@meetings/app/shared/lib/monitoring/segment", () => ({
   segmentClient: {
     identify: jest.fn(),
     track: jest.fn(),
+    reset: jest.fn(),
+    userInfo: { get: jest.fn() },
   },
 }));
 
@@ -54,6 +56,9 @@ describe("AnalyticsContext", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockEnv.EXPO_PUBLIC_DEPLOY_ENV = "production";
+    (segmentModule.segmentClient.userInfo.get as jest.Mock).mockResolvedValue({
+      userId: undefined,
+    });
   });
 
   describe("useAnalytics", () => {
@@ -110,6 +115,82 @@ describe("AnalyticsContext", () => {
           { isInternalUser: true },
         );
       });
+    });
+  });
+
+  describe("reset", () => {
+    const mockGetUserInfo = segmentModule.segmentClient.userInfo
+      .get as jest.Mock;
+
+    it("resets the identity after logout", async () => {
+      user = { email: "officer@example.gov", isSkipAuthUser: false };
+      const { rerender } = renderHook(() => useAnalytics(), { wrapper });
+      expect(segmentModule.segmentClient.reset).not.toHaveBeenCalled();
+
+      mockGetUserInfo.mockResolvedValue({ userId: "officer@example.gov" });
+      user = { email: undefined, isSkipAuthUser: false };
+      rerender({});
+
+      await waitFor(() => {
+        expect(segmentModule.segmentClient.reset).toHaveBeenCalledWith();
+      });
+    });
+
+    it("resets a stored user when the app starts logged out", async () => {
+      mockGetUserInfo.mockResolvedValue({ userId: "officer@example.gov" });
+      user = { email: undefined, isSkipAuthUser: false };
+
+      renderHook(() => useAnalytics(), { wrapper });
+
+      await waitFor(() => {
+        expect(segmentModule.segmentClient.reset).toHaveBeenCalledWith();
+      });
+    });
+
+    it("keeps the anonymousId when no user was identified", async () => {
+      mockGetUserInfo.mockResolvedValue({ userId: undefined });
+      user = { email: undefined, isSkipAuthUser: false };
+
+      renderHook(() => useAnalytics(), { wrapper });
+      // Let the pending userInfo lookup settle before asserting.
+      await act(() => Promise.resolve());
+
+      expect(mockGetUserInfo).toHaveBeenCalled();
+      expect(segmentModule.segmentClient.reset).not.toHaveBeenCalled();
+    });
+
+    it("skips a pending reset once the next user logs in", async () => {
+      user = { email: "officer@example.gov", isSkipAuthUser: false };
+      const { rerender } = renderHook(() => useAnalytics(), { wrapper });
+
+      let resolveUserInfo!: (value: { userId: string }) => void;
+      mockGetUserInfo.mockReturnValue(
+        new Promise((resolve) => {
+          resolveUserInfo = resolve;
+        }),
+      );
+      user = { email: undefined, isSkipAuthUser: false };
+      rerender({});
+
+      user = { email: "next@example.gov", isSkipAuthUser: false };
+      rerender({});
+      await act(async () => {
+        resolveUserInfo({ userId: "next@example.gov" });
+      });
+
+      expect(segmentModule.segmentClient.identify).toHaveBeenLastCalledWith(
+        "next@example.gov",
+        { isInternalUser: false },
+      );
+      expect(segmentModule.segmentClient.reset).not.toHaveBeenCalled();
+    });
+
+    it("does not reset while a user is logged in", () => {
+      user = { email: "officer@example.gov", isSkipAuthUser: false };
+
+      renderHook(() => useAnalytics(), { wrapper });
+
+      expect(segmentModule.segmentClient.reset).not.toHaveBeenCalled();
     });
   });
 

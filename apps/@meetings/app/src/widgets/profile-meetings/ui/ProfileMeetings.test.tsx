@@ -193,6 +193,9 @@ describe("ProfileMeetings", () => {
         meetingId: MEETING_ID,
         personId: mockPerson.personId.toString(),
         personType: "client",
+        meetingType: null,
+        meetingTypeCategory: null,
+        hasPreMeetingNote: false,
       });
     });
 

@@ -38,6 +38,7 @@ import {
   useActiveMeetingStore,
   useAudioRecording,
 } from "~@meetings/app/features/recording";
+import { useAnalytics } from "~@meetings/app/shared/analytics";
 import { Person, PersonType, trpc } from "~@meetings/app/shared/api";
 import BgAvatarImage from "~@meetings/app/shared/assets/images/bg-avatar.png";
 import {
@@ -96,6 +97,7 @@ export function PersonsTable({
   const { meetingId: activeMeetingId, person: recordingPerson } =
     useActiveMeetingStore();
   const { state: recorderState } = useAudioRecording();
+  const { track } = useAnalytics();
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const serializedSortBy = serializeSort(sort.sortBy as SortOption) as any;
@@ -161,6 +163,12 @@ export function PersonsTable({
     } else {
       direction = SortDirection.Ascending;
     }
+    track("persons_list_sorted", {
+      personType: type,
+      caseload,
+      sortBy: sortOption,
+      direction,
+    });
     setSort({ sortBy: sortOption, direction });
   };
 

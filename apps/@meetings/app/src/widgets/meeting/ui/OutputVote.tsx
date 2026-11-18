@@ -22,6 +22,7 @@ import OutlineThumbDownIcon from "react-native-heroicons/outline/ThumbDownIcon";
 import OutlineThumbUpIcon from "react-native-heroicons/outline/ThumbUpIcon";
 
 import { MeetingDetails } from "~@meetings/app/entities/meeting";
+import { useAnalytics } from "~@meetings/app/shared/analytics";
 import { trpc } from "~@meetings/app/shared/api";
 import { FadeContainer } from "~@meetings/app/shared/ui/FadeContainer";
 import { FeedbackMessageModal } from "~@meetings/app/shared/ui/FeedbackMessageModal";
@@ -103,8 +104,10 @@ const OutputVote = ({ meetingDetails, tab }: OutputVoteProps) => {
   } | null>(null);
   const utils = trpc.useUtils();
   const { showSnackbar } = useSnackbar();
+  const { track } = useAnalytics();
   const submitOutputVote = trpc.v1.meeting.submitOutputVote.useMutation({
     onSuccess: (_, { vote }) => {
+      track("output_voted", { meetingId: meetingDetails.id, tab, vote });
       utils.v1.meeting.getDetails.invalidate({ meetingId: meetingDetails.id });
       if (vote === "UP") {
         showSnackbar(
@@ -215,13 +218,23 @@ const OutputVote = ({ meetingDetails, tab }: OutputVoteProps) => {
         description={`Let us know why this client context is incorrect or incomplete.${Platform.OS === "web" ? "\n" : " "} Your feedback helps us improve AI accuracy`}
         visible={isMessageModalVisible}
         onClose={() => setIsMessageModalVisible(false)}
-        onSubmit={(message) =>
-          submitOutputVoteMessage.mutate({
-            meetingId: meetingDetails.id,
-            tab: outputVoteTab,
-            message,
-          })
-        }
+        onSubmit={(message) => {
+          submitOutputVoteMessage.mutate(
+            {
+              meetingId: meetingDetails.id,
+              tab: outputVoteTab,
+              message,
+            },
+            {
+              onSuccess: () =>
+                track("output_vote_message_submitted", {
+                  meetingId: meetingDetails.id,
+                  tab,
+                  messageLength: message.length,
+                }),
+            },
+          );
+        }}
         isSubmitting={submitOutputVoteMessage.isPending}
       />
     </>

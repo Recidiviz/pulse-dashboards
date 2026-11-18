@@ -22,6 +22,7 @@ import {
   type ApprovableSectionKey,
   useApproveSection,
 } from "~@meetings/app/features/meeting-section-approval";
+import { useAnalytics } from "~@meetings/app/shared/analytics";
 
 import { Tab } from "../ui/MeetingTabs";
 import { getSectionApprovalByTab } from "./getSectionApprovalByTab";
@@ -37,6 +38,7 @@ export function useApprovalFooter(
   isMeetingCreator: boolean,
 ) {
   const [isApprovalChecked, setIsApprovalChecked] = useState(false);
+  const { track } = useAnalytics();
 
   const isApprovableTab =
     getSectionApprovalByTab(activeTab, meetingDetails.approvals) !== undefined;
@@ -70,6 +72,11 @@ export function useApprovalFooter(
 
   const handleFooterCheckedChange = () => {
     if (!hasBeenEdited) return;
+    track("section_review_checkbox_toggled", {
+      meetingId,
+      tab: footerTab,
+      checked: !isApprovalChecked,
+    });
     setIsApprovalChecked(!isApprovalChecked);
   };
 
@@ -81,7 +88,9 @@ export function useApprovalFooter(
     if (footerTab === Tab.ActionItems) section = "actionItems";
     if (!section) return;
 
-    approveSection.setApproval(section, "APPROVED");
+    approveSection.setApproval(section, "APPROVED", {
+      onSuccess: () => track("section_approved", { meetingId, section }),
+    });
   };
 
   // Only Draft Case Notes and Action Items have an approvable section.

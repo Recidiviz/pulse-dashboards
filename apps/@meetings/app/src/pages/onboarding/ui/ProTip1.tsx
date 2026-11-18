@@ -18,6 +18,7 @@
 import { Image, Platform, View } from "react-native";
 
 import { openMessengerWithMessage } from "~@meetings/app/features/intercom";
+import { useAnalytics } from "~@meetings/app/shared/analytics";
 import WordmarkSvg from "~@meetings/app/shared/assets/icons/wordmark.svg";
 import { Button } from "~@meetings/app/shared/ui/Button";
 import { Link } from "~@meetings/app/shared/ui/Link";
@@ -33,6 +34,7 @@ const NO_MIC_MESSAGE =
 
 export function ProTip1() {
   const setNextStep = useOnboardingStore((state) => state.setStep);
+  const { track } = useAnalytics();
 
   const showMicHelp = Platform.OS === "web";
 
@@ -88,7 +90,10 @@ export function ProTip1() {
               </Typography>
               <Link
                 className="mt-2"
-                onPress={() => openMessengerWithMessage(NO_MIC_MESSAGE)}
+                onPress={() => {
+                  track("onboarding_no_mic_help_clicked");
+                  openMessengerWithMessage(NO_MIC_MESSAGE);
+                }}
               >
                 I don’t have a mic
               </Link>

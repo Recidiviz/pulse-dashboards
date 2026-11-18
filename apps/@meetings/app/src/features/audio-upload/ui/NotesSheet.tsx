@@ -32,6 +32,7 @@ import { Sheet } from "~@meetings/app/shared/ui/Sheet";
 import { Typography } from "~@meetings/app/shared/ui/Typography";
 
 import { useAudioUploadStore } from "../model/store";
+import { useTrackAudioUploadEvent } from "../model/useTrackAudioUploadEvent";
 
 type Props = {
   visible: boolean;
@@ -45,8 +46,13 @@ export function NotesSheet({ visible, onClose, onDismissed }: Props) {
   const [inputValue, setInputValue] = useState(userNotepadNotes);
   const [isConfirmationModalOpen, setIsConfirmationModalOpen] = useState(false);
   const [isLeaving, setIsLeaving] = useState(false);
+  const trackUploadEvent = useTrackAudioUploadEvent();
 
   const handleSave = () => {
+    trackUploadEvent("audio_upload_notes_saved", {
+      via: "save",
+      noteLength: inputValue?.length ?? 0,
+    });
     setUserNotepadNotes(inputValue);
     onClose();
   };
@@ -60,6 +66,7 @@ export function NotesSheet({ visible, onClose, onDismissed }: Props) {
   };
 
   const handleDiscardAndExit = () => {
+    trackUploadEvent("audio_upload_notes_discarded");
     setIsConfirmationModalOpen(false);
     // iOS ignores dismissing the sheet while the confirmation over it is
     // still being dismissed, so leave once the confirmation is gone.

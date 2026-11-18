@@ -28,6 +28,10 @@ import { useActiveMeetingStore } from "../model/activeMeetingStore";
 import { useAudioRecording } from "../model/RecordingProvider";
 import { EndMeetingModal } from "./EndMeetingModal";
 
+jest.mock("~@meetings/app/shared/analytics", () => ({
+  useAnalytics: () => ({ track: jest.fn() }),
+}));
+
 jest.mock("@sentry/react-native", () => ({
   logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() },
   captureException: jest.fn(),

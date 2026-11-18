@@ -15,14 +15,16 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Platform } from "react-native";
 import { useWindowDimensions } from "react-native";
 
 import { theme } from "~@meetings/app/shared/config";
 
 import { useAudioUploadStore } from "../model/store";
+import type { RawFileInfo } from "../model/types";
 import { useAudioUpload } from "../model/useAudioUpload";
+import { useTrackAudioUploadEvent } from "../model/useTrackAudioUploadEvent";
 import { AudioUploadModal } from "./AudioUploadModal";
 import { AudioUploadSheet } from "./AudioUploadSheet";
 import { DiscardUploadModal } from "./DiscardUploadModal";
@@ -35,15 +37,44 @@ export function AudioUpload() {
   const status = useAudioUploadStore((s) => s.status);
   const dialog = useAudioUploadStore((s) => s.dialog);
   const [isSheetOnScreen, setIsSheetOnScreen] = useState(false);
+  const trackUploadEvent = useTrackAudioUploadEvent();
+  const { addFile, removeFile, confirmUpload, requestCancel } = audioUpload;
+
+  // Kept stable across renders: AudioUploadSheet opens the file picker from an
+  // effect that depends on these, so a new identity would open a second picker.
+  const contentHandlers = useMemo(
+    () => ({
+      onAddFile: (file: RawFileInfo) => {
+        trackUploadEvent("audio_upload_file_added", {
+          mimeType: file.mimeType,
+          fileSizeBytes: file.size,
+        });
+        return addFile(file);
+      },
+      onRemoveFile: () => {
+        trackUploadEvent("audio_upload_file_removed");
+        return removeFile();
+      },
+      onConfirm: () => {
+        trackUploadEvent("audio_upload_confirmed");
+        return confirmUpload();
+      },
+      onCancel: () => {
+        trackUploadEvent("audio_upload_cancel_pressed", { status });
+        return requestCancel();
+      },
+    }),
+    [
+      trackUploadEvent,
+      status,
+      addFile,
+      removeFile,
+      confirmUpload,
+      requestCancel,
+    ],
+  );
 
   if (!status) return null;
-
-  const contentHandlers = {
-    onAddFile: audioUpload.addFile,
-    onRemoveFile: audioUpload.removeFile,
-    onConfirm: audioUpload.confirmUpload,
-    onCancel: audioUpload.requestCancel,
-  };
 
   const mdBreakpoint = parseInt(theme["screens"]["md"]);
 
@@ -69,15 +100,27 @@ export function AudioUpload() {
 
       {visibleDialog === "cancel" && (
         <DiscardUploadModal
-          onContinue={audioUpload.continueUpload}
-          onDiscard={audioUpload.discardUpload}
+          onContinue={() => {
+            trackUploadEvent("audio_upload_discard_cancelled");
+            audioUpload.continueUpload();
+          }}
+          onDiscard={() => {
+            trackUploadEvent("audio_upload_discarded");
+            return audioUpload.discardUpload();
+          }}
         />
       )}
 
       {visibleDialog === "error" && (
         <UploadErrorModal
-          onClose={audioUpload.discardUpload}
-          onRetry={audioUpload.confirmUpload}
+          onClose={() => {
+            trackUploadEvent("audio_upload_error_closed");
+            return audioUpload.discardUpload();
+          }}
+          onRetry={() => {
+            trackUploadEvent("audio_upload_error_retried");
+            return audioUpload.confirmUpload();
+          }}
         />
       )}
 

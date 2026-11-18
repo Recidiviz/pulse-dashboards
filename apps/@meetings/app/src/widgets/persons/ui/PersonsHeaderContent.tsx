@@ -41,7 +41,7 @@ type Props = {
   searchQuery: string;
   setSearchQuery: (value: string) => void;
   sortBy?: string;
-  setSortBy?: (value: string) => void;
+  setSortBy?: (value: string, caseload?: CaseloadScope) => void;
   isFetching?: boolean;
   caseloadSort?: CaseloadScope;
   setCaseloadSort?: (caseload: CaseloadScope) => void;
@@ -152,7 +152,7 @@ export function PersonsHeaderContent({
               sortBy={sortBy ?? options[0]}
               caseloadSort={caseloadSort}
               onApply={(next) => {
-                setSortBy(next.sortBy);
+                setSortBy(next.sortBy, next.caseloadSort);
                 setCaseloadSort(next.caseloadSort);
               }}
             />
