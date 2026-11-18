@@ -137,12 +137,13 @@ const App = () => {
           <Auth0Provider
             domain={env.EXPO_PUBLIC_AUTH0_DOMAIN}
             clientId={env.EXPO_PUBLIC_AUTH0_CLIENT_ID}
-            // useRefreshTokens and cacheLocation are web-only props (WebAuth0Options),
+            // useRefreshTokens, cacheLocation, and legacySameSiteCookie are web-only props (WebAuth0Options),
             // not in the shared Auth0Options type, but read by WebAuth0Client on web
             // and safely ignored on native.
             {...{
               useRefreshTokens: true,
               cacheLocation: "localstorage",
+              legacySameSiteCookie: false,
             }}
           >
             <PrPreviewProvider>

@@ -42,6 +42,7 @@ ReactDOM.createRoot(rootElement).render(
     <Auth0Provider
       domain={domain}
       clientId={clientId}
+      legacySameSiteCookie={false}
       authorizationParams={{
         redirect_uri: window.location.origin,
         audience: audience,

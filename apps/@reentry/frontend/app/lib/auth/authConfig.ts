@@ -50,6 +50,7 @@ export const getAuthSettings = (): AuthSettings => {
         : "http://localhost:3000/auth/callback",
     useRefreshTokens: true,
     cacheLocation: "localstorage",
+    legacySameSiteCookie: false,
     scope: "openid profile email",
     audience: process.env["NEXT_PUBLIC_AUTH0_AUDIENCE"],
   };

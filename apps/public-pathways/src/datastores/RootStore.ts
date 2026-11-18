@@ -61,6 +61,7 @@ export function getAuthSettings(): Auth0ClientOptions | undefined {
   return {
     clientId,
     domain,
+    legacySameSiteCookie: false,
     authorizationParams: {
       audience,
       redirect_uri: `${window.location.origin}`,

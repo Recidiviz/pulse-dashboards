@@ -52,6 +52,7 @@ export class Auth0AuthHandler implements AuthHandler {
         // This prevents Auth0 from setting cross-site cookies with transaction data.
         // It defaults to false anyway, we are just pinning it for security reasons
         useCookiesForTransactions: false,
+        legacySameSiteCookie: false,
         authorizationParams: {
           redirect_uri: `${window.location.origin}/after-login`,
           audience: config.audience,

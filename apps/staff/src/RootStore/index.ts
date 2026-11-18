@@ -67,6 +67,7 @@ export function getAuthSettings(): Auth0ClientOptions {
   return {
     clientId: config.clientId,
     useFormData: false,
+    legacySameSiteCookie: false,
     domain: config.domain,
     authorizationParams: {
       audience: config.audience,
