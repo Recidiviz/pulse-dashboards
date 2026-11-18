@@ -25,6 +25,7 @@ import {
   getProgramsInputSchema,
   setStarredProgramInputSchema,
 } from "./programs/schema";
+import { programList } from "./programs/v2/programList";
 import { getResident } from "./residents/getResident";
 import { getResidentsInFacility } from "./residents/getResidentsInFacility";
 import { resourcesRouter } from "./resources/router";
@@ -61,7 +62,7 @@ export const residentRouter = router({
     }),
 
   resources: resourcesRouter,
-
+  programList,
   setStarredProgram: firebaseAuthedResidentProcedure
     .input(setStarredProgramInputSchema)
     .use(residentRestrictedMiddleware)
