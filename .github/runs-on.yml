@@ -6,7 +6,10 @@ runners:
   # Prices: https://go.runs-on.com/finder
   arm64:
     image: ubuntu24-stepsecurity-arm64
-    family: ["c9g", "m9g", "c8g", "m8g", "c7g", "m7g"]
+    # Each name ends in .* so it doesn't also match the d variants (m8gd...),
+    # which put the job workspace on local NVMe. Moving the node-deps image's
+    # preinstalled node_modules onto that disk is a 10 GB copy, not a rename.
+    family: ["c9g.*", "m9g.*", "c8g.*", "m8g.*", "c7g.*", "m7g.*"]
     extras: ["s3-cache", "git-cache"]
     # Disable SSH access to the runner instances
     ssh: false
