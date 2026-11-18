@@ -12,12 +12,6 @@
   "targets": {
     "typecheck": {
       "executor": "nx:run-commands",
-      "dependsOn": [
-        {
-          "projects": ["@jii-texting/prisma"],
-          "target": "prisma-generate"
-        }
-      ],
       "options": {
         "commands": [
           "tsc -p ./tsconfig.lib.json",

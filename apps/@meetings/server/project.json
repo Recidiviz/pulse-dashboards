@@ -7,12 +7,6 @@
   "targets": {
     "typecheck": {
       "executor": "nx:run-commands",
-      "dependsOn": [
-        {
-          "projects": ["@meetings/prisma"],
-          "target": "prisma-generate"
-        }
-      ],
       "options": {
         "commands": [
           "tsc -p ./tsconfig.app.json",
@@ -138,7 +132,7 @@
         },
         {
           "projects": ["@meetings/prisma"],
-          "target": "docker"
+          "target": "local-dbs"
         }
       ],
       "outputs": ["{workspaceRoot}/coverage/apps/meetings"],

@@ -8,12 +8,6 @@
   "targets": {
     "typecheck": {
       "executor": "nx:run-commands",
-      "dependsOn": [
-        {
-          "projects": ["@sentencing/prisma"],
-          "target": "prisma-generate"
-        }
-      ],
       "options": {
         "commands": [
           "tsc -p ./tsconfig.lib.json",

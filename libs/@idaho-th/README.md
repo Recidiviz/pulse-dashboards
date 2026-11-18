@@ -47,13 +47,13 @@ yarn install
 
 ### Local Environment
 
-| Service       | Local URL / Port               | Command                                          |
-| ------------- | ------------------------------ | ------------------------------------------------ |
-| Frontend SPA  | http://localhost:4300          | `yarn nx dev @idaho-th/client`                   |
-| Backend API   | http://localhost:3010          | `yarn nx dev @idaho-th/server`                   |
-| tRPC endpoint | http://localhost:3010/api/trpc | served by the backend                            |
-| App database  | `localhost:6600`               | started by `yarn nx run @idaho-th/prisma:docker` |
-| Test database | `localhost:6601`               | started by `yarn nx run @idaho-th/prisma:docker` |
+| Service       | Local URL / Port               | Command                                             |
+| ------------- | ------------------------------ | --------------------------------------------------- |
+| Frontend SPA  | http://localhost:4300          | `yarn nx dev @idaho-th/client`                      |
+| Backend API   | http://localhost:3010          | `yarn nx dev @idaho-th/server`                      |
+| tRPC endpoint | http://localhost:3010/api/trpc | served by the backend                               |
+| App database  | `localhost:6600`               | started by `yarn nx run @idaho-th/prisma:local-dbs` |
+| Test database | `localhost:6601`               | started by `yarn nx run @idaho-th/prisma:local-dbs` |
 
 The frontend Vite dev server proxies `/api` to `http://localhost:3010` by default. Override the proxy with `IDAHO_TH_API_PROXY_TARGET` when pointing the local client at a different API.
 
@@ -79,7 +79,7 @@ The client uses plaintext Vite env files for local/build-time settings, includin
 Start the local database and prepare Prisma:
 
 ```bash
-yarn nx run @idaho-th/prisma:docker
+yarn nx run @idaho-th/prisma:local-dbs
 yarn nx prisma-generate @idaho-th/prisma
 yarn nx prisma-migrate @idaho-th/prisma
 yarn nx prisma-seed @idaho-th/prisma
@@ -133,7 +133,7 @@ yarn nx test @idaho-th/client
 yarn nx test @idaho-th-client
 ```
 
-Backend and Prisma tests use Postgres. Start the local database first with `yarn nx run @idaho-th/prisma:docker` unless the test environment already provides `DATABASE_URL`.
+Backend and Prisma tests use Postgres. Start the local database first with `yarn nx run @idaho-th/prisma:local-dbs` unless the test environment already provides `DATABASE_URL`.
 
 The local Compose file starts both the development database on `localhost:6600` and the test database on `localhost:6601`. Test env defaults live in `apps/@idaho-th/server/.env.test`.
 

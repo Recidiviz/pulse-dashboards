@@ -15,64 +15,26 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { logger, ProjectConfiguration, TargetConfiguration } from "@nx/devkit";
-import { existsSync, readFileSync } from "fs";
+import { logger, TargetConfiguration } from "@nx/devkit";
 import merge from "lodash/merge";
-import { CreateNodesContextV2 } from "nx/src/project-graph/plugins/public-api";
-import { dirname, join } from "path";
 
 export const SOPS_ENV_PREFIX = "requires-sops-env:";
 
 /**
- * Read and parse nx.json from the workspace root
+ * Returns a delegate target for each requires-sops-env: prefixed target in
+ * sourceTargets, keyed by the unprefixed name, alongside the prefixed target
+ * merged over its entry in targetDefaults. Targets without the prefix are
+ * left out.
  */
-function readNxJson(workspaceRoot: string): {
-  targetDefaults?: Record<string, TargetConfiguration>;
-} | null {
-  try {
-    const nxJsonPath = join(workspaceRoot, "nx.json");
-    if (existsSync(nxJsonPath)) {
-      return JSON.parse(readFileSync(nxJsonPath, "utf-8"));
-    }
-  } catch (e) {
-    logger.error(`Failed to parse nx.json: ${e}`);
-  }
-  return null;
-}
-
-// Detect targets with 'requires-sops-env:' prefix and return un-prefixed inferred delegate targets
-export const createUnwrappedSopsEnvTargets = (
-  projectFile: string,
-  context: CreateNodesContextV2,
+export const createSopsEnvDelegateTargets = (
+  sourceTargets: Record<string, TargetConfiguration>,
+  projectRoot: string,
+  targetDefaults: Record<string, Partial<TargetConfiguration>>,
 ): Record<string, TargetConfiguration> => {
-  const projectRoot = dirname(projectFile);
-  let projectJson: ProjectConfiguration | null = null;
-
-  try {
-    const projectJsonPath = join(context.workspaceRoot, projectFile);
-    if (existsSync(projectJsonPath)) {
-      projectJson = JSON.parse(readFileSync(projectJsonPath, "utf-8"));
-    }
-  } catch (e) {
-    logger.error(`Failed to parse project.json at path ${projectFile}: ${e}`);
-    // Ignore errors reading project.json
-    return {};
-  }
-
-  if (!projectJson || !projectJson.targets) {
-    return {};
-  }
-
-  // Read nx.json to get targetDefaults
-  const nxJson = readNxJson(context.workspaceRoot);
-  const targetDefaults = nxJson?.targetDefaults || {};
-
   const targets: Record<string, TargetConfiguration> = {};
 
   // Find targets with 'requires-sops-env:' prefix
-  for (const [targetName, targetConfig] of Object.entries(
-    projectJson.targets,
-  )) {
+  for (const [targetName, targetConfig] of Object.entries(sourceTargets)) {
     if (targetName.startsWith(SOPS_ENV_PREFIX)) {
       // Extract the unprefixed name
       const unprefixedName = targetName.replace(SOPS_ENV_PREFIX, "");

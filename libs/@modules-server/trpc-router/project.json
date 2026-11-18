@@ -14,9 +14,6 @@
         ],
         "cwd": "{projectRoot}"
       }
-    },
-    "test": {
-      "dependsOn": ["^prisma-generate"]
     }
   }
 }

@@ -13,12 +13,6 @@
     },
     "typecheck": {
       "executor": "nx:run-commands",
-      "dependsOn": [
-        {
-          "projects": ["@jii-texting/prisma"],
-          "target": "prisma-generate"
-        }
-      ],
       "options": {
         "commands": [
           "tsc -p ./tsconfig.app.json",
@@ -106,7 +100,7 @@
       "dependsOn": [
         {
           "projects": ["@jii-texting/prisma"],
-          "target": "docker"
+          "target": "local-dbs"
         },
         {
           "projects": ["@jii-texting/prisma"],

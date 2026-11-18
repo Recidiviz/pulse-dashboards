@@ -19,11 +19,34 @@ import {
   createNodesFromFiles,
   CreateNodesResult,
   CreateNodesV2,
+  logger,
+  ProjectConfiguration,
 } from "@nx/devkit";
+import { readFileSync } from "fs";
 import { CreateNodesContextV2 } from "nx/src/project-graph/plugins/public-api";
-import { dirname } from "path";
+import { dirname, join } from "path";
 
-import { createUnwrappedSopsEnvTargets } from "./executors/sops-env";
+import {
+  createPrismaTargets,
+  isPrismaProject,
+} from "./inference/prisma-targets";
+import { createSopsEnvDelegateTargets } from "./inference/sops-env";
+
+function readProjectJson(
+  projectFilePath: string,
+  workspaceRoot: string,
+): ProjectConfiguration | undefined {
+  try {
+    return JSON.parse(
+      readFileSync(join(workspaceRoot, projectFilePath), "utf-8"),
+    );
+  } catch (e) {
+    logger.error(
+      `Failed to parse project.json at path ${projectFilePath}: ${e}`,
+    );
+    return undefined;
+  }
+}
 
 /**
  * Defines the custom default tasks to be registered for a given project
@@ -33,6 +56,12 @@ async function createNodesInternal(
   context: CreateNodesContextV2,
 ): Promise<CreateNodesResult> {
   const projectRoot = dirname(projectFilePath);
+  const projectJson = readProjectJson(projectFilePath, context.workspaceRoot);
+  const prismaTargets = isPrismaProject(
+    join(context.workspaceRoot, projectRoot),
+  )
+    ? createPrismaTargets()
+    : {};
 
   return {
     projects: {
@@ -42,7 +71,14 @@ async function createNodesInternal(
             executor: "~repo:projectTags",
             cache: true,
           },
-          ...createUnwrappedSopsEnvTargets(projectFilePath, context),
+          ...prismaTargets,
+          // Targets declared in project.json come last so they replace
+          // inferred targets of the same name before SOPS wrapping.
+          ...createSopsEnvDelegateTargets(
+            { ...prismaTargets, ...projectJson?.targets },
+            projectRoot,
+            context.nxJsonConfiguration.targetDefaults ?? {},
+          ),
         },
       },
     },

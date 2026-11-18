@@ -14,7 +14,6 @@
       "executor": "nx:run-commands",
       "configurations": { "dev": {}, "test": {} },
       "defaultConfiguration": "dev",
-      "dependsOn": ["prisma-generate"],
       "options": {
         "commands": [
           "tsc -p ./tsconfig.app.json",
@@ -34,21 +33,6 @@
         "command": "vitest",
         "cwd": "{projectRoot}"
       }
-    },
-    "docker": {
-      "executor": "nx:run-commands",
-      "options": {
-        "cwd": "{projectRoot}"
-      },
-      "configurations": {
-        "dev": {
-          "command": "docker compose up --remove-orphans --wait"
-        },
-        "test": {
-          "command": "echo 'No docker for CI'"
-        }
-      },
-      "defaultConfiguration": "dev"
     },
     "requires-sops-env:prisma": {
       "executor": "nx:run-commands",
@@ -83,7 +67,7 @@
       }
     },
     "requires-sops-env:prisma-migrate": {
-      "dependsOn": ["docker"],
+      "dependsOn": ["local-dbs"],
       "executor": "nx:run-commands",
       "configurations": { "dev": {}, "test": {} },
       "defaultConfiguration": "dev",
@@ -105,7 +89,7 @@
       "executor": "nx:run-commands",
       "configurations": { "dev": {}, "test": {} },
       "defaultConfiguration": "dev",
-      "dependsOn": ["docker"],
+      "dependsOn": ["local-dbs"],
       "options": {
         "command": "prisma db push",
         "cwd": "{projectRoot}"
@@ -160,7 +144,7 @@
       "executor": "nx:run-commands",
       "configurations": { "dev": {}, "test": {} },
       "defaultConfiguration": "dev",
-      "dependsOn": ["docker", "prisma-deploy", "prisma-generate"],
+      "dependsOn": ["local-dbs", "prisma-deploy", "prisma-generate"],
       "options": {
         "command": "tsx src/run-seed.ts",
         "cwd": "{projectRoot}"
@@ -184,7 +168,7 @@
         }
       },
       "defaultConfiguration": "dev",
-      "dependsOn": [{ "target": "docker" }, { "target": "prisma-generate" }],
+      "dependsOn": [{ "target": "local-dbs" }, { "target": "prisma-generate" }],
       "options": {
         "command": "sh scripts/migrate-dbs.sh",
         "cwd": "{projectRoot}"

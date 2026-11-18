@@ -19,7 +19,7 @@ If you make changes to the prisma schema, you will need to run `nx prisma-migrat
 2. Develop as needed in the `schema.prisma` file in the `@jii-texting` library.
 3. Run `nx prisma-format @jii-texting/prisma` to format the file. You can also use the `Prisma` VSCode extension to aid in development.
 4. Run `nx prisma-generate @jii-texting/prisma` to generate the Prisma client so that it's up-to-date according to the latest changes. Note, you'll see errors in other libraries that use a different Prisma schema.
-5. Run `nx docker @jii-texting/prisma` to start a local Docker container.
+5. Run `nx local-dbs @jii-texting/prisma` to start a local Docker container.
 6. Run `nx prisma-seed @jii-texting/prisma` to seed the local database with test data defined in `libs/@jii-texting/prisma/src/seed.ts`.
 
 You can use Postico and the login information from the `compose.yml` to connect to the local DB and inspect the contents.

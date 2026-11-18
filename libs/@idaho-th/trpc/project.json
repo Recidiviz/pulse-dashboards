@@ -39,7 +39,7 @@
         },
         {
           "projects": ["@idaho-th/prisma"],
-          "target": "docker"
+          "target": "local-dbs"
         },
         {
           "projects": ["@idaho-th/prisma"],

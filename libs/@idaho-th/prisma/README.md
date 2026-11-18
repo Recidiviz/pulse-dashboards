@@ -7,7 +7,7 @@ and the test database listens on `localhost:6601`.
 ## Local database
 
 ```bash
-yarn nx run @idaho-th/prisma:docker
+yarn nx run @idaho-th/prisma:local-dbs
 yarn nx prisma-generate @idaho-th/prisma
 yarn nx prisma-migrate @idaho-th/prisma
 yarn nx prisma-seed @idaho-th/prisma

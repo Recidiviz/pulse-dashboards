@@ -10,8 +10,29 @@ The `lib` generator creates a Typescript or React library project with contents 
 
 `nx generate ~repo:lib [my-project]`
 
-
 # Inferred Tasks
+
+## Prisma targets plugin
+
+The `~repo` plugin adds the standard Prisma targets (defined in `src/inference/prisma-targets.ts`) to any project whose root holds both a `prisma.config.ts` and a `compose.yml` for its local Postgres. The project gets these targets:
+
+| Target            | Runs                                        | Notes                                                                                                         |
+| ----------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `local-dbs`       | `docker compose up --remove-orphans --wait` | Uses the project's `compose.yml`. Prints a message and skips Docker under the `ci` and `test` configurations. |
+| `prisma-generate` | `prisma generate`                           | Cached on `prisma/**/*` and `prisma.config.ts`.                                                               |
+| `prisma-format`   | `prisma format`                             |                                                                                                               |
+| `prisma-migrate`  | `prisma migrate dev`                        | Depends on `local-dbs`.                                                                                       |
+| `prisma-pull`     | `prisma db pull`                            | Depends on `local-dbs`.                                                                                       |
+| `prisma-push`     | `prisma db push`                            | Depends on `local-dbs`.                                                                                       |
+| `prisma-reset`    | `prisma migrate reset`                      | Depends on `local-dbs`.                                                                                       |
+| `prisma-studio`   | `prisma studio`                             | Depends on `local-dbs`.                                                                                       |
+
+Every target except `local-dbs` and `prisma-generate` runs with the project's SOPS env loaded. The plugin creates each one as a `requires-sops-env:` target plus its unprefixed delegate, so you run it without the prefix, as in `nx prisma-migrate @modules/Calendar/prisma`. Set `sops-env` metadata on the project to choose which env files load.
+
+To change one of these targets for a single project, declare a target with the same name in its `project.json`. Nx merges it over the inferred one. A project that replaces an unprefixed target such as `prisma-migrate` (as `@jii/prisma` does) keeps the inferred `requires-sops-env:prisma-migrate`, but nothing runs it.
+
+`nx.json` gives every `test` and `typecheck` target a dependency on `prisma-generate`, so the plugin doesn't add one.
+
 ## SOPS-ENV Plugin
 
 An Nx plugin that provides automatic SOPS-encrypted environment variable management for your projects.
@@ -107,6 +128,7 @@ requires-sops-env:build  →  build (auto-created)
 ```
 
 The un-prefixed target:
+
 1. Loads SOPS environment variables based on the target and configuration
 2. Injects them into `process.env`
 3. Delegates to the prefixed target
@@ -187,9 +209,7 @@ For local development or migration from dotenv:
 {
   "metadata": {
     "sops-env": {
-      "additional-dotenv-files": [
-        "{projectRoot}/.env.local"
-      ]
+      "additional-dotenv-files": ["{projectRoot}/.env.local"]
     }
   }
 }
@@ -208,12 +228,8 @@ File paths support Nx template variables for portability:
 {
   "metadata": {
     "sops-env": {
-      "additional-sops-env-files": [
-        "{workspaceRoot}/shared/secrets.enc.yaml"
-      ],
-      "additional-dotenv-files": [
-        "{projectRoot}/.env.local"
-      ]
+      "additional-sops-env-files": ["{workspaceRoot}/shared/secrets.enc.yaml"],
+      "additional-dotenv-files": ["{projectRoot}/.env.local"]
     }
   }
 }
@@ -268,11 +284,13 @@ sops -e apps/myapp/env.staging.yaml > apps/myapp/env.staging.enc.yaml
 
 ```
 src/
-├── executors/
-│   ├── sops-env.ts                  # Nx plugin (createNodesV2) helper
-│   ├── sops-delegate-executor.ts    # Main executor for env loading
-│   ├── sops-delegate-schema.json    # Executor schema
-│   └── utils.ts                     # SOPS utilities
+├── index.ts                         # Nx plugin (createNodesV2)
+├── inference/
+│   └── sops-env.ts                  # Creates the delegate targets
+└── executors/
+    ├── sops-delegate-executor.ts    # Main executor for env loading
+    ├── sops-delegate-schema.json    # Executor schema
+    └── utils.ts                     # SOPS utilities
 ```
 
 ### Troubleshooting
@@ -296,6 +314,7 @@ Install SOPS: `brew install sops` (macOS) or see https://github.com/getsops/sops
 #### Target not found
 
 The unprefixed target is created automatically. If you see "target not found", ensure:
+
 - The prefixed target exists in `project.json`
 - Nx daemon is restarted: `nx reset`
 
@@ -350,6 +369,7 @@ nx deploy myapp --configuration=staging
 If you're using `.env` files, migrate to SOPS:
 
 1. Encrypt your existing `.env` files:
+
    ```bash
    sops --config /dev/null --output-type yaml --gcp_kms projects/.../KMS_ID --encrypt .env.staging > env.staging.enc.yaml
    ```
@@ -371,7 +391,6 @@ The contractor management system allows you to securely share environment files 
 - **Project-scoped access**: Control which `nx` project secrets a contractor can access
 - **Automatic rotation**: Re-encrypts all files when removing contractor access
 
-
 ```bash
 nx run repo:manage-contractor-sops
 ```
@@ -379,16 +398,18 @@ nx run repo:manage-contractor-sops
 ### Commands
 
 #### Onboard a contractor
+
 Onboarding a contractor will generate an `age` keypair that they can use to access contractor env files.
 
 You will be prompted to select which nx projects they should have access to.
 
-* Existing `.contractor.env.yaml` files will be re-encrypted and have the public key for the new contractor added as a recipient
-* The root `.sops.yaml` will be modified so that any newly created contractor env files will automatically include the contractor as a recipient 
+- Existing `.contractor.env.yaml` files will be re-encrypted and have the public key for the new contractor added as a recipient
+- The root `.sops.yaml` will be modified so that any newly created contractor env files will automatically include the contractor as a recipient
 
 An `INSTRUCTIONS.md` file will be generated in the `.contractor-keys` directory. This will contain setup instructions for the contractor. **CAUTION**: The instructions must be distributed through a secure channel and deleted upon sending. They contain the contractor's public key and a link to a onetimesecret.com private key.
 
 #### Create contractor environment file
+
 This will create a contractor accessible environment file using an existing `env.enc.yaml` file's contents.
 
 You will be prompted to select which contractors should have access to the newly created file.
@@ -400,12 +421,14 @@ You may optionally onboard new contractors during this process.
 This command allows you to change which contractors have access to a specific project's contractor files through an interactive checkbox UI.
 
 You will be prompted to:
+
 1. Select a project (with optional filtering)
 2. View current contractors with access
 3. Toggle checkboxes to add/remove contractors
 4. Preview changes before applying
 
 This is the recommended way to manage access after initial onboarding, as it:
+
 - Shows the current state before making changes
 - Allows bulk addition/removal in a single operation
 - Automatically updates `.sops.yaml` rules and re-encrypts all contractor files in the project
@@ -416,6 +439,7 @@ This is the recommended way to manage access after initial onboarding, as it:
 This command will remove contractor access from **ALL** projects. It performs the following actions:
 
 Removes contractor access:
+
 1. Removes age key from creation rules `.sops.yaml`
 2. Re-encrypts all contractor env files without the contractor's public key as a recipient
 3. Removes contractor from the `contractor-keys.enc.yaml` database
@@ -423,6 +447,7 @@ Removes contractor access:
 #### Environment risk detection
 
 The tool warns when creating contractor files from sensitive environments:
+
 - ⚠️ **Risky**: production, staging, demo environments
 - ✅ **Safe**: local, offline, development environments
 - ℹ️ **Unknown**: Other environments (requires confirmation)
@@ -440,16 +465,19 @@ The tool warns when creating contractor files from sensitive environments:
 Contractors can edit and re-encrypt `*.contractor.enc.yaml` files without GCP access thanks to **SOPS hybrid encryption** and asymmetric cryptography:
 
 1. **Each SOPS file contains**:
+
    - Encrypted data (the actual secrets)
    - A data encryption key (DEK) that's encrypted separately for each recipient
    - Multiple recipients: GCP KMS key + multiple age public keys
 
 2. **When a contractor edits a file**:
+
    - SOPS decrypts the DEK using the contractor's age private key
    - Contractor edits the plaintext content
    - SOPS generates a new DEK and encrypts it for ALL recipients listed in `.sops.yaml`
 
 3. **GCP KMS encryption is a public operation**:
+
    - Encrypting data with a GCP KMS key does NOT require authentication
    - Only decryption requires GCP IAM permissions
    - SOPS can call the GCP KMS encrypt API without credentials to generate the encrypted DEK for FTEs
@@ -458,4 +486,3 @@ Contractors can edit and re-encrypt `*.contractor.enc.yaml` files without GCP ac
 4. **Result**: Both contractors (using age) and FTEs (using GCP KMS) can independently decrypt and re-encrypt the same file, with each save operation automatically encrypting the DEK for all recipients.
 
 This architecture enables seamless collaboration where contractors can modify files via `git pull/push` without requiring GCP access or manual file sharing.
-

@@ -12,7 +12,6 @@
   "targets": {
     "typecheck": {
       "executor": "nx:run-commands",
-      "dependsOn": ["prisma-generate"],
       "options": {
         "commands": [
           "tsc -p ./tsconfig.app.json",
@@ -33,20 +32,6 @@
       "configurations": {
         "test": {}
       }
-    },
-    "docker": {
-      "executor": "nx:run-commands",
-      "options": {
-        "cwd": "{projectRoot}"
-      },
-      "configurations": {
-        "dev": {
-          "command": "docker compose up --wait"
-        },
-        "ci": { "command": "echo 'No docker for CI'" },
-        "test": { "command": "echo 'No docker for CI'" }
-      },
-      "defaultConfiguration": "dev"
     },
     "requires-sops-env:prisma": {
       "executor": "nx:run-commands",
@@ -90,7 +75,7 @@
       "defaultConfiguration": "dev"
     },
     "requires-sops-env:prisma-migrate": {
-      "dependsOn": ["docker"],
+      "dependsOn": ["local-dbs"],
       "executor": "nx:run-commands",
       "options": {
         "command": "prisma migrate dev",
@@ -116,7 +101,7 @@
     },
     "requires-sops-env:prisma-push": {
       "executor": "nx:run-commands",
-      "dependsOn": ["docker"],
+      "dependsOn": ["local-dbs"],
       "options": {
         "command": "prisma db push",
         "cwd": "{projectRoot}"
@@ -128,7 +113,7 @@
       "defaultConfiguration": "dev"
     },
     "requires-sops-env:prisma-deploy": {
-      "dependsOn": ["docker"],
+      "dependsOn": ["local-dbs"],
       "executor": "nx:run-commands",
       "options": {
         "command": "prisma migrate deploy",

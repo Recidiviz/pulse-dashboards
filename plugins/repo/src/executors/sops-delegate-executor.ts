@@ -18,7 +18,7 @@
 import { ExecutorContext, logger, targetToTargetString } from "@nx/devkit";
 import { spawnSync } from "child_process";
 
-import { SOPS_ENV_PREFIX } from "./sops-env";
+import { SOPS_ENV_PREFIX } from "../inference/sops-env";
 import {
   decryptSopsFile,
   interpolatePath,

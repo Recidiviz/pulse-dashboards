@@ -22,7 +22,7 @@ This is a contractor-built prototype for transitional housing management in Idah
 ## Commands
 
 ```bash
-yarn nx run @idaho-th/prisma:docker      # Start local Postgres
+yarn nx local-dbs @idaho-th/prisma       # Start local Postgres
 yarn nx prisma-generate @idaho-th/prisma # Generate Prisma client
 yarn nx prisma-migrate @idaho-th/prisma  # Run migrations
 yarn nx prisma-seed @idaho-th/prisma     # Seed fixture data
