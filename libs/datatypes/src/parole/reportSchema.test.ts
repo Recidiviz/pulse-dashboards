@@ -214,6 +214,99 @@ describe("paroleBoardReportSchema", () => {
     ).toBe(true);
   });
 
+  it("parses a report with Criminal History cases and the prosecutor's comment", () => {
+    const rowId = "phi_1793800000000_a1b2c3d4";
+    const report = paroleBoardReportSchema.parse({
+      ...baseReport,
+      sections: {
+        criminalHistory: {
+          fields: {
+            detainersWarrantsNoContactOrders: phiEdit(null),
+            prosecutorContact: phiEdit("CONTACTED_WITH_COMMENT"),
+            prosecutorComment: phiEdit("The office opposes parole."),
+          },
+          rows: {
+            [rowId]: {
+              source: "PHI",
+              fields: {
+                date: phiEdit("2025-02-18"),
+                jurisdictionAndCaseNumber: phiEdit(
+                  "Canyon County, Idaho\nCR25-08-1142",
+                ),
+                crime: phiEdit("1) Robbery (F)\n2) Escape (F)"),
+                disposition: phiEdit("1) 10 years\n2) 1 year, consecutive"),
+              },
+            },
+          },
+        },
+      },
+    });
+
+    const criminalHistory = report.sections.criminalHistory;
+    expect(criminalHistory?.fields?.prosecutorContact?.value).toBe(
+      "CONTACTED_WITH_COMMENT",
+    );
+    expect(
+      criminalHistory?.fields?.detainersWarrantsNoContactOrders?.value,
+    ).toBeNull();
+    expect(criminalHistory?.rows?.[rowId].fields?.date?.value).toBe(
+      "2025-02-18",
+    );
+    expect(criminalHistory?.rows?.[rowId].fields?.crime?.value).toBe(
+      "1) Robbery (F)\n2) Escape (F)",
+    );
+  });
+
+  it("rejects a Criminal History date that is not YYYY-MM-DD", () => {
+    expect(
+      paroleBoardReportSchema.safeParse({
+        ...baseReport,
+        sections: {
+          criminalHistory: {
+            rows: {
+              phi_1: {
+                source: "PHI",
+                fields: { date: phiEdit("02/18/2025") },
+              },
+            },
+          },
+        },
+      }).success,
+    ).toBe(false);
+  });
+
+  it("parses Criminal History text longer than the input allows, so one long entry can't break the report", () => {
+    expect(
+      paroleBoardReportSchema.safeParse({
+        ...baseReport,
+        sections: {
+          criminalHistory: {
+            fields: { prosecutorComment: phiEdit("x".repeat(1_501)) },
+            rows: {
+              phi_1: {
+                source: "PHI",
+                fields: { crime: phiEdit("x".repeat(251)) },
+              },
+            },
+          },
+        },
+      }).success,
+    ).toBe(true);
+  });
+
+  it("rejects a prosecutor answer outside its options", () => {
+    expect(
+      paroleBoardReportSchema.safeParse({
+        ...baseReport,
+        sections: {
+          criminalHistory: {
+            fields: { prosecutorContact: phiEdit("CONTACTED") },
+          },
+        },
+      }).success,
+    ).toBe(false);
+  });
+
   it("parses a report with Personal History boxes and substance rows", () => {
     const rowId = "phi_1793800000000_a1b2c3d4";
     const report = paroleBoardReportSchema.parse({

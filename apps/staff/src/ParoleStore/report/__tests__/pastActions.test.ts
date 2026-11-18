@@ -106,6 +106,21 @@ describe("resolvePastActions", () => {
     expect(row.fields.notes.value).toBe("Sentenced, entered custody");
   });
 
+  it("leaves out a row marked as from Atlas, since the PHI adds every row", () => {
+    expect(
+      resolvedIds({
+        rows: {
+          "1001": {
+            source: "ATLAS",
+            atlasLabel: "Sentenced",
+            fields: { notes: phiEdit("Sentenced, entered custody") },
+          },
+          [FIRST]: pastAction({ date: "2019-06" }),
+        },
+      }),
+    ).toEqual([FIRST]);
+  });
+
   it("shows rows oldest first, whatever order the PHI added them in", () => {
     expect(
       resolvedIds({

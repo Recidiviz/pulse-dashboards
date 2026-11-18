@@ -130,6 +130,21 @@ describe("resolvePersonalHistory", () => {
     expect(row.fields.lastUse).toEqual(NOT_ENTERED);
   });
 
+  it("leaves out a substance row marked as from Atlas, since the PHI adds every row", () => {
+    const { rows } = resolvePersonalHistory({
+      rows: {
+        "1001": {
+          source: "ATLAS",
+          atlasLabel: "Alcohol",
+          fields: { substance: phiEdit("Alcohol") },
+        },
+        [FIRST]: substanceRow({ substance: phiEdit("Methamphetamine") }),
+      },
+    });
+
+    expect(rows.map((row) => row.id)).toEqual([FIRST]);
+  });
+
   it("shows substance rows in the order the PHI added them, whatever their values", () => {
     const { rows } = resolvePersonalHistory({
       rows: {

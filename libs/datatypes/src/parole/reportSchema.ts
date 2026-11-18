@@ -148,6 +148,48 @@ export const pastActionsInputSchema = reportSectionInputSchema(
 );
 export type PastActionsInput = z.infer<typeof pastActionsInputSchema>;
 
+// Whether the PHI contacted the prosecutor's office about the resident, and
+// whether the office commented in time for the report.
+export const PAROLE_REPORT_PROSECUTOR_CONTACT = z.enum([
+  "NOT_CONTACTED",
+  "CONTACTED_WITH_COMMENT",
+  "CONTACTED_NO_RESPONSE",
+]);
+export type ParoleReportProsecutorContact = z.infer<
+  typeof PAROLE_REPORT_PROSECUTOR_CONTACT
+>;
+
+/**
+ * Criminal History: the resident's criminal history, one row per case, and
+ * the PHI's notes on detainers and on the prosecutor's office. The PHI types
+ * every value, so every row is one the PHI added.
+ */
+export const criminalHistoryInputSchema = reportSectionInputSchema(
+  {
+    // The inputs limit the text in this section to between 150 and 1,500
+    // characters. The schema doesn't, for the same reason as Past Actions'
+    // notes.
+    detainersWarrantsNoContactOrders: phiValueSchema(z.string()).optional(),
+    prosecutorContact: phiValueSchema(
+      PAROLE_REPORT_PROSECUTOR_CONTACT,
+    ).optional(),
+    // The office's comment. It stays saved when the PHI picks another
+    // prosecutorContact, but the report shows it only under
+    // CONTACTED_WITH_COMMENT.
+    prosecutorComment: phiValueSchema(z.string()).optional(),
+  },
+  {
+    // The PHI decides which event the date records, such as the offense or
+    // the disposition.
+    date: phiValueSchema(z.string().date()).optional(),
+    // The text keeps the PHI's line breaks, such as one charge per line.
+    jurisdictionAndCaseNumber: phiValueSchema(z.string()).optional(),
+    crime: phiValueSchema(z.string()).optional(),
+    disposition: phiValueSchema(z.string()).optional(),
+  },
+);
+export type CriminalHistoryInput = z.infer<typeof criminalHistoryInputSchema>;
+
 /**
  * Personal History: the PHI's notes on the resident's background, one box for
  * each part of it, and the resident's substance use, one row per substance.
@@ -282,6 +324,7 @@ export const paroleBoardReportSchema = z.object({
     .object({
       offenseInformation: offenseInformationInputSchema.optional(),
       pastActions: pastActionsInputSchema.optional(),
+      criminalHistory: criminalHistoryInputSchema.optional(),
       personalHistory: personalHistoryInputSchema.optional(),
       communityReentryPlan: communityReentryPlanInputSchema.optional(),
       summary: summaryInputSchema.optional(),

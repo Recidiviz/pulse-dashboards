@@ -19,7 +19,7 @@ import { Timestamp } from "firebase/firestore";
 
 import { OffenseInformationInput } from "~datatypes";
 
-import { resolveSection, SectionConfig } from "../resolveSection";
+import { byDate, resolveSection, SectionConfig } from "../resolveSection";
 
 // A stand-in for the Offense Information section's Atlas data, so the
 // Section 1 scenarios in the PHI report design doc can be tested without the
@@ -380,9 +380,65 @@ describe("resolveSection", () => {
     expect(containsUndefined(resolved)).toBe(false);
   });
 
+  it("leaves out a row marked as from Atlas in a section that reads no rows from Atlas", () => {
+    const { rows } = resolveSection(
+      { fields: {}, rows: { fields: { notes: {} } } },
+      undefined,
+      {
+        rows: {
+          "1001": {
+            source: "ATLAS",
+            atlasLabel: "Robbery",
+            fields: { notes: phiEdit("Sentenced, entered custody") },
+          },
+          phi_a: { source: "PHI", fields: { notes: phiEdit("Paroled") } },
+        },
+      },
+    );
+
+    expect(rows.map((row) => [row.id, row.status])).toEqual([
+      ["phi_a", "ADDED_BY_PHI"],
+    ]);
+  });
+
   it("returns no rows for a section without row config", () => {
     expect(
       resolveSection({ fields: { victim: {} } }, {}, undefined).rows,
     ).toEqual([]);
+  });
+});
+
+describe("byDate", () => {
+  const datedRow = (id: string, date: string | null) => ({
+    id,
+    status: "ADDED_BY_PHI" as const,
+    label: null,
+    fields: {
+      date: {
+        value: date,
+        source: "PHI" as const,
+        atlasValue: null,
+        editedBy: "phi@us_id.gov",
+        editedAt: EDITED_AT,
+      },
+    },
+  });
+
+  it("puts rows oldest first and undated rows last, leaving ties in their order", () => {
+    const rows = [
+      datedRow("first undated", null),
+      datedRow("2019", "2019-06-01"),
+      datedRow("2015", "2015-03-20"),
+      datedRow("second undated", null),
+      datedRow("2015 again", "2015-03-20"),
+    ];
+
+    expect(rows.sort(byDate).map((row) => row.id)).toEqual([
+      "2015",
+      "2015 again",
+      "2019",
+      "first undated",
+      "second undated",
+    ]);
   });
 });

@@ -206,6 +206,11 @@ function hasAnyValue<Atlas, RowFields>(
  * row no longer in Atlas that has no PHI values left. A row the PHI added
  * shows even before it has values, so the PHI can fill it in.
  *
+ * In a section whose config reads no rows from Atlas, such as Past Actions,
+ * the PHI adds every row, so a row marked as from Atlas is left out too.
+ * Nothing in the app writes one there, and showing it would label input the
+ * PHI never entered as Atlas data.
+ *
  * Every missing value is null rather than undefined, because submitting a
  * report writes this output to Firestore as its snapshot.
  *
@@ -252,7 +257,9 @@ export function resolveSection<
       ([id, entry]) =>
         !atlasIds.has(id) &&
         !entry.removed &&
-        (entry.source === "PHI" || hasAnyValue(rowConfig.fields, entry)),
+        (entry.source === "PHI" ||
+          (rowConfig.fromAtlas !== undefined &&
+            hasAnyValue(rowConfig.fields, entry))),
     )
     .sort(([a], [b]) => a.localeCompare(b));
   const toRow = ([id, entry]: [
@@ -272,4 +279,21 @@ export function resolveSection<
   ];
   if (rowConfig.compare) rows.sort(rowConfig.compare);
   return { fields, rows };
+}
+
+type DatedRow = ResolvedRow<{ date: string }>;
+
+/**
+ * Orders rows oldest date first, with undated rows last, for a section
+ * config's rows.compare. It compares dates as strings, which sorts ISO dates
+ * (YYYY-MM-DD) and months (YYYY-MM) in time order. Rows it ranks equal, such
+ * as two undated rows, keep the order resolveSection gives them.
+ */
+export function byDate(a: DatedRow, b: DatedRow): number {
+  const aDate = a.fields.date.value;
+  const bDate = b.fields.date.value;
+  if (aDate === bDate) return 0;
+  if (aDate === null) return 1;
+  if (bDate === null) return -1;
+  return aDate < bDate ? -1 : 1;
 }

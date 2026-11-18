@@ -18,7 +18,7 @@
 import { PastActionsInput } from "~datatypes";
 
 import {
-  ResolvedRow,
+  byDate,
   ResolvedSection,
   resolveSection,
   SectionConfig,
@@ -32,19 +32,6 @@ export type PastActionFields = {
   date: string;
   notes: string;
 };
-
-type PastActionRow = ResolvedRow<PastActionFields>;
-
-// Oldest first, with undated rows last. resolveSection keeps rows this ranks
-// equal, such as two undated rows, in the order the PHI added them.
-function byDate(a: PastActionRow, b: PastActionRow): number {
-  const aDate = a.fields.date.value;
-  const bDate = b.fields.date.value;
-  if (aDate === bDate) return 0;
-  if (aDate === null) return 1;
-  if (bDate === null) return -1;
-  return aDate < bDate ? -1 : 1;
-}
 
 // Atlas has no source for Past Actions, so every row is one the PHI added.
 const pastActionsConfig: SectionConfig<
