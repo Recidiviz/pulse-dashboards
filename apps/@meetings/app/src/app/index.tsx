@@ -82,6 +82,20 @@ Sentry.init({
       event.tags = { ...event.tags, auth0_cause: credentialsFailedCause };
     }
 
+    // Expo native-module errors (e.g. expo-audio, expo-file-system) can share a
+    // single CodedError stack frame and get merged, so also group by `code`.
+    const error = hint.originalException;
+    if (
+      error instanceof Error &&
+      "code" in error &&
+      typeof error.code === "string" &&
+      !event.fingerprint?.length
+    ) {
+      event.fingerprint = ["{{ default }}", error.code];
+      // The SDK doesn't send `code`, so tag it to make these errors filterable.
+      event.tags = { ...event.tags, expo_error_code: error.code };
+    }
+
     if (event.request?.url) {
       event.request.url = sanitizeUrl(event.request.url);
     }
