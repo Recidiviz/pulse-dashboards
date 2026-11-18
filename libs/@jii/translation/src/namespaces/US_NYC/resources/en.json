@@ -146,7 +146,9 @@
         "description": "This is the amount available in your commissary account."
       },
       "emergencyContact": {
-        "label": "Emergency Contact (Next-of-kin)"
+        "label": "Emergency Contact (Next-of-kin)",
+        "subheading": "Contact staff if next of kin information is incorrect or missing.",
+        "missingValue": "No contact on file"
       }
     },
     "general": {

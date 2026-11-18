@@ -144,16 +144,19 @@ export class PersonalInfoPresenter {
       });
     }
 
-    if (emergencyContactName) {
-      fields.push({
-        id: "emergencyContact",
-        label: this.t(
-          ($) => $.personalInformation.dates.emergencyContact.label,
-        ),
-        value: emergencyContactName,
-        description: this.emergencyContactAddress,
-      });
-    }
+    fields.push({
+      id: "emergencyContact",
+      label: this.t(($) => $.personalInformation.dates.emergencyContact.label),
+      value: emergencyContactName
+        ? emergencyContactName
+        : this.t(
+            ($) => $.personalInformation.dates.emergencyContact.missingValue,
+          ),
+      subheading: this.t(
+        ($) => $.personalInformation.dates.emergencyContact.subheading,
+      ),
+      description: this.emergencyContactAddress,
+    });
 
     return fields;
   }
