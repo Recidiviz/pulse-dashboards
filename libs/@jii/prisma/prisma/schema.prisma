@@ -140,6 +140,19 @@ model Program {
     translations Json
     // used to soft-delete records without losing relations
     deleted Boolean @default(false)
+    stars ProgramStar[]
+}
+
+// Tracks Program records that a user has starred/favorited
+model ProgramStar {
+    pseudonymizedId String
+    programId String
+    program Program @relation(fields: [programId], references: [id])
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+    starred Boolean
+
+    @@id(name: "residentAndProgram", fields: [pseudonymizedId, programId])
 }
 
 ////////////////////////////////////////////////////////

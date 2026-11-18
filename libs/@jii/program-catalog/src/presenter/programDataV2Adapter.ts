@@ -61,10 +61,12 @@ export function programDataV2Adapter({
         return name ? [name] : [];
       }),
       availableAtAllFacilities: program.allFacilitiesOverride,
+      // there shouldn't ever be more than one item in this array
+      // due to uniqueness constraints on the data model
+      isStarred: program.stars.at(0)?.starred ?? false,
       // below this line, fields are not yet supported by v2 data
       prerequisites: undefined,
       numberOfDaysThatCanBeEarned: undefined,
-      isStarred: false,
     };
   });
 

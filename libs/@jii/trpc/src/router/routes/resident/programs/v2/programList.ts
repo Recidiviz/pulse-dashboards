@@ -59,6 +59,15 @@ export const programList = firebaseAuthedResidentProcedure
               where: { deleted: false },
               select: { id: true },
             },
+            stars: {
+              where: {
+                pseudonymizedId: input.pseudonymizedId,
+                starred: true,
+              },
+              select: {
+                starred: true,
+              },
+            },
           },
         })
         .then((programsList) =>

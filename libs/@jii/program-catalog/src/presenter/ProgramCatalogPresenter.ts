@@ -227,12 +227,20 @@ export class ProgramCatalogPresenter implements Hydratable {
 
     try {
       // Persist to backend
-      await this.apiClient.trpc.resident.setStarredProgram.mutate({
-        pseudonymizedId: this.residentId,
-        programId: program.programId,
-        title: program.title,
-        isStarred: !isCurrentlyStarred,
-      });
+      if (this.config.v2Data) {
+        await this.apiClient.trpc.resident.programStar.mutate({
+          pseudonymizedId: this.residentId,
+          programId: program.programId,
+          isStarred: !isCurrentlyStarred,
+        });
+      } else {
+        await this.apiClient.trpc.resident.setStarredProgram.mutate({
+          pseudonymizedId: this.residentId,
+          programId: program.programId,
+          title: program.title,
+          isStarred: !isCurrentlyStarred,
+        });
+      }
     } catch (error) {
       // Revert optimistic update on error
       runInAction(() => {

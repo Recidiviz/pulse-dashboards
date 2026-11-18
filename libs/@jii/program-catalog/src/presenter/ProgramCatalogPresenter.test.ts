@@ -27,6 +27,7 @@ vi.mock("@sentry/react");
 const mockGetProgramsQuery = vi.fn();
 const mockProgramListQuery = vi.fn();
 const mockSetStarredProgramMutate = vi.fn();
+const mockProgramStarMutate = vi.fn();
 const mockTrackProgramDetailOpened = vi.fn();
 
 const apiClient = {
@@ -35,6 +36,7 @@ const apiClient = {
       getPrograms: { query: mockGetProgramsQuery },
       programList: { query: mockProgramListQuery },
       setStarredProgram: { mutate: mockSetStarredProgramMutate },
+      programStar: { mutate: mockProgramStarMutate },
     },
   },
 } as never as DataAPI;
@@ -117,11 +119,21 @@ describe("ProgramCatalogPresenter", () => {
             dateUpdated: null,
             allFacilitiesOverride: false,
             facilities: [{ id: "facility-north" }],
+            stars: [],
             translations: {
               title: "GED prep",
               description: "Study for the GED",
               eligibilityRequirements: ["Must be 18", "Must have a sentence"],
             },
+          },
+          {
+            id: "program-2",
+            categoryId: "category-education",
+            dateUpdated: null,
+            allFacilitiesOverride: true,
+            facilities: [],
+            stars: [{ starred: true }],
+            translations: { title: "Welding", description: "Learn to weld" },
           },
         ],
       });
@@ -149,6 +161,10 @@ describe("ProgramCatalogPresenter", () => {
           availableAtAllFacilities: false,
           eligibilityRequirements: ["Must be 18", "Must have a sentence"],
           isStarred: false,
+        }),
+        expect.objectContaining({
+          programId: "program-2",
+          isStarred: true,
         }),
       ]);
     });
@@ -216,6 +232,7 @@ describe("ProgramCatalogPresenter", () => {
             dateUpdated: null,
             allFacilitiesOverride: true,
             facilities: [],
+            stars: [],
             translations: {
               title: "GED prep",
               description: "Study",
@@ -496,6 +513,68 @@ describe("ProgramCatalogPresenter", () => {
       );
       expect(program.isStarred).toBe(true);
       expect(captureException).toHaveBeenCalledWith(error);
+    });
+
+    describe("with v2Data", () => {
+      async function hydratedV2Presenter(isStarred: boolean) {
+        mockProgramListQuery.mockResolvedValue({
+          categories: [
+            { id: "category-education", translations: { name: "Education" } },
+          ],
+          facilities: [],
+          programs: [
+            {
+              id: "program-1",
+              categoryId: "category-education",
+              dateUpdated: null,
+              allFacilitiesOverride: true,
+              facilities: [],
+              stars: isStarred ? [{ starred: true }] : [],
+              translations: { title: "GED prep", description: "Study" },
+            },
+          ],
+        });
+        const presenter = new ProgramCatalogPresenter(
+          resident,
+          apiClient,
+          { ...baseConfig, stateCode: "US_MA", v2Data: true },
+          userStore,
+          "en",
+        );
+        await presenter.hydrate();
+        const [program] = presenter.programs ?? [];
+        if (!program) throw new Error("expected a program");
+        return { presenter, program };
+      }
+
+      it("saves the star with programStar", async () => {
+        mockProgramStarMutate.mockResolvedValue({});
+        const { presenter, program } = await hydratedV2Presenter(false);
+
+        await presenter.toggleStarred(program);
+
+        expect(program.isStarred).toBe(true);
+        expect(mockProgramStarMutate).toHaveBeenCalledWith({
+          pseudonymizedId: "resident-1",
+          programId: "program-1",
+          isStarred: true,
+        });
+        expect(mockSetStarredProgramMutate).not.toHaveBeenCalled();
+      });
+
+      it("reverts the star and reports the error when saving fails", async () => {
+        const error = new Error("network error");
+        mockProgramStarMutate.mockRejectedValue(error);
+        const { presenter, program } = await hydratedV2Presenter(true);
+
+        await presenter.toggleStarred(program);
+
+        expect(mockProgramStarMutate).toHaveBeenCalledWith(
+          expect.objectContaining({ isStarred: false }),
+        );
+        expect(program.isStarred).toBe(true);
+        expect(captureException).toHaveBeenCalledWith(error);
+      });
     });
   });
 

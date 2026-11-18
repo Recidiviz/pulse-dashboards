@@ -116,6 +116,7 @@ describe("programList", () => {
         categoryId: educationCategory.id,
         allFacilitiesOverride: false,
         facilities: [{ id: northFacility.id }],
+        stars: [],
         translations: {
           lang: "en",
           title: "GED prep",
@@ -124,6 +125,60 @@ describe("programList", () => {
         },
       },
     ]);
+  });
+
+  test("includes the requesting resident's star on a starred program", async () => {
+    await seedCatalog();
+    await testPrismaClient.programStar.create({
+      data: {
+        pseudonymizedId: testPseudonymizedId,
+        programId: gedProgram.id,
+        starred: true,
+      },
+    });
+
+    const result = await caller.programList({
+      pseudonymizedId: testPseudonymizedId,
+      language: "en",
+    });
+
+    expect(result.programs[0]?.stars).toEqual([{ starred: true }]);
+  });
+
+  test("leaves out stars that were removed", async () => {
+    await seedCatalog();
+    await testPrismaClient.programStar.create({
+      data: {
+        pseudonymizedId: testPseudonymizedId,
+        programId: gedProgram.id,
+        starred: false,
+      },
+    });
+
+    const result = await caller.programList({
+      pseudonymizedId: testPseudonymizedId,
+      language: "en",
+    });
+
+    expect(result.programs[0]?.stars).toEqual([]);
+  });
+
+  test("leaves out other residents' stars", async () => {
+    await seedCatalog();
+    await testPrismaClient.programStar.create({
+      data: {
+        pseudonymizedId: "someone-else",
+        programId: gedProgram.id,
+        starred: true,
+      },
+    });
+
+    const result = await caller.programList({
+      pseudonymizedId: testPseudonymizedId,
+      language: "en",
+    });
+
+    expect(result.programs[0]?.stars).toEqual([]);
   });
 
   test("localizes programs, categories, and facilities to the requested language", async () => {
