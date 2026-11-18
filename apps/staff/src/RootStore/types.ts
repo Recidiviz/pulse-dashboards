@@ -444,6 +444,7 @@ export const defaultRecidivizUserFeatureVariantsActive: Partial<FeatureVariantMa
         typesenseCaseloadSearch: { activeTenants: ["US_NE"] },
         typesenseHomepage: { activeTenants: ["US_NE"] },
         workflowsSearchAllCaseloads: { activeTenants: ["US_NE"] },
+        showMaskPIIToggle: undefined,
       }
     : {
         ...allFeatureVariants,
@@ -517,6 +518,7 @@ export const defaultRecidivizUserFeatureVariantsActive: Partial<FeatureVariantMa
         usTxEnablePoFormSection: { activeTenants: ["US_TX"] },
         usTxEnableSupervisorFormSection: { activeTenants: ["US_TX"] },
         usMiDisplayClassificationTable: undefined,
+        showMaskPIIToggle: undefined,
       };
 
 export type LanternMethodologyByTenant = {
