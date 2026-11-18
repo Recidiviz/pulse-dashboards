@@ -32,6 +32,10 @@ vi.mock("../../../../components/StoreProvider");
 // sections.
 beforeEach(() => {
   vi.mocked(StoreProvider.useRootStore).mockReturnValue(new RootStore());
+  // Reads the variants of whichever root store a test mocks.
+  vi.mocked(StoreProvider.useFeatureVariants).mockImplementation(
+    () => StoreProvider.useRootStore().userStore.activeFeatureVariants,
+  );
 });
 
 const CASE = {
@@ -89,6 +93,10 @@ describe("UsIdParoleCaseProfile", () => {
     expect(
       screen.queryByRole("button", { name: /download/i }),
     ).not.toBeInTheDocument();
+  });
+
+  it("shows no sentencing dates with usIdParoleBoardReports off", () => {
+    expect(screen.queryByText("Sentencing Date")).not.toBeInTheDocument();
   });
 });
 
@@ -232,5 +240,20 @@ describe("UsIdParoleCaseProfile with the PHI report", () => {
       expect(follows(navButtons[i], button)).toBe(true);
       expect(follows(scrolledTo[i], scrolledTo[i + 1])).toBe(true);
     });
+  });
+
+  it("shows each instant offense's sentencing date", async () => {
+    render(
+      <MemoryRouter>
+        <UsIdParoleCaseProfile
+          caseDetail={{ ...CASE, recordId: "us_id_000001" }}
+          config={US_ID_CONFIG.paroleConfig}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findAllByText("Sentencing Date")).toHaveLength(
+      CASE.offenseHistory.offenses.length,
+    );
   });
 });

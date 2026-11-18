@@ -61,6 +61,15 @@ export type ParoleBoardClientProfileHearing = z.infer<
 // current term (start, eligibility and release dates) empty.
 export const paroleBoardClientProfileSentenceSchema = z.object({
   isPrior: nullishAsUndefined(z.boolean()),
+  // The state's ID for the sentence, which US_IX's Atlas replaces each time it
+  // corrects an error in the sentence.
+  sentenceExternalId: nullishAsUndefined(z.string()),
+  // The sentence's ID before any error corrections, which stays the same when
+  // Atlas corrects the sentence. US_IX only; US_CO sends null.
+  originalSentenceExternalId: nullishAsUndefined(z.string()),
+  // The date the sentence was pronounced. US_IX leaves it empty for interstate
+  // compact sentences, which have no Atlas sentencing date.
+  sentenceImposedDate: nullishAsUndefined(z.string()),
   sentenceConvictionCounty: nullishAsUndefined(z.string()),
   sentenceDocket: nullishAsUndefined(z.string()),
   sentenceFelonyClass: nullishAsUndefined(z.string()),

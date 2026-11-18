@@ -63,8 +63,16 @@ function caseWithOffenses(
   };
 }
 
-function renderSection(caseDetail: ParoleCase) {
-  return render(<UsIdOffenseHistorySection caseDetail={caseDetail} />);
+function renderSection(
+  caseDetail: ParoleCase,
+  { showSentencingDate = false } = {},
+) {
+  return render(
+    <UsIdOffenseHistorySection
+      caseDetail={caseDetail}
+      showSentencingDate={showSentencingDate}
+    />,
+  );
 }
 
 describe("UsIdOffenseHistorySection", () => {
@@ -209,6 +217,58 @@ describe("UsIdOffenseHistorySection", () => {
 
     expect(screen.getByText("Life")).toBeInTheDocument();
     expect(screen.getAllByText("----")).toHaveLength(2);
+  });
+
+  it("keeps two counts of the same charge on one docket as separate cards", () => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+
+    renderSection(
+      caseWithOffenses(
+        makeOffense({ id: "300001", conviction: "Robbery" }),
+        makeOffense({ id: "300002", conviction: "Robbery" }),
+      ),
+    );
+
+    expect(screen.getAllByText("Robbery")).toHaveLength(2);
+    // React warns when two siblings share a key.
+    const keyWarnings = consoleError.mock.calls.filter(([message]) =>
+      String(message).includes("same key"),
+    );
+    expect(keyWarnings).toEqual([]);
+    consoleError.mockRestore();
+  });
+
+  describe("Sentencing Date", () => {
+    it("is hidden unless the page shows it", () => {
+      renderSection(caseWithOffenses(makeOffense({})));
+
+      expect(screen.queryByText("Sentencing Date")).not.toBeInTheDocument();
+    });
+
+    it("shows Atlas's sentencing date as the first fact", () => {
+      renderSection(
+        caseWithOffenses(makeOffense({ sentencingDate: "2020-02-03" })),
+        { showSentencingDate: true },
+      );
+
+      const labels = screen
+        .getAllByText(/^(Sentencing Date|Parole Elig\.)$/)
+        .map((label) => label.textContent);
+      expect(labels).toEqual(["Sentencing Date", "Parole Elig."]);
+      expect(screen.getByText("February 3, 2020")).toBeInTheDocument();
+    });
+
+    it("shows the placeholder for a sentence Atlas has no sentencing date for", () => {
+      renderSection(
+        caseWithOffenses(makeOffense({ sentencingDate: undefined })),
+        { showSentencingDate: true },
+      );
+
+      expect(screen.getByText("Sentencing Date")).toBeInTheDocument();
+      expect(screen.getAllByText("----")).toHaveLength(1);
+    });
   });
 
   describe("label under the heading", () => {

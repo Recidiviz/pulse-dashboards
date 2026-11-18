@@ -109,18 +109,22 @@ const formatDateRangeOrPlaceholder = (
 
 /**
  * US_ID-specific Offense Information section. Contains a card for each offense,
- * showing the conviction, its statute, and its case number, over a row of four sentencing facts.
+ * showing the conviction, its statute, and its case number, over a row of sentencing facts.
  * An out-of-state or determinate sentence also gets a label under its heading
  * (see offenseFlagLabel).
  *
  * Each fact is either a date or a date range, or a placeholder if the date(s) are unknown.
  *
  * @param caseDetail - The case whose offenses to show.
+ * @param showSentencingDate - Whether to add Atlas's sentencing date as the
+ *   first fact. The page shows it only with usIdParoleBoardReports on.
  */
 export function UsIdOffenseHistorySection({
   caseDetail,
+  showSentencingDate = false,
 }: {
   caseDetail: ParoleCase;
+  showSentencingDate?: boolean;
 }) {
   return (
     <ParoleSectionCard>
@@ -130,6 +134,16 @@ export function UsIdOffenseHistorySection({
         <SectionStack>
           {caseDetail.offenseHistory.offenses.map((offense) => {
             const facts: Array<{ label: string; value: string }> = [
+              ...(showSentencingDate
+                ? [
+                    {
+                      label: "Sentencing Date",
+                      // Empty for an interstate compact sentence, which has no
+                      // Atlas sentencing date.
+                      value: formatDateOrPlaceholder(offense.sentencingDate),
+                    },
+                  ]
+                : []),
               {
                 label: "Parole Elig.",
                 value: formatDateOrPlaceholder(offense.paroleEligibilityDate),
@@ -158,7 +172,11 @@ export function UsIdOffenseHistorySection({
             const flagLabel = offenseFlagLabel(offense);
 
             return (
-              <OffenseCard key={`${offense.docket}-${offense.conviction}`}>
+              // A docket can hold two counts of the same charge, so the
+              // docket and charge alone don't identify an offense.
+              <OffenseCard
+                key={offense.id ?? `${offense.docket}-${offense.conviction}`}
+              >
                 <OffenseCardHeading>
                   <ParoleRecordHeader>
                     <ParoleRecordHeading>

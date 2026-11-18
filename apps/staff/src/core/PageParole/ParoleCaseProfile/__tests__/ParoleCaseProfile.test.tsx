@@ -60,6 +60,9 @@ beforeEach(() => {
         userStore: rootStore.userStore,
       }) as never,
   );
+  vi.mocked(StoreProvider.useFeatureVariants).mockImplementation(
+    () => rootStore.userStore.activeFeatureVariants,
+  );
 });
 
 // The label and value in rows like "Total Violations: 6" are separate

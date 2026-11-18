@@ -868,6 +868,52 @@ describe("ParoleAPIClient", () => {
       ]);
     });
 
+    it("identifies each offense by its original sentence ID and carries its sentencing date", async () => {
+      vi.spyOn(rootStore.firestoreStore, "getResident").mockResolvedValue(
+        buildUsIdResident({
+          metadata: {
+            stateCode: "US_ID",
+            crcFacilities: [],
+          },
+        }),
+      );
+      stubProfile(rootStore, {
+        demographics: {},
+        sentences: [
+          // Atlas corrected this sentence, which gave it a new ID.
+          {
+            sentenceDocket: "CR-2020-001",
+            sentenceExternalId: "300002",
+            originalSentenceExternalId: "300001",
+            sentenceImposedDate: "2020-03-04",
+          },
+          // An interstate compact sentence, which has no sentencing date.
+          {
+            sentenceDocket: "CR-2021-002",
+            sentenceExternalId: "300010",
+            originalSentenceExternalId: "300010",
+            sentenceImposedDate: null,
+          },
+          // US_CO sends no original ID.
+          {
+            sentenceDocket: "CR-2022-003",
+            originalSentenceExternalId: null,
+          },
+        ],
+      });
+
+      const offenses = (await client.caseDetail("RES999")).offenseHistory
+        .offenses;
+
+      expect(
+        offenses.map(({ id, sentencingDate }) => ({ id, sentencingDate })),
+      ).toEqual([
+        { id: "300001", sentencingDate: "2020-03-04" },
+        { id: "300010", sentencingDate: undefined },
+        { id: undefined, sentencingDate: undefined },
+      ]);
+    });
+
     it("maps US_CO's mrdTent/pedTent/incarcerationStartDate", async () => {
       rootStore.tenantStore.currentTenantId = "US_CO";
       vi.spyOn(rootStore.firestoreStore, "getResident").mockResolvedValue(

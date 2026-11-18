@@ -28,7 +28,10 @@ import {
   withPresenterManager,
 } from "~hydration-utils";
 
-import { useRootStore } from "../../../components/StoreProvider";
+import {
+  useFeatureVariants,
+  useRootStore,
+} from "../../../components/StoreProvider";
 import { ParoleBoardReportPresenter } from "../../../ParoleStore/presenters/ParoleBoardReportPresenter";
 import { resolveCommunityReentryPlan } from "../../../ParoleStore/report/communityReentryPlan";
 import { resolveCriminalHistory } from "../../../ParoleStore/report/criminalHistory";
@@ -107,6 +110,7 @@ const UsIdParoleCaseProfileContents = observer(
     presenter,
   }: UsIdParoleCaseProfileProps & { presenter: ParoleBoardReportPresenter }) {
     const { mode } = presenter;
+    const { usIdParoleBoardReports } = useFeatureVariants();
     const sections = SECTION_NAV.filter((entry) => mode || !entry.reportOnly);
 
     return (
@@ -126,7 +130,10 @@ const UsIdParoleCaseProfileContents = observer(
         }
       >
         <SectionAnchor id={PAROLE_SECTION_IDS.offenseHistory}>
-          <UsIdOffenseHistorySection caseDetail={caseDetail} />
+          <UsIdOffenseHistorySection
+            caseDetail={caseDetail}
+            showSentencingDate={!!usIdParoleBoardReports}
+          />
         </SectionAnchor>
 
         <SectionAnchor id={PAROLE_SECTION_IDS.institutionalHistory}>

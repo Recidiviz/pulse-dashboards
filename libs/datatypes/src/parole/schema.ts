@@ -281,6 +281,11 @@ export const paroleConvictionSchema = z.object({
 export type ParoleConviction = z.infer<typeof paroleConvictionSchema>;
 
 export const paroleOffenseSchema = z.object({
+  // Identifies the offense across exports, so PHI report entries stay attached
+  // to it. It is the sentence's original Atlas SentenceId, which survives
+  // Atlas's error corrections. Absent outside US_ID and on the placeholder
+  // offense.
+  id: z.string().optional(),
   county: z.string(),
   docket: z.string(),
   conviction: z.string(),

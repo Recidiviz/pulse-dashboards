@@ -691,6 +691,9 @@ export class ParoleAPIClient implements ParoleAPI {
     sentence: ParoleBoardClientProfileSentence,
   ): ParoleOffense {
     return {
+      // The original ID rather than sentenceExternalId, because only the
+      // original survives Atlas's error corrections.
+      id: sentence.originalSentenceExternalId,
       county: sentence.sentenceConvictionCounty ?? UNKNOWN_TEXT,
       docket: sentence.sentenceDocket ?? UNKNOWN_TEXT,
       conviction: sentence.sentenceChargeName ?? UNKNOWN_TEXT,
@@ -700,6 +703,7 @@ export class ParoleAPIClient implements ParoleAPI {
       dateOfOffense: sentence.sentenceOffenseDate ?? UNKNOWN_DATE,
       convictionDate: sentence.sentenceConvictionDate ?? UNKNOWN_DATE,
       offenseNarrative: sentence.sentenceSummary,
+      sentencingDate: realSentenceDate(sentence.sentenceImposedDate),
       sentenceStartDate: realSentenceDate(sentence.sentenceStartDate),
       paroleEligibilityDate: realSentenceDate(
         sentence.sentenceParoleEligibilityDate,

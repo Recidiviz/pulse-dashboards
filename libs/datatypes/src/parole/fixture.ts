@@ -923,6 +923,9 @@ function buildAndersonCaseProfile(
     offenseHistory: {
       offenses: [
         {
+          // Synthetic original Atlas SentenceIds, which the offline PHI report
+          // fixture keys its offense rows on.
+          id: "900101",
           county: "Sangamon County",
           docket: "2021-CF-0489",
           conviction: "Armed Robbery",
@@ -941,6 +944,7 @@ function buildAndersonCaseProfile(
           indeterminateEndDateInclusive: iso(addYears(today, 4)),
         },
         {
+          id: "900102",
           county: "Sangamon County",
           docket: "2021-CF-0490",
           conviction:
@@ -960,6 +964,7 @@ function buildAndersonCaseProfile(
           // Atlas sends neither bound and the card shows the placeholder.
         },
         {
+          id: "900103",
           county: "Sangamon County",
           docket: "2021-CF-0491",
           conviction: "Escape",
@@ -1291,6 +1296,8 @@ function buildOffenseHistory(
   return {
     offenses: [
       {
+        // Synthetic original Atlas SentenceIds, unique per resident.
+        id: `${910000 + index * 10 + 1}`,
         county: "Sample County",
         docket: `2022-CF-0${100 + index}`,
         conviction: "Burglary",
@@ -1316,6 +1323,7 @@ function buildOffenseHistory(
       ...(index % 5 === 1
         ? [
             {
+              id: `${910000 + index * 10 + 2}`,
               county: "Sample County",
               docket: `2020-CF-0${300 + index}`,
               conviction: "Robbery",
@@ -1335,6 +1343,7 @@ function buildOffenseHistory(
       ...(index % 5 === 2
         ? [
             {
+              id: `${910000 + index * 10 + 3}`,
               county: "Sample County",
               docket: `2023-CF-0${400 + index}`,
               conviction: "Escape",
@@ -1356,6 +1365,7 @@ function buildOffenseHistory(
       ...(index % 5 === 0
         ? [
             {
+              id: `${910000 + index * 10 + 4}`,
               county: "Sample County",
               docket: `2019-CF-0${200 + index}`,
               conviction: "Murder in the First Degree",
@@ -2211,6 +2221,8 @@ const ID_SYNTHETIC_CASE_PROFILES: Record<string, ParoleCase> = {
     offenseHistory: {
       offenses: [
         {
+          // A synthetic original Atlas SentenceId.
+          id: "920101",
           county: "Sample County",
           docket: "2017-CR-9088",
           conviction: "Assault",
