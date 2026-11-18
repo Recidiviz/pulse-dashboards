@@ -15,9 +15,10 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 
 import {
+  OffenseInformationInput,
   ParoleCase,
   paroleCasesFixtureByState,
   ParoleOffense,
@@ -86,17 +87,46 @@ function renderSection(
   );
 }
 
-function reportFor(caseDetail: ParoleCase): OffenseInformationReport {
+function reportFor(
+  caseDetail: ParoleCase,
+  {
+    mode = "EDIT",
+    input,
+  }: { mode?: "EDIT" | "READ"; input?: OffenseInformationInput } = {},
+): OffenseInformationReport {
   return {
-    mode: "EDIT",
+    mode,
     section: resolveOffenseInformation(
       caseDetail.offenseHistory.offenses,
-      undefined,
+      input,
     ),
     onSavePsychologicalEvaluation: vi.fn().mockResolvedValue(undefined),
     onSaveVictim: vi.fn().mockResolvedValue(undefined),
+    onSaveSentencingDate: vi.fn().mockResolvedValue(undefined),
+    onRevertSentencingDate: vi.fn().mockResolvedValue(undefined),
+    onRemoveOffense: vi.fn(() => ({
+      done: Promise.resolve(),
+      undo: () => Promise.resolve(),
+    })),
   };
 }
+
+// An offense the PHI dated that has since dropped out of Atlas.
+const GONE_OFFENSE_INPUT: OffenseInformationInput = {
+  rows: {
+    "0998": {
+      source: "ATLAS",
+      atlasLabel: "Burglary §18-1401, Case # 2019-CF-0077",
+      fields: {
+        sentencingDate: {
+          value: "2019-04-02",
+          updatedBy: "phi@example.com",
+          updatedAt: new Date("2026-11-12T15:00:00Z"),
+        },
+      },
+    },
+  },
+};
 
 describe("UsIdOffenseHistorySection", () => {
   it("renders the Offense Information header", () => {
@@ -410,5 +440,89 @@ describe("UsIdOffenseHistorySection", () => {
       expect(screen.getAllByText("Out-of-state offense")).toHaveLength(1);
       expect(screen.getAllByText("Determinate sentence")).toHaveLength(1);
     });
+  });
+});
+
+describe("UsIdOffenseHistorySection with the PHI report", () => {
+  it("makes each offense a report row, with its sentencing date editable and first", () => {
+    const caseDetail = caseWithOffenses(
+      makeOffense({ id: "1001", sentencingDate: "2020-01-15" }),
+    );
+
+    renderSection(caseDetail, { report: reportFor(caseDetail) });
+
+    expect(screen.getByText("Robbery")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: "Sentencing Date: January 15, 2020",
+      }),
+    ).toBeInTheDocument();
+    const labels = screen
+      .getAllByText(/^(Sentencing Date|Parole Elig\.)$/)
+      .map((label) => label.textContent);
+    expect(labels).toEqual(["Sentencing Date", "Parole Elig."]);
+  });
+
+  it("keeps an offense's out-of-state label", () => {
+    const caseDetail = caseWithOffenses(
+      makeOffense({ id: "1001", isOutOfState: true }),
+    );
+
+    renderSection(caseDetail, { report: reportFor(caseDetail) });
+
+    expect(screen.getByText("Out-of-state offense")).toBeInTheDocument();
+  });
+
+  it("keeps an offense that left Atlas under its saved label, and offers to remove it", () => {
+    const caseDetail = caseWithOffenses(makeOffense({ id: "1001" }));
+    const report = reportFor(caseDetail, { input: GONE_OFFENSE_INPUT });
+
+    renderSection(caseDetail, { report });
+
+    expect(
+      screen.getByText("Burglary §18-1401, Case # 2019-CF-0077"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/No longer in Atlas\. Your entries are saved\./),
+    ).toBeInTheDocument();
+    expect(screen.getByText("April 2, 2019")).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Remove Burglary §18-1401, Case # 2019-CF-0077",
+      }),
+    );
+
+    expect(report.onRemoveOffense).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "0998", status: "NO_LONGER_IN_ATLAS" }),
+    );
+  });
+
+  it("still shows the placeholder offense, which has no id to key a row on", () => {
+    const caseDetail = caseWithOffenses(
+      makeOffense({ id: undefined, conviction: "Unknown" }),
+    );
+
+    renderSection(caseDetail, { report: reportFor(caseDetail) });
+
+    expect(screen.getByText("Unknown")).toBeInTheDocument();
+  });
+
+  it("shows dates as text with no actions in read mode", () => {
+    const caseDetail = caseWithOffenses(
+      makeOffense({ id: "1001", sentencingDate: "2020-01-15" }),
+    );
+
+    renderSection(caseDetail, {
+      report: reportFor(caseDetail, {
+        mode: "READ",
+        input: GONE_OFFENSE_INPUT,
+      }),
+    });
+
+    expect(screen.getByText("January 15, 2020")).toBeInTheDocument();
+    expect(screen.getByText("April 2, 2019")).toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.queryByText(/No longer in Atlas/)).not.toBeInTheDocument();
   });
 });

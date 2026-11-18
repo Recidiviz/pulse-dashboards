@@ -24,6 +24,10 @@ import { useRef, useState } from "react";
  * finishes first, and otherwise the saved value. saveFailed turns on if the
  * latest pick's save fails, and picking again tries again.
  *
+ * pick takes an optional write to run in place of onSave, for an action that
+ * saves differently but should show a value while it does, such as Revert to
+ * Atlas, which deletes the PHI's value and shows Atlas's.
+ *
  * @param value - The field's saved option, or null when none is picked.
  * @param onSave - Saves the option the PHI picked.
  */
@@ -35,7 +39,7 @@ export function usePickedOption<Value>({
   onSave: (value: Value) => Promise<void>;
 }): {
   shown: Value | null;
-  pick: (picked: Value) => Promise<void>;
+  pick: (picked: Value, write?: () => Promise<void>) => Promise<void>;
   saveFailed: boolean;
 } {
   // Wrapped, so a falsy option still counts as a pending pick.
@@ -45,13 +49,16 @@ export function usePickedOption<Value>({
   // option or shows an error.
   const latestPick = useRef(0);
 
-  const pick = async (picked: Value) => {
+  const pick = async (
+    picked: Value,
+    write: () => Promise<void> = () => onSave(picked),
+  ) => {
     latestPick.current += 1;
     const thisPick = latestPick.current;
     setPending({ value: picked });
     setSaveFailed(false);
     try {
-      await onSave(picked);
+      await write();
     } catch {
       if (thisPick === latestPick.current) setSaveFailed(true);
     } finally {

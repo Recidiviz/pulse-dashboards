@@ -32,7 +32,10 @@ import {
   useFeatureVariants,
   useRootStore,
 } from "../../../components/StoreProvider";
-import { ParoleBoardReportPresenter } from "../../../ParoleStore/presenters/ParoleBoardReportPresenter";
+import {
+  ParoleBoardReportPresenter,
+  reportRowFor,
+} from "../../../ParoleStore/presenters/ParoleBoardReportPresenter";
 import { resolveCommunityReentryPlan } from "../../../ParoleStore/report/communityReentryPlan";
 import { resolveCriminalHistory } from "../../../ParoleStore/report/criminalHistory";
 import { resolveOffenseInformation } from "../../../ParoleStore/report/offenseInformation";
@@ -153,6 +156,20 @@ const UsIdParoleCaseProfileContents = observer(
                     "victim",
                     value,
                   ),
+                onSaveSentencingDate: (row, value) =>
+                  presenter.setRowValues(
+                    "offenseInformation",
+                    reportRowFor(row),
+                    { sentencingDate: value },
+                  ),
+                onRevertSentencingDate: (row) =>
+                  presenter.revertRowValue(
+                    "offenseInformation",
+                    row.id,
+                    "sentencingDate",
+                  ),
+                onRemoveOffense: (row) =>
+                  presenter.removeRow("offenseInformation", row),
               }
             }
           />

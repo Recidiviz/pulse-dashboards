@@ -40,17 +40,22 @@ const DateInputRow = styled.div`
  * @param label - Names the field for screen readers, such as "Date".
  * @param disabled - Whether the input is disabled, such as while a save is
  *   in flight.
+ * @param dateFormat - How the button shows the picked date, as a date-fns
+ *   pattern. Offense cards show their dates long, "MMMM d, yyyy", so a date
+ *   on one matches the facts beside it.
  */
 export function ReportDateInput({
   value,
   onChange,
   label,
   disabled = false,
+  dateFormat = "MM/dd/yyyy",
 }: {
   value: string | null;
   onChange: (date: string | null) => void;
   label: string;
   disabled?: boolean;
+  dateFormat?: string;
 }) {
   return (
     <DateInputRow>
@@ -59,6 +64,7 @@ export function ReportDateInput({
         onChange={(date: Date | null) =>
           onChange(date ? toReportDate(date) : null)
         }
+        dateFormat={dateFormat}
         shouldCloseOnSelect
         // The picker opens on click or Enter, not when focus lands on the
         // button, such as when Add focuses a new row's first input.

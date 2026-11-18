@@ -188,6 +188,7 @@ describe("UsIdParoleCaseProfile with the PHI report", () => {
   // scrollIntoView.
   let scrolledTo: Element[];
   let setParoleBoardReportFieldValue: ReturnType<typeof vi.fn>;
+  let setParoleBoardReportRowValues: ReturnType<typeof vi.fn>;
 
   // A PHI with the report's feature variant on, for a resident with no report
   // yet, so the profile shows an empty report to edit.
@@ -203,6 +204,7 @@ describe("UsIdParoleCaseProfile with the PHI report", () => {
       unsubscribe: vi.fn(),
     };
     setParoleBoardReportFieldValue = vi.fn().mockResolvedValue(undefined);
+    setParoleBoardReportRowValues = vi.fn().mockResolvedValue(undefined);
     vi.mocked(StoreProvider.useRootStore).mockReturnValue({
       firestoreStore: {
         buildParoleBoardReportsForResidentSubscription: () =>
@@ -211,6 +213,7 @@ describe("UsIdParoleCaseProfile with the PHI report", () => {
           .fn()
           .mockResolvedValue("new_report"),
         setParoleBoardReportFieldValue,
+        setParoleBoardReportRowValues,
       },
       userStore: {
         activeFeatureVariants: { usIdParoleBoardReports: {} },
@@ -298,6 +301,40 @@ describe("UsIdParoleCaseProfile with the PHI report", () => {
         "offenseInformation",
         "victim",
         "YES",
+      ),
+    );
+  });
+
+  it("saves a cleared sentencing date to the offense's row, with its label", async () => {
+    render(
+      <MemoryRouter>
+        <UsIdParoleCaseProfile
+          caseDetail={{
+            ...CASE,
+            recordId: "us_id_000001",
+            hearingDate: "2026-12-01",
+          }}
+          config={US_ID_CONFIG.paroleConfig}
+        />
+      </MemoryRouter>,
+    );
+
+    const [clearFirst] = await screen.findAllByRole("button", {
+      name: "Clear Sentencing Date",
+    });
+    fireEvent.click(clearFirst);
+
+    const [first] = CASE.offenseHistory.offenses;
+    await waitFor(() =>
+      expect(setParoleBoardReportRowValues).toHaveBeenCalledWith(
+        { recordId: "us_id_000001", reportId: "new_report" },
+        "offenseInformation",
+        {
+          id: first.id,
+          source: "ATLAS",
+          atlasLabel: `${first.conviction} §${first.statute}, Case # ${first.docket}`,
+        },
+        { sentencingDate: null },
       ),
     );
   });

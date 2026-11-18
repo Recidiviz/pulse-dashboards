@@ -70,4 +70,21 @@ describe("ReportDateInput", () => {
       screen.queryByRole("button", { name: "Clear Date" }),
     ).not.toBeInTheDocument();
   });
+
+  it("shows the picked date in the format it's given", () => {
+    render(
+      <ReportDateInput
+        value="2022-11-17"
+        onChange={vi.fn()}
+        label="Sentencing Date"
+        dateFormat="MMMM d, yyyy"
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", {
+        name: "Sentencing Date: November 17, 2022",
+      }),
+    ).toHaveTextContent("November 17, 2022");
+  });
 });
