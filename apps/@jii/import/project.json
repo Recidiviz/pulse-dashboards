@@ -42,7 +42,8 @@
         "main": "{projectRoot}/src/main.ts",
         "additionalEntryPoints": [
           "{projectRoot}/src/sentry/index.ts",
-          "{projectRoot}/src/seedDevData/main.ts"
+          "{projectRoot}/src/seedDevData/main.ts",
+          "{projectRoot}/src/programs/importFromSheet.ts"
         ],
         "sourcemap": true,
         "tsConfig": "{projectRoot}/tsconfig.json",
@@ -90,6 +91,15 @@
         }
       },
       "defaultConfiguration": "dev"
+    },
+    "requires-sops-env:programs": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["^prisma-generate", "^local-dbs"],
+      "options": {
+        "command": "vite-node src/programs/importFromSheet.ts",
+        "cwd": "{projectRoot}",
+        "envFile": "{workspaceRoot}/libs/@jii/prisma/.env"
+      }
     },
     "seed": {
       "executor": "nx:run-commands",

@@ -41,7 +41,8 @@ export const oppsBackend: ServiceDefinition = {
           -var server_container_version=${currentRevision} \
           -var migrate_db_container_version=${currentRevision} \
           -var import_job_container_version=${currentRevision} \
-          -var seed_job_container_version=${currentRevision}`.pipe(
+          -var seed_job_container_version=${currentRevision} \
+          -var program_catalog_job_container_version=${currentRevision}`.pipe(
       process.stdout,
     );
   },

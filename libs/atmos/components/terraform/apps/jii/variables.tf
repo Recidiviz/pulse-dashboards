@@ -155,6 +155,18 @@ variable "seed_job_container_version" {
   default     = "latest"
 }
 
+variable "program_catalog_job_name" {
+  type        = string
+  description = "Prefix for the per-state jobs that import program catalogs from Google Sheets. The state code is appended."
+  default     = "jii-program-catalog-import"
+}
+
+variable "program_catalog_job_container_version" {
+  type        = string
+  description = "The version tag of the image that will be used for the program catalog import jobs"
+  default     = "latest"
+}
+
 variable "rna_writeback_job_name" {
   type        = string
   description = "Name for the RNA Writeback job"

@@ -10,6 +10,10 @@ data "sops_file" "env_secrets" {
   source_file = "../../../../../../apps/@jii/server/${var.server_env_secrets_filename}"
 }
 
+data "sops_file" "program_secrets" {
+  source_file = "../../../../../../apps/@jii/import/env.programs.enc.yaml"
+}
+
 data "sops_file" "secrets" {
   source_file = "../../secrets/sops/${var.secrets_filename}"
 }
@@ -92,6 +96,38 @@ locals {
       name  = key
     }
   ])
+
+  # Every state with a <STATE_CODE>_PROGRAM_CATALOG_SPREADSHEET_ID entry in the SOPS source
+  # gets its own program catalog import job below. The script derives the same name.
+  program_catalog_state_codes = toset([
+    # key names themselves are not sensitive
+    for key in nonsensitive(keys(yamldecode(data.sops_file.program_secrets.raw))) :
+    regex("^(US_[A-Z]+)_PROGRAM_CATALOG_SPREADSHEET_ID$", key)[0]
+    if can(regex("^(US_[A-Z]+)_PROGRAM_CATALOG_SPREADSHEET_ID$", key))
+  ])
+
+  # Each job only gets its own state's DB URL and spreadsheet ID;
+  # this needs to be an array rather than a map like the other env objects
+  #  because the names are templated, which TFLint cannot handle in map form
+  program_catalog_job_env_vars = { for state_code in local.program_catalog_state_codes : state_code => [
+    {
+      name  = "STATE_CODE"
+      value = state_code
+    },
+    {
+      name  = "DATABASE_URL_${state_code}"
+      value = sensitive(local.db_urls["DATABASE_URL_${state_code}"])
+    },
+    {
+      # the job writes the same catalog to the demo DB
+      name  = "DATABASE_URL_${state_code}_DEMO"
+      value = sensitive(local.db_urls["DATABASE_URL_${state_code}_DEMO"])
+    },
+    {
+      name  = "${state_code}_PROGRAM_CATALOG_SPREADSHEET_ID"
+      value = sensitive(yamldecode(data.sops_file.program_secrets.raw)["${state_code}_PROGRAM_CATALOG_SPREADSHEET_ID"])
+    },
+  ] }
 
   # This list needs to be marked as nonsensitive so it can be used in `for_each`
   # the keys are not sensitive, so it is fine if they end up in the Terraform resource names
@@ -307,6 +343,38 @@ module "seed_job" {
   timeout                       = "3600s"
   max_retries                   = 1
   container_command             = ["dumb-init", "node", "--import=extensionless/register", "seedDevData/main.js"]
+
+  volumes = [{
+    name = "cloudsql"
+    cloud_sql_instance = {
+      instances = [module.database.connection_name]
+    }
+  }]
+
+  volume_mounts = [{
+    name       = "cloudsql"
+    mount_path = "/cloudsql"
+  }]
+}
+
+# One job per state that imports its program catalog from Google Sheets into Postgres.
+# Not run on deploy or on a schedule: execute it manually when the sheet changes.
+module "program_catalog_job" {
+  source   = "../../vendor/cloud-run-job-exec"
+  for_each = local.program_catalog_state_codes
+
+  name = "${var.program_catalog_job_name}-${lower(replace(each.key, "_", "-"))}"
+  # note this shares an image with the import job, they are built from the same app
+  image                         = "${var.artifact_registry_repo}/${local.import_image_name}:${var.program_catalog_job_container_version}"
+  project_id                    = var.project_id
+  location                      = var.location
+  env_vars                      = local.program_catalog_job_env_vars[each.key]
+  cloud_run_deletion_protection = false
+  service_account_email         = google_service_account.default.email
+  exec                          = false
+  timeout                       = "600s"
+  max_retries                   = 1
+  container_command             = ["dumb-init", "node", "--import=extensionless/register", "programs/importFromSheet.js"]
 
   volumes = [{
     name = "cloudsql"
