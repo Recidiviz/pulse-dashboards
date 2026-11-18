@@ -39,7 +39,7 @@ export type ChecklistSectionProps = {
 
 /**
  * A collapsible card that groups checklist items under a title, with a
- * progress chip and a short description. Defaults to open.
+ * progress chip and a short description. Defaults to collapsed.
  */
 export const ChecklistSection = ({
   title,
@@ -47,7 +47,7 @@ export const ChecklistSection = ({
   progressLabel,
   children,
 }: ChecklistSectionProps) => {
-  const [isOpen, setIsOpen] = useState(true);
+  const [isOpen, setIsOpen] = useState(false);
   const itemsId = useId();
 
   return (

@@ -18,7 +18,20 @@
 import { rem } from "polished";
 import styled from "styled-components";
 
+import { BOTTOM_SHEET_PADDING_TOP } from "~@jii/common-ui";
 import { palette, spacing, typography } from "~design-system";
+
+// Shifts up by BottomSheet's top padding so the header sits flush with the
+// top edge, then pads the title back down by the same amount.
+export const StickyHeader = styled.div`
+  position: sticky;
+  top: -${BOTTOM_SHEET_PADDING_TOP};
+  margin: -${BOTTOM_SHEET_PADDING_TOP} 0 ${rem(spacing.lg)} 0;
+  z-index: 1;
+  background-color: ${palette.white};
+  border-bottom: 1px solid ${palette.slate20};
+  padding: ${BOTTOM_SHEET_PADDING_TOP} 0 ${rem(spacing.lg)};
+`;
 
 export const Header = styled.div`
   display: flex;
@@ -40,12 +53,6 @@ export const HeaderActions = styled.div`
   flex-wrap: wrap;
   align-items: center;
   gap: ${rem(spacing.md)};
-`;
-
-export const Divider = styled.hr`
-  border: none;
-  border-top: 1px solid ${palette.slate20};
-  margin: ${rem(spacing.lg)} 0;
 `;
 
 export const Subtitle = styled.p`

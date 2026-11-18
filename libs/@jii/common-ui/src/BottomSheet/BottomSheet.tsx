@@ -29,6 +29,10 @@ import { PageContainer } from "../BaseLayout/BaseLayout";
 // `closeTimeoutMS` so the closing animation can play before the modal unmounts.
 const ANIMATION_MS = 300;
 
+// Exported so sticky headers inside the sheet can offset by this padding to
+// sit flush with the top edge.
+export const BOTTOM_SHEET_PADDING_TOP = rem(spacing.lg);
+
 /**
  * `BottomSheet` reuses the design-system `Modal` (a wrapper around react-modal)
  * for its backdrop, focus trapping, and scroll locking, but restyles it to sit
@@ -51,7 +55,7 @@ const StyledBottomSheet = styled(Modal)`
     overflow-y: auto;
 
     border-radius: 0;
-    padding: ${rem(spacing.lg)} 0 ${rem(spacing.xl)};
+    padding: ${BOTTOM_SHEET_PADDING_TOP} 0 ${rem(spacing.xl)};
   }
 
   .ReactModal__Overlay[class*="--after-open"] .ReactModal__Content {

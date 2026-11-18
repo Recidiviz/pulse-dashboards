@@ -462,7 +462,7 @@
           "label": "I am enrolled in a program to get my high school diploma, GED or HiSET."
         },
         "REQUESTED_BIRTH_CERTIFICATE": {
-          "label": "I have requested my Birth Certificate using the \"MADOC Birth Certificiate Initiative\" form in the \"Titanium\" app on my tablet."
+          "label": "I have requested my Birth Certificate using the \"MADOC Birth Certificate Initiative\" form on this tablet by going to the bottom menu, selecting \"More\", then \"Forms\", then \"MADOC Birth Certificate Initiative\"."
         },
         "HAS_HIGH_SCHOOL_EQUIVALENCY": {
           "label": "I have my high school diploma, GED, or HiSET."

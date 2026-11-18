@@ -30,11 +30,11 @@ import {
 } from "../filters/filterConfig";
 import { FilterGroup, SelectedFilters } from "../filters/types";
 import {
-  Divider,
   GroupLabel,
   GroupOptions,
   Header,
   HeaderActions,
+  StickyHeader,
   Subtitle,
   Title,
 } from "./FilterSheet.styles";
@@ -65,32 +65,36 @@ export const FilterSheet = ({
 
   return (
     <>
-      <Header>
-        <Title>{t(($) => $.reentry.resources.filters.sheet.title)}</Title>
-        <HeaderActions>
-          {selectedCount > 0 && (
-            <Button kind="link" onClick={() => setPendingFilters(NO_SELECTION)}>
-              {t(($) => $.reentry.resources.filters.sheet.clearAll)}
+      <StickyHeader>
+        <Header>
+          <Title>{t(($) => $.reentry.resources.filters.sheet.title)}</Title>
+          <HeaderActions>
+            {selectedCount > 0 && (
+              <Button
+                kind="link"
+                onClick={() => setPendingFilters(NO_SELECTION)}
+              >
+                {t(($) => $.reentry.resources.filters.sheet.clearAll)}
+              </Button>
+            )}
+            <Button kind="secondary" onClick={onClose}>
+              {t(($) => $.reentry.resources.filters.sheet.cancel)}
             </Button>
-          )}
-          <Button kind="secondary" onClick={onClose}>
-            {t(($) => $.reentry.resources.filters.sheet.cancel)}
-          </Button>
-          <Button
-            kind="primary"
-            disabled={isSameSelection(pendingFilters, appliedFilters)}
-            onClick={() => {
-              onApply(pendingFilters);
-              onClose();
-            }}
-          >
-            {t(($) => $.reentry.resources.filters.sheet.apply, {
-              count: selectedCount,
-            })}
-          </Button>
-        </HeaderActions>
-      </Header>
-      <Divider />
+            <Button
+              kind="primary"
+              disabled={isSameSelection(pendingFilters, appliedFilters)}
+              onClick={() => {
+                onApply(pendingFilters);
+                onClose();
+              }}
+            >
+              {t(($) => $.reentry.resources.filters.sheet.apply, {
+                count: selectedCount,
+              })}
+            </Button>
+          </HeaderActions>
+        </Header>
+      </StickyHeader>
       <Subtitle>
         {t(($) => $.reentry.resources.filters.sheet.subtitle)}
       </Subtitle>
