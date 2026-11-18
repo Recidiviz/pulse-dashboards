@@ -55,6 +55,9 @@ yalc.lock
 **/package.json
 # the root package.json is the only one we want to track
 !/package.json
+# except for the nx-affected action, which installs nx from its own pinned lockfile
+!/.github/actions/nx-affected/package.json
+!/.github/actions/nx-affected/package-lock.json
 !apps/@meetings/app/package.json
 # this is for a standalone auth0 cli script
 !tools/auth0/package.json
