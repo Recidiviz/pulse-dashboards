@@ -1,0 +1,2 @@
+# Packer writes this locally after each build
+node-deps-build-manifest.json
