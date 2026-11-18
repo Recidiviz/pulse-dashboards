@@ -37,3 +37,6 @@ components:
         server_url: modules-staging.recidiviz.org
         waf_id: !terraform.state apps/shared-infra recidiviz-dashboard-staging--shared-infra shared_waf_id
         private_network: projects/recidiviz-dashboard-staging/global/networks/default
+        # Staging writes to a redirect bucket so it never adds to real ingest data.
+        classification_export_destinations:
+          US_MI: recidiviz-staging-us-mi-classification-archive

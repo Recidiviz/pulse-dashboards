@@ -1,0 +1,69 @@
+# Exports one state's completed classifications from its Classification database
+# to CSV in the export bucket, then copies the file to the data platform bucket
+# that raw data ingest reads. Each run writes under its execution id, so runs
+# never overwrite each other's exports.
+
+main:
+  steps:
+    - init:
+        assign:
+          - project_id: ${sys.get_env("PROJECT_ID")}
+          - instance: ${sys.get_env("SQL_INSTANCE_NAME")}
+          - database: ${sys.get_env("DATABASE_NAME")}
+          - select_query: ${sys.get_env("SELECT_QUERY")}
+          - export_bucket: ${sys.get_env("EXPORT_BUCKET")}
+          - output_bucket: ${sys.get_env("OUTPUT_BUCKET")}
+          - output_object: ${sys.get_env("OUTPUT_OBJECT")}
+          - export_object: ${sys.get_env("GOOGLE_CLOUD_WORKFLOW_EXECUTION_ID") + "/" + output_object}
+    - export_to_csv:
+        try:
+          call: googleapis.sqladmin.v1beta4.instances.export
+          args:
+            project: ${project_id}
+            instance: ${instance}
+            body:
+              exportContext:
+                fileType: CSV
+                uri: ${"gs://" + export_bucket + "/" + export_object}
+                databases:
+                  - ${database}
+                csvExportOptions:
+                  selectQuery: ${select_query}
+        retry:
+          predicate: ${retry_export}
+          max_retries: 5
+          backoff:
+            initial_delay: 30
+            max_delay: 300
+            multiplier: 2
+    - copy_to_ingest_bucket:
+        try:
+          call: googleapis.storage.v1.objects.copy
+          args:
+            sourceBucket: ${export_bucket}
+            sourceObject: ${text.url_encode(export_object)}
+            destinationBucket: ${output_bucket}
+            destinationObject: ${text.url_encode(output_object)}
+          result: copied
+        retry:
+          predicate: ${http.default_retry_predicate_non_idempotent}
+          max_retries: 5
+          backoff:
+            initial_delay: 2
+            max_delay: 60
+            multiplier: 2
+    - finish:
+        return: ${copied.name}
+
+# Retries when another operation holds the instance (409) and on transient errors.
+retry_export:
+  params: [e]
+  steps:
+    - check_error:
+        switch:
+          - condition: ${http.default_retry_predicate(e)}
+            return: true
+          - condition: ${default(map.get(e, "code"), 0) == 409 or default(map.get(e, "code"), 0) >= 500}
+            return: true
+    - not_retryable:
+        return: false

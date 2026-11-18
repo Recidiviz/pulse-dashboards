@@ -31,3 +31,5 @@ components:
         server_url: modules.recidiviz.org
         waf_id: !terraform.state apps/shared-infra recidiviz-dashboard-production--shared-infra shared_waf_id
         private_network: projects/recidiviz-dashboard-production/global/networks/default
+        classification_export_destinations:
+          US_MI: recidiviz-123-direct-ingest-state-us-mi

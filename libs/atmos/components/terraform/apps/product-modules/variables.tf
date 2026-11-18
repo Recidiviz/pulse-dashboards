@@ -109,3 +109,9 @@ variable "migrate_db_container_version" {
   description = "The name of service where migrations will be run"
   default     = "latest"
 }
+
+variable "classification_export_destinations" {
+  description = "The data platform bucket each state's Classification database exports to every night, keyed by state code (e.g. US_MI). States not listed aren't exported."
+  type        = map(string)
+  default     = {}
+}
