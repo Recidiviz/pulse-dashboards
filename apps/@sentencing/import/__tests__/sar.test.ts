@@ -27,12 +27,16 @@ import {
   SAR_EXTERNAL_ID,
 } from "~@sentencing/import/test/setup/seed";
 import {
+  BEFORE_IMPORT_RUN,
+  findDataUpdatedEvents,
   importFile,
   ImportRowOverrides,
+  markSARsCreatedBeforeImportRun,
 } from "~@sentencing/import/test/setup/utils";
 import {
   AssessmentType,
   DomainRiskLevel,
+  SAREventType,
   SARReportType,
   StateCode,
 } from "~@sentencing/prisma/client";
@@ -58,8 +62,12 @@ async function importSARs(rows: unknown[]) {
   await importFile(CASES_FILE_NAME, rows, StateCode.US_MO);
 }
 
+// Created before the import ran, so the import's changes to it log events
 function createSAR(data: Parameters<typeof createSARForClient>[1] = {}) {
-  return createSARForClient(testPrismaClient, data);
+  return createSARForClient(testPrismaClient, {
+    createdAt: BEFORE_IMPORT_RUN,
+    ...data,
+  });
 }
 
 function findSAR() {
@@ -325,6 +333,149 @@ describe("import SAR data", () => {
           assessmentScore: 7,
         }),
       );
+    });
+  });
+
+  describe("data update events", () => {
+    const ORAS_SYNC_DATE = new Date("2026-09-03T00:00:00.000Z");
+    const LATER_ORAS_SYNC_DATE = new Date("2026-10-03T00:00:00.000Z");
+
+    function createORASImportRow(
+      overrides: ImportRowOverrides<typeof SARImportSchema> = {},
+    ) {
+      return createSARImportRow({
+        due_date: DUE_DATE,
+        assessment_score: "12",
+        assessment_level: "LOW",
+        oras_last_updated: ORAS_SYNC_DATE,
+        ...overrides,
+      });
+    }
+
+    // Imports row as an existing SAR's first data, then clears its events, so
+    // a test's second import is the one under test
+    async function importExistingSAR(
+      row: ReturnType<typeof createORASImportRow>,
+    ) {
+      await importSARs([row]);
+      await markSARsCreatedBeforeImportRun(testPrismaClient);
+      await testPrismaClient.sAREvent.deleteMany();
+    }
+
+    test("should not log an event for a SAR created in this import", async () => {
+      await importSARs([createORASImportRow()]);
+
+      expect(await findDataUpdatedEvents(testPrismaClient)).toEqual([]);
+    });
+
+    test("should log only an OPII event when only an OPII field changes", async () => {
+      await importExistingSAR(createORASImportRow());
+
+      await importSARs([createORASImportRow({ due_date: COURT_DATE })]);
+
+      const sar = await findSAR();
+      expect(await findDataUpdatedEvents(testPrismaClient)).toEqual([
+        expect.objectContaining({
+          type: SAREventType.DataUpdatedOPII,
+          sentencingAssessmentReportId: sar?.id,
+          staffId: null,
+          staffName: null,
+          staffRole: null,
+        }),
+      ]);
+    });
+
+    test("should log only an ORAS event and move ORASLastUpdatedAt when only ORAS data changes", async () => {
+      await importExistingSAR(createORASImportRow());
+
+      await importSARs([
+        createORASImportRow({
+          assessment_score: "15",
+          oras_last_updated: LATER_ORAS_SYNC_DATE,
+        }),
+      ]);
+
+      const sar = await findSAR();
+      expect(sar?.ORASLastUpdatedAt).toEqual(LATER_ORAS_SYNC_DATE);
+      expect(await findDataUpdatedEvents(testPrismaClient)).toEqual([
+        expect.objectContaining({
+          type: SAREventType.DataUpdatedORAS,
+          sentencingAssessmentReportId: sar?.id,
+        }),
+      ]);
+    });
+
+    test("should not log an event or move ORASLastUpdatedAt when a re-import changes nothing", async () => {
+      await importExistingSAR(createORASImportRow());
+
+      // A later ORAS sync with the same data
+      await importSARs([
+        createORASImportRow({ oras_last_updated: LATER_ORAS_SYNC_DATE }),
+      ]);
+
+      expect((await findSAR())?.ORASLastUpdatedAt).toEqual(ORAS_SYNC_DATE);
+      expect(await findDataUpdatedEvents(testPrismaClient)).toEqual([]);
+    });
+
+    test("should not log an ORAS event for ORAS data the officer entered", async () => {
+      await createSAR({ ORASEnteredManually: true, assessmentScore: 7 });
+
+      await importSARs([createORASImportRow()]);
+
+      expect((await findSAR())?.assessmentScore).toBe(7);
+      expect(
+        await findDataUpdatedEvents(
+          testPrismaClient,
+          SAREventType.DataUpdatedORAS,
+        ),
+      ).toEqual([]);
+    });
+
+    test("should not update or log an event for a locked SAR", async () => {
+      await createSAR({
+        lockedAt: new Date("2026-09-15T00:00:00.000Z"),
+        dueDate: null,
+      });
+
+      await importSARs([createSARImportRow({ due_date: DUE_DATE })]);
+
+      expect((await findSAR())?.dueDate).toBeNull();
+      expect(await findDataUpdatedEvents(testPrismaClient)).toEqual([]);
+    });
+
+    test("should not log a second event of a type a SAR already got in this run", async () => {
+      await createSAR({
+        events: { create: { type: SAREventType.DataUpdatedOPII } },
+      });
+
+      await importSARs([createSARImportRow({ due_date: DUE_DATE })]);
+
+      expect(
+        await findDataUpdatedEvents(
+          testPrismaClient,
+          SAREventType.DataUpdatedOPII,
+        ),
+      ).toHaveLength(1);
+    });
+
+    test("should log an event for a SAR whose last one of that type is from an earlier run", async () => {
+      await createSAR({
+        events: {
+          create: {
+            type: SAREventType.DataUpdatedOPII,
+            occurredAt: BEFORE_IMPORT_RUN,
+          },
+        },
+      });
+
+      await importSARs([createSARImportRow({ due_date: DUE_DATE })]);
+
+      expect(
+        await findDataUpdatedEvents(
+          testPrismaClient,
+          SAREventType.DataUpdatedOPII,
+        ),
+      ).toHaveLength(2);
     });
   });
 });

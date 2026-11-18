@@ -215,3 +215,16 @@ export function getMOCountyFullName(abbrev: string): string {
   }
   return fullName ?? abbrev;
 }
+
+/**
+ * Returns a Prisma select for the given field names. Object.fromEntries loses
+ * the key types, so the cast restores them for Prisma's result type.
+ */
+export function selectFields<const Field extends string>(
+  fields: readonly Field[],
+): Record<Field, true> {
+  return Object.fromEntries(fields.map((field) => [field, true])) as Record<
+    Field,
+    true
+  >;
+}

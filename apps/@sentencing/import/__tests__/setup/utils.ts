@@ -18,7 +18,12 @@
 import { faker } from "@faker-js/faker";
 import { z } from "zod";
 
-import { Prisma, PrismaClient, StateCode } from "~@sentencing/prisma/client";
+import {
+  Prisma,
+  PrismaClient,
+  SAREventType,
+  StateCode,
+} from "~@sentencing/prisma/client";
 import { dataProviderSingleton } from "~data-import-plugin/testkit";
 
 /** The state whose database the tests run against. */
@@ -32,6 +37,40 @@ export async function resetDb(prismaClient: PrismaClient) {
       prismaClient.$executeRawUnsafe(`TRUNCATE "${table}" CASCADE;`),
     ),
   );
+}
+
+const DATA_UPDATED_EVENT_TYPES = [
+  SAREventType.DataUpdatedMOCIS,
+  SAREventType.DataUpdatedORAS,
+  SAREventType.DataUpdatedInsights,
+  SAREventType.DataUpdatedOPII,
+];
+
+/**
+ * Returns the data update events the imports logged, oldest first: those of
+ * type if given, otherwise all three types.
+ */
+export function findDataUpdatedEvents(
+  prismaClient: PrismaClient,
+  type?: SAREventType,
+) {
+  return prismaClient.sAREvent.findMany({
+    where: { type: type ?? { in: DATA_UPDATED_EVENT_TYPES } },
+    orderBy: { occurredAt: "asc" },
+  });
+}
+
+/**
+ * A createdAt for SARs that existed before the import ran. The imports don't
+ * log data update events for SARs created during the run.
+ */
+export const BEFORE_IMPORT_RUN = new Date("2026-01-01T00:00:00.000Z");
+
+/** Marks every SAR as created before the import ran. */
+export function markSARsCreatedBeforeImportRun(prismaClient: PrismaClient) {
+  return prismaClient.sentencingAssessmentReport.updateMany({
+    data: { createdAt: BEFORE_IMPORT_RUN },
+  });
 }
 
 export function createFakeRecidivismSeries() {

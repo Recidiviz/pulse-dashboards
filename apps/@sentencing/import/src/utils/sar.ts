@@ -15,13 +15,18 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import _ from "lodash";
 import { z } from "zod";
 
 import { SARImportSchema } from "~@sentencing/import/models";
+import { logDataUpdatedEvents } from "~@sentencing/import/utils/events";
+import { selectFields } from "~@sentencing/import/utils/helpers";
 import {
   AssessmentType,
   DomainRiskLevel,
+  Prisma,
   PrismaClient,
+  SAREventType,
   SARReportType,
 } from "~@sentencing/prisma/client";
 
@@ -37,9 +42,36 @@ const EXTERNAL_REPORT_TYPE_TO_INTERNAL_REPORT_TYPE: Record<
   ORAS_SUPPLEMENTAL_REENTRY: AssessmentType.ORAS_SRT,
 };
 
+// The ORAS domain score fields, which the import sets from assessment_metadata
+const ORAS_DOMAIN_SCORE_FIELDS = [
+  "criminalHistoryLevel",
+  "ageLevel",
+  "educationLevelScore",
+  "neighborhoodLevel",
+  "substanceAbuseLevel",
+  "familySocialSupportLevel",
+  "peerAssociatesLevel",
+  "criminalBehaviorLevel",
+] as const satisfies readonly (keyof Prisma.SentencingAssessmentReportSelect)[];
+
+// The ORAS domain risk level fields, which the import sets from
+// assessment_metadata
+const ORAS_DOMAIN_RISK_LEVEL_FIELDS = [
+  "criminalHistoryRiskLevel",
+  "educationRiskLevel",
+  "neighborhoodRiskLevel",
+  "substanceAbuseRiskLevel",
+  "familySocialSupportRiskLevel",
+  "peerAssociatesRiskLevel",
+  "criminalBehaviorRiskLevel",
+] as const satisfies readonly (keyof Prisma.SentencingAssessmentReportSelect)[];
+
+type ORASDomainScoreField = (typeof ORAS_DOMAIN_SCORE_FIELDS)[number];
+type ORASDomainRiskLevelField = (typeof ORAS_DOMAIN_RISK_LEVEL_FIELDS)[number];
+
 // Maps ORAS section names (from assessment_metadata) to database field names
 // Section names vary slightly across different ORAS assessment types
-const ORAS_SECTION_TO_DB_FIELD: Record<string, string> = {
+const ORAS_SECTION_TO_DB_FIELD: Record<string, ORASDomainScoreField> = {
   // Criminal History (same across all types)
   "Criminal History": "criminalHistoryLevel",
 
@@ -80,7 +112,9 @@ const ORAS_SECTION_TO_DB_FIELD: Record<string, string> = {
 // Maps score field names to their corresponding risk level field names.
 // responsivityLevel is intentionally excluded — Responsivity is not numerically
 // scored in the source data (it is a case planning checklist, not a risk domain).
-const SCORE_FIELD_TO_RISK_LEVEL_FIELD: Record<string, string> = {
+const SCORE_FIELD_TO_RISK_LEVEL_FIELD: Partial<
+  Record<ORASDomainScoreField, ORASDomainRiskLevelField>
+> = {
   criminalHistoryLevel: "criminalHistoryRiskLevel",
   educationLevelScore: "educationRiskLevel",
   neighborhoodLevel: "neighborhoodRiskLevel",
@@ -108,12 +142,302 @@ const ASSESSMENT_LEVEL_TO_ENUM: Record<string, DomainRiskLevel> = {
   VERY_HIGH: DomainRiskLevel.HIGH,
 };
 
+// The ORAS fields the import writes. A change to any of them logs a
+// DataUpdatedORAS event and moves ORASLastUpdatedAt.
+const ORAS_FIELDS = [
+  "assessmentScore",
+  "assessmentType",
+  "assessmentRiskLevel",
+  "assessmentDate",
+  "assessmentAdministeredBy",
+  ...ORAS_DOMAIN_SCORE_FIELDS,
+  ...ORAS_DOMAIN_RISK_LEVEL_FIELDS,
+] as const satisfies readonly (keyof Prisma.SentencingAssessmentReportSelect)[];
+
+// The OPII fields the import writes. A change to any of them logs a
+// DataUpdatedOPII event.
+const OPII_FIELDS = [
+  "externalId",
+  "reportType",
+  "dueDate",
+  "courtDate",
+  "completionDate",
+  "clientId",
+  "staffId",
+  "dateRequested",
+  "division",
+  "address",
+] as const satisfies readonly (keyof Prisma.SentencingAssessmentReportSelect)[];
+
+// A field the import writes that doesn't count as a data change.
+// isReportTypeLocked only records the report's original type.
+type UntrackedSARField = "isReportTypeLocked";
+
+type SARFieldsOf<
+  Field extends keyof Prisma.SentencingAssessmentReportCreateInput,
+> = Partial<Pick<Prisma.SentencingAssessmentReportCreateInput, Field>>;
+
+// The OPII fields the import writes, each either in OPII_FIELDS or
+// UntrackedSARField, so a new field can't skip the change check unnoticed.
+// staffId and clientId are written through the staff and client relations.
+type OPIIFields = SARFieldsOf<
+  | Exclude<(typeof OPII_FIELDS)[number], "staffId" | "clientId">
+  | UntrackedSARField
+>;
+
+// The ORAS fields the import writes, each in ORAS_FIELDS
+type ORASFields = SARFieldsOf<(typeof ORAS_FIELDS)[number]>;
+
+// Returns whether any of fields differs between before and after
+function fieldsChanged(
+  before: object,
+  after: object,
+  fields: readonly string[],
+) {
+  return !_.isEqual(_.pick(before, fields), _.pick(after, fields));
+}
+
+type SARImportRow = z.infer<typeof SARImportSchema>;
+
+// The stored SAR fields the import compares against and decides writes by
+const EXISTING_SAR_SELECT = {
+  ...selectFields(OPII_FIELDS),
+  ...selectFields(ORAS_FIELDS),
+  isReportTypeLocked: true,
+  ORASEnteredManually: true,
+  lockedAt: true,
+} satisfies Prisma.SentencingAssessmentReportSelect;
+
+type ExistingSAR = Prisma.SentencingAssessmentReportGetPayload<{
+  select: typeof EXISTING_SAR_SELECT;
+}>;
+
+/**
+ * Returns the OPII fields to write for sarData. The report type is only set on
+ * a new SAR, or one without isReportTypeLocked yet, so a type the user changed
+ * isn't overwritten.
+ */
+function buildOPIIFields(
+  sarData: SARImportRow,
+  existingSAR: ExistingSAR | undefined,
+): OPIIFields {
+  const opiiFields: OPIIFields = {
+    externalId: sarData.external_id,
+    dueDate: sarData.due_date ?? null,
+    courtDate: sarData.court_date ?? null,
+    completionDate: sarData.completion_date ?? null,
+    dateRequested: sarData.assigned_date,
+  };
+
+  if (
+    existingSAR?.isReportTypeLocked === undefined ||
+    existingSAR.isReportTypeLocked === null
+  ) {
+    const reportType = sarData.report_type ?? SARReportType.SAR;
+    opiiFields.reportType = reportType;
+    opiiFields.isReportTypeLocked = reportType === SARReportType.SAR;
+  }
+
+  return opiiFields;
+}
+
+/**
+ * Returns the ORAS fields to write for sarData, and whether its assessment
+ * level is one we don't recognize. A completed SAR gets none, so its ORAS
+ * snapshot stays as it was.
+ */
+function buildORASFields(sarData: SARImportRow): {
+  orasFields: ORASFields;
+  hasUnexpectedAssessmentLevel: boolean;
+} {
+  if (sarData.completion_date) {
+    return { orasFields: {}, hasUnexpectedAssessmentLevel: false };
+  }
+
+  const assessmentRiskLevel = sarData.assessment_level
+    ? ASSESSMENT_LEVEL_TO_ENUM[sarData.assessment_level] ?? null
+    : null;
+  const orasFields: ORASFields = {
+    assessmentScore: parseInt(sarData.assessment_score ?? "0", 10),
+    assessmentRiskLevel,
+    assessmentAdministeredBy: sarData.assessment_administered_by,
+    assessmentDate: sarData.assessment_date,
+    assessmentType: sarData.assessment_type
+      ? EXTERNAL_REPORT_TYPE_TO_INTERNAL_REPORT_TYPE[sarData.assessment_type]
+      : undefined,
+  };
+
+  // Map ORAS domain scores and risk levels from assessment_metadata to database fields
+  // domain_score comes as a string from BigQuery, parse to int
+  for (const domain of sarData.assessment_metadata ?? []) {
+    const dbField = ORAS_SECTION_TO_DB_FIELD[domain.domain_name];
+    if (dbField && domain.domain_score) {
+      const score = parseInt(domain.domain_score, 10);
+      if (!isNaN(score)) {
+        orasFields[dbField] = score;
+      }
+    }
+    if (dbField && domain.domain_risk_level) {
+      // Guard handles any future dbField that lacks a corresponding risk level entry
+      const riskLevelField = SCORE_FIELD_TO_RISK_LEVEL_FIELD[dbField];
+      const riskLevel = RAW_RISK_LEVEL_TO_ENUM[domain.domain_risk_level];
+      if (riskLevelField && riskLevel) {
+        orasFields[riskLevelField] = riskLevel;
+      }
+    }
+  }
+
+  // A SAR without a level has no insight, so a new level from MO, or a
+  // score sent without one, would otherwise hide insights silently.
+  const hasUnexpectedAssessmentLevel =
+    !assessmentRiskLevel &&
+    Boolean(sarData.assessment_level || sarData.assessment_score);
+
+  return { orasFields, hasUnexpectedAssessmentLevel };
+}
+
+/**
+ * Writes orasFields to an existing SAR if they change its stored ORAS data,
+ * and returns the updated SAR, or undefined if nothing was written. Never
+ * writes over ORAS data the officer entered or to a locked SAR.
+ */
+async function writeORASFields(
+  tx: Prisma.TransactionClient,
+  sarData: SARImportRow,
+  existingSAR: ExistingSAR,
+  orasFields: ORASFields,
+) {
+  // Skips the update for a SAR it would never write to, whose stored ORAS
+  // data never matches the import. The where below still guards against an
+  // officer entering ORAS data or locking the SAR since the snapshot was read.
+  if (existingSAR.ORASEnteredManually || existingSAR.lockedAt !== null) {
+    return undefined;
+  }
+
+  // The ORAS fields this row writes. Prisma skips undefined values, so they
+  // leave the stored value as it is.
+  const writtenORASFields = _.omitBy(orasFields, _.isUndefined);
+  if (
+    !fieldsChanged(
+      writtenORASFields,
+      existingSAR,
+      Object.keys(writtenORASFields),
+    )
+  ) {
+    return undefined;
+  }
+
+  // ORASLastUpdatedAt moves only when the ORAS data changes, not on every ORAS
+  // sync. It's the date-only sync date from ORAS, which the score card shows
+  // in UTC.
+  const [orasUpdatedSAR] =
+    await tx.sentencingAssessmentReport.updateManyAndReturn({
+      where: {
+        externalId: sarData.external_id,
+        ORASEnteredManually: false,
+        lockedAt: null,
+      },
+      data: { ...orasFields, ORASLastUpdatedAt: sarData.oras_last_updated },
+    });
+  return orasUpdatedSAR;
+}
+
+/**
+ * Writes one SAR in a transaction: its OPII fields, its lock once it's
+ * completed, and its ORAS fields. Returns the SAR as written, or undefined if
+ * it's locked, and whether its OPII or ORAS data changed. A new SAR doesn't
+ * count as changed.
+ */
+async function writeSAR(
+  prismaClient: PrismaClient,
+  sarData: SARImportRow,
+  existingSAR: ExistingSAR | undefined,
+  staffExists: boolean,
+) {
+  const skipped = {
+    updatedSAR: undefined,
+    opiiChanged: false,
+    orasChanged: false,
+    hasUnexpectedAssessmentLevel: false,
+  };
+  // A locked SAR isn't written, so the report stays as it was when it locked
+  if (existingSAR?.lockedAt) return skipped;
+
+  const opiiFields = buildOPIIFields(sarData, existingSAR);
+  const { orasFields, hasUnexpectedAssessmentLevel } = buildORASFields(sarData);
+
+  const written = await prismaClient.$transaction(async (tx) => {
+    let updatedSAR;
+    if (existingSAR) {
+      // ORAS fields are left out here, since writeORASFields writes them only
+      // when it's allowed to. The lockedAt check guards against the SAR
+      // locking since the snapshot was read.
+      [updatedSAR] = await tx.sentencingAssessmentReport.updateManyAndReturn({
+        where: { externalId: sarData.external_id, lockedAt: null },
+        data: {
+          ...opiiFields,
+          staffId: staffExists ? sarData.staff_id : null,
+          clientId: sarData.client_id,
+        },
+      });
+    } else {
+      // A new SAR gets its ORAS fields too, since ORASEnteredManually defaults
+      // to false
+      updatedSAR = await tx.sentencingAssessmentReport.create({
+        data: {
+          ...opiiFields,
+          ...orasFields,
+          ORASLastUpdatedAt: _.isEmpty(orasFields)
+            ? undefined
+            : sarData.oras_last_updated,
+          staff: staffExists
+            ? { connect: { externalId: sarData.staff_id } }
+            : undefined,
+          client: { connect: { externalId: sarData.client_id } },
+          externalId: sarData.external_id,
+        },
+      });
+    }
+    if (!updatedSAR) return undefined;
+
+    // Lock a SAR when it's completed
+    if (sarData.completion_date) {
+      const [lockedSAR] =
+        await tx.sentencingAssessmentReport.updateManyAndReturn({
+          where: { externalId: sarData.external_id, lockedAt: null },
+          data: { lockedAt: sarData.completion_date },
+        });
+      if (lockedSAR) updatedSAR = lockedSAR;
+    }
+
+    if (!existingSAR) {
+      return { updatedSAR, opiiChanged: false, orasChanged: false };
+    }
+
+    const orasUpdatedSAR = await writeORASFields(
+      tx,
+      sarData,
+      existingSAR,
+      orasFields,
+    );
+    if (orasUpdatedSAR) updatedSAR = orasUpdatedSAR;
+
+    return {
+      updatedSAR,
+      opiiChanged: fieldsChanged(existingSAR, updatedSAR, OPII_FIELDS),
+      orasChanged: orasUpdatedSAR !== undefined,
+    };
+  });
+
+  return written ? { ...written, hasUnexpectedAssessmentLevel } : skipped;
+}
+
 export async function transformAndLoadSARData(
   prismaClient: PrismaClient,
-  data: AsyncGenerator<z.infer<typeof SARImportSchema>>,
+  data: AsyncGenerator<SARImportRow>,
 ) {
-  // Load new SAR data
-  // We do this in a for loop instead of Promise.all to avoid a prisma pool connection error
+  // SARs are written one at a time instead of with Promise.all to avoid a
+  // Prisma connection pool error.
 
   const staffExternalIds = new Set(
     (
@@ -131,160 +455,83 @@ export async function transformAndLoadSARData(
     ).map(({ externalId }) => externalId),
   );
 
-  const existingSARMap = new Map(
+  const existingSARMap = new Map<string, ExistingSAR>(
     (
       await prismaClient.sentencingAssessmentReport.findMany({
-        select: { externalId: true, isReportTypeLocked: true },
+        select: EXISTING_SAR_SELECT,
       })
-    ).map(({ externalId, isReportTypeLocked }) => [
-      externalId,
-      isReportTypeLocked,
-    ]),
+    ).map((sar) => [sar.externalId, sar] as const),
   );
 
   // SARs whose assessment level we couldn't map, reported once the loop is done
   const unexpectedAssessmentLevels: string[] = [];
 
-  for await (const sarData of data) {
-    // Check if the staff and clients exist in the db
-    const staffExists = staffExternalIds.has(sarData.staff_id);
-    const clientExists = clientExternalIds.has(sarData.client_id);
+  // SARs whose OPII or ORAS data this import changed. Logged even if a later
+  // row fails, so the SARs already written still get their events. New SARs
+  // aren't logged.
+  const opiiChangedSarIds: string[] = [];
+  const orasChangedSarIds: string[] = [];
+  const logEvents = () =>
+    Promise.all([
+      logDataUpdatedEvents(
+        prismaClient,
+        opiiChangedSarIds,
+        SAREventType.DataUpdatedOPII,
+      ),
+      logDataUpdatedEvents(
+        prismaClient,
+        orasChangedSarIds,
+        SAREventType.DataUpdatedORAS,
+      ),
+    ]);
 
-    // Client is required for SAR - skip if client doesn't exist yet
-    if (!clientExists) {
-      console.warn(
-        `Skipping SAR ${sarData.external_id}: client ${sarData.client_id} not found`,
+  try {
+    for await (const sarData of data) {
+      // Client is required for SAR - skip if client doesn't exist yet
+      if (!clientExternalIds.has(sarData.client_id)) {
+        console.warn(
+          `Skipping SAR ${sarData.external_id}: client ${sarData.client_id} not found`,
+        );
+        continue;
+      }
+
+      const {
+        updatedSAR,
+        opiiChanged,
+        orasChanged,
+        hasUnexpectedAssessmentLevel,
+      } = await writeSAR(
+        prismaClient,
+        sarData,
+        existingSARMap.get(sarData.external_id),
+        staffExternalIds.has(sarData.staff_id),
       );
-      continue;
-    }
 
-    // Build the base SAR record (always written)
-    const baseFields: Record<string, unknown> = {
-      externalId: sarData.external_id,
-      dueDate: sarData.due_date ?? null,
-      courtDate: sarData.court_date ?? null,
-      completionDate: sarData.completion_date ?? null,
-    };
-
-    // ORAS fields — only populated for incomplete SARs, and never written to a
-    // locked SAR or over manually-entered data (see the updateMany below)
-    const orasFields: Record<string, unknown> = {};
-
-    if (!sarData.completion_date) {
-      // Only update ORAS data if SAR is incomplete — preserve snapshot on re-import
-      const assessmentScore = parseInt(sarData.assessment_score ?? "0", 10);
-      orasFields["assessmentScore"] = assessmentScore;
-      const assessmentRiskLevel = sarData.assessment_level
-        ? ASSESSMENT_LEVEL_TO_ENUM[sarData.assessment_level] ?? null
-        : null;
-      orasFields["assessmentRiskLevel"] = assessmentRiskLevel;
-      // A SAR without a level has no insight, so a new level from MO, or a
-      // score sent without one, would otherwise hide insights silently.
-      if (
-        !assessmentRiskLevel &&
-        (sarData.assessment_level || sarData.assessment_score)
-      ) {
+      if (hasUnexpectedAssessmentLevel) {
         unexpectedAssessmentLevels.push(
           `${sarData.external_id} (assessment_level: ${sarData.assessment_level ?? "missing"})`,
         );
       }
-      orasFields["dateRequested"] = sarData.assigned_date;
-      orasFields["assessmentAdministeredBy"] =
-        sarData.assessment_administered_by;
-      orasFields["assessmentDate"] = sarData.assessment_date;
-      orasFields["ORASLastUpdatedAt"] = sarData.oras_last_updated;
-      orasFields["assessmentType"] = sarData.assessment_type
-        ? EXTERNAL_REPORT_TYPE_TO_INTERNAL_REPORT_TYPE[sarData.assessment_type]
-        : undefined;
 
-      // Map ORAS domain scores and risk levels from assessment_metadata to database fields
-      // domain_score comes as a string from BigQuery, parse to int
-      for (const domain of sarData.assessment_metadata ?? []) {
-        const dbField = ORAS_SECTION_TO_DB_FIELD[domain.domain_name];
-        if (dbField && domain.domain_score) {
-          const score = parseInt(domain.domain_score, 10);
-          if (!isNaN(score)) {
-            orasFields[dbField] = score;
-          }
-        }
-        if (dbField && domain.domain_risk_level) {
-          // Guard handles any future dbField that lacks a corresponding risk level entry
-          const riskLevelField = SCORE_FIELD_TO_RISK_LEVEL_FIELD[dbField];
-          const riskLevel = RAW_RISK_LEVEL_TO_ENUM[domain.domain_risk_level];
-          if (riskLevelField && riskLevel) {
-            orasFields[riskLevelField] = riskLevel;
-          }
-        }
-      }
+      if (!updatedSAR) continue;
+
+      // Updated only once the transaction commits, so a later row for the same
+      // SAR is compared against what this row wrote, and a rolled-back SAR
+      // gets no event
+      existingSARMap.set(sarData.external_id, updatedSAR);
+      if (opiiChanged) opiiChangedSarIds.push(updatedSAR.id);
+      if (orasChanged) orasChangedSarIds.push(updatedSAR.id);
     }
-
-    // Staff connection (optional for SAR)
-    const createStaffConnection = staffExists
-      ? { connect: { externalId: sarData.staff_id } }
-      : undefined;
-
-    const updateStaffConnection = staffExists
-      ? { connect: { externalId: sarData.staff_id } }
-      : { disconnect: true };
-
-    // Client connection (required for SAR)
-    const clientConnection = { connect: { externalId: sarData.client_id } };
-
-    const isReportTypeLocked = existingSARMap.get(sarData.external_id);
-
-    if (isReportTypeLocked === undefined || isReportTypeLocked === null) {
-      // If the SAR does not already exist, or does not yet have `isReportTypeLocked`, update it.
-      // This keeps us from overwriting report types that have been changed by the user.
-      const reportType = sarData.report_type ?? SARReportType.SAR;
-      baseFields["reportType"] = reportType;
-      baseFields["isReportTypeLocked"] = reportType === SARReportType.SAR;
-    }
-
-    // Upsert base fields. On create, include ORAS fields since the record is new and
-    // ORASEnteredManually defaults to false. On update, exclude ORAS fields — the
-    // updateMany below handles them conditionally.
-    await prismaClient.$transaction(async (tx) => {
-      await tx.sentencingAssessmentReport.upsert({
-        where: {
-          externalId: sarData.external_id,
-        },
-        create: {
-          ...baseFields,
-          ...orasFields,
-          lockedAt: sarData.completion_date ?? null,
-          staff: createStaffConnection,
-          client: clientConnection,
-          externalId: sarData.external_id,
-        },
-        update: {
-          ...baseFields,
-          staff: updateStaffConnection,
-          client: clientConnection,
-        },
-      });
-
-      // Lock a SAR when it's completed, keeping any lockedAt already set.
-      if (sarData.completion_date) {
-        await tx.sentencingAssessmentReport.updateMany({
-          where: { externalId: sarData.external_id, lockedAt: null },
-          data: { lockedAt: sarData.completion_date },
-        });
-      }
-
-      // Only overwrite ORAS fields if the officer hasn't manually entered them
-      // and the SAR isn't locked
-      if (Object.keys(orasFields).length > 0) {
-        await tx.sentencingAssessmentReport.updateMany({
-          where: {
-            externalId: sarData.external_id,
-            ORASEnteredManually: false,
-            lockedAt: null,
-          },
-          data: orasFields,
-        });
-      }
-    });
+  } catch (error) {
+    // Logs events for the SARs already written, then raises the error that
+    // ended the loop. A failure to log can't replace that error.
+    await logEvents().catch((logError) =>
+      console.error("Failed to log data update events for SARs", logError),
+    );
+    throw error;
   }
+
+  await logEvents();
 
   // Thrown after every SAR is written, so the rest of the import still runs and
   // the run is marked failed.

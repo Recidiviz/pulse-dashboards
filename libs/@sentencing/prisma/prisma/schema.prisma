@@ -81,6 +81,7 @@ enum SAREventType {
   Unlocked
   DataUpdatedORAS
   DataUpdatedMOCIS
+  DataUpdatedOPII
   DataUpdatedInsights
 }
 
@@ -755,8 +756,6 @@ model SentencingAssessmentReport {
 model SAREvent {
   id         String       @id @default(cuid())
   type       SAREventType
-  // When the event happened. For DataUpdatedORAS, the date the ORAS data
-  // changed, which can be earlier than when the row was written.
   occurredAt DateTime     @default(now())
 
   // Copied from Staff when the event is written, so the log keeps the name
