@@ -15,5 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+export { CompleteClassificationButton } from "./CompleteClassificationButton";
 export { PastClassificationPage } from "./PastClassificationPage";
 export { PastClassifications } from "./PastClassifications";
+export { buildUsMiCompletion } from "./us_mi/buildUsMiCompletion";
