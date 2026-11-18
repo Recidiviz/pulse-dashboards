@@ -17,5 +17,6 @@
 
 export { createContext } from "./context";
 export { auth0Procedure, baseProcedure, mergeRouters, router } from "./init";
+export { resolveHasRouteAccess } from "./routeAccess";
 export { stateScopedProcedure } from "./stateScopedProcedure";
 export type * from "./types";

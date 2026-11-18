@@ -27,6 +27,7 @@ import type {
 } from "~@modules/Calendar/rules";
 import {
   baseProcedure,
+  resolveHasRouteAccess,
   stateScopedProcedure,
 } from "~@modules-server/trpc-base";
 
@@ -68,22 +69,6 @@ export interface ResolvedCalendar<Code extends string = string> {
   name: string;
   rules: CalendarRules<Code>;
   kinds: CalendarKind<Code>[];
-}
-
-/**
- * Whether the user's routes claim grants the given route. The claim carries
- * Admin Panel keys such as "parole_publicCalendar". A key matches when its
- * last "_" segment equals the route exactly and its value is true, the way
- * the staff app reads route keys.
- */
-export function resolveHasRouteAccess(
-  routes: Record<string, boolean> | undefined,
-  route: string,
-): boolean {
-  if (!routes) return false;
-  return Object.entries(routes).some(
-    ([key, allowed]) => allowed === true && key.split("_").pop() === route,
-  );
 }
 
 const CALENDAR_NOT_FOUND = "Calendar not found";

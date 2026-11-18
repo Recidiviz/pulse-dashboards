@@ -1,0 +1,47 @@
+{
+  "name": "@modules/Classification/router",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/@modules/Classification/router/src",
+  "projectType": "library",
+  "tags": ["scope:server"],
+  "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "dependsOn": [
+        {
+          "projects": ["@modules/Classification/prisma"],
+          "target": "prisma-generate"
+        }
+      ],
+      "options": {
+        "commands": [
+          "tsc -p ./tsconfig.lib.json",
+          "tsc -p ./tsconfig.spec.json"
+        ],
+        "cwd": "{projectRoot}"
+      }
+    },
+    "test": {
+      "dependsOn": [
+        {
+          "projects": ["@modules/Classification/prisma"],
+          "target": "prisma-generate"
+        }
+      ]
+    },
+    "test-db": {
+      "executor": "nx:run-commands",
+      "dependsOn": [
+        {
+          "projects": ["@modules/Classification/prisma"],
+          "target": "prisma-generate"
+        }
+      ],
+      "cache": false,
+      "options": {
+        "command": "vitest run --mode db --config ./vite.config.mts",
+        "cwd": "{projectRoot}"
+      }
+    }
+  }
+}

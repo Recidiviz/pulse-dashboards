@@ -1,0 +1,25 @@
+name: "modules-Classification-prisma"
+services:
+  db:
+    image: postgres:17
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=module-Classification
+    ports:
+      - 6572:5432
+    volumes:
+      - postgres_data:/var/lib/postgresql/data/
+  test-db:
+    image: postgres:17
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=module-Classification-test
+    ports:
+      - 6573:5432
+    volumes:
+      - postgres_data:/var/lib/postgresql/test-data/
+
+volumes:
+  postgres_data:

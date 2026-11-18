@@ -52,7 +52,11 @@ module "server" {
     {
       container_image = "${var.artifact_registry_repo}/${local.server_image_name}:${var.server_container_version}"
 
-      env_vars = local.server_env_vars
+      # Saved forms are exported to ingest, so only staging lets Recidiviz users save them.
+      env_vars = concat(local.server_env_vars, [{
+        name  = "CLASSIFICATION_ALLOW_RECIDIVIZ_WRITES"
+        value = tostring(var.deploy_environment == "staging")
+      }])
 
       volume_mounts = [{
         name       = "cloudsql"

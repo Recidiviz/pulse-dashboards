@@ -15,7 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { resolveHasRouteAccess } from "../src/procedures";
+import { resolveHasRouteAccess } from "./routeAccess";
 
 describe("resolveHasRouteAccess", () => {
   it.each([

@@ -96,6 +96,12 @@
         "./libs/@modules/Calendar/rules/src/index.ts"
       ],
       "~@modules/Calendar/rules/*": ["./libs/@modules/Calendar/rules/src/*"],
+      "~@modules/Classification/prisma": [
+        "./libs/@modules/Classification/prisma/src/index.ts"
+      ],
+      "~@modules/Classification/router": [
+        "./libs/@modules/Classification/router/src/index.ts"
+      ],
       "~@modules/UserSettings/prisma": [
         "./libs/@modules/UserSettings/prisma/src/index.ts"
       ],

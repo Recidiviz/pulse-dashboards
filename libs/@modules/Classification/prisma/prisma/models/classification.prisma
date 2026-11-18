@@ -1,0 +1,35 @@
+// Classification forms completed in Recidiviz. Each state that uses the
+// Classification module has its own database (CLASSIFICATION__<STATE>), so no
+// model has a stateCode column.
+
+/// One completed classification. A completed classification is final, so the
+/// module only ever inserts rows.
+model ClassificationForm {
+  id                    String   @id @default(cuid())
+  /// The state's id for the person, as the staff app's resident externalId.
+  personExternalId      String
+  /// The staff app opportunity type the form was completed from.
+  opportunityType       String
+  /// The state's classification type, such as INITIAL or ANNUAL, set from the
+  /// opportunity type.
+  classificationType    String
+  assessmentDate        DateTime @db.Date
+  /// The level the score calculates to, before any override.
+  calculatedLevel       String
+  /// The level the person is placed at, after any override. Michigan calls
+  /// this the Actual Placement Level.
+  actualLevel            String
+  totalScore            Float?
+  /// Names the shape of formData, such as US_MI_2026_V1.
+  formSchemaVersion     String
+  /// Everything the read-only view needs to show the form as it was
+  /// completed, validated by the state's schema for formSchemaVersion.
+  formData              Json
+  completedByEmail      String
+  completedAt           DateTime @default(now())
+  /// Sent by the client so a retried completion returns the first row instead
+  /// of inserting a second one.
+  idempotencyKey        String   @unique
+
+  @@index([personExternalId, assessmentDate(sort: Desc)])
+}

@@ -49,6 +49,21 @@
           },
           {
             "glob": "prisma/**/*.prisma",
+            "input": "{workspaceRoot}/libs/@modules/Classification/prisma",
+            "output": "modules/Classification"
+          },
+          {
+            "glob": "prisma.config.ts",
+            "input": "{workspaceRoot}/libs/@modules/Classification/prisma",
+            "output": "modules/Classification"
+          },
+          {
+            "glob": "prisma/migrations/**/*",
+            "input": "{workspaceRoot}/libs/@modules/Classification/prisma",
+            "output": "modules/Classification"
+          },
+          {
+            "glob": "prisma/**/*.prisma",
             "input": "{workspaceRoot}/libs/@modules/UserSettings/prisma",
             "output": "modules/UserSettings"
           },
@@ -125,6 +140,10 @@
       "dependsOn": [
         {
           "projects": ["@modules/Calendar/prisma"],
+          "target": "prisma-generate"
+        },
+        {
+          "projects": ["@modules/Classification/prisma"],
           "target": "prisma-generate"
         },
         {
