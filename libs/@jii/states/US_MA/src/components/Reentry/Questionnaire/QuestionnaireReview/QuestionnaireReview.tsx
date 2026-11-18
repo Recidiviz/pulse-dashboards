@@ -44,6 +44,7 @@ import {
 type ReviewBaseProps = {
   entries: QuestionnaireReviewEntry[];
   isSaving?: boolean;
+  isViewOnly?: boolean;
 };
 
 type SubmitReviewProps = ReviewBaseProps & {
@@ -159,6 +160,7 @@ export const QuestionnaireReview = (props: QuestionnaireReviewProps) => {
           onBack={props.onBack}
           saveError={props.saveError}
           isSaving={props.isSaving}
+          isViewOnly={props.isViewOnly}
         >
           <Button
             kind="primary"

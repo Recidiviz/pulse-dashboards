@@ -17,7 +17,7 @@
 
 import { TRPCError } from "@trpc/server";
 
-import { Permission } from "~@jii/auth";
+import { canWriteResidentData } from "~@jii/auth";
 
 import { ReadOnlyStaffPermissionError } from "../errors";
 import type { AuthorizedResidentUserContext } from "../procedures/firebaseAuthedResidentProcedure";
@@ -56,13 +56,14 @@ export function residentRestrictedMiddleware<MiddlewareResult>({
   next: (n: { ctx: AuthorizedResidentUserContext }) => MiddlewareResult;
 }) {
   const isOwnData = ctx.userProfile.pseudonymizedId === input.pseudonymizedId;
+  const canRead =
+    isOwnData || !!ctx.userProfile.permissions?.includes("enhanced");
+  const canAccessResidentData =
+    type === "mutation"
+      ? canWriteResidentData(ctx.userProfile, input.pseudonymizedId)
+      : canRead;
 
-  const specialPermission: Permission =
-    type === "mutation" ? "global_write" : "enhanced";
-  const hasSpecialPermission =
-    ctx.userProfile.permissions?.includes(specialPermission);
-
-  if (isOwnData || hasSpecialPermission) {
+  if (canAccessResidentData) {
     return next({ ctx });
   }
   const message = `You do not have permission to ${type === "mutation" ? "update" : "access"} this resident's data`;

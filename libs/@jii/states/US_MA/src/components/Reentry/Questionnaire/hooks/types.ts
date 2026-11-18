@@ -40,6 +40,7 @@ export type UseQuestionnaireFlowParams = {
   status: ReentryQuestionnaireStatus;
   storedAnswers: Record<string, unknown>;
   save: SaveAnswers;
+  canEdit: boolean;
   onExit: () => void;
   onGoToChecklist: () => void;
 };

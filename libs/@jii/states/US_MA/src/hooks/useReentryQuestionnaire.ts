@@ -49,8 +49,10 @@ export function useReentryQuestionnaire() {
   const { personPseudoId } = useTypedParams(State.Resident);
   const {
     apiClient: { trpc, trpcQuerier },
+    userStore,
   } = useRootStore();
   const queryClient = useQueryClient();
+  const canEdit = userStore.canWriteResidentData(personPseudoId);
 
   const questionnaireQuery =
     trpcQuerier.state.usMa.getReentryQuestionnaire.queryOptions({
@@ -59,17 +61,25 @@ export function useReentryQuestionnaire() {
   const { data: questionnaire } = useSuspenseQuery(questionnaireQuery);
 
   const { mutate: save, isPending: isSaving } = useMutation({
-    mutationFn: ({ answers, isCompleted }: SaveAnswersInput) =>
-      trpc.state.usMa.upsertReentryQuestionnaireAnswers.mutate({
+    mutationFn: ({ answers, isCompleted }: SaveAnswersInput) => {
+      if (!canEdit) {
+        return Promise.reject(
+          new Error("View-only users can't save questionnaire answers"),
+        );
+      }
+      return trpc.state.usMa.upsertReentryQuestionnaireAnswers.mutate({
         pseudonymizedId: personPseudoId,
         answers: reentryQuestionnaireAnswersWriteSchema.parse(
           toStoredAnswers(questionFormats, answers),
         ),
         isCompleted,
-      }),
+      });
+    },
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: questionnaireQuery.queryKey }),
-    onError: (error) => captureException(error),
+    onError: (error) => {
+      if (canEdit) captureException(error);
+    },
   });
 
   return {
@@ -78,5 +88,6 @@ export function useReentryQuestionnaire() {
     status: getQuestionnaireStatus(questionnaire),
     save,
     isSaving,
+    canEdit,
   };
 }

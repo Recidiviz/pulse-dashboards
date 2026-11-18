@@ -271,7 +271,8 @@
       "footer": {
         "back": "Back",
         "cancel": "Cancel",
-        "showMore": "Show more"
+        "showMore": "Show more",
+        "viewOnlyError": "You can view these answers, but only the resident can modify them."
       },
       "cancelModal": {
         "heading": "Are you sure you want to leave?",
@@ -429,6 +430,7 @@
       "progress": "{{done}} of {{total}} done",
       "personalizedBadge": "Based on your profile",
       "itemSaveError": "Something went wrong. Tap the option again to retry.",
+      "itemViewOnlyError": "You can view this checklist, but only the resident can modify it.",
       "sections": {
         "ANYTIME": {
           "title": "Complete Anytime",

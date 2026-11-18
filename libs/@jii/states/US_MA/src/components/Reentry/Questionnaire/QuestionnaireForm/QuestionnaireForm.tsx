@@ -54,6 +54,7 @@ export type QuestionnaireFormProps = {
   onNext: () => void;
   onBack?: () => void;
   isSaving?: boolean;
+  isViewOnly?: boolean;
   error?: QuestionErrorKind;
   // Set when editing a completed profile via "Change" on Review.
   editing?: {
@@ -70,6 +71,7 @@ export const QuestionnaireForm = ({
   onNext,
   onBack,
   isSaving,
+  isViewOnly,
   error,
   editing,
 }: QuestionnaireFormProps) => {
@@ -161,6 +163,7 @@ export const QuestionnaireForm = ({
         onCancel={editing?.onCancel}
         saveError={isAnswerMissing ? undefined : error}
         isSaving={isSaving}
+        isViewOnly={isViewOnly}
       >
         {!editing && (
           <SaveHint>

@@ -271,7 +271,8 @@
       "footer": {
         "back": "[US_MA]reentry.questionnaire.footer.back",
         "cancel": "[US_MA]reentry.questionnaire.footer.cancel",
-        "showMore": "[US_MA]reentry.questionnaire.footer.showMore"
+        "showMore": "[US_MA]reentry.questionnaire.footer.showMore",
+        "viewOnlyError": "[US_MA]reentry.questionnaire.footer.viewOnlyError"
       },
       "cancelModal": {
         "heading": "[US_MA]reentry.questionnaire.cancelModal.heading",
@@ -429,6 +430,7 @@
       "progress": "[US_MA]reentry.checklist.progress",
       "personalizedBadge": "[US_MA]reentry.checklist.personalizedBadge",
       "itemSaveError": "[US_MA]reentry.checklist.itemSaveError",
+      "itemViewOnlyError": "[US_MA]reentry.checklist.itemViewOnlyError",
       "sections": {
         "ANYTIME": {
           "title": "[US_MA]reentry.checklist.sections.ANYTIME.title",

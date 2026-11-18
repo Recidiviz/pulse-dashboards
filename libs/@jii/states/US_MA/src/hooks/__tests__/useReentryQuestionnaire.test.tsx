@@ -42,6 +42,7 @@ vi.mock("@sentry/react", async (importOriginal) => ({
 const QUERY_KEY = ["reentry-questionnaire"];
 
 const upsertAnswers = vi.fn();
+const canWriteResidentData = vi.fn();
 
 let queryClient: QueryClient;
 
@@ -50,8 +51,10 @@ beforeEach(() => {
   upsertAnswers.mockReset().mockResolvedValue({});
 
   vi.mocked(captureException).mockClear();
+  canWriteResidentData.mockReturnValue(true);
 
   vi.mocked(useRootStore).mockReturnValue({
+    userStore: { canWriteResidentData },
     apiClient: {
       trpc: {
         state: {
@@ -150,5 +153,45 @@ describe("saving", () => {
 
     await waitFor(() => expect(captureException).toHaveBeenCalled());
     expect(onSuccess).not.toHaveBeenCalled();
+  });
+
+  test("a view-only user's save fails without calling the server or reporting", async () => {
+    queryClient.setQueryData(QUERY_KEY, {
+      id: "record-id",
+      completedAt: null,
+      answers: {},
+    });
+    canWriteResidentData.mockReturnValue(false);
+    const onError = vi.fn();
+    const { result } = render();
+
+    act(() =>
+      result.current.save(
+        { answers: { HOUSING: ["FAMILY"] }, isCompleted: false },
+        { onError },
+      ),
+    );
+
+    await waitFor(() => expect(onError).toHaveBeenCalled());
+    expect(upsertAnswers).not.toHaveBeenCalled();
+    expect(captureException).not.toHaveBeenCalled();
+  });
+});
+
+describe("canEdit", () => {
+  test("is true when the user can write this resident's data", () => {
+    queryClient.setQueryData(QUERY_KEY, null);
+    const { result } = render();
+
+    expect(result.current.canEdit).toBeTrue();
+    expect(canWriteResidentData).toHaveBeenCalledWith("test-pseudo-id");
+  });
+
+  test("is false when the user can only view, such as staff", () => {
+    queryClient.setQueryData(QUERY_KEY, null);
+    canWriteResidentData.mockReturnValue(false);
+    const { result } = render();
+
+    expect(result.current.canEdit).toBeFalse();
   });
 });

@@ -44,6 +44,7 @@ const QUERY_KEY = ["reentry-checklist"];
 
 const fetchSavedItems = vi.fn();
 const updateItem = vi.fn();
+const canWriteResidentData = vi.fn();
 
 const neverFinishes = () => new Promise(() => undefined);
 
@@ -57,8 +58,10 @@ beforeEach(() => {
   ]);
 
   updateItem.mockResolvedValue({});
+  canWriteResidentData.mockReturnValue(true);
 
   vi.mocked(useRootStore).mockReturnValue({
+    userStore: { canWriteResidentData },
     apiClient: {
       trpc: {
         state: {
@@ -102,6 +105,36 @@ const hasSaveError = (
   result: { current: ReturnType<typeof useReentryChecklist> },
   id: string,
 ) => result.current.items.find((item) => item.id === id)?.hasSaveError;
+
+describe("canEdit", () => {
+  test("is true when the user can write this resident's data", () => {
+    const { result } = render();
+
+    expect(result.current.canEdit).toBeTrue();
+    expect(canWriteResidentData).toHaveBeenCalledWith("test-pseudo-id");
+  });
+
+  test("is false when the user can only view, such as staff", () => {
+    canWriteResidentData.mockReturnValue(false);
+    const { result } = render();
+
+    expect(result.current.canEdit).toBeFalse();
+  });
+});
+
+test("a view-only user's save fails without calling the server or reporting", async () => {
+  canWriteResidentData.mockReturnValue(false);
+  const { result } = render();
+
+  act(() => result.current.setChecked("HOUSING_PLAN_AGREEMENT", true));
+
+  await waitFor(() =>
+    expect(hasSaveError(result, "HOUSING_PLAN_AGREEMENT")).toBe(true),
+  );
+  expect(isChecked(result, "HOUSING_PLAN_AGREEMENT")).toBe(false);
+  expect(updateItem).not.toHaveBeenCalled();
+  expect(captureException).not.toHaveBeenCalled();
+});
 
 test("saves the change", async () => {
   const { result } = render();

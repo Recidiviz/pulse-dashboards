@@ -40,6 +40,7 @@ type QuestionnaireFooterProps = {
   onCancel?: () => void;
   saveError?: SaveErrorKind;
   isSaving?: boolean;
+  isViewOnly?: boolean;
   children: ReactNode;
 };
 
@@ -48,6 +49,7 @@ export const QuestionnaireFooter = ({
   onCancel,
   saveError,
   isSaving,
+  isViewOnly,
   children,
 }: QuestionnaireFooterProps) => {
   const { t } = useUsMaTranslations();
@@ -74,7 +76,9 @@ export const QuestionnaireFooter = ({
             icon={<Icon kind="Error" size={20} />}
             description={
               <Markdown options={{ forceInline: true }}>
-                {saveErrorMessages[saveError]}
+                {isViewOnly
+                  ? t(($) => $.reentry.questionnaire.footer.viewOnlyError)
+                  : saveErrorMessages[saveError]}
               </Markdown>
             }
           />

@@ -45,13 +45,15 @@ export const ReentryQuestionnaire = () => {
   const goToChecklist = () =>
     navigate(State.Resident.UsMaReentry.Checklist.buildPath(routeParams));
 
-  const { status, answers, save, isSaving } = useReentryQuestionnaire();
+  const { status, answers, save, isSaving, canEdit } =
+    useReentryQuestionnaire();
   const screen = useQuestionnaireFlow({
     questions,
     sections,
     status,
     storedAnswers: answers,
     save,
+    canEdit,
     onExit: exit,
     onGoToChecklist: goToChecklist,
   });
@@ -80,12 +82,19 @@ export const ReentryQuestionnaire = () => {
               key={screen.props.question.id}
               {...screen.props}
               isSaving={isSaving}
+              isViewOnly={!canEdit}
             />
             <QuestionnaireCancelModal {...screen.cancelDialog} />
           </>
         );
       case "review":
-        return <QuestionnaireReview {...screen.props} isSaving={isSaving} />;
+        return (
+          <QuestionnaireReview
+            {...screen.props}
+            isSaving={isSaving}
+            isViewOnly={!canEdit}
+          />
+        );
       case "completion":
         return <QuestionnaireCompletion {...screen.props} />;
     }

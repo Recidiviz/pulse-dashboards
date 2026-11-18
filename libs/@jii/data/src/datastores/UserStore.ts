@@ -17,7 +17,7 @@
 
 import { makeAutoObservable } from "mobx";
 
-import { Permission } from "~@jii/auth";
+import { canWriteResidentData, Permission } from "~@jii/auth";
 import { StateCode, stateCodes } from "~@jii/configs";
 import { isDemoMode } from "~client-env-utils";
 
@@ -96,6 +96,14 @@ export class UserStore {
 
   hasPermission(permission: Permission): boolean {
     return !!this.authManager.permissions?.includes(permission);
+  }
+
+  canWriteResidentData(residentPseudonymizedId: string): boolean {
+    if (!isAuthorizedState(this.authState)) return false;
+    return canWriteResidentData(
+      this.authState.userProfile,
+      residentPseudonymizedId,
+    );
   }
 
   logOut() {

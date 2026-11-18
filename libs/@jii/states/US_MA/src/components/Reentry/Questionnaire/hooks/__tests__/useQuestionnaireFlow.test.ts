@@ -82,10 +82,13 @@ const trackEvent = vi.fn();
 const callsOf = (eventName: keyof ReentryEvents) =>
   trackEvent.mock.calls.filter(([name]) => name === eventName);
 
+let canEdit: boolean;
+
 beforeEach(() => {
   // mockReset (in the vitest config) clears implementations before each test.
   save.mockImplementation((_input, options) => options?.onSuccess?.());
   vi.mocked(useTrackEvent).mockReturnValue(trackEvent);
+  canEdit = true;
 });
 
 const render = (
@@ -101,6 +104,7 @@ const render = (
         status,
         storedAnswers: props.storedAnswers,
         save,
+        canEdit,
         onExit,
         onGoToChecklist,
       }),
@@ -793,6 +797,16 @@ describe("header action", () => {
     act(() => result.current.headerAction?.onClick());
     expect(onExit).not.toHaveBeenCalled();
     expect(screenOf(result, "question").props.error).toBe("saveAndExit");
+  });
+
+  test("for view-only users, questions offer Close, which exits without saving", () => {
+    canEdit = false;
+    const { result } = render("IN_PROGRESS", { needsCare: "NO" });
+    expect(result.current.headerAction?.kind).toBe("close");
+
+    act(() => result.current.headerAction?.onClick());
+    expect(save).not.toHaveBeenCalled();
+    expect(onExit).toHaveBeenCalled();
   });
 
   test("the save error clears when moving to another question", () => {

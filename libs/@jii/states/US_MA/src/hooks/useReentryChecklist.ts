@@ -41,8 +41,10 @@ export function useReentryChecklist() {
   const { personPseudoId } = useTypedParams(State.Resident);
   const {
     apiClient: { trpc, trpcQuerier },
+    userStore,
   } = useRootStore();
   const queryClient = useQueryClient();
+  const canEdit = userStore.canWriteResidentData(personPseudoId);
 
   const checklistQuery =
     trpcQuerier.state.usMa.getReentryChecklistItemStates.queryOptions({
@@ -56,17 +58,25 @@ export function useReentryChecklist() {
     // last click is the one stored. See
     // https://tanstack.com/query/latest/docs/framework/react/guides/mutations#mutation-scopes
     scope: { id: CHECKLIST_SAVE_ID },
-    mutationFn: (change: ReentryChecklistChange) =>
-      trpc.state.usMa.updateReentryChecklistItemState.mutate({
+    mutationFn: (change: ReentryChecklistChange) => {
+      if (!canEdit) {
+        return Promise.reject(
+          new Error("View-only users can't save checklist changes"),
+        );
+      }
+      return trpc.state.usMa.updateReentryChecklistItemState.mutate({
         pseudonymizedId: personPseudoId,
         ...change,
-      }),
+      });
+    },
     // Returning this promise keeps the save pending until the refetch lands.
     // Otherwise its change stops showing before the cache has the new value,
     // and the box briefly flips back.
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: checklistQuery.queryKey }),
-    onError: (error) => captureException(error),
+    onError: (error) => {
+      if (canEdit) captureException(error);
+    },
   });
 
   // Every save, not just the latest one useMutation tracks, so clicking
@@ -109,6 +119,7 @@ export function useReentryChecklist() {
   return {
     items,
     personalizedItemCount: items.filter((item) => item.isPersonalized).length,
+    canEdit,
     setChecked: (itemId: ReentryChecklistItemId, checked: boolean) =>
       mutate({ itemId, checked }),
   };

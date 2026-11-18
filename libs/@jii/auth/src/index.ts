@@ -17,3 +17,4 @@
 
 export * from "./configs/configs";
 export * from "./configs/permissions";
+export * from "./configs/residentAccess";

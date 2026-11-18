@@ -24,7 +24,7 @@ import { HydrationState } from "~hydration-utils";
 
 import { AuthHandler } from "./types";
 
-const offlineUserIds = z.enum(["default", "nonTranslator"]);
+const offlineUserIds = z.enum(["default", "nonTranslator", "readOnly"]);
 export type OfflineUserId = z.infer<typeof offlineUserIds>;
 
 const OFFLINE_USER_ID_KEY = "offline-user-id";
@@ -45,6 +45,12 @@ export const offlineUsers: Record<OfflineUserId, AuthorizedUserProfile> = {
     stateCode: "OFFLINE",
     allowedStates: [...stateCodes.options],
     permissions: permissionSchema.options.filter((p) => p !== "translator"),
+  },
+  // this user can view resident data but not modify it (e.g. state staff)
+  readOnly: {
+    stateCode: "OFFLINE",
+    allowedStates: [...stateCodes.options],
+    permissions: permissionSchema.options.filter((p) => p !== "global_write"),
   },
 };
 

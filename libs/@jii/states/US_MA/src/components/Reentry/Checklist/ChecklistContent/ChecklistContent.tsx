@@ -43,11 +43,14 @@ export const ChecklistContent = () => {
   const { status, answers } = useReentryQuestionnaire();
   const { questions } = useReentryQuestionnaireDisplay();
 
-  const { items, personalizedItemCount, setChecked } = useReentryChecklist();
+  const { items, personalizedItemCount, setChecked, canEdit } =
+    useReentryChecklist();
 
   const isProfileCompleted = status === "COMPLETED";
   const sections = toChecklistSections(items);
-  const itemSaveError = t(($) => $.reentry.checklist.itemSaveError);
+  const itemSaveError = canEdit
+    ? t(($) => $.reentry.checklist.itemSaveError)
+    : t(($) => $.reentry.checklist.itemViewOnlyError);
 
   // The checklist as it was when the page opened.
   const [initialSnapshot] = useState(() => ({

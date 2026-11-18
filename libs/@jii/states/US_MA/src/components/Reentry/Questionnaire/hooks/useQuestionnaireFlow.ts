@@ -55,6 +55,7 @@ export function useQuestionnaireFlow({
   status,
   storedAnswers,
   save,
+  canEdit,
   onExit,
   onGoToChecklist,
 }: UseQuestionnaireFlowParams): QuestionnaireScreen {
@@ -340,6 +341,9 @@ export function useQuestionnaireFlow({
         }
       };
 
+      // View-only users cannot save - so they get Close instead to exit the flow
+      const questionHeaderAction = canEdit ? saveAndExitAction : closeAction;
+
       const isEditStartQuestion =
         !!editSession && question.id === editSession.startQuestionId;
       // Only set when editing a completed profile from Review.
@@ -350,7 +354,7 @@ export function useQuestionnaireFlow({
 
       return {
         kind: "question",
-        headerAction: isProfileCompleted ? null : saveAndExitAction,
+        headerAction: isProfileCompleted ? null : questionHeaderAction,
         sectionProgress: {
           currentSectionIndex: sectionIndex,
           questionIndexInSection,

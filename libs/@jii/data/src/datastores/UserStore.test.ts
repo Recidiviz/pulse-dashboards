@@ -158,6 +158,18 @@ test("has permission", () => {
   expect(store.hasPermission("enhanced")).toBeTrue();
 });
 
+test("can write resident data", () => {
+  // Default user is resident test-pid
+  expect(store.canWriteResidentData("test-pid")).toBeTrue();
+  expect(store.canWriteResidentData("other-pid")).toBeFalse();
+
+  // Logged out
+  vi.spyOn(store.authManager, "authState", "get").mockReturnValue({
+    status: "unauthorized",
+  });
+  expect(store.canWriteResidentData("test-pid")).toBeFalse();
+});
+
 test("reads externalId from app metadata", () => {
   expect(store.externalId).toBe("123456");
 });
