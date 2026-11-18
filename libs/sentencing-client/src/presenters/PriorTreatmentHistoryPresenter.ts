@@ -25,6 +25,7 @@ import {
   TreatmentProgramCategory,
   UpdatePriorTreatmentHistoryInput,
 } from "../components/OffenderAssessment/PriorTreatmentHistory/types";
+import { getReportDOCTreatmentHistories } from "../components/OffenderAssessment/PriorTreatmentHistory/utils";
 import { SARDetailsPresenter } from "./SARDetailsPresenter";
 
 /**
@@ -78,32 +79,20 @@ export class PriorTreatmentHistoryPresenter {
   }
 
   /**
-   * Returns DOC treatment histories completed on or before the SAR due date,
-   * filtered and sorted by completion date (most recent first).
+   * Returns the DOC treatment histories the report shows, most recently
+   * completed first. See getReportDOCTreatmentHistories.
    */
   get filteredDOCTreatmentHistories(): DOCTreatmentHistory[] {
-    const dueDate = this.SARData?.dueDate;
-    const allHistories = this.DOCTreatmentHistories;
-
-    // Filter to only those completed on or before the SAR due date
-    const filtered = allHistories.filter((history) => {
-      if (!history.completedOn) return false;
-      if (!dueDate) return true; // If no due date, include all completed
-      return new Date(history.completedOn) <= new Date(dueDate);
-    });
-
-    // Sort by completion date (most recent first)
-    return filtered.sort((a, b) => {
-      if (!a.completedOn || !b.completedOn) return 0;
-      return (
-        new Date(b.completedOn).getTime() - new Date(a.completedOn).getTime()
-      );
-    });
+    return getReportDOCTreatmentHistories(
+      this.DOCTreatmentHistories,
+      this.SARData?.dueDate,
+      this.SARData?.lockedAt,
+    );
   }
 
   /**
-   * Returns DOC treatment histories completed on or before the SAR due date,
-   * grouped by program category.
+   * Returns the DOC treatment histories the report shows, grouped by program
+   * category.
    */
   get DOCTreatmentHistoriesByCategory(): Partial<
     Record<TreatmentProgramCategory, DOCTreatmentHistory[]>

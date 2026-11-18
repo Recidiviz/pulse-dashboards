@@ -311,6 +311,7 @@ export const sarRouter = router({
                   programCategory: true,
                   programName: true,
                   completedOn: true,
+                  createdAt: true,
                 },
               },
             },

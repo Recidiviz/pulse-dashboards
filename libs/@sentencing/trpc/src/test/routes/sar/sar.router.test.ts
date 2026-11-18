@@ -149,6 +149,7 @@ describe("SAR router", () => {
                   programCategory,
                   programName,
                   completedOn,
+                  createdAt: expect.any(Date),
                 }),
               ),
           },

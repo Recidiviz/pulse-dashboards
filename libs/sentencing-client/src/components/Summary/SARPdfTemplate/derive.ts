@@ -41,6 +41,7 @@ import {
   TREATMENT_PROGRAM_CATEGORY_LABELS,
 } from "../../OffenderAssessment/PriorTreatmentHistory/constants";
 import { TreatmentProgramCategory } from "../../OffenderAssessment/PriorTreatmentHistory/types";
+import { getReportDOCTreatmentHistories } from "../../OffenderAssessment/PriorTreatmentHistory/utils";
 import {
   getDomainsForAssessmentType,
   ORASDomainRiskLevelField,
@@ -219,24 +220,17 @@ export interface DocTreatmentGroup {
 }
 
 /**
- * DOC incarceration-program histories filtered to on/before the SAR due date,
- * grouped by category with a count+label title and capped per category.
- * Mirrors `PriorTreatmentHistoryPresenter.DOCTreatmentHistoriesByCategory` +
- * `filteredDOCTreatmentHistories`.
+ * DOC incarceration-program histories the report shows (see
+ * `getReportDOCTreatmentHistories`), grouped by category with a count+label
+ * title and capped per category. Mirrors
+ * `PriorTreatmentHistoryPresenter.DOCTreatmentHistoriesByCategory`.
  */
 export const docTreatmentGroups = (sar: SAR): DocTreatmentGroup[] => {
-  const dueDate = sar.dueDate;
-  const histories = (sar.client?.DOCTreatmentHistories ?? [])
-    .filter((h) => {
-      if (!h.completedOn) return false;
-      if (!dueDate) return true;
-      return new Date(h.completedOn) <= new Date(dueDate);
-    })
-    .sort(
-      (a, b) =>
-        new Date(b.completedOn as Date).getTime() -
-        new Date(a.completedOn as Date).getTime(),
-    );
+  const histories = getReportDOCTreatmentHistories(
+    sar.client?.DOCTreatmentHistories ?? [],
+    sar.dueDate,
+    sar.lockedAt,
+  );
 
   const grouped = new Map<TreatmentProgramCategory, typeof histories>();
   for (const h of histories) {

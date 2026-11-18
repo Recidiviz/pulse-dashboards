@@ -17,6 +17,7 @@
 
 import { randomUUID } from "node:crypto";
 
+import _ from "lodash";
 import { z } from "zod";
 
 import { clientHistoryImportSchema } from "~@sentencing/import/models";
@@ -25,7 +26,8 @@ import {
   chunkForStatement,
   inBatches,
 } from "~@sentencing/import/utils/batching";
-import { PrismaClient } from "~@sentencing/prisma/client";
+import { logDataUpdatedEvents } from "~@sentencing/import/utils/events";
+import { PrismaClient, SAREventType } from "~@sentencing/prisma/client";
 
 type EmploymentHistoryRow = NonNullable<
   z.infer<typeof clientHistoryImportSchema>["employment_history"]
@@ -38,37 +40,60 @@ const programKey = (
   completedOn: Date | null,
 ) => `${clientExternalId}|${programName}|${completedOn?.toISOString()}`;
 
+// Sorts jobs so the order they arrive in doesn't count as a change
+const EMPLOYMENT_HISTORY_ORDER = ["startDate", "employerName", "endDate"];
+
 /**
- * Replaces the imported employment history on each client's SARs. Skips
- * reports whose employment history the officer has edited, and completed
- * reports, which shouldn't change underneath them.
+ * Replaces the imported employment history on each client's SARs, and returns
+ * the IDs of the SARs whose jobs changed. Skips reports whose employment
+ * history the officer has edited, and locked reports, which keep the jobs they
+ * had when they locked.
  */
 async function loadEmploymentHistory(
   prismaClient: PrismaClient,
   jobsByClient: Map<string, EmploymentHistoryRow[]>,
-) {
-  if (jobsByClient.size === 0) return;
+): Promise<string[]> {
+  if (jobsByClient.size === 0) return [];
 
   const sars = await prismaClient.sentencingAssessmentReport.findMany({
     where: {
       clientId: { in: [...jobsByClient.keys()] },
       hasManuallyUpdatedEmploymentHistory: false,
-      completionDate: null,
+      lockedAt: null,
     },
-    select: { id: true, clientId: true },
+    select: {
+      id: true,
+      clientId: true,
+      employmentHistories: {
+        where: { importedFromDOC: true },
+        omit: { id: true, createdAt: true, updatedAt: true },
+      },
+    },
   });
-  if (sars.length === 0) return;
+  if (sars.length === 0) return [];
 
-  const newEmploymentHistory = sars.flatMap((sar) =>
-    (jobsByClient.get(sar.clientId) ?? []).map((job) => ({
+  const changedSarIds: string[] = [];
+
+  const newEmploymentHistory = sars.flatMap((sar) => {
+    const jobs = (jobsByClient.get(sar.clientId) ?? []).map((job) => ({
       sentencingAssessmentReportId: sar.id,
       employerName: job.employer_name,
       startDate: job.start_date,
       endDate: job.end_date,
       verifiedByReportAuthor: true,
       importedFromDOC: true,
-    })),
-  );
+    }));
+
+    if (
+      !_.isEqual(
+        _.sortBy(sar.employmentHistories, EMPLOYMENT_HISTORY_ORDER),
+        _.sortBy(jobs, EMPLOYMENT_HISTORY_ORDER),
+      )
+    ) {
+      changedSarIds.push(sar.id);
+    }
+    return jobs;
+  });
 
   // One transaction, so a report never shows its imported jobs half replaced.
   await prismaClient.$transaction([
@@ -87,6 +112,8 @@ async function loadEmploymentHistory(
       prismaClient.employmentHistory.createMany({ data: chunk }),
     ),
   ]);
+
+  return changedSarIds;
 }
 
 export async function transformAndLoadClientHistoryData(
@@ -103,7 +130,7 @@ export async function transformAndLoadClientHistoryData(
 
   // New programs are added as they're written, so a program repeated in a
   // later batch updates the same row.
-  const existingProgramIdsByKey = new Map(
+  const existingProgramsByKey = new Map(
     (
       await prismaClient.dOCTreatmentHistory.findMany({
         select: {
@@ -111,6 +138,7 @@ export async function transformAndLoadClientHistoryData(
           clientExternalId: true,
           programName: true,
           completedOn: true,
+          programCategory: true,
         },
       })
     ).map((program) => [
@@ -119,7 +147,7 @@ export async function transformAndLoadClientHistoryData(
         program.programName,
         program.completedOn,
       ),
-      program.id,
+      _.pick(program, ["id", "programCategory"]),
     ]),
   );
 
@@ -154,31 +182,69 @@ export async function transformAndLoadClientHistoryData(
       ),
     );
 
+    // Clients with a new program, or with a program whose category changes
+    const updatedClientExternalIds = new Set<string>();
+
+    const programRows = [...programsByKey].map(([key, program]) => {
+      const existingProgram = existingProgramsByKey.get(key);
+      // A missing category keeps the current one, so it isn't a change
+      const programChanged =
+        !existingProgram ||
+        (program.category !== undefined &&
+          program.category !== existingProgram.programCategory);
+      if (programChanged) {
+        updatedClientExternalIds.add(program.clientExternalId);
+      }
+      const id = existingProgram?.id ?? randomUUID();
+      existingProgramsByKey.set(key, {
+        id,
+        programCategory:
+          program.category ?? existingProgram?.programCategory ?? null,
+      });
+      return {
+        id,
+        clientExternalId: program.clientExternalId,
+        // Prisma sets this automatically, but raw SQL has to set it itself.
+        updatedAt: new Date(),
+        programCategory: program.category,
+        programName: program.program_name,
+        completedOn: program.completion_date,
+      };
+    });
+
+    // Looked up before the programs are written, so a failed lookup can't
+    // leave program changes saved without their events.
+    const sarsWithUpdatedPrograms =
+      updatedClientExternalIds.size > 0
+        ? await prismaClient.sentencingAssessmentReport.findMany({
+            where: { clientId: { in: [...updatedClientExternalIds] } },
+            select: { id: true },
+          })
+        : [];
+
     // Existing programs are matched by id, so this updates them in place and
     // inserts the new ones with fresh ids.
     await bulkUpsert(prismaClient, {
       table: "DOCTreatmentHistory",
-      rows: [...programsByKey].map(([key, program]) => {
-        const id = existingProgramIdsByKey.get(key) ?? randomUUID();
-        existingProgramIdsByKey.set(key, id);
-        return {
-          id,
-          clientExternalId: program.clientExternalId,
-          // Prisma sets this automatically, but raw SQL has to set it itself.
-          updatedAt: new Date(),
-          programCategory: program.category,
-          programName: program.program_name,
-          completedOn: program.completion_date,
-        };
-      }),
+      rows: programRows,
       conflictColumns: ["id"],
       // A category missing from the import leaves the current one in place.
       keepExistingWhenNull: ["programCategory"],
     });
 
+    // Logged before the employment history loads, so a failure there doesn't
+    // drop the events for programs already written. A SAR whose jobs change
+    // too gets no second event, since logDataUpdatedEvents skips SARs that
+    // already got one in this run.
+    await logDataUpdatedEvents(
+      prismaClient,
+      sarsWithUpdatedPrograms.map(({ id }) => id),
+      SAREventType.DataUpdatedMOCIS,
+    );
+
     // A row without employment history leaves the client's in place, so only
     // rows that have it count, and a later row for the same client wins.
-    await loadEmploymentHistory(
+    const sarIdsWithUpdatedJobs = await loadEmploymentHistory(
       prismaClient,
       new Map(
         rows.flatMap(({ client_external_id, employment_history }) =>
@@ -187,6 +253,12 @@ export async function transformAndLoadClientHistoryData(
             : [],
         ),
       ),
+    );
+
+    await logDataUpdatedEvents(
+      prismaClient,
+      sarIdsWithUpdatedJobs,
+      SAREventType.DataUpdatedMOCIS,
     );
   }
 }

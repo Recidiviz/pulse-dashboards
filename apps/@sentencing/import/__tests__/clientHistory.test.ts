@@ -22,6 +22,8 @@ import { clientHistoryImportSchema } from "~@sentencing/import/models";
 import { testPrismaClient } from "~@sentencing/import/test/setup";
 import { createSAR, fakeClient } from "~@sentencing/import/test/setup/seed";
 import {
+  BEFORE_IMPORT_RUN,
+  findDataUpdatedEvents,
   importFile,
   ImportRowOverrides,
 } from "~@sentencing/import/test/setup/utils";
@@ -281,10 +283,7 @@ describe("import client history data", () => {
         "the officer has edited it",
         { hasManuallyUpdatedEmploymentHistory: true },
       ],
-      [
-        "the SAR is complete",
-        { completionDate: new Date("2026-01-01T00:00:00.000Z") },
-      ],
+      ["the SAR is locked", { lockedAt: new Date("2026-01-01T00:00:00.000Z") }],
     ])(
       "should not add, update, or delete employment history once %s",
       async (_, sarFields) => {
@@ -311,5 +310,128 @@ describe("import client history data", () => {
         expect(await findEmploymentHistory(sar.id)).toEqual(before);
       },
     );
+  });
+
+  describe("data update events", () => {
+    const otherJob = {
+      employer_name: "Other Employer",
+      start_date: EMPLOYMENT_END,
+      end_date: COMPLETED_ON,
+    };
+
+    test("should not log an event for a SAR created in this run", async () => {
+      await createSAR(testPrismaClient);
+
+      await importClientHistory([
+        createClientHistoryImportRow({
+          completed_programs: [completedProgram],
+          employment_history: [job],
+        }),
+      ]);
+
+      expect(await findDataUpdatedEvents(testPrismaClient)).toEqual([]);
+    });
+
+    test("should log one MOCIS event when a SAR's programs and employment history both change", async () => {
+      const sar = await createSAR(testPrismaClient, {
+        createdAt: BEFORE_IMPORT_RUN,
+      });
+
+      await importClientHistory([
+        createClientHistoryImportRow({
+          completed_programs: [completedProgram],
+          employment_history: [job],
+        }),
+      ]);
+
+      expect(await findDataUpdatedEvents(testPrismaClient)).toEqual([
+        expect.objectContaining({ sentencingAssessmentReportId: sar.id }),
+      ]);
+    });
+
+    test("should not log a program event for a locked SAR", async () => {
+      await createSAR(testPrismaClient, {
+        lockedAt: new Date("2026-01-01T00:00:00.000Z"),
+      });
+
+      await importClientHistory([
+        createClientHistoryImportRow({
+          completed_programs: [completedProgram],
+        }),
+      ]);
+
+      expect(await findDataUpdatedEvents(testPrismaClient)).toEqual([]);
+    });
+
+    test("should not log an event when a re-import changes nothing", async () => {
+      await createSAR(testPrismaClient, {
+        createdAt: BEFORE_IMPORT_RUN,
+      });
+      const row = createClientHistoryImportRow({
+        completed_programs: [completedProgram],
+        employment_history: [job],
+      });
+      await importClientHistory([row]);
+      // Cleared so the recent-event check can't hide a second event
+      await testPrismaClient.sAREvent.deleteMany();
+
+      await importClientHistory([row]);
+
+      expect(await findDataUpdatedEvents(testPrismaClient)).toEqual([]);
+    });
+
+    test("should not log an event when a program's category is missing from the import", async () => {
+      await createSAR(testPrismaClient, {
+        createdAt: BEFORE_IMPORT_RUN,
+      });
+      await importClientHistory([
+        createClientHistoryImportRow({
+          completed_programs: [completedProgram],
+        }),
+      ]);
+      await testPrismaClient.sAREvent.deleteMany();
+
+      await importClientHistory([
+        createClientHistoryImportRow({
+          completed_programs: [{ ...completedProgram, category: undefined }],
+        }),
+      ]);
+
+      expect(await findDataUpdatedEvents(testPrismaClient)).toEqual([]);
+    });
+
+    test("should not log an event when employment history arrives in a different order", async () => {
+      await createSAR(testPrismaClient, {
+        createdAt: BEFORE_IMPORT_RUN,
+      });
+      await importClientHistory([
+        createClientHistoryImportRow({ employment_history: [job, otherJob] }),
+      ]);
+      await testPrismaClient.sAREvent.deleteMany();
+
+      await importClientHistory([
+        createClientHistoryImportRow({ employment_history: [otherJob, job] }),
+      ]);
+
+      expect(await findDataUpdatedEvents(testPrismaClient)).toEqual([]);
+    });
+
+    test("should log an event when an employer changes", async () => {
+      const sar = await createSAR(testPrismaClient, {
+        createdAt: BEFORE_IMPORT_RUN,
+      });
+      await importClientHistory([
+        createClientHistoryImportRow({ employment_history: [job] }),
+      ]);
+      await testPrismaClient.sAREvent.deleteMany();
+
+      await importClientHistory([
+        createClientHistoryImportRow({ employment_history: [otherJob] }),
+      ]);
+
+      expect(await findDataUpdatedEvents(testPrismaClient)).toEqual([
+        expect.objectContaining({ sentencingAssessmentReportId: sar.id }),
+      ]);
+    });
   });
 });
