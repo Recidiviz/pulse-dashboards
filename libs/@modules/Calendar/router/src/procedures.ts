@@ -16,7 +16,6 @@
 // =============================================================================
 
 import { TRPCError } from "@trpc/server";
-import type { FastifyRequest } from "fastify";
 
 import {
   type CalendarPrismaClient,
@@ -26,7 +25,10 @@ import type {
   CalendarEntryType,
   CalendarRules,
 } from "~@modules/Calendar/rules";
-import { auth0Procedure, baseProcedure } from "~@modules-server/trpc-base";
+import {
+  baseProcedure,
+  stateScopedProcedure,
+} from "~@modules-server/trpc-base";
 
 import {
   CalendarNotFoundError,
@@ -87,29 +89,6 @@ export function resolveHasRouteAccess(
 const CALENDAR_NOT_FOUND = "Calendar not found";
 
 /**
- * A state code as the StateCode header carries it, such as "US_CO" or
- * "US_DEMO". The header names the state the caller acts in, which may have no
- * Calendar database; the editor procedure then refuses it as another state's.
- */
-const STATE_CODE_PATTERN = /^US_([A-Z]{2}|DEMO)$/;
-
-/**
- * Reads the StateCode request header, which must be an uppercase state code
- * exactly. Fastify lowercases header names. The error never echoes the
- * header, since it's caller-controlled.
- */
-function requireStateCodeHeader(req: FastifyRequest): string {
-  const header = req.headers["statecode"];
-  if (typeof header !== "string" || !STATE_CODE_PATTERN.test(header)) {
-    throw new TRPCError({
-      code: "BAD_REQUEST",
-      message: "Missing or unsupported StateCode header",
-    });
-  }
-  return header;
-}
-
-/**
  * Loads the fixed calendar's row and gives each kind row its entry type.
  * INTERNAL_SERVER_ERROR when the row is missing, because the seed hasn't run,
  * or when a kind row has no entry type in the rules, because then the code and
@@ -160,35 +139,11 @@ async function resolveCalendar<Code extends string>(
 }
 
 /**
- * A signed-in staff user in the state named by the StateCode header. A state
- * user's token must be for that state; a Recidiviz user may act in any state.
- * ctx.user.email is lowercased for audit columns.
+ * A signed-in staff user in the state named by the StateCode header. The
+ * header may name a state with no Calendar database; the editor procedure then
+ * refuses it as another state's.
  */
-export const calendarAuthedProcedure = auth0Procedure.use(
-  async ({ ctx, next }) => {
-    const { user } = ctx;
-    if (!user) {
-      // auth0Procedure already rejects this; the check narrows the type.
-      throw new TRPCError({ code: "UNAUTHORIZED" });
-    }
-    const stateCode = requireStateCodeHeader(ctx.req);
-
-    if (!user.isRecidivizUser && user.stateCode !== stateCode) {
-      throw new TRPCError({ code: "FORBIDDEN" });
-    }
-
-    return next({
-      ctx: {
-        stateCode,
-        user: {
-          email: user.email.toLowerCase(),
-          isRecidivizUser: user.isRecidivizUser,
-          routes: user.routes,
-        },
-      },
-    });
-  },
-);
+export const calendarAuthedProcedure = stateScopedProcedure;
 
 /**
  * Builds the editor procedure for one fixed calendar. The caller must be in
