@@ -88,6 +88,7 @@ const FAKE_DEEPGRAM_TRANSCRIPT_OBJECT = {
 };
 
 const mockFindUploadedRecording = vi.spyOn(tasks, "findUploadedRecording");
+const mockGetRecordingDurationMs = vi.spyOn(tasks, "getRecordingDurationMs");
 const mockTranscribeAudioWithAssemblyAI = vi.spyOn(
   tasks,
   "transcribeAudioWithAssemblyAI",
@@ -108,10 +109,10 @@ vi.spyOn(evaluators, "createEvaluatorClients").mockReturnValue(
 mockFindUploadedRecording.mockImplementation(async () => {
   return {
     filePath: "uploaded-path.m4a",
-    durationMs: 1000,
     uploadedFiles: [{ fileName: "uploaded-path.m4a", sizeBytes: 2048 }],
   };
 });
+mockGetRecordingDurationMs.mockResolvedValue(1000);
 mockExportLabelStudioTask.mockImplementation(
   vi.fn().mockResolvedValue(undefined),
 );
@@ -411,6 +412,10 @@ describe("tasks", () => {
           durationMs: 1000,
         }),
       );
+      expect(mockGetRecordingDurationMs).toHaveBeenCalledWith(
+        "test-bucket",
+        "uploaded-path.m4a",
+      );
       await testAndGetSentryReports(0);
       expect(mockTranscribeAudioWithAssemblyAI).toHaveBeenCalledWith(
         expect.any(String),
@@ -420,10 +425,46 @@ describe("tasks", () => {
       );
     });
 
+    test("Should keep the duration the app reported without measuring the upload", async () => {
+      const startTime = new Date("2026-11-17T15:00:00Z");
+      await testPrismaClient.meeting.update({
+        where: { id: fakeMeeting.id },
+        data: {
+          finalRecordingGCSPath: null,
+          startTime,
+          endTime: null,
+          durationMs: 1834000,
+        },
+      });
+
+      const response = await testServer.inject({
+        method: "POST",
+        url: "/transcribe-audio",
+        headers: { authorization: `Bearer token` },
+        body: {
+          stateCode: "US_NE",
+          meetingId: fakeMeeting.id,
+        },
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(mockGetRecordingDurationMs).not.toHaveBeenCalled();
+
+      const meeting = await testPrismaClient.meeting.findUniqueOrThrow({
+        where: { id: fakeMeeting.id },
+      });
+      expect(meeting).toEqual(
+        expect.objectContaining({
+          finalRecordingGCSPath: "uploaded-path.m4a",
+          durationMs: 1834000,
+          endTime: new Date("2026-11-17T15:30:34Z"),
+        }),
+      );
+    });
+
     test("Should return 500 and set transcription error if the folder holds recordings of different sizes", async () => {
       mockFindUploadedRecording.mockResolvedValueOnce({
         filePath: "US_NE/meeting-1/1760832300.m4a",
-        durationMs: 1000,
         uploadedFiles: [
           { fileName: "US_NE/meeting-1/1760832000.m4a", sizeBytes: 1048576 },
           { fileName: "US_NE/meeting-1/1760832300.m4a", sizeBytes: 524288 },
@@ -468,7 +509,6 @@ describe("tasks", () => {
       ];
       mockFindUploadedRecording.mockResolvedValueOnce({
         filePath: "US_NE/meeting-1/1760832300.m4a",
-        durationMs: 1000,
         uploadedFiles,
       });
       await testPrismaClient.meeting.update({

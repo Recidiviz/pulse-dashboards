@@ -63,6 +63,8 @@ export type CreateMeetingEvent = {
 export type EndMeetingEvent = {
   endTime: Date;
   type: MeetingEventType.Ended;
+  // Absent on events queued by builds that predate sending it.
+  durationMs?: number;
   audioUri?: string;
   audioBlob?: Blob;
   userNotepadNotes?: string;

@@ -92,6 +92,7 @@ export function useProcessOfflineEvent() {
             await endMeeting({
               meetingId: event.meetingId,
               endTime: event.endTime,
+              durationMs: event.durationMs,
               userNotepadNotes: event.userNotepadNotes,
               personId: event.personId,
               personType: event.personType,

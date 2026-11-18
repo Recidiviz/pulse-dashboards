@@ -26,7 +26,7 @@ import {
 } from "react-native-safe-area-context";
 
 import { SortDirection, SortOption } from "~@meetings/app/entities/person";
-import { useNewRecording } from "~@meetings/app/features/recording";
+import { useAudioRecording } from "~@meetings/app/features/recording";
 import { trpc } from "~@meetings/app/shared/api";
 import {
   useIsMobileWidth,
@@ -51,7 +51,7 @@ export function ClientsScreen() {
   useSetDocumentTitle("Clients - Recidiviz Meetings");
   const insets = useSafeAreaInsets();
   const isMobileWidth = useIsMobileWidth();
-  const { state: recordingState } = useNewRecording();
+  const { state: recordingState } = useAudioRecording();
   const isFocused = useIsFocused();
 
   const [search, setSearch] = useState("");

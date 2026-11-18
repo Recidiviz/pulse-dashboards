@@ -55,6 +55,7 @@ import {
   exportLabelStudioTask,
   exportLlmajTriageTask,
   findUploadedRecording,
+  getRecordingDurationMs,
   labelStudioMeetingInclude,
   type LlmajGradedOutputs,
   PIPELINE_VERSION,
@@ -405,17 +406,23 @@ export function registerTaskRoutes(app: FastifyInstance) {
               );
             }
 
+            let durationMs = meeting.durationMs;
+            if (durationMs === null) {
+              durationMs = await getRecordingDurationMs(
+                meeting.recordingsGCSBucket,
+                recording.filePath,
+              );
+            }
+
             meeting = await prisma.meeting.update({
               where: {
                 id: meetingId,
               },
               data: {
                 finalRecordingGCSPath: recording.filePath,
-                durationMs: recording.durationMs,
+                durationMs,
                 ...(!meeting.endTime && {
-                  endTime: new Date(
-                    meeting.startTime.getTime() + recording.durationMs,
-                  ),
+                  endTime: new Date(meeting.startTime.getTime() + durationMs),
                 }),
               },
               include: { client: true, resident: true },

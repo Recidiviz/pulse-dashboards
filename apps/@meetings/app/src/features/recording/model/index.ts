@@ -16,9 +16,6 @@
 // =============================================================================
 
 export { useActiveMeetingStore } from "./activeMeetingStore";
-export {
-  RecordingProvider as NewRecordingProvider,
-  useAudioRecording as useNewRecording,
-} from "./RecordingProvider";
+export { RecordingProvider, useAudioRecording } from "./RecordingProvider";
 export * from "./types";
 export { useStillTherePrompt } from "./useStillTherePrompt";

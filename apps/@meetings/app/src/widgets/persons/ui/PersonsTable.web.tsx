@@ -36,7 +36,7 @@ import {
 } from "~@meetings/app/entities/person";
 import {
   useActiveMeetingStore,
-  useNewRecording,
+  useAudioRecording,
 } from "~@meetings/app/features/recording";
 import { Person, PersonType, trpc } from "~@meetings/app/shared/api";
 import BgAvatarImage from "~@meetings/app/shared/assets/images/bg-avatar.png";
@@ -95,7 +95,7 @@ export function PersonsTable({
   const navigation = useNavigation<ProfileNavProp>();
   const { meetingId: activeMeetingId, person: recordingPerson } =
     useActiveMeetingStore();
-  const { state: recorderState } = useNewRecording();
+  const { state: recorderState } = useAudioRecording();
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const serializedSortBy = serializeSort(sort.sortBy as SortOption) as any;

@@ -159,14 +159,12 @@ function getNewestRecording(files: UploadedFile[]) {
 }
 
 /**
- * Returns the newest audio file uploaded for a meeting, its length, and every
- * audio file in the folder, or null when the folder holds no audio. For
- * example, a folder holding 1760832000.m4a and a retried 1760832090.m4a
- * returns:
+ * Returns the newest audio file uploaded for a meeting and every audio file in
+ * the folder, or null when the folder holds no audio. For example, a folder
+ * holding 1760832000.m4a and a retried 1760832090.m4a returns:
  *
  *   {
  *     filePath: "US_NE/abc123/1760832090.m4a",
- *     durationMs: 1834000,
  *     uploadedFiles: [
  *       { fileName: "US_NE/abc123/1760832000.m4a", sizeBytes: 29360128 },
  *       { fileName: "US_NE/abc123/1760832090.m4a", sizeBytes: 29360128 },
@@ -178,7 +176,6 @@ export async function findUploadedRecording(
   folderName: string,
 ): Promise<{
   filePath: string;
-  durationMs: number;
   uploadedFiles: UploadedFile[];
 } | null> {
   if (isLocalMode()) {
@@ -186,7 +183,9 @@ export async function findUploadedRecording(
       process.env["LOCAL_STORAGE_DIR"] ||
       path.join(os.tmpdir(), "meetings-local");
     const meetingDir = path.join(localStorageDir, folderName);
-    if (!fs.existsSync(meetingDir)) return null;
+    if (!fs.existsSync(meetingDir)) {
+      return null;
+    }
 
     const uploadedFiles = fs
       .readdirSync(meetingDir)
@@ -196,15 +195,11 @@ export async function findUploadedRecording(
         sizeBytes: fs.statSync(path.join(meetingDir, fileName)).size,
       }));
     const newest = getNewestRecording(uploadedFiles);
-    if (!newest) return null;
+    if (!newest) {
+      return null;
+    }
 
-    return {
-      filePath: newest.fileName,
-      durationMs: await getAudioDurationMs(
-        path.join(localStorageDir, newest.fileName),
-      ),
-      uploadedFiles,
-    };
+    return { filePath: newest.fileName, uploadedFiles };
   }
 
   const bucket = new Storage().bucket(bucketName);
@@ -213,23 +208,12 @@ export async function findUploadedRecording(
     .filter((f) => isAudioFile(f.name))
     .map((f) => ({ fileName: f.name, sizeBytes: Number(f.metadata.size) }));
   const newest = getNewestRecording(uploadedFiles);
-  if (!newest) return null;
 
-  // ffprobe needs a local file, and /tmp is tmpfs on Cloud Run, so the
-  // directory has to be removed even when the probe fails.
-  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "recording-"));
-  try {
-    const tempFilePath = path.join(tempDir, path.basename(newest.fileName));
-    await bucket.file(newest.fileName).download({ destination: tempFilePath });
-
-    return {
-      filePath: newest.fileName,
-      durationMs: await getAudioDurationMs(tempFilePath),
-      uploadedFiles,
-    };
-  } finally {
-    fs.rmSync(tempDir, { recursive: true, force: true });
+  if (!newest) {
+    return null;
   }
+
+  return { filePath: newest.fileName, uploadedFiles };
 }
 
 function getLocalAudioFilePath(finalRecordingFilePath: string) {
@@ -243,6 +227,27 @@ function getLocalAudioFilePath(finalRecordingFilePath: string) {
   }
 
   return localFilePath;
+}
+
+export async function getRecordingDurationMs(
+  bucketName: string,
+  filePath: string,
+): Promise<number> {
+  if (isLocalMode()) {
+    return getAudioDurationMs(getLocalAudioFilePath(filePath));
+  }
+
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "recording-"));
+  try {
+    const tempFilePath = path.join(tempDir, path.basename(filePath));
+    await new Storage()
+      .bucket(bucketName)
+      .file(filePath)
+      .download({ destination: tempFilePath });
+    return await getAudioDurationMs(tempFilePath);
+  } finally {
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  }
 }
 
 export async function transcribeAudioWithAssemblyAI(

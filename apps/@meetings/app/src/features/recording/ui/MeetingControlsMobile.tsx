@@ -29,7 +29,7 @@ import { formatDurationNumeric } from "../../../shared/lib/format";
 import { BlockLink } from "../../../shared/ui/BlockLink";
 import { RecordingIndicator } from "../../../shared/ui/RecordingIndicator";
 import { Typography } from "../../../shared/ui/Typography";
-import { useActiveMeetingStore, useNewRecording } from "../model";
+import { useActiveMeetingStore, useAudioRecording } from "../model";
 import { useAudioErrorDetection } from "../model/useAudioErrorDetection";
 import { MicIndicator } from "./MicIndicator";
 
@@ -55,7 +55,7 @@ export function MeetingControlsMobile({ onHeightChange }: Props) {
     pauseRecording,
     state: recorderState,
     durationReached,
-  } = useNewRecording();
+  } = useAudioRecording();
   const { micStatus } = useAudioErrorDetection({
     isRecording: recorderState === "recording",
     audioLevel,

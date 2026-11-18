@@ -21,7 +21,7 @@ import { TouchableOpacity, View } from "react-native";
 
 import {
   useActiveMeetingStore,
-  useNewRecording,
+  useAudioRecording,
 } from "~@meetings/app/features/recording";
 import { Person } from "~@meetings/app/shared/api";
 import PauseSvg from "~@meetings/app/shared/assets/icons/pause.svg";
@@ -61,7 +61,7 @@ const MeetingInProgressBar = ({
     pauseRecording,
     resumeRecording,
     state: recorderState,
-  } = useNewRecording();
+  } = useAudioRecording();
 
   const onEndPress = () => {
     pauseRecording();

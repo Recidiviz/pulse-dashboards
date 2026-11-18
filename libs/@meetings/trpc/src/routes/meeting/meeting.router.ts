@@ -434,7 +434,7 @@ export const meetingRouter = router({
     .input(endMeetingInputSchema)
     .mutation(
       async ({
-        input: { meetingId, startTime, endTime, userNotepadNotes },
+        input: { meetingId, startTime, endTime, userNotepadNotes, durationMs },
         ctx: { prisma, stateCode, user, isSkipAuth },
       }) => {
         const meeting = await prisma.meeting.findUnique({
@@ -464,6 +464,7 @@ export const meetingRouter = router({
               startTime,
               endTime,
               userNotepadNotes,
+              durationMs,
             },
           });
         } catch (e) {

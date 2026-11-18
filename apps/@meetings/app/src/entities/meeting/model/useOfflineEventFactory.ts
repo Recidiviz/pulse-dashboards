@@ -157,7 +157,7 @@ export function useOfflineEventFactory() {
       }
 
       case MeetingEventType.Ended: {
-        const { meetingId, personId, personType, endTime } =
+        const { meetingId, personId, personType, endTime, durationMs } =
           event as EndMeetingEvent;
         if (!personId || !personType) break;
 
@@ -168,6 +168,7 @@ export function useOfflineEventFactory() {
               return {
                 ...m,
                 endTime,
+                ...(durationMs !== undefined && { durationMs }),
                 postMeetingProcessingStatus: "TRANSCRIPTION_QUEUED" as const,
               };
             }),
@@ -181,6 +182,7 @@ export function useOfflineEventFactory() {
                 return {
                   ...m,
                   endTime,
+                  ...(durationMs !== undefined && { durationMs }),
                   postMeetingProcessingStatus: "TRANSCRIPTION_QUEUED" as const,
                 };
               }),
@@ -192,6 +194,7 @@ export function useOfflineEventFactory() {
           return {
             ...old,
             endTime,
+            ...(durationMs !== undefined && { durationMs }),
             postMeetingProcessingStatus: "TRANSCRIPTION_QUEUED" as const,
           };
         });

@@ -42,6 +42,7 @@ import {
 import {
   cleanupStaleLocalFiles,
   findUploadedRecording,
+  getRecordingDurationMs,
   getSignedUrlForNewRecording,
   getSignedUrlForRecording,
   transcribeAudioWithAssemblyAI,
@@ -127,7 +128,7 @@ describe("utils", () => {
       expect(result).toBeNull();
     });
 
-    test("Should return the recording and its duration, ignoring non-audio files", async () => {
+    test("Should return the recording, ignoring non-audio files", async () => {
       const result = await findUploadedRecording(
         AUDIO_RECORDINGS_BUCKET_NAME,
         "single-recording-folder",
@@ -135,7 +136,6 @@ describe("utils", () => {
 
       expect(result).toEqual({
         filePath: "single-recording-folder/1760832000.m4a",
-        durationMs: 1500,
         uploadedFiles: [
           {
             fileName: "single-recording-folder/1760832000.m4a",
@@ -153,7 +153,6 @@ describe("utils", () => {
 
       expect(result).toEqual({
         filePath: "multiple-recordings-folder/1760832000.m4a",
-        durationMs: 1500,
         uploadedFiles: expect.arrayContaining([
           {
             fileName: "multiple-recordings-folder/1760832000.m4a",
@@ -167,9 +166,7 @@ describe("utils", () => {
       });
     });
 
-    // /tmp is tmpfs on Cloud Run, so a leaked download holds the container's
-    // memory until the instance recycles.
-    test("Should remove its temp directory after probing", async () => {
+    test("Should not download the recording", async () => {
       const mkdtempSpy = vi.spyOn(fs, "mkdtempSync");
 
       try {
@@ -177,6 +174,48 @@ describe("utils", () => {
           AUDIO_RECORDINGS_BUCKET_NAME,
           "single-recording-folder",
         );
+
+        expect(mkdtempSpy).not.toHaveBeenCalled();
+      } finally {
+        mkdtempSpy.mockRestore();
+      }
+    });
+  });
+
+  describe("getRecordingDurationMs", () => {
+    const DURATION_BUCKET_NAME = "test-duration-recordings";
+    const filePath = "duration-folder/1760832000.m4a";
+
+    beforeAll(async () => {
+      const storage = new Storage({
+        apiEndpoint: GCS_API_ENDPOINT,
+        projectId: "test",
+      });
+      await storage.createBucket(DURATION_BUCKET_NAME);
+      await storage
+        .bucket(DURATION_BUCKET_NAME)
+        .upload("__tests__/data/1.m4a", {
+          destination: filePath,
+          resumable: false,
+        });
+    });
+
+    test("Should return the recording's length from ffprobe", async () => {
+      const durationMs = await getRecordingDurationMs(
+        DURATION_BUCKET_NAME,
+        filePath,
+      );
+
+      expect(durationMs).toBe(1500);
+    });
+
+    // /tmp is tmpfs on Cloud Run, so a leaked download holds the container's
+    // memory until the instance recycles.
+    test("Should remove its temp directory after probing", async () => {
+      const mkdtempSpy = vi.spyOn(fs, "mkdtempSync");
+
+      try {
+        await getRecordingDurationMs(DURATION_BUCKET_NAME, filePath);
 
         const tempDir = mkdtempSpy.mock.results[0]?.value;
         expect(tempDir).toMatch(/recording-/);
@@ -456,7 +495,7 @@ describe("utils", () => {
         expect(result).toBeNull();
       });
 
-      test("Should return the recording and its duration", async () => {
+      test("Should return the recording", async () => {
         const result = await findUploadedRecording(
           AUDIO_RECORDINGS_BUCKET_NAME,
           meetingId,
@@ -464,7 +503,6 @@ describe("utils", () => {
 
         expect(result).toEqual({
           filePath: `${meetingId}/1760832000.m4a`,
-          durationMs: 1500,
           uploadedFiles: [
             {
               fileName: `${meetingId}/1760832000.m4a`,
@@ -488,7 +526,6 @@ describe("utils", () => {
 
         expect(result).toEqual({
           filePath: `${meetingId}/1760832000.m4a`,
-          durationMs: 1500,
           uploadedFiles: expect.arrayContaining([
             {
               fileName: `${meetingId}/999999999.m4a`,
@@ -496,6 +533,24 @@ describe("utils", () => {
             },
           ]),
         });
+      });
+    });
+
+    describe("getRecordingDurationMs (local mode)", () => {
+      test("Should return the length of the file in local storage", async () => {
+        const meetingDir = path.join(testStorageDir, "local-duration-meeting");
+        fs.mkdirSync(meetingDir, { recursive: true });
+        fs.copyFileSync(
+          "__tests__/data/1.m4a",
+          path.join(meetingDir, "1760832000.m4a"),
+        );
+
+        const durationMs = await getRecordingDurationMs(
+          AUDIO_RECORDINGS_BUCKET_NAME,
+          "local-duration-meeting/1760832000.m4a",
+        );
+
+        expect(durationMs).toBe(1500);
       });
     });
 

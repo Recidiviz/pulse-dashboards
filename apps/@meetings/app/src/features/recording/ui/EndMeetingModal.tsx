@@ -27,7 +27,7 @@ import { AUDIO_FORMATS } from "~@meetings/config";
 import { Button } from "../../../shared/ui/Button";
 import Modal from "../../../shared/ui/Modal";
 import { Typography } from "../../../shared/ui/Typography";
-import { useActiveMeetingStore, useNewRecording } from "../model";
+import { useActiveMeetingStore, useAudioRecording } from "../model";
 import { ModalConfirmationBackdrop } from "./ModalConfirmationBackdrop";
 
 export function EndMeetingModal() {
@@ -41,7 +41,8 @@ export function EndMeetingModal() {
     setShowEndModal,
     controlsDisabled,
   } = useActiveMeetingStore();
-  const { finalizeRecording, resumeRecording } = useNewRecording();
+  const { finalizeRecording, resumeRecording, durationMs } =
+    useAudioRecording();
   const endMeeting = useEndMeeting();
   const upload = useUploadSegment();
   const { showError, captureError } = useErrorCapture();
@@ -111,6 +112,8 @@ export function EndMeetingModal() {
       return;
     }
 
+    // durationMs comes in with decimal on mobile, so round it
+    const roundedDuration = Math.round(durationMs);
     try {
       await endMeeting.mutateAsync({
         meetingId,
@@ -122,6 +125,7 @@ export function EndMeetingModal() {
         audioBlob,
         person,
         queueForRetry,
+        durationMs: roundedDuration > 0 ? roundedDuration : undefined,
       });
       Sentry.logger.info("meeting.end", { meetingId });
     } catch (error) {

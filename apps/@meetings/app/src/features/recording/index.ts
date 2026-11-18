@@ -23,9 +23,9 @@ export {
   type MicErrorType,
 } from "./lib/micError";
 export {
-  NewRecordingProvider,
+  RecordingProvider,
   useActiveMeetingStore,
-  useNewRecording,
+  useAudioRecording,
 } from "./model";
 export * from "./model/types";
 export { MeetingControlsMobile } from "./ui/MeetingControlsMobile";

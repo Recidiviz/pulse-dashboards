@@ -32,7 +32,7 @@ import { OfflineIndicator } from "../../../shared/ui/OfflineIndicator";
 import { RecordingIndicator } from "../../../shared/ui/RecordingIndicator";
 import { Typography } from "../../../shared/ui/Typography";
 import { useActiveMeetingStore } from "../model";
-import { useNewRecording } from "../model";
+import { useAudioRecording } from "../model";
 import { useAudioErrorDetection } from "../model/useAudioErrorDetection";
 import { MeetingModalLayout } from "./MeetingModalLayout";
 import { MicIndicator } from "./MicIndicator";
@@ -58,7 +58,7 @@ export const MeetingFullSizeModal = () => {
     resumeRecording,
     state: recorderState,
     durationReached,
-  } = useNewRecording();
+  } = useAudioRecording();
 
   const onEnd = () => {
     pauseRecording();

@@ -25,13 +25,13 @@ import { Button } from "~@meetings/app/shared/ui/Button";
 import Modal from "~@meetings/app/shared/ui/Modal";
 import { Typography } from "~@meetings/app/shared/ui/Typography";
 
-import { useActiveMeetingStore, useNewRecording } from "../model";
+import { useActiveMeetingStore, useAudioRecording } from "../model";
 import { ModalConfirmationBackdrop } from "./ModalConfirmationBackdrop";
 
 export function StillThereModal() {
   const { setShowStillThereModal, setShowEndModal, markActivity } =
     useActiveMeetingStore();
-  const { durationMs, pauseRecording } = useNewRecording();
+  const { durationMs, pauseRecording } = useAudioRecording();
   const ping = useAudioPlayer(pingSound);
 
   useEffect(() => {

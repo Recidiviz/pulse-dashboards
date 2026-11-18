@@ -68,6 +68,7 @@ export function useEndMeeting() {
           personId,
           personType,
           endTime,
+          durationMs: vars.durationMs,
           userNotepadNotes: vars.userNotepadNotes,
           audioUri,
           audioBlob,

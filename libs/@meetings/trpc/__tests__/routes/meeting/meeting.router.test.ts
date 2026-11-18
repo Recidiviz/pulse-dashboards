@@ -1441,6 +1441,49 @@ describe("meeting router", () => {
         }),
       );
     });
+
+    test("Should store the duration the app reports", async () => {
+      await testTRPCClient.v1.meeting.endMeeting.mutate({
+        meetingId: fakeActiveMeeting.id,
+        endTime: FAKE_DATE,
+        durationMs: 1834000,
+      });
+
+      const updatedMeeting = await testPrismaClient.meeting.findUnique({
+        where: { id: fakeActiveMeeting.id },
+      });
+      expect(updatedMeeting?.durationMs).toBe(1834000);
+    });
+
+    test("Should leave a stored duration alone when the app does not send one", async () => {
+      await testPrismaClient.meeting.update({
+        where: { id: fakeActiveMeeting.id },
+        data: { durationMs: 1834000 },
+      });
+
+      await testTRPCClient.v1.meeting.endMeeting.mutate({
+        meetingId: fakeActiveMeeting.id,
+        endTime: FAKE_DATE,
+      });
+
+      const updatedMeeting = await testPrismaClient.meeting.findUnique({
+        where: { id: fakeActiveMeeting.id },
+      });
+      expect(updatedMeeting?.durationMs).toBe(1834000);
+    });
+
+    test.each([0, -1000, 1834512.6])(
+      "Should reject a duration of %s",
+      async (durationMs) => {
+        await expect(
+          testTRPCClient.v1.meeting.endMeeting.mutate({
+            meetingId: fakeActiveMeeting.id,
+            endTime: FAKE_DATE,
+            durationMs,
+          }),
+        ).rejects.toMatchObject({ data: { code: "BAD_REQUEST" } });
+      },
+    );
   });
 
   describe("approveSection", () => {

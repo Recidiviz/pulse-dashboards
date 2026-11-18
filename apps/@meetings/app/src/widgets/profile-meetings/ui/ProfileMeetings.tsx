@@ -49,7 +49,7 @@ import { useFeedbackLauncherBottomOffset } from "~@meetings/app/features/interco
 import {
   MeetingControlsMobile,
   useActiveMeetingStore,
-  useNewRecording,
+  useAudioRecording,
 } from "~@meetings/app/features/recording";
 import { useAnalytics } from "~@meetings/app/shared/analytics";
 import { Person, PersonType } from "~@meetings/app/shared/api";
@@ -101,7 +101,7 @@ export const ProfileMeetings = ({
   const meetingTypes = agencyConfigs[stateCode].meetingTypes;
   const isPlannerVisible = useIsSuccessPlannerVisible(personType === "client");
   const { openMeeting, setNote: setRecordingNote } = useActiveMeetingStore();
-  const { startRecording, state: recordingState } = useNewRecording();
+  const { startRecording, state: recordingState } = useAudioRecording();
 
   const openAudioUpload = useAudioUploadStore((s) => s.open);
   const setUploadNotepadNotes = useAudioUploadStore(

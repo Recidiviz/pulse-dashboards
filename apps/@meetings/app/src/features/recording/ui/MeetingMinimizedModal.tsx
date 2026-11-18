@@ -29,7 +29,7 @@ import { FloatingCard } from "../../../shared/ui/FloatingCard";
 import LinearProgressBar from "../../../shared/ui/LinearProgressBar";
 import { RecordingIndicator } from "../../../shared/ui/RecordingIndicator";
 import { Typography } from "../../../shared/ui/Typography";
-import { useActiveMeetingStore, useNewRecording } from "../model";
+import { useActiveMeetingStore, useAudioRecording } from "../model";
 
 export function MeetingMinimizedModal() {
   const {
@@ -48,7 +48,7 @@ export function MeetingMinimizedModal() {
     resumeRecording,
     state: recorderState,
     durationReached,
-  } = useNewRecording();
+  } = useAudioRecording();
 
   const onEnd = () => {
     pauseRecording();

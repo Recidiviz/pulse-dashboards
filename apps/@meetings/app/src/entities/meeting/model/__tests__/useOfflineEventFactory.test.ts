@@ -202,6 +202,35 @@ describe("useOfflineEventFactory", () => {
       );
     });
 
+    it("shows the reported duration in the cache, keeping the cached one when none was reported", () => {
+      const { result } = renderHook(() => useOfflineEventFactory());
+      result.current.dispatch({
+        type: MeetingEventType.Ended,
+        meetingId: MEETING_ID,
+        personId: PERSON_ID,
+        personType: "client",
+        endTime: END_TIME,
+        durationMs: 1834000,
+      });
+      result.current.dispatch({
+        type: MeetingEventType.Ended,
+        meetingId: MEETING_ID,
+        personId: PERSON_ID,
+        personType: "client",
+        endTime: END_TIME,
+      });
+
+      const cached = [{ id: MEETING_ID, endTime: null, durationMs: 5000 }];
+      const [[, withDuration], [, withoutDuration]] =
+        mockClientSetData.mock.calls;
+      expect(withDuration(cached)).toContainEqual(
+        expect.objectContaining({ id: MEETING_ID, durationMs: 1834000 }),
+      );
+      expect(withoutDuration(cached)).toContainEqual(
+        expect.objectContaining({ id: MEETING_ID, durationMs: 5000 }),
+      );
+    });
+
     it("updates the target meeting in the client cache with endTime and TRANSCRIPTION_QUEUED status", () => {
       const { result } = renderHook(() => useOfflineEventFactory());
       result.current.dispatch({

@@ -167,6 +167,7 @@ export const endMeetingInputSchema = z.object({
   meetingId: z.string(),
   startTime: z.date().optional(),
   endTime: z.date().optional(),
+  durationMs: z.number().positive().int().optional(),
   userNotepadNotes: z.string().max(100000).optional(),
 });
 

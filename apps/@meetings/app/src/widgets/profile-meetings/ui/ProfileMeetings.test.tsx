@@ -76,7 +76,7 @@ jest.mock("~@meetings/app/features/recording", () => ({
     openMeeting: mockOpenMeeting,
     setNote: mockSetNote,
   })),
-  useNewRecording: jest.fn(() => ({
+  useAudioRecording: jest.fn(() => ({
     startRecording: mockStartRecording,
     state: "idle",
   })),

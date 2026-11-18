@@ -28,7 +28,7 @@ import {
 } from "~@meetings/app/features/offline-sync";
 import {
   MeetingModal,
-  NewRecordingProvider,
+  RecordingProvider,
 } from "~@meetings/app/features/recording";
 import useIsOnline from "~@meetings/app/shared/lib/useIsOnline";
 
@@ -42,7 +42,7 @@ export function AuthenticatedContent() {
   const { openMessenger } = useIntercom();
 
   return (
-    <NewRecordingProvider>
+    <RecordingProvider>
       <SafeAreaProvider>
         <DrawerNavigator />
         <MeetingModal />
@@ -50,6 +50,6 @@ export function AuthenticatedContent() {
         <ReconnectStatus onRetry={forceDrain} isVisible={isDraining} />
         <FeedbackLauncher onPress={openMessenger} />
       </SafeAreaProvider>
-    </NewRecordingProvider>
+    </RecordingProvider>
   );
 }

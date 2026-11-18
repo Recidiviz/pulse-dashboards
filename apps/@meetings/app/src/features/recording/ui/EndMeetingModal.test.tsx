@@ -246,6 +246,37 @@ describe("EndMeetingModal", () => {
     expect(useActiveMeetingStore.getState().controlsDisabled).toBe(false);
   });
 
+  it("sends the recorder's duration rounded to whole milliseconds", async () => {
+    (useAudioRecording as jest.Mock).mockReturnValue({
+      finalizeRecording: mockFinalizeRecording,
+      resumeRecording: mockResumeRecording,
+      durationMs: 1834512.6,
+    });
+
+    await pressFinishAndSave();
+
+    expect(mockEndMeeting).toHaveBeenCalledWith(
+      expect.objectContaining({ durationMs: 1834513 }),
+    );
+  });
+
+  it.each([0, 0.4, undefined])(
+    "omits a duration of %s so the server measures the upload",
+    async (durationMs) => {
+      (useAudioRecording as jest.Mock).mockReturnValue({
+        finalizeRecording: mockFinalizeRecording,
+        resumeRecording: mockResumeRecording,
+        durationMs,
+      });
+
+      await pressFinishAndSave();
+
+      expect(mockEndMeeting).toHaveBeenCalledWith(
+        expect.objectContaining({ durationMs: undefined }),
+      );
+    },
+  );
+
   it("sends an empty note as undefined", async () => {
     useActiveMeetingStore.setState({ note: "" });
 

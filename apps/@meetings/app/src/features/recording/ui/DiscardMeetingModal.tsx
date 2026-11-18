@@ -25,7 +25,7 @@ import { useErrorCapture } from "~@meetings/app/shared/lib/errors";
 import { Button } from "../../../shared/ui/Button";
 import Modal from "../../../shared/ui/Modal";
 import { Typography } from "../../../shared/ui/Typography";
-import { useActiveMeetingStore, useNewRecording } from "../model";
+import { useActiveMeetingStore, useAudioRecording } from "../model";
 import { ModalConfirmationBackdrop } from "./ModalConfirmationBackdrop";
 
 export function DiscardMeetingModal() {
@@ -38,7 +38,7 @@ export function DiscardMeetingModal() {
     setShowDiscardModal,
     controlsDisabled,
   } = useActiveMeetingStore();
-  const { discardRecording, resumeRecording } = useNewRecording();
+  const { discardRecording, resumeRecording } = useAudioRecording();
   const discard = useDiscardMeeting();
   const { captureError } = useErrorCapture();
   const [discardCountdown, setDiscardCountdown] = useState(3);
