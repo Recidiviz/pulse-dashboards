@@ -25,6 +25,7 @@ import styled from "styled-components";
 import {
   BackLink,
   ButtonLink,
+  CollapsibleSection,
   CopyWrapper,
   HomepageSectionHeading,
   PageContainer,
@@ -39,9 +40,8 @@ import { Icon, palette } from "~design-system";
 import { withPresenterManager } from "~hydration-utils";
 
 import { ProgramCatalogPresenter } from "../../presenter/ProgramCatalogPresenter";
-import type { Program } from "../../types";
+import type { Program, TFn } from "../../types";
 import { ProgramCatalogProps } from "../../types";
-import { CategorySection } from "../CategorySection/CategorySection";
 import { FilterSection } from "../FilterSection/FilterSection";
 import { ProgramCard } from "../ProgramCard/ProgramCard";
 import { ProgramDetailModal } from "../ProgramDetailModal/ProgramDetailModal";
@@ -61,9 +61,29 @@ const Description = styled(CopyWrapper)`
 const CategoriesList = styled.div`
   display: flex;
   flex-direction: column;
-  gap: ${rem(36)};
+  gap: ${rem(spacing.xs)};
   padding-bottom: ${rem(spacing.lg)};
 `;
+
+const Content = styled.div`
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: ${rem(spacing.md)};
+`;
+
+function getCategoryBadgeLabel(
+  t: TFn,
+  programCount: number,
+  totalCount: number | undefined,
+): string {
+  if (totalCount !== undefined && totalCount > programCount) {
+    return t(($) => $.programs.category.programCountFiltered, {
+      count: programCount,
+      total: totalCount,
+    });
+  }
+  return t(($) => $.programs.category.programCount, { count: programCount });
+}
 
 const ManagedComponent: FC<{ presenter: ProgramCatalogPresenter }> = observer(
   function ProgramCatalogManaged({ presenter }) {
@@ -117,26 +137,30 @@ const ManagedComponent: FC<{ presenter: ProgramCatalogPresenter }> = observer(
         <CategoriesList>
           {presenter.filteredProgramsByCategory.map(
             ({ category, programs }) => (
-              <CategorySection
+              <CollapsibleSection
                 key={category}
-                categoryName={category}
-                programCount={programs.length}
-                totalCount={presenter.totalProgramsByCategory.get(category)}
-                t={t}
-                defaultExpanded={defaultExpanded}
+                title={category}
+                badgeLabel={getCategoryBadgeLabel(
+                  t,
+                  programs.length,
+                  presenter.totalProgramsByCategory.get(category),
+                )}
+                defaultOpen={defaultExpanded}
               >
-                {programs.map((program) => (
-                  <ProgramCard
-                    key={`${program.programId}-${program.title}`}
-                    program={program}
-                    onToggleStar={handleToggleStar}
-                    onClick={presenter.setSelectedProgram}
-                    showCredits={showCredits}
-                    showStars={showStars}
-                    t={t}
-                  />
-                ))}
-              </CategorySection>
+                <Content>
+                  {programs.map((program) => (
+                    <ProgramCard
+                      key={`${program.programId}-${program.title}`}
+                      program={program}
+                      onToggleStar={handleToggleStar}
+                      onClick={presenter.setSelectedProgram}
+                      showCredits={showCredits}
+                      showStars={showStars}
+                      t={t}
+                    />
+                  ))}
+                </Content>
+              </CollapsibleSection>
             ),
           )}
         </CategoriesList>

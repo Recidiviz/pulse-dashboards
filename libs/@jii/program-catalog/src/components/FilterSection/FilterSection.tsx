@@ -91,7 +91,7 @@ const FilterSummary = styled.summary`
 `;
 
 const FilterDetails = styled.details`
-  margin-bottom: ${rem(spacing.lg)};
+  margin-bottom: ${rem(spacing.sm)};
   padding: ${rem(spacing.md)};
   border-top: 1px solid ${palette.slate20};
   border-bottom: 1px solid ${palette.slate20};

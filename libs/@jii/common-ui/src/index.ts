@@ -28,6 +28,7 @@ export * from "./CallToActionCard/CallToActionCard";
 export * from "./Card";
 export * from "./Checkbox";
 export * from "./Chip";
+export * from "./CollapsibleSection/CollapsibleSection";
 export * from "./constants";
 export * from "./CopyWrapper/clickableText";
 export * from "./CopyWrapper/CopyWrapper";

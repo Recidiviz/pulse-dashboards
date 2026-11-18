@@ -15,11 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-// TODO(OBT-44167): Similar to CategorySection in Program Catalog with extra customizations. This is
-// a strong candidate to be factored out into ~@jii/common-ui once sticky-header offset and other
-// regression risks are tested, and validated/addressed.
-
-import { FC, ReactNode, useRef, useState } from "react";
+import { FC, ReactNode, useState } from "react";
 
 import {
   Badge,
@@ -35,7 +31,7 @@ export type CollapsibleSectionProps = {
   badgeLabel?: ReactNode;
   children: ReactNode;
   defaultOpen?: boolean;
-  /** Adds a border under the header while open. */
+  /** Adds a border under the header while open. The header's padding is unconditional. */
   headerBorder?: boolean;
   onToggle?: (isOpen: boolean) => void;
 };
@@ -49,7 +45,6 @@ export const CollapsibleSection: FC<CollapsibleSectionProps> = ({
   onToggle,
 }) => {
   const [isOpen, setIsOpen] = useState(defaultOpen);
-  const headerRef = useRef<HTMLButtonElement>(null);
 
   const handleToggle = () => {
     const next = !isOpen;
@@ -60,7 +55,6 @@ export const CollapsibleSection: FC<CollapsibleSectionProps> = ({
   return (
     <Section>
       <Header
-        ref={headerRef}
         onClick={handleToggle}
         aria-expanded={isOpen}
         $hasBorder={headerBorder}

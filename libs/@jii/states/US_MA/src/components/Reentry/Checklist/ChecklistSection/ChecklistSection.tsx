@@ -37,10 +37,6 @@ export type ChecklistSectionProps = {
   children: ReactNode;
 };
 
-// TODO(OBT-44167): Close to US_NYC's CollapsibleSection, apart from the
-// description and the bordered card layout. Consider folding both into one
-// shared component when that one moves to ~@jii/common-ui.
-
 /**
  * A collapsible card that groups checklist items under a title, with a
  * progress chip and a short description. Defaults to open.

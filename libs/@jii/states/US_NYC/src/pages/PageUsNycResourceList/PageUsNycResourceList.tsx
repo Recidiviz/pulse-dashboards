@@ -19,14 +19,13 @@ import { useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useTypedParams } from "react-router-typesafe-routes/dom";
 
-import { BottomSheet } from "~@jii/common-ui";
+import { BottomSheet, CollapsibleSection } from "~@jii/common-ui";
 import { useTrackEvent } from "~@jii/data";
 import { ResourceExplorer, State } from "~@jii/paths";
 import { Button } from "~design-system";
 import { pluralize } from "~utils";
 
 import { Chip } from "../../components/Chip/Chip";
-import { CollapsibleSection } from "../../components/CollapsibleSection/CollapsibleSection";
 import { EmptyFilterState } from "../../components/EmptyFilterState/EmptyFilterState";
 import { ResourceCard } from "../../components/ResourceCard/ResourceCard";
 import { SearchHeader } from "../../components/SearchHeader/SearchHeader";
