@@ -15,7 +15,13 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 
@@ -95,8 +101,9 @@ describe("UsIdParoleCaseProfile", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("shows no sentencing dates with usIdParoleBoardReports off", () => {
+  it("shows no sentencing dates or Case Details with usIdParoleBoardReports off", () => {
     expect(screen.queryByText("Sentencing Date")).not.toBeInTheDocument();
+    expect(screen.queryByText("Case Details")).not.toBeInTheDocument();
   });
 });
 
@@ -180,6 +187,7 @@ describe("UsIdParoleCaseProfile with the PHI report", () => {
   // Records the element each nav entry scrolls to. jsdom doesn't implement
   // scrollIntoView.
   let scrolledTo: Element[];
+  let setParoleBoardReportFieldValue: ReturnType<typeof vi.fn>;
 
   // A PHI with the report's feature variant on, for a resident with no report
   // yet, so the profile shows an empty report to edit.
@@ -194,10 +202,15 @@ describe("UsIdParoleCaseProfile with the PHI report", () => {
       hydrate: vi.fn(),
       unsubscribe: vi.fn(),
     };
+    setParoleBoardReportFieldValue = vi.fn().mockResolvedValue(undefined);
     vi.mocked(StoreProvider.useRootStore).mockReturnValue({
       firestoreStore: {
         buildParoleBoardReportsForResidentSubscription: () =>
           reportsForResident,
+        getOrCreateActiveParoleBoardReport: vi
+          .fn()
+          .mockResolvedValue("new_report"),
+        setParoleBoardReportFieldValue,
       },
       userStore: {
         activeFeatureVariants: { usIdParoleBoardReports: {} },
@@ -254,6 +267,38 @@ describe("UsIdParoleCaseProfile with the PHI report", () => {
 
     expect(await screen.findAllByText("Sentencing Date")).toHaveLength(
       CASE.offenseHistory.offenses.length,
+    );
+  });
+
+  it("saves the Case Details answer the PHI picks to the report", async () => {
+    render(
+      <MemoryRouter>
+        <UsIdParoleCaseProfile
+          caseDetail={{
+            ...CASE,
+            recordId: "us_id_000001",
+            hearingDate: "2026-12-01",
+          }}
+          config={US_ID_CONFIG.paroleConfig}
+        />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Victim: Select" }),
+    );
+    // Summary's waiver menu also has a Yes.
+    fireEvent.click(
+      within(screen.getByRole("menu", { name: "Victim" })).getByText("Yes"),
+    );
+
+    await waitFor(() =>
+      expect(setParoleBoardReportFieldValue).toHaveBeenCalledWith(
+        { recordId: "us_id_000001", reportId: "new_report" },
+        "offenseInformation",
+        "victim",
+        "YES",
+      ),
     );
   });
 });

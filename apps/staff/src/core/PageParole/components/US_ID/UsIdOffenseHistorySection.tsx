@@ -17,11 +17,14 @@
 
 import { spacing, typography } from "@recidiviz/design-system";
 import { rem } from "polished";
+import { ComponentProps } from "react";
 import styled from "styled-components";
 
 import { ParoleCase, ParoleOffense } from "~datatypes";
 import { Icon, IconSVG, palette } from "~design-system";
 
+import { ParoleBoardReportMode } from "../../../../ParoleStore/presenters/ParoleBoardReportPresenter";
+import { ResolvedOffenseInformation } from "../../../../ParoleStore/report/offenseInformation";
 import {
   ParoleFactLabel,
   ParoleFactStack,
@@ -42,6 +45,7 @@ import {
   SectionStack,
 } from "../shared";
 import { offenseFlagLabel } from "./offenseFlagLabel";
+import { UsIdCaseDetails } from "./UsIdCaseDetails";
 
 // Shown for a date or date range that Idaho has not recorded on the offense yet.
 const EMPTY_PLACEHOLDER = "----";
@@ -71,6 +75,16 @@ const OffenseFact = styled(ParoleFactStack)`
 `;
 
 const LIFE = "Life";
+
+/** What the section needs to show the PHI report's Offense Information. */
+export type OffenseInformationReport = {
+  // EDIT or READ. The report presenter picks it.
+  mode: ParoleBoardReportMode;
+  section: ResolvedOffenseInformation;
+} & Pick<
+  ComponentProps<typeof UsIdCaseDetails>,
+  "onSavePsychologicalEvaluation" | "onSaveVictim"
+>;
 
 const formatDateOrPlaceholder = (date: string | undefined): string =>
   date ? formatDateLong(date) : EMPTY_PLACEHOLDER;
@@ -118,17 +132,29 @@ const formatDateRangeOrPlaceholder = (
  * @param caseDetail - The case whose offenses to show.
  * @param showSentencingDate - Whether to add Atlas's sentencing date as the
  *   first fact. The page shows it only with usIdParoleBoardReports on.
+ * @param report - The PHI report's Offense Information, when the profile shows
+ *   the report. The section then opens with the report's Case Details.
  */
 export function UsIdOffenseHistorySection({
   caseDetail,
   showSentencingDate = false,
+  report,
 }: {
   caseDetail: ParoleCase;
   showSentencingDate?: boolean;
+  report?: OffenseInformationReport;
 }) {
   return (
     <ParoleSectionCard>
       <ParoleSectionTitle>Offense Information</ParoleSectionTitle>
+      {report && (
+        <UsIdCaseDetails
+          mode={report.mode}
+          fields={report.section.fields}
+          onSavePsychologicalEvaluation={report.onSavePsychologicalEvaluation}
+          onSaveVictim={report.onSaveVictim}
+        />
+      )}
       <ParoleSubsection>
         <ParoleSubsectionTitle>Instant Offenses</ParoleSubsectionTitle>
         <SectionStack>

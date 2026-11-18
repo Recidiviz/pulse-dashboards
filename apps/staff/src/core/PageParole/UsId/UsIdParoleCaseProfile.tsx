@@ -35,6 +35,7 @@ import {
 import { ParoleBoardReportPresenter } from "../../../ParoleStore/presenters/ParoleBoardReportPresenter";
 import { resolveCommunityReentryPlan } from "../../../ParoleStore/report/communityReentryPlan";
 import { resolveCriminalHistory } from "../../../ParoleStore/report/criminalHistory";
+import { resolveOffenseInformation } from "../../../ParoleStore/report/offenseInformation";
 import { resolvePersonalHistory } from "../../../ParoleStore/report/personalHistory";
 import { resolveSummary } from "../../../ParoleStore/report/summary";
 import ModelHydrator from "../../ModelHydrator";
@@ -133,6 +134,27 @@ const UsIdParoleCaseProfileContents = observer(
           <UsIdOffenseHistorySection
             caseDetail={caseDetail}
             showSentencingDate={!!usIdParoleBoardReports}
+            report={
+              mode && {
+                mode,
+                section: resolveOffenseInformation(
+                  caseDetail.offenseHistory.offenses,
+                  presenter.report?.sections.offenseInformation,
+                ),
+                onSavePsychologicalEvaluation: (value) =>
+                  presenter.setFieldValue(
+                    "offenseInformation",
+                    "psychologicalEvaluation",
+                    value,
+                  ),
+                onSaveVictim: (value) =>
+                  presenter.setFieldValue(
+                    "offenseInformation",
+                    "victim",
+                    value,
+                  ),
+              }
+            }
           />
         </SectionAnchor>
 

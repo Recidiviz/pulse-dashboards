@@ -23,7 +23,11 @@ import {
   ParoleOffense,
 } from "~datatypes";
 
-import { UsIdOffenseHistorySection } from "../UsIdOffenseHistorySection";
+import { resolveOffenseInformation } from "../../../../../ParoleStore/report/offenseInformation";
+import {
+  OffenseInformationReport,
+  UsIdOffenseHistorySection,
+} from "../UsIdOffenseHistorySection";
 
 // A fully-valid US_ID ParoleCase to base test cases on, so we only have to
 // override the offenses under test rather than reconstruct the whole case.
@@ -65,14 +69,33 @@ function caseWithOffenses(
 
 function renderSection(
   caseDetail: ParoleCase,
-  { showSentencingDate = false } = {},
+  {
+    showSentencingDate = false,
+    report,
+  }: {
+    showSentencingDate?: boolean;
+    report?: OffenseInformationReport;
+  } = {},
 ) {
   return render(
     <UsIdOffenseHistorySection
       caseDetail={caseDetail}
       showSentencingDate={showSentencingDate}
+      report={report}
     />,
   );
+}
+
+function reportFor(caseDetail: ParoleCase): OffenseInformationReport {
+  return {
+    mode: "EDIT",
+    section: resolveOffenseInformation(
+      caseDetail.offenseHistory.offenses,
+      undefined,
+    ),
+    onSavePsychologicalEvaluation: vi.fn().mockResolvedValue(undefined),
+    onSaveVictim: vi.fn().mockResolvedValue(undefined),
+  };
 }
 
 describe("UsIdOffenseHistorySection", () => {
@@ -238,6 +261,30 @@ describe("UsIdOffenseHistorySection", () => {
     );
     expect(keyWarnings).toEqual([]);
     consoleError.mockRestore();
+  });
+
+  describe("Case Details", () => {
+    it("is hidden when the profile shows no report", () => {
+      renderSection(caseWithOffenses(makeOffense({})));
+
+      expect(screen.queryByText("Case Details")).not.toBeInTheDocument();
+    });
+
+    it("opens the section, ahead of the instant offenses, when the profile shows the report", () => {
+      const caseDetail = caseWithOffenses(makeOffense({ id: "1001" }));
+
+      renderSection(caseDetail, { report: reportFor(caseDetail) });
+
+      const caseDetails = screen.getByText("Case Details");
+      const instantOffenses = screen.getByText("Instant Offenses");
+      expect(
+        caseDetails.compareDocumentPosition(instantOffenses) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(
+        screen.getByRole("button", { name: "Victim: Select" }),
+      ).toBeInTheDocument();
+    });
   });
 
   describe("Sentencing Date", () => {
