@@ -306,6 +306,18 @@ nx reprocess-meeting @meetings/server --configuration=<same> \
 recording, so that stays recoverable — but note that the reprocess endpoint does update the
 meeting's `finalRecordingGCSPath` to the new object.
 
+### Restore case note action
+
+Use this when a meeting finished processing but shows a blank or wrong case note because the
+officer cleared or pasted over it. The generated note is still stored on the notetaking run's
+`DRAFTING` agent execution, so no reprocess is needed.
+
+Each row's `restore case note…` button opens a dialog with the note the app currently shows next to
+the generated one. **Restore generated note** copies the generated note into `Meeting.caseNote` and
+clears `caseNoteEditedAt`. Action items and staff feedback are left alone. The write is refused if
+the officer has approved the case note, or if the meeting was regenerated or edited again after the
+dialog loaded.
+
 ### Delete action
 
 Each row's `delete…` button opens a dialog with the SQL from `nx delete-meeting-sql` for that

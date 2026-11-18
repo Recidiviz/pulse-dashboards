@@ -154,6 +154,7 @@ function renderActionsCell({ stateCode, meeting }: DashboardRow): string {
     <button class="btn primary" ${attrs} onclick="uploadAndReprocess(this)">upload + reprocess</button>
   </div>
   <div class="btn-row">
+    <button class="btn" ${attrs} onclick="openRestoreDialog(this)">restore case note…</button>
     <button class="btn danger" ${attrs} data-staff="${escapeHtml(meeting.staffEmail)}" onclick="openDeleteDialog(this)">delete…</button>
   </div>
   <pre class="log" id="log-${escapeHtml(meeting.id)}" hidden></pre>
@@ -205,7 +206,7 @@ function renderDiagnosticsRow(
  * from `delete-sql.ts` for the operator to run by hand in psql.
  */
 function renderDeleteDialog(configuration: string): string {
-  return `<dialog id="delete-dialog">
+  return `<dialog id="delete-dialog" class="oncall-dialog">
   <form method="dialog" class="dialog-close"><button class="btn" aria-label="Close">✕</button></form>
   <h2>Delete meeting <code id="delete-meeting-id"></code></h2>
   <p class="meta">
@@ -237,6 +238,40 @@ function renderDeleteDialog(configuration: string): string {
   <div class="sql-block">
     <div class="diag-title">3. COMMIT (permanent) — only after the dry run checks out <button class="btn danger" onclick="copySql('delete-sql-commit', this)">copy</button></div>
     <pre class="log sql" id="delete-sql-commit"></pre>
+  </div>
+</dialog>`;
+}
+
+/**
+ * Previews, then applies, copying the generated case note back over the one
+ * the app shows. See restore-case-note.ts.
+ */
+function renderRestoreDialog(configuration: string): string {
+  return `<dialog id="restore-dialog" class="oncall-dialog">
+  <form method="dialog" class="dialog-close"><button class="btn" aria-label="Close">✕</button></form>
+  <h2>Restore case note for <code id="restore-meeting-id"></code></h2>
+  <p class="meta">
+    State <strong id="restore-state"></strong> &middot; ${escapeHtml(configuration)}
+    &middot; <span id="restore-run"></span>
+  </p>
+  <div class="notice">
+    Replaces the case note the app shows with the one the notetaking run generated, and clears
+    <code>caseNoteEditedAt</code>. Any edits the officer made to the note are lost. Action items
+    and staff feedback are unchanged.
+  </div>
+  <div id="restore-error" class="log" hidden></div>
+  <div class="note-compare">
+    <div>
+      <div class="diag-title">Current (<span id="restore-edited-at"></span>)</div>
+      <pre class="log note" id="restore-current"></pre>
+    </div>
+    <div>
+      <div class="diag-title">Generated</div>
+      <pre class="log note" id="restore-generated"></pre>
+    </div>
+  </div>
+  <div class="btn-row" style="margin-top:12px">
+    <button class="btn primary" id="restore-apply" onclick="applyRestore(this)" disabled>restore generated note</button>
   </div>
 </dialog>`;
 }
@@ -304,10 +339,12 @@ const STYLES = `
   .btn:disabled { opacity: .5; cursor: progress; }
   .btn.primary { border-color: #2a6ebb; color: #2a6ebb; }
   .btn.danger { border-color: #c62828; color: #c62828; }
-  dialog#delete-dialog { width: min(900px, calc(100vw - 32px)); max-height: calc(100vh - 48px); border: 1px solid #bbb; border-radius: 8px; padding: 16px 20px; }
-  dialog#delete-dialog::backdrop { background: rgba(0, 0, 0, .45); }
-  dialog#delete-dialog h2 { font-size: 16px; margin: 0 0 4px; }
-  dialog#delete-dialog ol { margin: 6px 0; padding-left: 20px; }
+  dialog.oncall-dialog { width: min(900px, calc(100vw - 32px)); max-height: calc(100vh - 48px); border: 1px solid #bbb; border-radius: 8px; padding: 16px 20px; }
+  dialog.oncall-dialog::backdrop { background: rgba(0, 0, 0, .45); }
+  dialog.oncall-dialog h2 { font-size: 16px; margin: 0 0 4px; }
+  dialog.oncall-dialog ol { margin: 6px 0; padding-left: 20px; }
+  .note-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  .log.note { max-height: 360px; min-height: 2em; }
   .dialog-close { float: right; }
   .sql-block { margin-top: 12px; }
   .log.sql { max-height: 240px; }
@@ -334,7 +371,7 @@ const STYLES = `
     .notice.danger { background: #3a1f1f; }
     .btn { background: #2a2a2a; border-color: #555; color: #e6e6e6; }
     .btn.danger { border-color: #ef5350; color: #ef9a9a; }
-    dialog#delete-dialog { background: #1f1f1f; color: #e6e6e6; border-color: #444; }
+    dialog.oncall-dialog { background: #1f1f1f; color: #e6e6e6; border-color: #444; }
     .btn:hover:not(:disabled) { background: #333; }
     .log { background: #232323; }
     .diag-row > td { background: #202020; }
@@ -523,6 +560,85 @@ async function copySql(id, button) {
   setTimeout(() => { button.textContent = original; }, 1500);
 }
 
+let restorePending = null;
+
+function showRestorePreview(preview) {
+  document.getElementById("restore-run").textContent =
+    "run " + preview.pipelineRunId + " (" + preview.pipelineRunStatus + ", drafting attempt " + preview.draftingAttempt + ")";
+  document.getElementById("restore-edited-at").textContent = preview.caseNoteEditedAt
+    ? "edited " + preview.caseNoteEditedAt.replace("T", " ").slice(0, 19) + " UTC"
+    : "never edited";
+  // JSON.stringify makes a blank or whitespace-only note visible.
+  const current = preview.currentCaseNote;
+  document.getElementById("restore-current").textContent =
+    current === null ? "(null)" : current.trim() ? current : JSON.stringify(current);
+  document.getElementById("restore-generated").textContent = preview.generatedCaseNote;
+}
+
+async function openRestoreDialog(button) {
+  const { state, meeting } = button.dataset;
+  const dialog = document.getElementById("restore-dialog");
+  const error = document.getElementById("restore-error");
+  const apply = document.getElementById("restore-apply");
+  document.getElementById("restore-meeting-id").textContent = meeting;
+  document.getElementById("restore-state").textContent = state;
+  ["restore-run", "restore-edited-at", "restore-current", "restore-generated"].forEach((id) => {
+    document.getElementById(id).textContent = "Loading\\u2026";
+  });
+  error.hidden = true;
+  apply.disabled = true;
+  apply.textContent = "restore generated note";
+  restorePending = null;
+  dialog.showModal();
+
+  try {
+    const query = new URLSearchParams({ stateCode: state, meetingId: meeting });
+    const res = await fetch("/api/restore-case-note?" + query, { headers: { "x-oncall-token": TOKEN } });
+    const text = await res.text();
+    if (!res.ok) throw new Error(text || res.statusText);
+    const preview = JSON.parse(text);
+    showRestorePreview(preview);
+    if (preview.alreadyRestored) {
+      apply.textContent = "already showing the generated note";
+      return;
+    }
+    if (preview.caseNoteApproved) {
+      apply.textContent = "officer approved this note; can't restore";
+      return;
+    }
+    restorePending = {
+      stateCode: state,
+      meetingId: meeting,
+      pipelineRunId: preview.pipelineRunId,
+      caseNoteEditedAt: preview.caseNoteEditedAt,
+    };
+    apply.disabled = false;
+  } catch (e) {
+    error.hidden = false;
+    error.textContent = "\\u274c " + e.message;
+  }
+}
+
+async function applyRestore(button) {
+  if (!restorePending) return;
+  const error = document.getElementById("restore-error");
+  button.disabled = true;
+  button.textContent = "Restoring\\u2026";
+  try {
+    const restored = JSON.parse(await post("/api/restore-case-note", JSON.stringify(restorePending), {
+      "content-type": "application/json",
+    }));
+    showRestorePreview(restored);
+    restorePending = null;
+    button.textContent = "\\u2705 restored";
+  } catch (e) {
+    error.hidden = false;
+    error.textContent = "\\u274c " + e.message;
+    button.textContent = "restore generated note";
+    button.disabled = false;
+  }
+}
+
 function applyFilters(event) {
   event.preventDefault();
   const form = new FormData(event.target);
@@ -591,6 +707,7 @@ ${rows.length ? rows.map((row) => renderRow(row, configuration)).join("\n") : `<
 </table>
 </div>
 ${renderDeleteDialog(configuration)}
+${renderRestoreDialog(configuration)}
 <script>${clientScript(token)}</script>
 </body>
 </html>

@@ -49,12 +49,17 @@ import {
   validateStep,
 } from "~@meetings/server/scripts/meetings-oncall/actions";
 import {
+  buildPrismaClient,
   FetchFilters,
   fetchRows,
 } from "~@meetings/server/scripts/meetings-oncall/data";
 import { buildDeleteMeetingSql } from "~@meetings/server/scripts/meetings-oncall/delete-sql";
 import { diagnoseMeeting } from "~@meetings/server/scripts/meetings-oncall/diagnose";
 import { renderHtml } from "~@meetings/server/scripts/meetings-oncall/render";
+import {
+  previewCaseNoteRestore,
+  restoreCaseNote,
+} from "~@meetings/server/scripts/meetings-oncall/restore-case-note";
 
 const DEFAULT_LIMIT = 10;
 const DEFAULT_PORT = 4321;
@@ -272,6 +277,62 @@ async function main() {
         dryRun: dryRun.transaction,
         commit: committed.transaction,
       });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error(`   ❌ ${message}`);
+      return reply.code(400).type("text/plain; charset=utf-8").send(message);
+    }
+  });
+
+  app.get("/api/restore-case-note", async (request, reply) => {
+    const query = request.query as Record<string, unknown>;
+    try {
+      const stateCode = validateStateCode(query["stateCode"]);
+      const meetingId = validateMeetingId(query["meetingId"]);
+
+      const prisma = buildPrismaClient(stateCode, dbUrlTemplate);
+      try {
+        return reply.send(await previewCaseNoteRestore(prisma, meetingId));
+      } finally {
+        await prisma.$disconnect();
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error(`   ❌ ${message}`);
+      return reply.code(400).type("text/plain; charset=utf-8").send(message);
+    }
+  });
+
+  app.post("/api/restore-case-note", async (request, reply) => {
+    const body = (request.body ?? {}) as Record<string, unknown>;
+    try {
+      const stateCode = validateStateCode(body["stateCode"]);
+      const meetingId = validateMeetingId(body["meetingId"]);
+      const pipelineRunId = validateMeetingId(body["pipelineRunId"]);
+      const editedAtRaw = body["caseNoteEditedAt"];
+      const caseNoteEditedAt =
+        typeof editedAtRaw === "string" ? new Date(editedAtRaw) : null;
+      if (caseNoteEditedAt && Number.isNaN(caseNoteEditedAt.getTime())) {
+        throw new Error(`Invalid caseNoteEditedAt: ${String(editedAtRaw)}`);
+      }
+
+      console.log(
+        `\n📝 Restoring case note for ${meetingId} (${stateCode}) from run ${pipelineRunId}`,
+      );
+      const prisma = buildPrismaClient(stateCode, dbUrlTemplate);
+      try {
+        const restored = await restoreCaseNote(prisma, meetingId, {
+          pipelineRunId,
+          caseNoteEditedAt,
+        });
+        // Lengths only: the note itself is client PII.
+        console.log(
+          `   ✅ restored ${restored.generatedCaseNote.length} chars`,
+        );
+        return reply.send(restored);
+      } finally {
+        await prisma.$disconnect();
+      }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       console.error(`   ❌ ${message}`);

@@ -107,7 +107,7 @@ function buildWhereClause(filters: FetchFilters): Prisma.MeetingWhereInput {
   return where;
 }
 
-function buildPrismaClient(
+export function buildPrismaClient(
   stateCode: StateCode,
   dbUrlTemplate: string,
 ): PrismaClient {
