@@ -379,6 +379,7 @@ export const defaultRecidivizUserFeatureVariantsActive: Partial<FeatureVariantMa
         supervisorHomepageReviewCard: {
           activeTenants: ["US_AZ", "US_IA", "US_MI", "US_TX"],
         },
+        usAzAdminSupervisionApprovalFlow: { activeTenants: ["US_AZ"] },
         showPreviouslyReviewedOpportunities: {
           activeTenants: ["US_TX"],
         },
