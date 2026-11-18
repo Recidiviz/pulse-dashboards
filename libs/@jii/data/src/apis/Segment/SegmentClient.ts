@@ -49,8 +49,8 @@ export type SegmentClientExternals = {
   currentLanguage: string;
 };
 
-/** Where an AET credit-earning callout was rendered */
-export type AetCalloutPlacement = "homepage" | "programCatalog";
+/** Where a US_CO Edovo banner was rendered */
+export type EdovoBannerPlacement = "homepage" | "programCatalog";
 
 /** Matches the `type` of the message sendEdovoReferral posts to Edovo */
 export type EdovoReferralType = "program-navigation";
@@ -241,25 +241,16 @@ export class SegmentClient implements IntakeAnalytics {
     this.track("frontend_edovo_tab_clicked", metadata);
   }
 
-  trackEdovoBannerImpression() {
-    this.track("frontend_edovo_banner_impression");
+  trackEdovoBannerImpression(metadata?: { placement: EdovoBannerPlacement }) {
+    this.track("frontend_edovo_banner_impression", metadata);
   }
 
-  trackEdovoBannerClicked() {
-    this.track("frontend_edovo_banner_clicked");
+  trackEdovoBannerClicked(metadata?: { placement: EdovoBannerPlacement }) {
+    this.track("frontend_edovo_banner_clicked", metadata);
   }
 
   trackEdovoPolicyExplainerDismissed() {
     this.track("frontend_edovo_policy_explainer_dismissed");
-  }
-
-  // TODO(JII2-131): Merge the aet_callout events into the Edovo banner events above
-  trackAetCalloutImpression(metadata: { placement: AetCalloutPlacement }) {
-    this.track("frontend_aet_callout_impression", metadata);
-  }
-
-  trackAetCalloutClicked(metadata: { placement: AetCalloutPlacement }) {
-    this.track("frontend_aet_callout_clicked", metadata);
   }
 
   /* US_NE Check-In Tool events */

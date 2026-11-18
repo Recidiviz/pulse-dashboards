@@ -78,11 +78,11 @@ export const EdovoCoursesCard: FC<EdovoCoursesCardProps> = ({
   } = useRootStore();
 
   useEffect(() => {
-    segmentClient.trackAetCalloutImpression({ placement: "programCatalog" });
+    segmentClient.trackEdovoBannerImpression({ placement: "programCatalog" });
   }, [segmentClient]);
 
   const handleGoToCourses = () => {
-    segmentClient.trackAetCalloutClicked({ placement: "programCatalog" });
+    segmentClient.trackEdovoBannerClicked({ placement: "programCatalog" });
     onGoToCourses();
   };
 

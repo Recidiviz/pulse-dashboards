@@ -29,13 +29,13 @@ export const AETBanner: FC = () => {
   } = useRootStore();
 
   useEffect(() => {
-    segmentClient.trackAetCalloutImpression({
+    segmentClient.trackEdovoBannerImpression({
       placement: "homepage",
     });
   }, [segmentClient]);
 
   const handleLinkClick = () => {
-    segmentClient.trackAetCalloutClicked({ placement: "homepage" });
+    segmentClient.trackEdovoBannerClicked({ placement: "homepage" });
   };
   const copy = t(($) => $.aetBanner.edovoCredits, { returnObjects: true });
 
