@@ -17,13 +17,57 @@
 
 import { randomUUID } from "node:crypto";
 
+import _ from "lodash";
 import { z } from "zod";
 
 import { chargeImportSchema } from "~@sentencing/import/models";
 import { bulkUpsert, lastRowPerKey } from "~@sentencing/import/utils/batching";
-import { getMOCountyFullName } from "~@sentencing/import/utils/helpers";
-import { PrismaClient } from "~@sentencing/prisma/client";
+import { logDataUpdatedEvents } from "~@sentencing/import/utils/events";
+import {
+  getMOCountyFullName,
+  selectFields,
+} from "~@sentencing/import/utils/helpers";
+import { Prisma, PrismaClient, SAREventType } from "~@sentencing/prisma/client";
 import { getMostSevereCharges } from "~@sentencing/trpc-types";
+
+// The Charge fields the import writes, other than its IDs. A change to any of
+// them logs a DataUpdatedOPII event on the charge's SAR.
+const IMPORTED_CHARGE_FIELDS = [
+  "chargeExternalId",
+  "offense",
+  "causeNum",
+  "judgeNames",
+  "classificationType",
+  "classificationSubtype",
+  "division",
+  "county",
+  "moCode",
+] as const satisfies readonly (keyof Prisma.ChargeSelect)[];
+
+/**
+ * Returns each SAR's charges as their id and IMPORTED_CHARGE_FIELDS, keyed by
+ * SAR external ID.
+ */
+async function importedChargesBySar(
+  prismaClient: PrismaClient,
+  sarExternalIds: string[],
+) {
+  const charges = await prismaClient.charge.findMany({
+    where: {
+      sentencingAssessmentReport: { externalId: { in: sarExternalIds } },
+    },
+    select: {
+      id: true,
+      ...selectFields(IMPORTED_CHARGE_FIELDS),
+      sentencingAssessmentReport: { select: { externalId: true } },
+    },
+    // Keeps the order the same between reads, so _.isEqual only sees real
+    // changes. id breaks ties between charges with the same chargeExternalId,
+    // which isn't unique and can be null.
+    orderBy: [{ chargeExternalId: "asc" }, { id: "asc" }],
+  });
+  return _.groupBy(charges, (c) => c.sentencingAssessmentReport.externalId);
+}
 
 async function updateMostSevereOffenses(
   prismaClient: PrismaClient,
@@ -85,18 +129,19 @@ export async function transformAndLoadChargeData(
   data: AsyncGenerator<z.infer<typeof chargeImportSchema>>,
 ) {
   // Get existing SAR IDs to check if the referenced SAR exists
+  const sars = await prismaClient.sentencingAssessmentReport.findMany({
+    select: { id: true, externalId: true, lockedAt: true },
+  });
   const sarIdsByExternalId = new Map(
-    (
-      await prismaClient.sentencingAssessmentReport.findMany({
-        select: { id: true, externalId: true },
-      })
-    ).map(({ id, externalId }) => [externalId, id]),
+    sars.map(({ id, externalId }) => [externalId, id]),
   );
   const sarExternalIds = new Set(sarIdsByExternalId.keys());
-
-  if (sarExternalIds.size === 0) {
-    return;
-  }
+  // A locked SAR's charges and most severe offense aren't written, so the
+  // report stays as it was when it locked
+  const unlockedSars = sars.filter(({ lockedAt }) => lockedAt === null);
+  const unlockedSarExternalIds = new Set(
+    unlockedSars.map(({ externalId }) => externalId),
+  );
 
   // Charges are loaded all at once, since the delete below needs every charge
   // in the file.
@@ -105,25 +150,23 @@ export async function transformAndLoadChargeData(
     allCharges.push(chargeData);
   }
 
+  // Returns only after reading the file, so its invalid rows are still
+  // reported when there's nothing to write
+  if (unlockedSars.length === 0) {
+    return;
+  }
+
   // Batch-fetch all existing charges for the relevant SARs to avoid N+1 queries
+  const chargesBefore = await importedChargesBySar(prismaClient, [
+    ...unlockedSarExternalIds,
+  ]);
   const existingChargeIdsBySarAndExternalId = new Map(
-    (
-      await prismaClient.charge.findMany({
-        where: {
-          sentencingAssessmentReport: {
-            externalId: { in: [...sarExternalIds] },
-          },
-        },
-        select: {
-          id: true,
-          chargeExternalId: true,
-          sentencingAssessmentReport: { select: { externalId: true } },
-        },
-      })
-    ).map((c) => [
-      `${c.sentencingAssessmentReport.externalId}|${c.chargeExternalId}`,
-      c.id,
-    ]),
+    Object.values(chargesBefore)
+      .flat()
+      .map((c) => [
+        `${c.sentencingAssessmentReport.externalId}|${c.chargeExternalId}`,
+        c.id,
+      ]),
   );
 
   const chargesToLoad = allCharges.filter((chargeData) => {
@@ -134,7 +177,7 @@ export async function transformAndLoadChargeData(
       );
       return false;
     }
-    return true;
+    return unlockedSarExternalIds.has(chargeData.case_external_id);
   });
 
   // A case can have multiple charges with the same court case number, so each
@@ -196,11 +239,25 @@ export async function transformAndLoadChargeData(
   await prismaClient.charge.deleteMany({
     where: {
       sentencingAssessmentReport: {
-        externalId: { in: [...sarExternalIds] },
+        externalId: { in: [...unlockedSarExternalIds] },
       },
       chargeExternalId: { notIn: [...incomingChargeExternalIds] },
     },
   });
 
-  await updateMostSevereOffenses(prismaClient, [...sarExternalIds]);
+  const chargesAfter = await importedChargesBySar(prismaClient, [
+    ...unlockedSarExternalIds,
+  ]);
+  await logDataUpdatedEvents(
+    prismaClient,
+    unlockedSars
+      .filter(
+        ({ externalId }) =>
+          !_.isEqual(chargesBefore[externalId], chargesAfter[externalId]),
+      )
+      .map(({ id }) => id),
+    SAREventType.DataUpdatedOPII,
+  );
+
+  await updateMostSevereOffenses(prismaClient, [...unlockedSarExternalIds]);
 }

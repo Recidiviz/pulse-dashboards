@@ -26,10 +26,12 @@ import {
   SAR_EXTERNAL_ID,
 } from "~@sentencing/import/test/setup/seed";
 import {
+  BEFORE_IMPORT_RUN,
+  findDataUpdatedEvents,
   importFile,
   ImportRowOverrides,
 } from "~@sentencing/import/test/setup/utils";
-import { StateCode } from "~@sentencing/prisma/client";
+import { SAREventType, StateCode } from "~@sentencing/prisma/client";
 import { getMostSevereCharges } from "~@sentencing/trpc-types";
 
 const charge = (
@@ -219,7 +221,8 @@ describe("getMostSevereCharges", () => {
 
 describe("import charge data", () => {
   beforeEach(async () => {
-    await createSAR(testPrismaClient);
+    // Created before the import ran, so the import's changes to it log events
+    await createSAR(testPrismaClient, { createdAt: BEFORE_IMPORT_RUN });
   });
 
   test("should create charges for existing SARs and skip charges for unknown SARs", async () => {
@@ -379,5 +382,167 @@ describe("import charge data", () => {
       where: { externalId: SAR_EXTERNAL_ID },
     });
     expect(sar?.mostSevereOffenseName).toEqual("ROBBERY 1ST DEGREE");
+  });
+
+  describe("data update events", () => {
+    function findSARId() {
+      return testPrismaClient.sentencingAssessmentReport
+        .findUniqueOrThrow({ where: { externalId: SAR_EXTERNAL_ID } })
+        .then(({ id }) => id);
+    }
+
+    test("should not log an event for a SAR created in this run", async () => {
+      await testPrismaClient.sentencingAssessmentReport.update({
+        where: { externalId: SAR_EXTERNAL_ID },
+        data: { createdAt: new Date() },
+      });
+
+      await importCharges([
+        createChargeImportRow({ offense_external_id: "charge-1" }),
+      ]);
+
+      expect(await findDataUpdatedEvents(testPrismaClient)).toEqual([]);
+    });
+
+    test("should log an OPII event when a charge is added", async () => {
+      await importCharges([
+        createChargeImportRow({ offense_external_id: "charge-1" }),
+      ]);
+
+      expect(await findDataUpdatedEvents(testPrismaClient)).toEqual([
+        expect.objectContaining({
+          type: SAREventType.DataUpdatedOPII,
+          sentencingAssessmentReportId: await findSARId(),
+        }),
+      ]);
+    });
+
+    test("should log an event when an imported field changes", async () => {
+      await createCharge({ chargeExternalId: "charge-1" });
+
+      await importCharges([
+        createChargeImportRow({ offense_external_id: "charge-1" }),
+      ]);
+
+      expect(await findDataUpdatedEvents(testPrismaClient)).toEqual([
+        expect.objectContaining({
+          sentencingAssessmentReportId: await findSARId(),
+        }),
+      ]);
+    });
+
+    test("should log an event when a charge is deleted", async () => {
+      const keptCharge = createChargeImportRow({
+        offense_external_id: "charge-1",
+      });
+      await importCharges([
+        keptCharge,
+        createChargeImportRow({ offense_external_id: "charge-2" }),
+      ]);
+      // Cleared so the recent-event check can't hide a second event
+      await testPrismaClient.sAREvent.deleteMany();
+
+      await importCharges([keptCharge]);
+
+      expect(await findDataUpdatedEvents(testPrismaClient)).toEqual([
+        expect.objectContaining({
+          sentencingAssessmentReportId: await findSARId(),
+        }),
+      ]);
+    });
+
+    test("should not change or log an event for a locked SAR", async () => {
+      await createCharge({
+        chargeExternalId: "kept-charge",
+        offense: "BURGLARY 2ND DEGREE",
+      });
+      await testPrismaClient.sentencingAssessmentReport.update({
+        where: { externalId: SAR_EXTERNAL_ID },
+        data: {
+          lockedAt: new Date("2026-09-15T00:00:00.000Z"),
+          mostSevereOffenseName: "BURGLARY 2ND DEGREE",
+        },
+      });
+
+      // Changes the existing charge and adds a new one
+      await importCharges([
+        createChargeImportRow({
+          offense_external_id: "kept-charge",
+          description: "ROBBERY 1ST DEGREE",
+        }),
+        createChargeImportRow({ offense_external_id: "new-charge" }),
+      ]);
+
+      expect(
+        await testPrismaClient.charge.findMany({
+          select: { chargeExternalId: true, offense: true },
+        }),
+      ).toEqual([
+        { chargeExternalId: "kept-charge", offense: "BURGLARY 2ND DEGREE" },
+      ]);
+      const sar = await testPrismaClient.sentencingAssessmentReport.findUnique({
+        where: { externalId: SAR_EXTERNAL_ID },
+      });
+      expect(sar?.mostSevereOffenseName).toEqual("BURGLARY 2ND DEGREE");
+      expect(await findDataUpdatedEvents(testPrismaClient)).toEqual([]);
+    });
+
+    test("should report invalid rows when every SAR is locked", async () => {
+      await testPrismaClient.sentencingAssessmentReport.update({
+        where: { externalId: SAR_EXTERNAL_ID },
+        data: { lockedAt: new Date("2026-09-15T00:00:00.000Z") },
+      });
+
+      await expect(
+        importCharges([createChargeImportRow({ description: undefined })]),
+      ).rejects.toThrow();
+    });
+
+    test("should not delete a locked SAR's charges that are missing from the import", async () => {
+      await createCharge({ chargeExternalId: "kept-charge" });
+      await testPrismaClient.sentencingAssessmentReport.update({
+        where: { externalId: SAR_EXTERNAL_ID },
+        data: { lockedAt: new Date("2026-09-15T00:00:00.000Z") },
+      });
+
+      await importCharges([
+        createChargeImportRow({ offense_external_id: "other-charge" }),
+      ]);
+
+      expect(
+        await testPrismaClient.charge.findMany({
+          select: { chargeExternalId: true },
+        }),
+      ).toEqual([{ chargeExternalId: "kept-charge" }]);
+    });
+
+    test("should not log an event when a re-import changes nothing", async () => {
+      const row = createChargeImportRow({
+        offense_external_id: "charge-1",
+        classification_type: "FELONY",
+      });
+      await importCharges([row]);
+      await testPrismaClient.sAREvent.deleteMany();
+
+      await importCharges([row]);
+
+      expect(await findDataUpdatedEvents(testPrismaClient)).toEqual([]);
+    });
+
+    test("should not log an event when a kept field is missing from the import", async () => {
+      await importCharges([
+        createChargeImportRow({
+          offense_external_id: "charge-1",
+          classification_type: "FELONY",
+        }),
+      ]);
+      await testPrismaClient.sAREvent.deleteMany();
+
+      await importCharges([
+        createChargeImportRow({ offense_external_id: "charge-1" }),
+      ]);
+
+      expect(await findDataUpdatedEvents(testPrismaClient)).toEqual([]);
+    });
   });
 });
