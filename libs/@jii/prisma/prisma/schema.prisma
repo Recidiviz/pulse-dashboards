@@ -98,6 +98,7 @@ model UserFlagInstance {
     @@id([userId, flagId])
 }
 
+// (TODO: JII2-182) migrate to a new model related to Program
 // Tracks programs that a user has starred/favorited
 model StarredProgram {
     pseudonymizedId String
@@ -106,6 +107,38 @@ model StarredProgram {
     createdAt       DateTime @default(now())
 
     @@id([pseudonymizedId, programId, title])
+}
+
+model ProgramCategory {
+    id String @id
+    translations Json
+    programs Program[]
+    // used to soft-delete records without losing relations
+    deleted Boolean @default(false)
+}
+
+// it's nice if this data corresponds to IncarcerationFacility,
+// but it isn't required because they come from two different data sources
+// that can't easily have consistency enforced between them
+model ProgramFacility {
+	id String @id
+	translations Json
+	programs Program[]
+	// used to soft-delete records without losing relations
+	deleted Boolean @default(false)
+}
+
+model Program {
+    id String @id
+    dateUpdated String?
+    // if true, facilities relation should be ignored
+    allFacilitiesOverride Boolean @default(false)
+    facilities ProgramFacility[]
+    categoryId String
+    category ProgramCategory @relation(fields: [categoryId], references: [id])
+    translations Json
+    // used to soft-delete records without losing relations
+    deleted Boolean @default(false)
 }
 
 ////////////////////////////////////////////////////////

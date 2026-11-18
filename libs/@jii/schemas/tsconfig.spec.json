@@ -23,6 +23,7 @@
     "src/**/*.spec.js",
     "src/**/*.test.jsx",
     "src/**/*.spec.jsx",
+    "src/**/*.test-d.ts",
     "src/**/*.d.ts",
     "vite.config.mts",
     "src/setupTests.ts",

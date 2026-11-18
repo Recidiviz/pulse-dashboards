@@ -39,6 +39,11 @@ export default defineConfig(() => ({
     environment: "jsdom",
     include: ["src/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}"],
     reporters: ["default"],
+    typecheck: {
+      enabled: true,
+      tsconfig: "tsconfig.spec.json",
+      ignoreSourceErrors: true,
+    },
     coverage: {
       reportsDirectory: "../../../coverage/libs/@jii/schemas",
       provider: "v8" as const,
