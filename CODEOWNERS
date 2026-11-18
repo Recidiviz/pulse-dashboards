@@ -5,5 +5,5 @@ libs/atmos/components/terraform/**/*.workflows.yaml @Recidiviz/aurora
 # Cosmos
 # Require approval for any changes to the core module infra
 /apps/@modules/ @Recidiviz/cosmos
-/libs/atmos/components/terraform/modules/ @Recidiviz/cosmos
+/libs/atmos/components/terraform/apps/product-modules/ @Recidiviz/cosmos
 /libs/@modules-server/ @Recidiviz/cosmos
