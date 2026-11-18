@@ -20,8 +20,8 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { CaseInfoView } from "./CaseInfoCard";
 
 /**
- * A card that lists three labeled values under a heading. The first two share
- * a row, and the third gets a row of its own.
+ * A card that lists two to three labeled values under a heading. The first two share
+ * a row, and the third gets a row of its own (if present).
  */
 const meta = {
   title: "US_NYC/CaseInfo",
@@ -41,6 +41,18 @@ export default meta;
 type CaseInfoStory = StoryObj<typeof meta>;
 
 export const Default: CaseInfoStory = {};
+
+/**
+ * With only two values, the card shows a single row and no third row.
+ */
+export const TwoValues: CaseInfoStory = {
+  args: {
+    cardLabelValuePairs: [
+      { label: "First label", value: "First value" },
+      { label: "Second label", value: "Second value" },
+    ],
+  },
+};
 
 /**
  * Long values wrap within their column, breaking mid-word if needed, so the

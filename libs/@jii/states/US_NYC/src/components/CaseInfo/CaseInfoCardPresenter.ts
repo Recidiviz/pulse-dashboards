@@ -50,12 +50,6 @@ export class CaseInfoPresenter {
     return this.resident.displayId;
   }
 
-  get legalStatus(): string {
-    return this.stateSpecificData.legalStatus
-      ? COPY[this.stateSpecificData.legalStatus]
-      : COPY.unknownLegalStatus;
-  }
-
   get housingFacility(): string {
     const housingFacilityCode = this.stateSpecificData.housingFacility;
     return housingFacilityCode
@@ -67,10 +61,9 @@ export class CaseInfoPresenter {
     return this.fullName;
   }
 
-  get cardLabelValuePairs(): [CaseInfoData, CaseInfoData, CaseInfoData] {
+  get cardLabelValuePairs(): [CaseInfoData, CaseInfoData] {
     return [
       { label: COPY.idTitle, value: this.personId },
-      { label: COPY.legalStatusTitle, value: this.legalStatus },
       { label: COPY.housingFacilityTitle, value: this.housingFacility },
     ];
   }

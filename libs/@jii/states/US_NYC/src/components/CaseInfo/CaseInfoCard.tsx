@@ -75,29 +75,33 @@ export type CaseInfoData = {
 
 type CaseInfoViewProps = {
   cardHeading: string;
-  cardLabelValuePairs: [CaseInfoData, CaseInfoData, CaseInfoData];
+  cardLabelValuePairs: [CaseInfoData, CaseInfoData, CaseInfoData?];
 };
 
 export function CaseInfoView({
   cardHeading,
   cardLabelValuePairs,
 }: CaseInfoViewProps) {
+  const [firstPair, secondPair, thirdPair] = cardLabelValuePairs;
+
   return (
     <CardContainer>
       <CardHeading>{cardHeading}</CardHeading>
       <CardDetails>
         <TwoColumnCardWrapper>
-          {cardLabelValuePairs.slice(0, 2).map(({ label, value }) => (
+          {[firstPair, secondPair].map(({ label, value }) => (
             <CardColumn key={label}>
               <CardSubHeading>{label}</CardSubHeading>
               <CardValue>{value}</CardValue>
             </CardColumn>
           ))}
         </TwoColumnCardWrapper>
-        <CardColumn>
-          <CardSubHeading>{cardLabelValuePairs[2].label}</CardSubHeading>
-          <CardValue>{cardLabelValuePairs[2].value}</CardValue>
-        </CardColumn>
+        {thirdPair && (
+          <CardColumn>
+            <CardSubHeading>{thirdPair.label}</CardSubHeading>
+            <CardValue>{thirdPair.value}</CardValue>
+          </CardColumn>
+        )}
       </CardDetails>
     </CardContainer>
   );
