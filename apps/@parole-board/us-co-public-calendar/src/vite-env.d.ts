@@ -25,6 +25,12 @@ interface ImportMetaEnv {
   readonly VITE_MODULE_BACKEND_URL?: string;
   /** Segment's write key. Without it the page sends no page counts. */
   readonly VITE_US_CO_PUBLIC_CALENDAR_SEGMENT_WRITE_KEY?: string;
+  /** The Auth0 tenant's domain for the sign-in gate on non-production builds. */
+  readonly VITE_US_CO_PUBLIC_CALENDAR_AUTH0_DOMAIN?: string;
+  /** The Auth0 application's client id for the sign-in gate. */
+  readonly VITE_US_CO_PUBLIC_CALENDAR_AUTH0_CLIENT_ID?: string;
+  /** The prefix of the Auth0 claim that holds the user's app_metadata. */
+  readonly VITE_US_CO_PUBLIC_CALENDAR_AUTH0_METADATA_NAMESPACE?: string;
 }
 
 interface ImportMeta {

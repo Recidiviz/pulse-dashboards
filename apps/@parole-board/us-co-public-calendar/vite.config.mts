@@ -20,8 +20,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import tsconfigPaths from "vite-tsconfig-paths";
 
-// Local build, serve and test settings only. CO-814 adds hosting and deploy.
-export default defineConfig(() => ({
+const config = {
   root: __dirname,
   cacheDir:
     "../../../node_modules/.vite/apps/@parole-board/us-co-public-calendar",
@@ -72,4 +71,15 @@ export default defineConfig(() => ({
       provider: "v8",
     },
   },
-}));
+};
+
+export default defineConfig(({ command }) => {
+  // nx passes the build mode ("staging") to Vite as NODE_ENV, and Vite treats
+  // any value but "production" as a development build: the React dev JSX
+  // transform, with each source file's absolute path, ends up in the bundle.
+  // Every build this config produces is a production build.
+  if (command === "build") {
+    process.env["NODE_ENV"] = "production";
+  }
+  return config;
+});

@@ -14,6 +14,67 @@
         ],
         "cwd": "{projectRoot}"
       }
+    },
+    "requires-sops-env:dev": {
+      "executor": "nx:run-commands",
+      "options": {
+        "commands": ["vite dev"],
+        "cwd": "{projectRoot}"
+      }
+    },
+    "requires-sops-env:build": {
+      "executor": "@nx/vite:build",
+      "cache": true,
+      "inputs": [
+        "default",
+        "^default",
+        {
+          "env": "VITE_MODULE_BACKEND_URL"
+        },
+        {
+          "env": "VITE_US_CO_PUBLIC_CALENDAR_SEGMENT_WRITE_KEY"
+        },
+        {
+          "env": "VITE_US_CO_PUBLIC_CALENDAR_AUTH0_DOMAIN"
+        },
+        {
+          "env": "VITE_US_CO_PUBLIC_CALENDAR_AUTH0_CLIENT_ID"
+        },
+        {
+          "env": "VITE_US_CO_PUBLIC_CALENDAR_AUTH0_METADATA_NAMESPACE"
+        }
+      ],
+      "outputs": ["{options.outputPath}"],
+      "options": {
+        "outputPath": "{workspaceRoot}/dist/apps/@parole-board/us-co-public-calendar",
+        "emptyOutDir": true
+      },
+      "configurations": {
+        "staging": {
+          "mode": "staging"
+        }
+      },
+      "defaultConfiguration": "staging"
+    },
+    "deploy": {
+      "dependsOn": ["build"],
+      "command": "firebase deploy --config firebase.us-co-pb-public-calendar.json",
+      "configurations": {
+        "staging": {
+          "args": "--project us-co-pb-public-calendar-staging --only hosting:live"
+        }
+      },
+      "defaultConfiguration": "staging"
+    },
+    "deploy-preview": {
+      "dependsOn": ["build"],
+      "command": "firebase --config firebase.us-co-pb-public-calendar.json hosting:channel:deploy --no-authorized-domains",
+      "configurations": {
+        "staging": {
+          "args": "--project us-co-pb-public-calendar-staging --only live"
+        }
+      },
+      "defaultConfiguration": "staging"
     }
   }
 }

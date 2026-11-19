@@ -21,12 +21,26 @@ import "@fontsource/public-sans/600.css";
 import "@fontsource/public-sans/700.css";
 import "@fontsource/libre-baskerville/index.css";
 
+import { lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
+
+import { PublicCalendarSkeleton } from "~@parole-board/common";
 
 import { createPageCounts } from "./analytics/pageCounts";
 import { createPublicCalendarTrpc } from "./api/client";
 import { App } from "./App";
+import { AUTH_GATE_ENABLED, getAuthSettings } from "./auth/authConfig";
+
+// Loaded only when the gate is on, so a production build leaves out the gate
+// and the Auth0 SDK.
+const AuthGate = AUTH_GATE_ENABLED
+  ? lazy(() =>
+      import("./auth/AuthGate").then((module) => ({
+        default: module.AuthGate,
+      })),
+    )
+  : null;
 
 const services = {
   trpc: createPublicCalendarTrpc(import.meta.env.VITE_MODULE_BACKEND_URL),
@@ -40,8 +54,18 @@ const container = document.getElementById("root") as HTMLElement;
 
 // Navigation runs in a transition, so the month on screen stays while the
 // next one loads instead of falling back to the skeleton.
-createRoot(container).render(
+const app = (
   <BrowserRouter future={{ v7_startTransition: true }}>
     <App services={services} />
-  </BrowserRouter>,
+  </BrowserRouter>
+);
+
+createRoot(container).render(
+  AuthGate ? (
+    <Suspense fallback={<PublicCalendarSkeleton />}>
+      <AuthGate settings={getAuthSettings()}>{app}</AuthGate>
+    </Suspense>
+  ) : (
+    app
+  ),
 );
