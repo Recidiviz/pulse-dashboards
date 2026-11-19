@@ -40,13 +40,13 @@ export const usMiIncidentNotesSchema = z
     incidentsList: z.array(
       z.object({
         incarcerationIncidentId: z.coerce.number(),
-        incidentClass: z.string(),
+        incidentClass: z.string().nullable(),
         incidentDate: dateStringSchema,
         incidentTimePeriod: z.string(),
-        infractionTypeRawText: z.string(),
+        infractionTypeRawText: z.string().nullable(),
       }),
     ),
-    latestIncidentDate: dateStringSchema,
+    latestIncidentDate: dateStringSchema.nullable(),
   })
   .partial()
   .passthrough();

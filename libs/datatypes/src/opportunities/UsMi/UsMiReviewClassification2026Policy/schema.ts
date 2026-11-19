@@ -31,9 +31,9 @@ export const programCompletionsList = z.array(
 export const latestIncidents = z.array(
   z.object({
     incarcerationIncidentId: z.coerce.number(),
-    incidentClass: z.string(),
+    incidentClass: z.string().nullable(),
     incidentDate: dateStringSchema,
-    infractionTypeRawText: z.string(),
+    infractionTypeRawText: z.string().nullable(),
   }),
 );
 

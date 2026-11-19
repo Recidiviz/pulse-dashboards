@@ -71,6 +71,13 @@ function newestIncidentsFirst(incidents: latestIncidents): latestIncidents {
   );
 }
 
+function incidentEvent(incident: latestIncidents[number]): string {
+  return (
+    incident.infractionTypeRawText?.replaceAll("@@", " & ") ??
+    "Unknown incident"
+  );
+}
+
 function toGoodBehaviorRows(
   adSegPlacements: adSeg | adSeg[],
   incidents: latestIncidents,
@@ -87,7 +94,7 @@ function toGoodBehaviorRows(
     })),
     ...incidents.map((incident) => ({
       sortTime: incident.incidentDate.getTime(),
-      event: incident.infractionTypeRawText.replaceAll("@@", " & "),
+      event: incidentEvent(incident),
       date: incident.incidentDate,
     })),
   ]
@@ -269,7 +276,7 @@ export function questionNoteRows(
           (incident) => (
             <NoteRow
               key={`incidents-note-${incident.infractionTypeRawText}-${dateKey(incident.incidentDate)}`}
-              event={incident.infractionTypeRawText.replaceAll("@@", " & ")}
+              event={incidentEvent(incident)}
               date={incident.incidentDate}
             />
           ),
