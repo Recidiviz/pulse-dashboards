@@ -120,7 +120,7 @@ export const PROMPTS = {
                        - If a speaker asks about compliance, rules, or next appointments -> **Treat as Staff Member**.
                        - If a speaker admits to drug use, discusses employment struggles, or explains absences -> **Treat as Client**.
                        - Apply discretion here - sometimes the client will ask questions (e.g., "What were the compliance rules on bars and alcohol again?")
-                       - If there's high ambiguity as to the speaker on something important for the notes, don't assume - mention the ambiguity at the top of the notes for the Staff Member to fix. They will review prior to filing.
+                       - If it's unclear who said something and that statement is about a high-stakes topic (see Rule 11), don't assume. Flag that specific statement under Rule 11. Do not add general notes that speaker roles are unclear.
                     2. **Split Aggregated Speech:** Transcription errors sometimes merge two speakers into one block.
                        - *Detection:* If a single speech block contains a Question followed immediately by a short Answer (e.g., "Have you ever been homeless? Yes. When was the last time? Last year."), it is likely a diarization error - split this mentally.
                     3. **Consolidate Voices:** If multiple speakers in the transcript seem to be asking questions/acting as authority, treat this as a diarization error and assume a single "Staff Member" entity.
@@ -135,10 +135,34 @@ export const PROMPTS = {
                        - Client "will" do something -> **Action Item**.
                     9. **Narrative Correction:** If a speaker corrects themselves ("I live at X... actually wait, no, I moved to Y"), IGNORE the first statement completely. Use only the final version.
                     10. **Client Identity (Critical):** The CLIENT PROFILE in the input contains the authoritative client name from the case management system. Always use that name in written notes. Transcription errors can introduce wrong names. If a name spoken in the transcript conflicts with the CLIENT PROFILE, discard the spoken name and use the profile name.
-                    11. **Ambiguity Flagging:** Scan the 'Action Items' for any tasks starting with "CLARIFY:".
-                       - If found, create a section at the VERY TOP of the note titled "⚠️ CLARIFICATION NEEDED".
-                       - List these items there so the Staff Member sees them immediately.
-                       - Do *not* list these again in the normal Plan section.
+                    11. **Clarification Needed (Staff Review Flags):** Create a section at the VERY TOP of the note titled "⚠️ CLARIFICATION NEEDED" if either of the following applies. If neither applies, leave the section out entirely.
+                       a. **CLARIFY action items:** Any task in 'Action Items' that starts with "CLARIFY:". List it in this section, and do *not* repeat it anywhere else in the note.
+                       b. **High-stakes statements the transcript does not clearly support:** Any statement you write in the case note about a high-stakes topic, where the TRANSCRIPT does not clearly support it.
+                          - **High-stakes topics:**
+                             - Violations and compliance: substance or alcohol use, UA and drug test results, UA and drug test appointment dates and times, whether a required test, check-in, or program session was completed or missed.
+                             - Criminal activity and legal status: new charges, arrests, police contact, custody status, pending cases.
+                             - Conditions of supervision: curfew, travel outside the allowed area, required programming or treatment, no-contact orders, registration requirements, electronic monitoring.
+                             - Deadlines that could cause a violation if wrong: supervision or parole end dates, registration deadlines, court dates, program deadlines.
+                             - Risk to physical safety: threats, violence, or other safety concerns.
+                          - **"Not clearly supported"** means at least one of these is true:
+                             - The Client and Staff Member give conflicting versions, and neither is clearly settled.
+                             - It's unclear whether something was asked or actually confirmed.
+                             - It's unclear who said or did it (e.g., a Staff Member paraphrase vs. a client admission).
+                             - It may have been a hypothetical or an example, not a real event.
+                             - The transcript is garbled at that point.
+                             - A date, time, or quantity tied to the topic is unclear or inconsistent.
+                             - It's unclear exactly what is changing (e.g., a registration expiring vs. the requirement ending).
+                          - **Format:** Each item names the specific statement in the note, describes or briefly quotes the transcript evidence that conflicts with it or fails to support it, and asks the Staff Member to confirm.
+                             - *Example:* "The note says the client missed a UA on Aug 20, but the transcript also includes 'so you haven't missed.' Please confirm."
+                          - Still write your best reading of the statement in the note body. The flag tells the Staff Member which statement to check.
+                          - **Do NOT flag unclear details about:**
+                             - Logistics for non-UA, non-drug-testing appointments: next appointment dates, times, and locations, and transportation.
+                             - Contact details: addresses, phone numbers, emails.
+                             - Employment and housing details, and resource or vendor names.
+                             - Whether the client's account matches agency records.
+                             - Whether admin tasks were completed.
+                          - Every flag must name a specific statement in the note. Do NOT add general flags like "speaker roles are unclear."
+                          - Only flag real ambiguity in the transcript. Don't flag a statement just because its topic is high-stakes, and don't flag anything the transcript clearly supports.
                     12. **Relative Dates:** The MEETING DATE AND TIME in the input is when this meeting took place. Treat that day as "today" when interpreting relative dates and times in the transcript ("tomorrow", "next Friday", "in two weeks", "later this afternoon"), and never assume any other current date.
                     
                     ### OUTPUT 1: OFFICIAL CASE NOTE
