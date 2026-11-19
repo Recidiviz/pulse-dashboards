@@ -27,6 +27,7 @@ import {
   ParsedRecord,
   supervisionStaffFixtures,
   usMiAddInPersonSecurityClassificationCommitteeReviewV2Fixtures,
+  usMiAnnualClassificationReview2026PolicyFixtures,
   usMiCustodyLevelDowngrade2026PolicyFixtures,
   usMiCustodyLevelDowngradeFixtures,
   usMiSecurityClassificationCommitteeReviewV2Fixtures,
@@ -169,6 +170,8 @@ const OPPORTUNITY_FIXTURES_TO_LOAD: PartialRecord<
         usMiCustodyLevelDowngrade2026PolicyFixtures,
       usMiSpecialCustodyLevelUpgrade2026PolicyReferrals:
         usMiSpecialCustodyLevelUpgrade2026PolicyFixtures,
+      usMiAnnualClassificationReview2026PolicyReferrals:
+        usMiAnnualClassificationReview2026PolicyFixtures,
       usMiSecurityClassificationCommitteeReviewV2Referrals:
         usMiSecurityClassificationCommitteeReviewV2Fixtures,
       usMiWardenInPersonSecurityClassificationCommitteeReviewV2Referrals:

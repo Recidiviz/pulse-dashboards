@@ -185,15 +185,11 @@ export const miBaseReviewClassificationQuestions = [
         options: [
           { text: "4 or more months", score: -2.6 },
           {
-            text: "Under 4 months",
-            subtext:
-              "Went 4 months in a row with no misconduct or placement in the 12 months before it",
+            text: "Under 4 months and went 4 months in a row with no misconduct or placement in the 12 months before the most recent misconduct or placement",
             score: -1.7,
           },
           {
-            text: "N/A",
-            subtext:
-              "Did not go 4 months in a row with no misconduct or placement in the 12 months before it",
+            text: "Under 4 months and did not go 4 months in a row with no misconduct or placement in the 12 months before the most recent misconduct or placement",
             score: 0.0,
           },
         ],

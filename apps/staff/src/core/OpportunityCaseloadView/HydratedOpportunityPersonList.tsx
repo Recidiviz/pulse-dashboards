@@ -95,6 +95,7 @@ import { NavigateToFormButton } from "../../WorkflowsStore/Opportunity/Forms/Nav
 import { UsAzReleaseToTransitionProgramOpportunityBase } from "../../WorkflowsStore/Opportunity/UsAz";
 import { UsAzTransferToAdministrativeSupervisionV2Opportunity } from "../../WorkflowsStore/Opportunity/UsAz/UsAzTransferToAdministrativeSupervisionV2Opportunity/UsAzTransferToAdministrativeSupervisionV2Opportunity";
 import { UsIdOverdueFaceToFaceContactOpportunity } from "../../WorkflowsStore/Opportunity/UsId/usIdOverdueFaceToFaceContact";
+import { UsMiClassification2026OpportunityBase } from "../../WorkflowsStore/Opportunity/UsMi/UsMiClassification2026OpportunityBase";
 import { UsNeGoodTimeRestorationOpportunity } from "../../WorkflowsStore/Opportunity/UsNe";
 import { UsTxArsErsV2OpportunityBase } from "../../WorkflowsStore/Opportunity/UsTx/UsTxArsErsV2OpportunityBase";
 import { hydrateStr } from "../../WorkflowsStore/Opportunity/utils/criteriaUtils";
@@ -124,6 +125,7 @@ import { OpportunityPreviewPanel } from "./OpportunityPreviewPanel";
 import OpportunitySubheading from "./OpportunitySubheading";
 import { OpportunityTypeSelect } from "./OpportunityTypeSelect";
 import { TableViewToggle } from "./TableViewToggle";
+import { UsMiDaysUntilClassificationDueCell } from "./UsMi/UsMiDaysUntilClassificationDueCell";
 import { UsMiSegDurationCellWrapper } from "./UsMi/UsMiSegDurationCell";
 
 // US_ID supervision level data comes in as raw internal identifiers (e.g.
@@ -285,6 +287,7 @@ export type OpportunityTableColumnId =
   | "US_MI_WARDEN_LAST_SCC_DATE"
   | "US_MI_OPT"
   | "US_MI_SMI"
+  | "US_MI_DAYS_TILL_CLASSIFICATION_DUE"
   | "US_TN_LATEST_CLASSIFICATION_DATE"
   | "SNOOZE_ENDS_IN"
   | "SUBMITTED_FOR"
@@ -1100,6 +1103,17 @@ const TableView = observer(function TableView({
           return opp.record.formInformation.SMI ? "Yes" : "No";
         }
       },
+    },
+    {
+      header: "Days Until Due",
+      id: "US_MI_DAYS_TILL_CLASSIFICATION_DUE",
+      enableSorting: true,
+      sortingFn: "basic",
+      accessorFn: (opp: Opportunity) =>
+        opp instanceof UsMiClassification2026OpportunityBase
+          ? opp.daysUntilClassificationDue
+          : undefined,
+      cell: UsMiDaysUntilClassificationDueCell,
     },
     {
       header: "Latest Classification",

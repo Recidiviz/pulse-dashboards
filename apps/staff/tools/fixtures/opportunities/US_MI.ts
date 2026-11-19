@@ -185,13 +185,19 @@ export const mockApiOpportunityConfigurationResponse = {
           cellValue: "{{record.metadata.annualClassificationDueDate}}",
           columnHeader: "Classification Due Date",
           columnId: "CLASSIFICATION_DUE_DATE",
-          sortingFn: "basic",
+          sortingFn: "datetime",
         },
         {
           cellValue: "{{record.metadata.tabName}}",
           columnHeader: "Status",
           columnId: "STATUS_CUSTOM",
           sortingFn: "text",
+        },
+        {
+          cellValue: null,
+          columnHeader: null,
+          columnId: "US_MI_DAYS_TILL_CLASSIFICATION_DUE",
+          sortingFn: null,
         },
         {
           cellValue: null,
@@ -230,8 +236,23 @@ export const mockApiOpportunityConfigurationResponse = {
       ineligibleCriteriaCopy: [],
       initialHeader: null,
       isAlert: false,
-      markSubmittedOnFormDownload: true,
-      markSubmittedOptionsByTab: [],
+      markSubmittedOnFormDownload: false,
+      markSubmittedOptionsByTab: [
+        {
+          tab: "Due",
+          texts: ["IN_PROGRESS", "READY_FOR_SUPERVISOR"],
+        },
+        { tab: "In Progress", texts: ["READY_FOR_SUPERVISOR"] },
+        { tab: "Ready for Supervisor Approval", texts: ["IN_PROGRESS"] },
+        {
+          tab: "Marked Ineligible",
+          texts: ["IN_PROGRESS", "READY_FOR_SUPERVISOR"],
+        },
+        {
+          tab: "Not Currently Eligible",
+          texts: ["IN_PROGRESS", "READY_FOR_SUPERVISOR"],
+        },
+      ],
       methodologyUrl: "https://example.com",
       nonOmsCriteria: [],
       nonOmsCriteriaHeader: null,
@@ -248,7 +269,13 @@ export const mockApiOpportunityConfigurationResponse = {
       snoozeReviewStatusMessage: null,
       stateCode: "US_MI",
       strictlyIneligibleCriteriaCopy: [],
-      subcategoryHeadings: [],
+      subcategoryHeadings: [
+        { subcategory: "IN_PROGRESS", text: "In Progress" },
+        {
+          subcategory: "READY_FOR_SUPERVISOR",
+          text: "Ready for Supervisor Approval",
+        },
+      ],
       subcategoryOrderings: [],
       subheading:
         "Identifies residents eligible for their annual Review Classification based on their last classification date. Assessments are considered OVERDUE after Classification Due Date has passed. ",
@@ -259,7 +286,17 @@ export const mockApiOpportunityConfigurationResponse = {
       supportsSupervisorReviewOnGrants: false,
       supportsSupervisorReviewOnSnooze: false,
       systemType: "INCARCERATION",
-      tabGroups: null,
+      tabGroups: [
+        {
+          key: "ELIGIBILITY STATUS",
+          tabs: [
+            "Due",
+            "In Progress",
+            "Ready for Supervisor Approval",
+            "Marked Ineligible",
+          ],
+        },
+      ],
       tabPrefaceCopy: [],
       tooltipEligibilityText: null,
       urlSection: "annualClassificationReview2026Policy",
@@ -936,7 +973,13 @@ export const mockApiOpportunityConfigurationResponse = {
           cellValue: "{{record.metadata.initialClassificationDueDate}}",
           columnHeader: "Classification Due Date",
           columnId: "CLASSIFICATION_DUE_DATE",
-          sortingFn: "basic",
+          sortingFn: "datetime",
+        },
+        {
+          cellValue: null,
+          columnHeader: null,
+          columnId: "US_MI_DAYS_TILL_CLASSIFICATION_DUE",
+          sortingFn: null,
         },
         {
           cellValue: "{{record.metadata.tabName}}",
@@ -981,8 +1024,23 @@ export const mockApiOpportunityConfigurationResponse = {
       ineligibleCriteriaCopy: [],
       initialHeader: null,
       isAlert: false,
-      markSubmittedOnFormDownload: true,
-      markSubmittedOptionsByTab: [],
+      markSubmittedOnFormDownload: false,
+      markSubmittedOptionsByTab: [
+        {
+          tab: "Due",
+          texts: ["IN_PROGRESS", "READY_FOR_SUPERVISOR"],
+        },
+        { tab: "In Progress", texts: ["READY_FOR_SUPERVISOR"] },
+        { tab: "Ready for Supervisor Approval", texts: ["IN_PROGRESS"] },
+        {
+          tab: "Marked Ineligible",
+          texts: ["IN_PROGRESS", "READY_FOR_SUPERVISOR"],
+        },
+        {
+          tab: "Not Currently Eligible",
+          texts: ["IN_PROGRESS", "READY_FOR_SUPERVISOR"],
+        },
+      ],
       methodologyUrl: "https://example.com",
       nonOmsCriteria: [],
       nonOmsCriteriaHeader: null,
@@ -999,7 +1057,13 @@ export const mockApiOpportunityConfigurationResponse = {
       snoozeReviewStatusMessage: null,
       stateCode: "US_MI",
       strictlyIneligibleCriteriaCopy: [],
-      subcategoryHeadings: [],
+      subcategoryHeadings: [
+        { subcategory: "IN_PROGRESS", text: "In Progress" },
+        {
+          subcategory: "READY_FOR_SUPERVISOR",
+          text: "Ready for Supervisor Approval",
+        },
+      ],
       subcategoryOrderings: [],
       subheading:
         "Identifies residents in their first 4 months of MDOC custody who have not yet had an Initial Classification. Residents' Classification Due Date is 14 days after entering MDOC custody, and are assessments considered OVERDUE after this date. ",
@@ -1010,7 +1074,17 @@ export const mockApiOpportunityConfigurationResponse = {
       supportsSupervisorReviewOnGrants: false,
       supportsSupervisorReviewOnSnooze: false,
       systemType: "INCARCERATION",
-      tabGroups: null,
+      tabGroups: [
+        {
+          key: "ELIGIBILITY STATUS",
+          tabs: [
+            "Due",
+            "In Progress",
+            "Ready for Supervisor Approval",
+            "Marked Ineligible",
+          ],
+        },
+      ],
       tabPrefaceCopy: [],
       tooltipEligibilityText: null,
       urlSection: "initialClassificationReview2026Policy",

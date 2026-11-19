@@ -25,6 +25,7 @@ export const usMiResidents: ResidentFixture[] = [
       "usMiSecurityClassificationCommitteeReviewV2",
       "usMiCustodyLevelDowngrade",
       "usMiSpecialCustodyLevelUpgrade2026Policy",
+      "usMiAnnualClassificationReview2026Policy",
     ],
     stateCode: "US_MI",
     personExternalId: "RES019",
@@ -51,6 +52,7 @@ export const usMiResidents: ResidentFixture[] = [
       "usMiSecurityClassificationCommitteeReviewV2",
       "usMiCustodyLevelDowngrade",
       "usMiCustodyLevelDowngrade2026Policy",
+      "usMiAnnualClassificationReview2026Policy",
     ],
     stateCode: "US_MI",
     personExternalId: "RES020",
@@ -96,7 +98,10 @@ export const usMiResidents: ResidentFixture[] = [
     metadata: {},
   },
   {
-    allEligibleOpportunities: ["usMiSpecialCustodyLevelUpgrade2026Policy"],
+    allEligibleOpportunities: [
+      "usMiSpecialCustodyLevelUpgrade2026Policy",
+      "usMiAnnualClassificationReview2026Policy",
+    ],
     officerId: "OFFICER8",
     stateCode: "US_MI",
     personExternalId: "RES022",

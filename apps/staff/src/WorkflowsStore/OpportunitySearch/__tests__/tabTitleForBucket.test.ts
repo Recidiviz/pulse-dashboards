@@ -31,7 +31,9 @@ import {
   usIdPastFTRDFixtures,
   usIdTransferToCRCLikeBedFixtures,
   usMiAddInPersonSecurityClassificationCommitteeReviewV2Fixtures,
+  usMiAnnualClassificationReview2026PolicyFixtures,
   usMiCustodyLevelDowngradeFixtures,
+  usMiInitialClassificationReview2026PolicyFixtures,
   usMiPastFTRDFixtures,
   usMiSecurityClassificationCommitteeReviewV2Fixtures,
   usMiWardenInPersonSecurityClassificationCommitteeReviewV2Fixtures,
@@ -90,6 +92,16 @@ const OVERRIDES_WITH_FIXTURES: Array<
   ],
   ["usMiCustodyLevelDowngrade", usMiCustodyLevelDowngradeFixtures],
   ["usMiPastFTRD", usMiPastFTRDFixtures],
+  // Both extend UsMiClassification2026OpportunityBase, whose tabTitle reads
+  // only eligibility and the submitted subcategory.
+  [
+    "usMiInitialClassificationReview2026Policy",
+    usMiInitialClassificationReview2026PolicyFixtures,
+  ],
+  [
+    "usMiAnnualClassificationReview2026Policy",
+    usMiAnnualClassificationReview2026PolicyFixtures,
+  ],
   ["usNdTransferToMinFacility", usNdTransferToMinFacilityFixtures],
   ["usUtEarlyTermination", usUtEarlyTerminationFixtures],
   // Split their untouched records on `metadata.tabDescription`.
@@ -139,6 +151,8 @@ const OVERRIDES_COVERED_VIA_SUBCLASS = [
   "UsAzReleaseToTransitionProgramOpportunityBase",
   // Covered by the two usTx*V2 entries.
   "UsTxArsErsV2OpportunityBase",
+  // Covered by the two usMi*ClassificationReview2026Policy entries.
+  "UsMiClassification2026OpportunityBase",
 ];
 
 const OVERRIDES_WITHOUT_FIXTURES = [

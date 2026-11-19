@@ -323,3 +323,169 @@ export const usMiSpecialCustodyLevelUpgrade2026PolicyFixtures = {
     isAlmostEligible: false,
   }),
 } satisfies FixtureMapping<UsMiReviewClassificationRecord>;
+
+const emptyFormInformation = {
+  programCompleteCoreScore: null,
+  programCompleteHighScore: null,
+  goodBehPastYearScore: null,
+  goodBehPastYearNotes: null,
+  goodBehPastFourMonthScore: null,
+  goodBehPastFourMonthNotes: null,
+};
+
+export const usMiAnnualClassificationReview2026PolicyFixtures = {
+  eligibleFullForm: makeRecordFixture(usMiReviewClassificationSchema, {
+    stateCode: "US_MI",
+    externalId: "RES019",
+    // The annual classification due date, which the BQ view exports as
+    // opportunity_id so each review cycle gets its own updates document.
+    opportunityId: relativeFixtureDate({ days: -14 }),
+    locationId: "FACILITY1",
+    eligibleDate: relativeFixtureDate({ days: -14 }),
+    eligibleCriteria: {
+      usMiCustodyLevelComparedToRecommended2026Policy: {
+        custodyLevel: "MEDIUM",
+        recommendedCustodyLevel: "MINIMUM",
+        upcomingEligibilityDate: relativeFixtureDate({ days: -14 }),
+      },
+      hasInitialClassificationInStatePrisonCustody: {
+        initialClassificationDate: relativeFixtureDate({ years: -2 }),
+        initialClassificationDecisionDate: relativeFixtureDate({ years: -2 }),
+        initialAssessmentDate: relativeFixtureDate({ years: -2, days: -7 }),
+        mostRecentPrisonCustodyStartDate: relativeFixtureDate({
+          years: -2,
+          days: -30,
+        }),
+      },
+      usMiAtLeast12MonthsSinceLatestAssessment: null,
+    },
+    ineligibleCriteria: {},
+    formInformation: {
+      ageNotes: { age: 34 },
+      ageScore: 1,
+      vfoNotes: {
+        assessmentDate: relativeFixtureDate({ years: -1 }),
+        vfoLevel: "LOW",
+        vfoLevelDetail: null,
+      },
+      vfoScore: 0,
+      currentViolentIncNotes: null,
+      currentViolentIncScore: 0,
+      pastViolentIncNotes: null,
+      pastViolentIncScore: 0,
+      currentFightThreatPowIncNotes: null,
+      currentFightThreatPowIncScore: 0,
+      pastFightThreatPowIncNotes: null,
+      pastFightThreatPowIncScore: 0,
+      currentOtherIncNotes: {
+        incidentsList: [
+          {
+            incarcerationIncidentId: 1001,
+            incidentClass: "III",
+            incidentDate: relativeFixtureDate({ months: -5 }),
+            incidentTimePeriod: "PAST_12_MONTHS",
+            infractionTypeRawText: "OUT OF PLACE",
+          },
+        ],
+        latestIncidentDate: relativeFixtureDate({ months: -5 }),
+      },
+      currentOtherIncScore: 1,
+      felonyConvictionsNotes: [
+        {
+          description: "FIXTURE OFFENSE",
+          imposedDate: relativeFixtureDate({ years: -3 }),
+          statute: "000.000",
+        },
+      ],
+      pastAdSegNotes: { numAdSegStartsInPast36Months: 0, adSegStartsList: [] },
+      pastAdSegScore: 0,
+      programCompleteCoreScore: -1,
+      programCompleteCoreNotes: {
+        coreProgramCompletionCount: 1,
+        coreProgramCompletionsList: [
+          {
+            completionDate: relativeFixtureDate({ months: -8 }),
+            programName: "FIXTURE CORE PROGRAM",
+          },
+        ],
+      },
+      programCompleteHighScore: 0,
+      programCompleteHighNotes: {
+        highProgramCompletionCount: 0,
+        highProgramCompletionsList: [],
+      },
+      goodBehPastYearScore: 0,
+      goodBehPastYearNotes: {
+        adSegPlacementsList: [],
+        incidentsList: [
+          {
+            incarcerationIncidentId: 1001,
+            incidentClass: "III",
+            incidentDate: relativeFixtureDate({ months: -5 }),
+            infractionTypeRawText: "OUT OF PLACE",
+          },
+        ],
+      },
+      goodBehPastFourMonthScore: -1,
+      goodBehPastFourMonthNotes: {
+        latestAdSegPlacement: null,
+        latestIncidents: [],
+      },
+      calculatedTotalScore: 0,
+    },
+    isEligible: true,
+    isAlmostEligible: false,
+    metadata: {
+      tabName: "OVERDUE",
+      annualClassificationDueDate: relativeFixtureDate({ days: -14 }),
+    },
+  }),
+  eligibleMinimalForm: makeRecordFixture(usMiReviewClassificationSchema, {
+    stateCode: "US_MI",
+    externalId: "RES020",
+    opportunityId: relativeFixtureDate({ days: 30 }),
+    officerId: "MIOFFICER1",
+    locationId: "FACILITY2",
+    eligibleDate: relativeFixtureDate({ days: -3 }),
+    eligibleCriteria: {
+      usMiAtLeast12MonthsSinceLatestAssessment: null,
+    },
+    ineligibleCriteria: {},
+    formInformation: emptyFormInformation,
+    isEligible: true,
+    isAlmostEligible: false,
+    metadata: {
+      annualClassificationDueDate: relativeFixtureDate({ days: 0 }),
+    },
+  }),
+  ineligible: makeRecordFixture(usMiReviewClassificationSchema, {
+    stateCode: "US_MI",
+    externalId: "RES021",
+    opportunityId: relativeFixtureDate({ months: 6 }),
+    locationId: "FACILITY2",
+    eligibleCriteria: {},
+    ineligibleCriteria: {
+      usMiAtLeast12MonthsSinceLatestAssessment: null,
+    },
+    formInformation: emptyFormInformation,
+    isEligible: false,
+    isAlmostEligible: false,
+  }),
+  eligibleNoEligibleDate: makeRecordFixture(usMiReviewClassificationSchema, {
+    stateCode: "US_MI",
+    externalId: "RES022",
+    opportunityId: relativeFixtureDate({ days: 8 }),
+    officerId: "OFFICER8",
+    locationId: "FACILITY2",
+    eligibleCriteria: {
+      usMiAtLeast12MonthsSinceLatestAssessment: null,
+    },
+    ineligibleCriteria: {},
+    formInformation: emptyFormInformation,
+    isEligible: true,
+    isAlmostEligible: false,
+    metadata: {
+      annualClassificationDueDate: relativeFixtureDate({ days: 60 }),
+    },
+  }),
+} satisfies FixtureMapping<UsMiReviewClassificationRecord>;

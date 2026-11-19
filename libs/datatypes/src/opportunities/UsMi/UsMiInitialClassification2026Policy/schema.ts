@@ -47,6 +47,14 @@ export const usMiInitialClassificationSchema = opportunitySchemaBase.extend({
     })
     .partial()
     .passthrough(),
+  metadata: z
+    .object({
+      // Parsed to a Date at local midnight. A raw "YYYY-MM-DD" string would be
+      // read as UTC midnight and display one day early in US time zones.
+      initialClassificationDueDate: dateStringSchema.nullish(),
+    })
+    .passthrough()
+    .default({}),
   formInformation: usMiClassificationFormBaseSchema.extend({
     prevLevelFiveNotes: prevLevelFiveNotes.nullable(),
     prevLevelFiveScore: z.coerce.number().nullable(),

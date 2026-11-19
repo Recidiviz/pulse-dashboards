@@ -24,10 +24,10 @@ import {
 
 import { Resident } from "../../../Resident";
 import { UsMiReviewClassificationForm } from "../../Forms/UsMiReviewClassification2026Form";
-import { OpportunityBase } from "../../OpportunityBase";
+import { OpportunityTab } from "../../types";
+import { UsMiClassification2026OpportunityBase } from "../UsMiClassification2026OpportunityBase";
 
-export class UsMiReviewClassification2026Opportunity extends OpportunityBase<
-  Resident,
+export class UsMiReviewClassification2026Opportunity extends UsMiClassification2026OpportunityBase<
   UsMiReviewClassificationRecord["output"]
 > {
   form: UsMiReviewClassificationForm;
@@ -39,5 +39,14 @@ export class UsMiReviewClassification2026Opportunity extends OpportunityBase<
       usMiReviewClassificationSchema.parse(record),
     );
     this.form = new UsMiReviewClassificationForm(this, resident.rootStore);
+  }
+
+  // Officers work these by due date, so untouched residents are "Due".
+  get eligibleTabTitle(): OpportunityTab {
+    return "Due";
+  }
+
+  get classificationDueDate(): Date | undefined {
+    return this.record.metadata.annualClassificationDueDate ?? undefined;
   }
 }

@@ -166,8 +166,8 @@ const ReviewKeySelections = [
 export class UsMiReviewClassificationForm extends FormBase<UsMiReviewClassification2026DraftData> {
   get navigateToFormText(): string {
     return this.opportunity.isSubmitted
-      ? "Review classification"
-      : "Auto-fill classification";
+      ? "View classification"
+      : "Start classification";
   }
 
   get formContents(): OpportunityFormComponentName {

@@ -339,6 +339,8 @@ export type OpportunityTab =
   | "Active Alert"
   | "Due"
   | "Not Due"
+  | "Ready for Supervisor Approval"
+  | "Due for Review"
 
   // For US_ID CRC
   | "Medical-Ineligible"
