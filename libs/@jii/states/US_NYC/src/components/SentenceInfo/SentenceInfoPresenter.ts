@@ -21,6 +21,10 @@ import type { UsNycResidentJiiData } from "~@jii/schemas";
 import type { SentenceDatesData } from "~@jii/sentence-dates";
 import type { UsNycTFunction } from "~@jii/translation";
 
+export function hasSentenceInfoDates(data: UsNycResidentJiiData): boolean {
+  return !!data.sentencedDate || !!data.projectedDischargeDate;
+}
+
 export class SentenceInfoPresenter {
   constructor(
     private readonly stateSpecificData: UsNycResidentJiiData,
@@ -44,11 +48,7 @@ export class SentenceInfoPresenter {
     };
   }
 
-  get hasSentenceDate(): boolean {
-    return this.stateSpecificData.sentencedDate != null;
-  }
-
-  get hasProjectedDischargeDate(): boolean {
-    return this.stateSpecificData.projectedDischargeDate != null;
+  get hasAnyDate(): boolean {
+    return hasSentenceInfoDates(this.stateSpecificData);
   }
 }

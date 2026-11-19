@@ -29,8 +29,7 @@ import { SentenceInfoPresenter } from "./SentenceInfoPresenter";
 
 const ManagedComponent: React.FC<{ presenter: SentenceInfoPresenter }> =
   observer(function ManagedComponent({ presenter }) {
-    if (!presenter.hasSentenceDate && !presenter.hasProjectedDischargeDate)
-      return null;
+    if (!presenter.hasAnyDate) return null;
 
     return (
       <SentenceDates

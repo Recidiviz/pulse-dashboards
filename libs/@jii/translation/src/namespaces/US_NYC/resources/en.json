@@ -22,6 +22,9 @@
       "showLabel": "Show my sentence dates"
     }
   },
+  "home": {
+    "noDatesBanner": "Your court date or sentence date information is not available right now. This data updates each day based on information in the NYC DOC system. If you think something is missing, ask your attorney or counselor to confirm your dates."
+  },
   "sentenceInfo": {
     "hiddenSubHeading": "Your projected discharge date and sentenced date are hidden so they don't show on your screen until you choose to see them. Use the switch below to show them."
   },

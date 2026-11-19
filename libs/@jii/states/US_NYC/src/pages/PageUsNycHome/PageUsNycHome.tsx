@@ -18,7 +18,11 @@
 import { observer } from "mobx-react-lite";
 import { useTypedParams } from "react-router-typesafe-routes/dom";
 
-import { CallToActionCard, Redirect } from "~@jii/common-ui";
+import {
+  AnnouncementBanner,
+  CallToActionCard,
+  Redirect,
+} from "~@jii/common-ui";
 import {
   useResidentMetadata,
   useSingleResidentContext,
@@ -26,6 +30,7 @@ import {
 } from "~@jii/data";
 import { LastUpdatedBanner } from "~@jii/layout";
 import { State } from "~@jii/paths";
+import { useUsNycTranslations } from "~@jii/translation";
 import { palette } from "~design-system";
 import { withPresenterManager } from "~hydration-utils";
 
@@ -33,6 +38,7 @@ import connectionsCoverSrc from "../../components/Banner/assets/connections-cove
 import { CaseInfo } from "../../components/CaseInfo/CaseInfoCard";
 import { PersonalInfo } from "../../components/PersonalInfo/PersonalInfo";
 import { ScheduledCourtDates } from "../../components/ScheduledCourtDates/ScheduledCourtDates";
+import { SectionWrapper } from "../../components/SectionWrapper/SectionWrapper";
 import { SentenceInfo } from "../../components/SentenceInfo/SentenceInfo";
 import { UsNycHomePresenter } from "../PageUsNyc/UsNycHomePresenter";
 import {
@@ -55,6 +61,7 @@ const ManagedComponent: React.FC<{ presenter: UsNycHomePresenter }> = observer(
     const residentUrlParams = useTypedParams(State.Resident);
     const stateSpecificData = useResidentMetadata("US_NYC");
     const trackEvent = useTrackEvent();
+    const { t } = useUsNycTranslations();
 
     // Residents without usNycSentenceDatesV1 keep the redirect until a US_NYC
     // home page is designed.
@@ -76,8 +83,16 @@ const ManagedComponent: React.FC<{ presenter: UsNycHomePresenter }> = observer(
             <HomepageSectionHeading>{COPY.title}</HomepageSectionHeading>
             <CaseInfo />
           </SpacedDiv>
-          <ScheduledCourtDates />
-          <SentenceInfo />
+          {presenter.shouldShowNoDatesBanner ? (
+            <SectionWrapper>
+              <AnnouncementBanner message={t(($) => $.home.noDatesBanner)} />
+            </SectionWrapper>
+          ) : (
+            <>
+              <ScheduledCourtDates />
+              <SentenceInfo />
+            </>
+          )}
           <PersonalInfo />
           <SpacedDiv $gap={24}>
             <HomepageSectionHeading>
@@ -109,7 +124,8 @@ function usePresenter() {
   const {
     residentFlags: { usNycSentenceDatesV1 },
   } = useSingleResidentContext();
-  return new UsNycHomePresenter(!!usNycSentenceDatesV1);
+  const stateSpecificData = useResidentMetadata("US_NYC");
+  return new UsNycHomePresenter(!!usNycSentenceDatesV1, stateSpecificData);
 }
 
 export const PageUsNycHome = withPresenterManager({

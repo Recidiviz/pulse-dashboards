@@ -17,12 +17,27 @@
 
 import { makeAutoObservable } from "mobx";
 
+import type { UsNycResidentJiiData } from "~@jii/schemas";
+
+import { hasScheduledCourtDates } from "../../components/ScheduledCourtDates/ScheduledCourtDatesPresenter";
+import { hasSentenceInfoDates } from "../../components/SentenceInfo/SentenceInfoPresenter";
+
 export class UsNycHomePresenter {
-  constructor(private readonly usNycSentenceDatesV1: boolean) {
+  constructor(
+    private readonly usNycSentenceDatesV1: boolean,
+    private readonly stateSpecificData: UsNycResidentJiiData,
+  ) {
     makeAutoObservable(this, undefined, { autoBind: true });
   }
 
   get shouldShowusNycSentenceDatesV1(): boolean {
     return this.usNycSentenceDatesV1;
+  }
+
+  get shouldShowNoDatesBanner(): boolean {
+    return (
+      !hasScheduledCourtDates(this.stateSpecificData) &&
+      !hasSentenceInfoDates(this.stateSpecificData)
+    );
   }
 }

@@ -61,6 +61,10 @@ export function docketDateId(docket: Docket, index: number): string {
   return docket.docketNumber ?? `unknown-docket-${index}`;
 }
 
+export function hasScheduledCourtDates(data: UsNycResidentJiiData): boolean {
+  return data.preSentenceDockets.length > 0;
+}
+
 export class ScheduledCourtDatesPresenter {
   constructor(
     private readonly stateSpecificData: UsNycResidentJiiData,
@@ -117,6 +121,6 @@ export class ScheduledCourtDatesPresenter {
   // Without dockets SentenceDates would render an empty section, so callers
   // should not render it for a resident with no dockets.
   get hasDockets(): boolean {
-    return this.stateSpecificData.preSentenceDockets.length > 0;
+    return hasScheduledCourtDates(this.stateSpecificData);
   }
 }
