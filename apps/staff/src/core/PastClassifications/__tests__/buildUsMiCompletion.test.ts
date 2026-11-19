@@ -20,6 +20,7 @@ import {
   miMaleInitialClassificationQuestions,
   miMaleReviewClassificationQuestions,
   UsMiAssessmentSectionsSpec,
+  usMiMaleLevelBreakdowns,
 } from "~datatypes";
 
 import { UsMiInitialClassificationForm } from "../../../WorkflowsStore/Opportunity/Forms/UsMiInitialClassification2026Form";
@@ -68,6 +69,7 @@ function makeForm(
     questionList,
     remainingFields: 0,
     proceedToPreview: true,
+    formTitle: "Initial",
     displayCustodyLevel: "Level II",
     formData: { s1q1Selection: 1, s2q2Selection: 3, ...draft },
     derivedData: {
@@ -76,7 +78,7 @@ function makeForm(
       subscores: [8, 4.5],
       totalScore: 12.5,
     },
-    person: { externalId: "000001", gender: "MALE" },
+    person: { externalId: "000001", gender: "MALE", unitId: "Unit 4" },
     opportunity: { type: "usMiInitialClassificationReview2026Policy" },
     ...overrides,
   } as unknown as UsMiClassificationForm;
@@ -95,20 +97,31 @@ describe("buildUsMiCompletion", () => {
       totalScore: 12.5,
       formSchemaVersion: "US_MI_2026_V1",
       formData: {
+        formTitle: "Initial",
+        workUnit: "Unit 4",
+        gender: "MALE",
+        levelBreakdowns: usMiMaleLevelBreakdowns,
         questions: [
           {
             id: "s1q1",
             section: "Criminal history",
-            prompt: "1: Prior escapes",
-            answer: "One or more",
+            prompt: "Prior escapes",
             points: 8,
+            type: "SINGLE",
+            answer: "One or more",
+            note: null,
           },
           {
             id: "s2q2",
             section: "Disciplinary history",
-            prompt: "2: Misconducts",
-            answer: "3 misconducts x 1.5",
+            prompt: "Misconducts",
             points: 4.5,
+            type: "NUMBER",
+            answer: "3 misconducts x 1.5",
+            count: 3,
+            multiplier: 1.5,
+            countDescriptor: "misconducts",
+            note: null,
           },
         ],
         sectionScores: [
@@ -126,6 +139,28 @@ describe("buildUsMiCompletion", () => {
         ],
       },
     });
+  });
+
+  test("keeps a count of 0 in the answer label", () => {
+    const completion = buildUsMiCompletion(
+      makeForm(
+        { s2q2Selection: 0 },
+        {
+          derivedData: {
+            s1q1Score: 8,
+            s2q2Score: 0,
+            subscores: [8, 0],
+            totalScore: 8,
+          },
+        },
+      ),
+      today,
+    );
+
+    const { questions } = completion.formData as { questions: unknown[] };
+    expect(questions).toContainEqual(
+      expect.objectContaining({ id: "s2q2", answer: "0 misconducts x 1.5" }),
+    );
   });
 
   test("reads the 1-based override levels", () => {
@@ -175,6 +210,14 @@ describe("buildUsMiCompletion", () => {
     expect(male.calculatedLevel).toBe("Level IV");
   });
 
+  test("leaves out the gender when the resident has none", () => {
+    const completion = buildUsMiCompletion(
+      makeForm({}, { person: { externalId: "000001" } }),
+      today,
+    );
+    expect(completion.formData).not.toHaveProperty("gender");
+  });
+
   test("saves each interval of a question answered per time interval", () => {
     const completion = buildUsMiCompletion(
       makeForm(
@@ -211,7 +254,13 @@ describe("buildUsMiCompletion", () => {
               ],
             },
           ],
-          derivedData: { s1q1Score: 12, subscores: [12], totalScore: 12 },
+          derivedData: {
+            s1q1Score: 12,
+            s1q1_1Score: 12,
+            s1q1_2Score: 0,
+            subscores: [12],
+            totalScore: 12,
+          },
         },
       ),
       today,
@@ -224,6 +273,33 @@ describe("buildUsMiCompletion", () => {
           answer:
             "Current incarceration period, In past 6 months: 2 x 6; Previous incarceration period(s), In past 36 months: 0 x 2",
           points: 12,
+          type: "MULTIPLE",
+          subsections: [
+            {
+              subtitle: "Current incarceration period",
+              intervals: [
+                {
+                  title: "In past 6 months",
+                  count: 2,
+                  multiplier: 6,
+                  points: 12,
+                },
+              ],
+              note: null,
+            },
+            {
+              subtitle: "Previous incarceration period(s)",
+              intervals: [
+                {
+                  title: "In past 36 months",
+                  count: 0,
+                  multiplier: 2,
+                  points: 0,
+                },
+              ],
+              note: null,
+            },
+          ],
         },
       ],
     });
@@ -243,12 +319,12 @@ describe("buildUsMiCompletion", () => {
     expect(completion.formData).toMatchObject({ currentLevel: "Level V" });
   });
 
-  test("leaves out a current level that isn't a security level", () => {
+  test("keeps a current level that isn't a security level, as shown", () => {
     const completion = buildUsMiCompletion(
       makeForm({}, { displayCustodyLevel: "Unknown" }),
       today,
     );
-    expect(completion.formData).not.toHaveProperty("currentLevel");
+    expect(completion.formData).toMatchObject({ currentLevel: "Unknown" });
   });
 
   test("throws for an incomplete form", () => {
@@ -419,6 +495,7 @@ describe("buildUsMiCompletion with the real Michigan forms", () => {
       totalScore: 18.4,
       calculatedLevel: "Level II",
       actualLevel: "Level II",
+      formData: { gender: "FEMALE" },
     });
   });
 

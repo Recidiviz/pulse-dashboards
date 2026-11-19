@@ -60,11 +60,8 @@ type CompleteClassificationButtonProps = {
 };
 
 /**
- * The Complete Classification button and its "Complete classification?"
- * dialog. Confirm saves the form to the Classification module, then marks
- * the opportunity completed. The idempotency key is replaced only after a
- * save succeeds, so a double click, a retry, or reopening the dialog after a
- * failed save saves one copy. The dialog can't close while a save is pending.
+ * The Complete Classification button and its confirm dialog. One idempotency
+ * key per mount, and the button stays disabled after a successful save.
  */
 export const CompleteClassificationButton = observer(
   function CompleteClassificationButton({
@@ -73,9 +70,7 @@ export const CompleteClassificationButton = observer(
     disabled = false,
   }: CompleteClassificationButtonProps): React.ReactElement {
     const [isOpen, setIsOpen] = useState(false);
-    const [idempotencyKey, setIdempotencyKey] = useState(() =>
-      crypto.randomUUID(),
-    );
+    const [idempotencyKey] = useState(() => crypto.randomUUID());
     const completion = useCompleteClassification(opportunity);
 
     const close = () => {
@@ -89,10 +84,7 @@ export const CompleteClassificationButton = observer(
       completion.mutate(
         { buildCompletion, idempotencyKey },
         {
-          onSuccess: () => {
-            setIsOpen(false);
-            setIdempotencyKey(crypto.randomUUID());
-          },
+          onSuccess: () => setIsOpen(false),
         },
       );
     };
@@ -101,7 +93,9 @@ export const CompleteClassificationButton = observer(
       <>
         <Button
           kind="primary"
-          disabled={disabled}
+          // Firestore may not mark the opportunity complete, such as when it's
+          // marked ineligible, so a second click could save a second copy.
+          disabled={disabled || completion.isSuccess}
           onClick={() => setIsOpen(true)}
         >
           Complete Classification

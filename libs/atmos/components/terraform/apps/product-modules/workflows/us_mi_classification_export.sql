@@ -13,6 +13,7 @@ SELECT
   "formData"->>'trueSecurityLevel',
   "formData"->>'waiverReason',
   "formData"->>'actualPlacementLevel',
-  to_char("completedAt", 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
+  to_char("completedAt", 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
+  "formData"->>'gender'
 FROM "ClassificationForm"
 ORDER BY "completedAt", "id";

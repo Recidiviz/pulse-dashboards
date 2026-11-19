@@ -28,6 +28,8 @@ import {
 } from "react-router-dom";
 import { Mock } from "vitest";
 
+import { usMiMaleLevelBreakdowns } from "~datatypes";
+
 import {
   useFeatureVariants,
   useRootStore,
@@ -56,7 +58,34 @@ const resident = Object.create(Resident.prototype, {
   stateCode: { value: "US_MI" },
   externalId: { value: "000001" },
   pseudonymizedId: { value: "pseudo-000001" },
+  displayId: { value: "000001" },
+  displayName: { value: "Synthetic Resident" },
+  fullName: { value: { surname: "Resident" } },
 }) as Resident;
+
+// A snapshot that holds everything the printed form shows.
+const printedFormData = {
+  formTitle: "Initial",
+  workUnit: "Unit 4",
+  levelBreakdowns: usMiMaleLevelBreakdowns,
+  questions: [
+    {
+      id: "s1q1",
+      section: "Background factors",
+      prompt: "Age",
+      answer: "26-30",
+      points: 21.5,
+      type: "SINGLE",
+      note: null,
+      noteInfo: { header: "Date of Birth", notfound: "No age found" },
+    },
+  ],
+  sectionScores: [{ section: "Background factors", points: 21.5 }],
+  currentLevel: "Level II",
+  trueSecurityLevel: "Level IV",
+  actualPlacementLevel: "Level IV",
+  summary: [],
+};
 
 const form = {
   id: "form-1",
@@ -121,6 +150,23 @@ describe("PastClassificationPage", () => {
     expect(screen.getByText("Level II")).toBeInTheDocument();
     expect(screen.getByText("Level IV")).toBeInTheDocument();
     expect(screen.getByText("21.5")).toBeInTheDocument();
+  });
+
+  test("shows a Michigan form as its read-only final screen", () => {
+    usePastClassificationMock.mockReturnValue({
+      data: { ...form, formData: printedFormData },
+    });
+    renderPage();
+
+    expect(screen.getByText("Read Only")).toBeInTheDocument();
+    expect(screen.getByText(/Completed Mar 2, 2026 by/)).toBeInTheDocument();
+    expect(screen.getByText("Final Classification")).toBeInTheDocument();
+    expect(screen.getByText("Printed Form")).toBeInTheDocument();
+    expect(screen.getAllByText("Age").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("No age found").length).toBeGreaterThan(0);
+    expect(
+      screen.queryByText("Completed Mar 2, 2026. This form is read-only."),
+    ).not.toBeInTheDocument();
   });
 
   test("doesn't show another resident's form", () => {

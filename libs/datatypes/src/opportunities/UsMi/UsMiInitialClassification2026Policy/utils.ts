@@ -215,6 +215,23 @@ export type UsMiClassificationLevels = {
 };
 
 /**
+ * Returns whether actualLevel moves the resident up or down from currentLevel,
+ * or undefined when currentLevel isn't in securityLevels or nothing changes.
+ */
+export function usMiLevelChange(
+  currentLevel: string | undefined,
+  actualLevel: string,
+  securityLevels: string[],
+): UsMiClassificationLevels["levelChange"] {
+  const currentIndex = securityLevels.indexOf(currentLevel ?? "");
+  const actualIndex = securityLevels.indexOf(actualLevel);
+  if (currentIndex === -1) return undefined;
+  if (actualIndex > currentIndex) return "INCREASE";
+  if (actualIndex < currentIndex) return "DECREASE";
+  return undefined;
+}
+
+/**
  * Returns the calculated, true, and actual security levels for a
  * classification form, and whether the actual level moves the resident up or
  * down from currentLevel.
@@ -254,21 +271,12 @@ export function calculateUsMiClassificationLevels({
     levelFromOverrideSelection(override2_2Selection, securityLevels) ??
     trueLevel;
 
-  const currentIndex = securityLevels.indexOf(currentLevel ?? "");
-  const actualIndex = securityLevels.indexOf(actualLevel);
-  let levelChange: UsMiClassificationLevels["levelChange"];
-  if (currentIndex !== -1 && actualIndex > currentIndex) {
-    levelChange = "INCREASE";
-  } else if (currentIndex !== -1 && actualIndex < currentIndex) {
-    levelChange = "DECREASE";
-  }
-
   return {
     calculatedLevelIndex,
     calculatedLevel,
     trueLevel,
     actualLevel,
-    levelChange,
+    levelChange: usMiLevelChange(currentLevel, actualLevel, securityLevels),
   };
 }
 

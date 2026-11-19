@@ -55,6 +55,11 @@ export function usePastClassificationList(personExternalId: string) {
   );
 }
 
+/** One completed classification, including its formData. */
+export type PastClassification = ReturnType<
+  typeof usePastClassification
+>["data"];
+
 /** Suspends on one completed classification, including its formData. */
 export function usePastClassification(id: string) {
   const querier = useModuleTrpcQuerier("Classification");

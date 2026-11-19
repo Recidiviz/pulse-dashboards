@@ -109,6 +109,71 @@ describe("validateCompletion", () => {
       "Form data does not match its schema",
     ],
     [
+      "formData without a form title",
+      { formData: { ...usMiFormData, formTitle: undefined } },
+      "Form data does not match its schema",
+    ],
+    [
+      "formData with an empty gender",
+      { formData: { ...usMiFormData, gender: "" } },
+      "Form data does not match its schema",
+    ],
+    [
+      "formData without level ranges",
+      { formData: { ...usMiFormData, levelBreakdowns: [] } },
+      "Form data does not match its schema",
+    ],
+    [
+      "a NUMBER question without its count",
+      {
+        formData: {
+          ...usMiFormData,
+          questions: [{ ...usMiFormData.questions[1], count: undefined }],
+        },
+      },
+      "Form data does not match its schema",
+    ],
+    [
+      "a question with an unknown type",
+      {
+        formData: {
+          ...usMiFormData,
+          questions: [{ ...usMiFormData.questions[0], type: "FREE_TEXT" }],
+        },
+      },
+      "Form data does not match its schema",
+    ],
+    [
+      "a note with a NUL character",
+      {
+        formData: {
+          ...usMiFormData,
+          questions: [
+            {
+              ...usMiFormData.questions[0],
+              note: { kind: "felony", data: { detail: "a\u0000b" } },
+            },
+          ],
+        },
+      },
+      "Form data does not match its schema",
+    ],
+    [
+      "a note too large to save",
+      {
+        formData: {
+          ...usMiFormData,
+          questions: [
+            {
+              ...usMiFormData.questions[0],
+              note: { kind: "felony", data: { detail: "x".repeat(100_001) } },
+            },
+          ],
+        },
+      },
+      "Form data does not match its schema",
+    ],
+    [
       "formData without a true security level",
       { formData: { ...usMiFormData, trueSecurityLevel: undefined } },
       "Form data does not match its schema",
@@ -152,6 +217,35 @@ describe("validateCompletion", () => {
 });
 
 describe("validateCompletion scores", () => {
+  it("accepts a note with a long misconduct list", () => {
+    const formData = {
+      ...usMiFormData,
+      questions: [
+        {
+          ...usMiFormData.questions[0],
+          note: { kind: "incidents", data: { detail: "x".repeat(50_000) } },
+        },
+      ],
+    };
+    expect(() =>
+      validateCompletion(
+        usMiClassificationConfig,
+        usMiCompletion({ formData }),
+        NOW,
+      ),
+    ).not.toThrow();
+  });
+
+  it("accepts a form saved without a gender", () => {
+    expect(() =>
+      validateCompletion(
+        usMiClassificationConfig,
+        usMiCompletion({ formData: { ...usMiFormData, gender: undefined } }),
+        NOW,
+      ),
+    ).not.toThrow();
+  });
+
   it("accepts a negative total score", () => {
     expect(() =>
       validateCompletion(
@@ -172,6 +266,9 @@ describe("validateCompletion scores", () => {
           prompt: "Assaultive misconducts",
           answer: "5 x 24.1",
           points: 120.5,
+          type: "NUMBER",
+          count: 5,
+          multiplier: 24.1,
         },
       ],
       sectionScores: [{ section: "Institutional adjustment", points: 120.5 }],

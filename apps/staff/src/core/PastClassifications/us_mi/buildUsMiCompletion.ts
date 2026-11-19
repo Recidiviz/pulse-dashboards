@@ -16,172 +16,145 @@
 // =============================================================================
 
 import {
-  calculateUsMiClassificationLevels,
-  UsMiAssessmentQuestionSpec,
-  usMiDepartureReasons,
-  usMiFemaleLevelBreakdowns,
-  usMiMaleLevelBreakdowns,
-  usMiMaleSecurityLevels,
-  usMiWaiverReasons,
-} from "~datatypes";
-
-import { UsMiInitialClassificationForm } from "../../../WorkflowsStore/Opportunity/Forms/UsMiInitialClassification2026Form";
-import { UsMiReviewClassificationForm } from "../../../WorkflowsStore/Opportunity/Forms/UsMiReviewClassification2026Form";
+  serializeNote,
+  summaryFromForm,
+  US_MI_FORM_SCHEMA_VERSION,
+  UsMiClassificationForm,
+  UsMiSummaryQuestion,
+} from "../../Paperwork/US_MI/MiClassification/classificationSummary";
 import { ClassificationCompletion, toAssessmentDate } from "../completion";
 
-export const US_MI_FORM_SCHEMA_VERSION = "US_MI_2026_V1";
-
-export type UsMiClassificationForm =
-  | UsMiInitialClassificationForm
-  | UsMiReviewClassificationForm;
+export type { UsMiClassificationForm } from "../../Paperwork/US_MI/MiClassification/classificationSummary";
+export { US_MI_FORM_SCHEMA_VERSION } from "../../Paperwork/US_MI/MiClassification/classificationSummary";
 
 function incomplete(): never {
   throw new Error("The classification form is incomplete");
 }
 
-function numberSelection(value: unknown): number | undefined {
-  return typeof value === "number" ? value : undefined;
+function answered(value: number | undefined): number {
+  if (value === undefined) incomplete();
+  return value;
 }
 
 /**
- * Returns the saved answer for the question at key, such as "One or more",
- * "3 misconducts x 1.5", or for a question answered per time interval,
- * "Current incarceration period, In past 6 months: 1 x 24.1; ...".
+ * Returns the saved copy of one question, with a readable answer label such
+ * as "3 misconducts x 1.5". Throws when the question isn't answered.
  */
-function answerLabel(
-  question: UsMiAssessmentQuestionSpec,
-  key: string,
-  draft: Record<string, unknown>,
-): string {
-  if (question.type === "MULTIPLE") {
-    // Interval keys number the rows across all subsections, starting at 1.
-    let interval = 0;
-    return question.subsections
-      .flatMap((subsection) =>
-        subsection.subsubsections.map((row) => {
-          interval += 1;
-          const count = numberSelection(draft[`${key}_${interval}Selection`]);
-          if (count === undefined) incomplete();
-          return `${subsection.subtitle}, ${row.title}: ${count} x ${row.multiplier}`;
-        }),
-      )
-      .join("; ");
+function savedQuestion(question: UsMiSummaryQuestion, section: string) {
+  const base = {
+    id: question.key,
+    section,
+    prompt: question.title,
+    points: answered(question.points),
+    ...(question.noteInfo && { noteInfo: question.noteInfo }),
+  };
+
+  if (question.type === "SINGLE") {
+    if (question.answer === undefined) incomplete();
+    return {
+      ...base,
+      type: question.type,
+      answer: question.answer,
+      note: serializeNote(question.note),
+    };
   }
 
-  const selection = numberSelection(draft[`${key}Selection`]);
-  if (selection === undefined) incomplete();
   if (question.type === "NUMBER") {
-    const count = [selection, question.countDescriptor]
-      .filter((part) => part !== undefined && part !== "")
-      .join(" ");
-    return `${count} x ${question.multiplier}`;
+    const count = answered(question.count);
+    return {
+      ...base,
+      type: question.type,
+      answer: `${[count, question.countDescriptor]
+        .filter((part) => part !== undefined && part !== "")
+        .join(" ")} x ${question.multiplier}`,
+      count,
+      multiplier: question.multiplier,
+      ...(question.countDescriptor && {
+        countDescriptor: question.countDescriptor,
+      }),
+      note: serializeNote(question.note),
+    };
   }
-  const option = question.options[selection];
-  if (!option)
-    throw new Error("Selection is not one of the question's options");
-  return option.text;
-}
 
-function overrideReason(
-  reasons: string[],
-  selection: unknown,
-): string | undefined {
-  return typeof selection === "number" && selection > 0
-    ? reasons[selection]
-    : undefined;
+  const subsections = question.subsections.map((subsection) => ({
+    subtitle: subsection.subtitle,
+    intervals: subsection.intervals.map((interval) => ({
+      title: interval.title,
+      count: answered(interval.count),
+      multiplier: interval.multiplier,
+      points: answered(interval.points),
+    })),
+    note: serializeNote(subsection.note),
+  }));
+  return {
+    ...base,
+    type: question.type,
+    answer: subsections
+      .flatMap((subsection) =>
+        subsection.intervals.map(
+          (interval) =>
+            `${subsection.subtitle}, ${interval.title}: ${interval.count} x ${interval.multiplier}`,
+        ),
+      )
+      .join("; "),
+    subsections,
+  };
 }
 
 /**
- * Builds the record the Classification module saves when a Michigan 2026
- * classification is completed. The snapshot keeps each question's wording,
- * the chosen answer's label and its points, so the read-only view shows the
- * form as it was completed. It throws when the form has unanswered questions
- * or an override reason without its level.
+ * Builds the module record for a completed Michigan 2026 classification, with
+ * a snapshot of everything the form shows. Throws when the form is incomplete.
  */
 export function buildUsMiCompletion(
   form: UsMiClassificationForm,
   today: Date = new Date(),
 ): ClassificationCompletion {
-  const { formData, derivedData, questionList } = form;
-  if (!questionList || form.remainingFields > 0 || !form.proceedToPreview) {
+  if (
+    !form.questionList ||
+    form.remainingFields > 0 ||
+    !form.proceedToPreview
+  ) {
     incomplete();
   }
 
-  const draft = formData as Record<string, unknown>;
-  const scores = derivedData as Record<string, unknown>;
-
-  let questionNumber = 0;
-  const questions = questionList.flatMap((section, sectionIndex) =>
-    section.questions.map((question) => {
-      questionNumber += 1;
-      const key = `s${sectionIndex + 1}q${questionNumber}`;
-      const answer = answerLabel(question, key, draft);
-      const points = scores[`${key}Score`];
-      if (typeof points !== "number") incomplete();
-      return {
-        id: key,
-        section: section.title,
-        prompt: `${questionNumber}: ${question.title}`,
-        answer,
-        points,
-      };
-    }),
-  );
-
-  const { totalScore, subscores } = derivedData;
-  const levelBreakdowns =
-    form.person.gender === "MALE"
-      ? usMiMaleLevelBreakdowns
-      : usMiFemaleLevelBreakdowns;
-  const {
-    calculatedLevel,
-    trueLevel: trueSecurityLevel,
-    actualLevel: actualPlacementLevel,
-  } = calculateUsMiClassificationLevels({
-    totalScore,
-    override1_2Selection: numberSelection(draft["override1_2Selection"]),
-    override2_2Selection: numberSelection(draft["override2_2Selection"]),
-    currentLevel: form.displayCustodyLevel,
-    levelBreakdowns,
-  });
-  const departureReason = overrideReason(
-    usMiDepartureReasons,
-    draft["override1_1Selection"],
-  );
-  const waiverReason = overrideReason(
-    usMiWaiverReasons,
-    draft["override2_1Selection"],
-  );
-  // The male levels include every MI level, so a current level from the
-  // resident's record is kept even when it isn't on their gender's scale.
-  const currentLevel = usMiMaleSecurityLevels.find(
-    (level) => level === form.displayCustodyLevel,
-  );
+  const summary = summaryFromForm(form);
+  const { workUnit, currentLevel } = summary;
+  const { gender } = form.person;
 
   return {
     personExternalId: form.person.externalId,
     opportunityType: form.opportunity.type,
     assessmentDate: toAssessmentDate(today),
-    calculatedLevel,
-    actualLevel: actualPlacementLevel,
-    totalScore,
+    calculatedLevel: summary.calculatedLevel,
+    actualLevel: summary.actualLevel,
+    totalScore: summary.totalScore,
     formSchemaVersion: US_MI_FORM_SCHEMA_VERSION,
     formData: {
-      questions,
-      sectionScores: questionList.map((section, index) => ({
+      formTitle: summary.formTitle,
+      ...(workUnit && { workUnit }),
+      ...(gender && { gender }),
+      levelBreakdowns: summary.levelBreakdowns,
+      questions: summary.sections.flatMap((section) =>
+        section.questions.map((question) =>
+          savedQuestion(question, section.title),
+        ),
+      ),
+      sectionScores: summary.sections.map((section) => ({
         section: section.title,
-        points: subscores[index],
+        points: section.points,
       })),
       ...(currentLevel && { currentLevel }),
-      ...(departureReason && { departureReason }),
-      trueSecurityLevel,
-      ...(waiverReason && { waiverReason }),
-      actualPlacementLevel,
+      ...(summary.departureReason && {
+        departureReason: summary.departureReason,
+      }),
+      trueSecurityLevel: summary.trueLevel,
+      ...(summary.waiverReason && { waiverReason: summary.waiverReason }),
+      actualPlacementLevel: summary.actualLevel,
       summary: [
-        { label: "Total score", value: String(totalScore) },
-        { label: "Calculated level", value: calculatedLevel },
-        { label: "True security level", value: trueSecurityLevel },
-        { label: "Actual placement level", value: actualPlacementLevel },
+        { label: "Total score", value: String(summary.totalScore) },
+        { label: "Calculated level", value: summary.calculatedLevel },
+        { label: "True security level", value: summary.trueLevel },
+        { label: "Actual placement level", value: summary.actualLevel },
       ],
     },
   };

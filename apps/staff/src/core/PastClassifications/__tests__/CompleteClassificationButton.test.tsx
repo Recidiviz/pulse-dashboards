@@ -133,22 +133,27 @@ describe("CompleteClassificationButton", () => {
     expect(first).toBe(second);
   });
 
-  test("uses a new idempotency key after a successful save", async () => {
+  test("closes the dialog after a successful save", async () => {
     const mutate = vi.fn((_variables, { onSuccess }) => onSuccess());
     renderButton({}, mutate);
 
     await openDialog();
     await userEvent.click(screen.getByRole("button", { name: "Confirm" }));
+
     await waitFor(() =>
       expect(
         screen.queryByText("Complete classification?"),
       ).not.toBeInTheDocument(),
     );
-    await openDialog();
-    await userEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    expect(mutate).toHaveBeenCalledTimes(1);
+  });
 
-    const [first, second] = savedKeys(mutate);
-    expect(first).not.toBe(second);
+  test("can't save again after a successful save", () => {
+    renderButton({ isSuccess: true });
+
+    expect(
+      screen.getByRole("button", { name: "Complete Classification" }),
+    ).toBeDisabled();
   });
 
   test("Escape closes the dialog", async () => {

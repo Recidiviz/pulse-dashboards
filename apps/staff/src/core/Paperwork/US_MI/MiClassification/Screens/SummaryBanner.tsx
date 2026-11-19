@@ -17,17 +17,15 @@
 
 import { observer } from "mobx-react-lite";
 
-import {
-  calculateUsMiClassificationLevels,
-  US_MI_MAX_TOTAL_SCORE,
-  usMiFemaleLevelBreakdowns,
-  usMiMaleLevelBreakdowns,
-} from "~datatypes";
+import { US_MI_MAX_TOTAL_SCORE } from "~datatypes";
 import { Icon, palette } from "~design-system";
 
-import { UsMiInitialClassificationForm } from "../../../../../WorkflowsStore/Opportunity/Forms/UsMiInitialClassification2026Form";
-import { UsMiReviewClassificationForm } from "../../../../../WorkflowsStore/Opportunity/Forms/UsMiReviewClassification2026Form";
 import { useOpportunityFormContext } from "../../../OpportunityFormContext";
+import {
+  summaryFromForm,
+  UsMiClassificationForm,
+  UsMiClassificationSummary,
+} from "../classificationSummary";
 import {
   BannerContent,
   BannerRow,
@@ -57,38 +55,43 @@ function calculateDividers(total: number, range: string): number {
   return ((Number(minMax[1]) - Number(minMax[0])) / total) * 100;
 }
 
+/** The summary banner for the classification form being filled out. */
 export const SummaryBanner = observer(function SummaryBanner({
   final,
 }: {
   final?: boolean;
 }) {
-  const form = useOpportunityFormContext() as
-    | UsMiInitialClassificationForm
-    | UsMiReviewClassificationForm;
+  const form = useOpportunityFormContext() as UsMiClassificationForm;
+  return (
+    <UsMiClassificationSummaryBanner
+      summary={summaryFromForm(form)}
+      final={final}
+    />
+  );
+});
 
-  const { derivedData, subsections, displayCustodyLevel, formData, person } =
-    form;
-
-  const levelBreakdowns =
-    person.gender === "MALE"
-      ? usMiMaleLevelBreakdowns
-      : usMiFemaleLevelBreakdowns;
-
-  const { totalScore, subscores } = derivedData;
-
+/**
+ * The levels, points by section and point ranges of a classification. With
+ * final, it shows every level the classification ends at.
+ */
+export function UsMiClassificationSummaryBanner({
+  summary,
+  final,
+}: {
+  summary: UsMiClassificationSummary;
+  final?: boolean;
+}) {
   const {
+    currentLevel: displayCustodyLevel,
+    totalScore,
     calculatedLevelIndex,
     calculatedLevel,
     trueLevel,
     actualLevel,
     levelChange,
-  } = calculateUsMiClassificationLevels({
-    totalScore,
-    override1_2Selection: formData.override1_2Selection,
-    override2_2Selection: formData.override2_2Selection,
-    currentLevel: displayCustodyLevel,
     levelBreakdowns,
-  });
+    sections,
+  } = summary;
   const totalScoreString = `${totalScore} pts - ${calculatedLevel}`;
   const pointerPosition = (totalScore / US_MI_MAX_TOTAL_SCORE) * 100;
 
@@ -158,13 +161,13 @@ export const SummaryBanner = observer(function SummaryBanner({
             <ClassificationText $fontSize={13} $fontWeight={600}>
               POINTS BY SECTION
             </ClassificationText>
-            {subsections.map((subsection, index) => {
+            {sections.map((section) => {
               return (
-                <SectionRow key={subsection}>
+                <SectionRow key={section.title}>
                   <ClassificationText $fontSize={14}>
-                    {subsection}
+                    {section.title}
                   </ClassificationText>
-                  <div>{subscores[index]}</div>
+                  <div>{section.points}</div>
                 </SectionRow>
               );
             })}
@@ -225,4 +228,4 @@ export const SummaryBanner = observer(function SummaryBanner({
       </BannerContent>
     </TopBanner>
   );
-});
+}

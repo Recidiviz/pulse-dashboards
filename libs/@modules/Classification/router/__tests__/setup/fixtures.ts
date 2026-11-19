@@ -20,6 +20,7 @@ import { randomUUID } from "node:crypto";
 import type { FastifyReply, FastifyRequest } from "fastify";
 
 import type { AuthUser } from "~@modules-server/trpc-base";
+import { usMiMaleLevelBreakdowns } from "~datatypes";
 
 import type { CompleteInput } from "../../src/schema";
 
@@ -65,6 +66,10 @@ export function contextFor(user: AuthUser | undefined, stateCode?: string) {
 }
 
 export const usMiFormData = {
+  formTitle: "Review",
+  workUnit: "Housing Unit 3",
+  gender: "MALE",
+  levelBreakdowns: usMiMaleLevelBreakdowns,
   questions: [
     {
       id: "s1q1",
@@ -72,19 +77,50 @@ export const usMiFormData = {
       prompt: "Number of prior felony convictions",
       answer: "One",
       points: 2,
+      type: "SINGLE",
+      note: { kind: "felony", data: { felonyCount: 1 } },
+      noteInfo: {
+        header: "Felony convictions",
+        notfound: "No felony convictions on record.",
+      },
     },
     {
-      id: "s2q1",
+      id: "s2q2",
       section: "Disciplinary history",
-      prompt: "Class I misconducts in the last 12 months",
-      answer: "None",
+      prompt: "Administrative segregation placements",
+      answer: "1 Placements x 4.2",
+      points: 4.2,
+      type: "NUMBER",
+      count: 1,
+      multiplier: 4.2,
+      note: null,
+    },
+    {
+      id: "s2q3",
+      section: "Disciplinary history",
+      prompt: "Class I misconducts",
+      answer: "Current incarceration period, In past 6 months: 0 x 12.3",
       points: 0,
-      notes: "No misconducts on record for the review period.",
+      type: "MULTIPLE",
+      subsections: [
+        {
+          subtitle: "Current incarceration period",
+          intervals: [
+            {
+              title: "In past 6 months",
+              count: 0,
+              multiplier: 12.3,
+              points: 0,
+            },
+          ],
+          note: null,
+        },
+      ],
     },
   ],
   sectionScores: [
     { section: "Background", points: 2 },
-    { section: "Disciplinary history", points: 0 },
+    { section: "Disciplinary history", points: 4.2 },
   ],
   currentLevel: "Level IV",
   trueSecurityLevel: "Level II",

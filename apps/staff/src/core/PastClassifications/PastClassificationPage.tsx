@@ -101,12 +101,8 @@ const PastClassificationContent = observer(function PastClassificationContent({
       : [{ label: "Total score", value: String(form.totalScore) }]),
   ];
 
-  return (
+  const summaryTable = (
     <>
-      <Heading>
-        {classificationTypeLabel(config, form.classificationType)}{" "}
-        classification
-      </Heading>
       <Subtitle>
         Completed {formatWorkflowsDate(form.completedAt)}. This form is
         read-only.
@@ -121,6 +117,21 @@ const PastClassificationContent = observer(function PastClassificationContent({
           ))}
         </tbody>
       </SidebarTable>
+    </>
+  );
+  const { ReadOnlyView } = config;
+
+  return (
+    <>
+      <Heading>
+        {classificationTypeLabel(config, form.classificationType)}{" "}
+        classification
+      </Heading>
+      {ReadOnlyView ? (
+        <ReadOnlyView form={form} resident={resident} fallback={summaryTable} />
+      ) : (
+        summaryTable
+      )}
     </>
   );
 });
