@@ -176,11 +176,13 @@ const ClientsStack = () => {
         name="ClientMeeting"
         component={ClientMeetingScreen}
       />
-      {/* Native only: web keeps inline editing on the meeting screen */}
+      {/* Native only: web keeps inline editing on the meeting screen.
+          No swipe-back: it fights text selection; the screen has a back button. */}
       {isMobile && (
         <ClientsStackNavigator.Screen
           name="ClientEditCaseNote"
           component={EditCaseNoteScreen}
+          options={{ gestureEnabled: false }}
         />
       )}
     </ClientsStackNavigator.Navigator>
@@ -216,11 +218,13 @@ const ResidentsStack = () => {
         name="ResidentMeeting"
         component={ResidentMeetingScreen}
       />
-      {/* Native only: web keeps inline editing on the meeting screen */}
+      {/* Native only: web keeps inline editing on the meeting screen.
+          No swipe-back: it fights text selection; the screen has a back button. */}
       {isMobile && (
         <ResidentsStackNavigator.Screen
           name="ResidentEditCaseNote"
           component={EditCaseNoteScreen}
+          options={{ gestureEnabled: false }}
         />
       )}
     </ResidentsStackNavigator.Navigator>
