@@ -30,8 +30,6 @@ from httpx import ASGITransport, AsyncClient
 from app.auth.auth_core import Auth0Middleware, get_auth0_config, is_internal_user
 from app.core.config import settings
 
-# Built from the domain rather than written out, because Nightfall DLP flags
-# any literal address at this domain.
 TEST_DOMAIN = "@recidiviz-test.org"
 TEST_DOMAIN_EMAIL = "pentest-caseworker" + TEST_DOMAIN
 STAFF_EMAIL = "staff@recidiviz.org"
