@@ -96,14 +96,20 @@ export class AllCaseloadsPresenter implements TableViewSelectInterface {
     const {
       workflowsStore: {
         activeSystem,
+        activeSystemConfig,
         searchStore: { workflowsSearchFieldTitle },
       },
     } = this.rootStore;
 
     if (this.isTypesenseSearchEnabled) {
-      return activeSystem === "INCARCERATION"
-        ? "Search a facility to see the people in it."
-        : "Search for someone's caseload to see the people on it.";
+      if (activeSystem !== "INCARCERATION") {
+        return "Search for someone's caseload to see the people on it.";
+      }
+      return activeSystemConfig?.search.some(
+        (s) => s.searchType === "INCARCERATION_OFFICER",
+      )
+        ? "Search for someone's caseload or a facility to see the people on it."
+        : "Search a facility to see the people in it.";
     }
 
     return `Search for ${workflowsSearchFieldTitle} above to view their entire caseload.`;

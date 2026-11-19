@@ -21,6 +21,7 @@ import { AllCaseloadsPresenter } from "../AllCaseloadsPresenter";
 function makePresenter({
   activeFeatureVariants = {},
   activeSystem = "SUPERVISION",
+  activeSystemSearch = [{ searchType: "staff", searchTitleIgnoreCase: true }],
   caseloadPersons = [],
   clientsResidentsShowListView,
   currentTenantId = "US_CA",
@@ -34,6 +35,10 @@ function makePresenter({
 }: {
   activeFeatureVariants?: Record<string, unknown>;
   activeSystem?: string;
+  activeSystemSearch?: {
+    searchType: string;
+    searchTitleIgnoreCase?: boolean;
+  }[];
   caseloadPersons?: unknown[];
   clientsResidentsShowListView?: boolean;
   currentTenantId?: string;
@@ -59,9 +64,7 @@ function makePresenter({
     userStore: { activeFeatureVariants },
     workflowsStore: {
       activeSystem,
-      activeSystemConfig: {
-        search: [{ searchType: "staff", searchTitleIgnoreCase: true }],
-      },
+      activeSystemConfig: { search: activeSystemSearch },
       justiceInvolvedPersonTitle:
         activeSystem === "SUPERVISION" ? "client" : "resident",
       searchStore: {
@@ -193,6 +196,21 @@ describe("AllCaseloadsPresenter", () => {
     expect(presenter.initialHeaderText).toEqual("Residents");
     expect(presenter.initialCallToActionText).toEqual(
       "Search a facility to see the people in it.",
+    );
+  });
+
+  it("invites a caseload or facility search on the Residents page when caseloads are searchable", () => {
+    const { presenter } = makePresenter({
+      activeSystem: "INCARCERATION",
+      activeSystemSearch: [
+        { searchType: "FACILITY" },
+        { searchType: "INCARCERATION_OFFICER" },
+      ],
+      isTypesenseSearchEnabled: true,
+    });
+
+    expect(presenter.initialCallToActionText).toEqual(
+      "Search for someone's caseload or a facility to see the people on it.",
     );
   });
 

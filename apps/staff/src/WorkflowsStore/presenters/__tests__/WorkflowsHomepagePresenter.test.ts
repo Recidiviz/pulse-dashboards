@@ -196,6 +196,26 @@ describe("WorkflowsHomepagePresenter", () => {
       ws.searchStore.isTypesenseSearchEnabled = typesenseEnabled;
     }
 
+    it("names caseloads and facilities for INCARCERATION when caseloads are searchable", () => {
+      noSearchSelectedWith({ typesenseEnabled: true });
+      const ws = workflowsStore as any;
+      ws.activeSystem = "INCARCERATION";
+      ws.systemConfigFor = () => ({
+        search: [
+          { searchType: "FACILITY", searchTitle: "facility" },
+          {
+            searchType: "INCARCERATION_OFFICER",
+            searchTitle: "prison counselor",
+          },
+        ],
+      });
+      expect(presenter.ctaAndHeaderText).toEqual({
+        headerText: "Opportunities",
+        ctaText:
+          "Search for someone's caseload or a facility to see the people on it.",
+      });
+    });
+
     it.each([
       ["SUPERVISION", "Search for someone's caseload to see the people on it."],
       ["INCARCERATION", "Search a facility to see the people in it."],

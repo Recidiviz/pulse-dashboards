@@ -263,9 +263,13 @@ export class WorkflowsHomepagePresenter extends CaseloadOpportunitiesPresenter {
       resolved = search[0].searchTitle;
     }
 
-    return ["case manager", "officer", "agent", "supervision officer"].includes(
-      resolved,
-    )
+    return [
+      "case manager",
+      "prison counselor",
+      "officer",
+      "agent",
+      "supervision officer",
+    ].includes(resolved)
       ? "caseload"
       : resolved;
   }
@@ -304,7 +308,11 @@ export class WorkflowsHomepagePresenter extends CaseloadOpportunitiesPresenter {
       case "SUPERVISION":
         return "Search for someone's caseload to see the people on it.";
       case "INCARCERATION":
-        return "Search a facility to see the people in it.";
+        return this.workflowsStore
+          .systemConfigFor("INCARCERATION")
+          .search.some((s) => s.searchType === "INCARCERATION_OFFICER")
+          ? "Search for someone's caseload or a facility to see the people on it."
+          : "Search a facility to see the people in it.";
       default:
         return "Search for someone's caseload or a facility to see the people on it.";
     }

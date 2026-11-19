@@ -52,7 +52,7 @@ const US_MI_CONFIG = {
         {
           searchType: "INCARCERATION_OFFICER",
           searchField: ["officerId"],
-          searchTitle: "case manager",
+          searchTitle: "prison counselor",
           restrictedToFeatureVariant: "usMiCaseManagerSearch",
         },
       ],
