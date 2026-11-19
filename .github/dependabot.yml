@@ -2,8 +2,11 @@
 # https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference
 #
 # Minor and patch bumps are grouped into one weekly PR per ecosystem, which
-# .github/workflows/automerge-dependabot.yml approves and auto-merges once CI
-# passes. Major bumps open as individual PRs and need a human review.
+# .github/workflows/dependency-bump-automerge.yml approves and merges once CI
+# passes, if the PR passes .github/scripts/dependency_bump_gate.js. A group
+# PR that changes more than 400 lines, or whose lockfile diff GitHub does not
+# show, needs a human review. Major bumps open as individual PRs and need a
+# human review.
 #
 # Security updates are configured separately in the repository's
 # Code security settings.
