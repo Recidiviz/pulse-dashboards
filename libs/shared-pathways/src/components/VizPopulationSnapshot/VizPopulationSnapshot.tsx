@@ -184,6 +184,7 @@ const VizPopulationSnapshot: React.FC<VizPopulationSnapshotProps> = ({
         title={chartTitle}
         subtitle={chartSubtitle}
         latestUpdate={metric.latestUpdateLabel}
+        latestUpdatePreposition={metric.latestUpdatePreposition}
         eyebrow={metric.uploadDateLabel}
       />
     );
@@ -196,6 +197,7 @@ const VizPopulationSnapshot: React.FC<VizPopulationSnapshotProps> = ({
       title={chartTitle}
       subtitle={chartSubtitle}
       latestUpdate={metric.latestUpdateLabel}
+      latestUpdatePreposition={metric.latestUpdatePreposition}
       eyebrow={metric.uploadDateLabel}
       chartXAxisTitle={chartXAxisTitle}
       accessor={accessor as string}

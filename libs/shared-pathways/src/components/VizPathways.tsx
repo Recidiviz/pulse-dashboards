@@ -143,7 +143,7 @@ type Props = {
   title: string;
   subtitle?: string;
   latestUpdate?: string;
-  /** A line of copy shown above the title, e.g. when the data was uploaded. */
+  latestUpdatePreposition?: string;
   eyebrow?: string;
   className?: string;
   legend?: React.ReactNode;
@@ -155,6 +155,7 @@ const VizPathways: React.FC<Props> = ({
   title,
   subtitle,
   latestUpdate,
+  latestUpdatePreposition = "as of",
   eyebrow,
   className,
   legend,
@@ -175,7 +176,7 @@ const VizPathways: React.FC<Props> = ({
 
   const screenReaderTitle = [
     `Chart: ${title}. `,
-    latestUpdate && `as of ${latestUpdate}`,
+    latestUpdate && `${latestUpdatePreposition} ${latestUpdate}`,
   ]
     .filter(Boolean)
     .join(" ");
@@ -193,7 +194,13 @@ const VizPathways: React.FC<Props> = ({
           aria-label={screenReaderTitle}
           aria-describedby="chart-description chart-instructions"
         >
-          {title} {latestUpdate && <span> as of {latestUpdate}</span>}
+          {title}{" "}
+          {latestUpdate && (
+            <span>
+              {" "}
+              {latestUpdatePreposition} {latestUpdate}
+            </span>
+          )}
           {subtitle && (
             <Subtitle aria-label="Chart subtitle">{subtitle}</Subtitle>
           )}

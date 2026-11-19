@@ -164,6 +164,19 @@ describe("FiltersStore", () => {
       );
     });
 
+    it("omits 'Data last updated on' when the chart shows an upload date label", () => {
+      Object.assign(rootStore.metricsStore.current, {
+        filters: { enabledFilters: ["timePeriod", "sex"] },
+        isOverTime: true,
+        lastUpdated: new Date(2026, 2, 16),
+        uploadDateLabel: "Data last updated Mar 16, 2026",
+      });
+
+      expect(rootStore.filtersStore.filtersDescription).toEqual(
+        "Time Period: 6 months;\nSex: All\n",
+      );
+    });
+
     it("does not include 'Data last updated on' for non-over-time metrics", () => {
       Object.assign(rootStore.metricsStore.current, {
         filters: { enabledFilters: ["timePeriod", "sex"] },

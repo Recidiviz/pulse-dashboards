@@ -177,6 +177,7 @@ const VizCustodyStatusSnapshot: React.FC<Props> = observer(
           title={chartTitle}
           subtitle={filtersStore.filtersDescription}
           latestUpdate={metric.latestUpdateLabel}
+          latestUpdatePreposition={metric.latestUpdatePreposition}
           eyebrow={metric.uploadDateLabel}
         />
       );
@@ -189,6 +190,7 @@ const VizCustodyStatusSnapshot: React.FC<Props> = observer(
         title={chartTitle}
         subtitle={filtersStore.filtersDescription}
         latestUpdate={metric.latestUpdateLabel}
+        latestUpdatePreposition={metric.latestUpdatePreposition}
         eyebrow={metric.uploadDateLabel}
         chartXAxisTitle={metric.chartXAxisTitle}
         accessor={metric.accessor as string}

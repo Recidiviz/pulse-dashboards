@@ -62,7 +62,7 @@ describe("DashboardSwitcher", () => {
     renderSwitcher(PATHWAYS_PAGES.admissionsAndReleases);
 
     expect(screen.getByRole("button")).toHaveTextContent(
-      "Admissions & Releases · Annual",
+      "Admissions & Releases · Monthly",
     );
   });
 
@@ -116,7 +116,7 @@ describe("DashboardSwitcher", () => {
     expect(
       within(
         screen.getByRole("menuitem", { name: /Admissions & Releases/ }),
-      ).getByText(/Annual/),
+      ).getByText(/Monthly/),
     ).toBeInTheDocument();
   });
 });

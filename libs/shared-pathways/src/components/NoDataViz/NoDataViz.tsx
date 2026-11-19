@@ -32,7 +32,7 @@ const NoDataWrapper = styled.div`
 
 type NoDataVizProps = Pick<
   React.ComponentProps<typeof VizPathways>,
-  "title" | "subtitle" | "latestUpdate" | "eyebrow"
+  "title" | "subtitle" | "latestUpdate" | "latestUpdatePreposition" | "eyebrow"
 >;
 
 const NoDataViz: React.FC<NoDataVizProps> = (props) => (

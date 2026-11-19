@@ -172,6 +172,10 @@ describe("Admissions & Releases filters", () => {
     it("shows nothing before the metadata arrives", () => {
       expect(metricsStore.admissionsByType.latestUpdateLabel).toBe("");
     });
+
+    it("joins the title to the months with 'for', not 'as of'", () => {
+      expect(metricsStore.admissionsByType.latestUpdatePreposition).toBe("for");
+    });
   });
 
   it("offers the reader every custody status the charts draw, plus All", async () => {

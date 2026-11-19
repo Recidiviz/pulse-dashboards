@@ -99,6 +99,11 @@ export default class SnapshotMetric extends PathwaysNewBackendMetric<SnapshotDat
     return !this.totalCount;
   }
 
+  /** The word that joins a chart's title to its `latestUpdateLabel`. */
+  get latestUpdatePreposition(): string {
+    return "as of";
+  }
+
   get latestUpdateLabel(): string {
     const dateInPop = this.store.filters[FILTER_TYPES.DATE_IN_POPULATION]?.[0];
 

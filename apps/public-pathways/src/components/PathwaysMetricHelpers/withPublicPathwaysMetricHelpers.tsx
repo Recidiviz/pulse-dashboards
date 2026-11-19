@@ -34,6 +34,7 @@ type WithMetricHelperProps = {
   metric: HydratablePathwaysMetric & {
     chartTitle: string;
     latestUpdateLabel?: string;
+    latestUpdatePreposition?: string;
     uploadDateLabel?: string;
   };
   filtersStore: FiltersStoreBase;
@@ -79,6 +80,7 @@ const NoDataHelper: React.FC<
         title={metric.chartTitle}
         subtitle={filtersStore.filtersDescription}
         latestUpdate={metric.latestUpdateLabel}
+        latestUpdatePreposition={metric.latestUpdatePreposition}
         eyebrow={metric.uploadDateLabel}
       />
     );

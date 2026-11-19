@@ -69,6 +69,7 @@ type PopulationSnapshotChartProps = {
   title: string;
   subtitle?: string;
   latestUpdate?: string;
+  latestUpdatePreposition?: string;
   eyebrow?: string;
   chartXAxisTitle?: string;
   accessor: string;
@@ -388,6 +389,7 @@ const PopulationSnapshotChart: React.FC<PopulationSnapshotChartProps> = ({
   title,
   subtitle,
   latestUpdate,
+  latestUpdatePreposition,
   eyebrow,
   chartXAxisTitle,
   accessor,
@@ -591,6 +593,7 @@ const PopulationSnapshotChart: React.FC<PopulationSnapshotChartProps> = ({
     <VizPathways
       title={title}
       latestUpdate={latestUpdate}
+      latestUpdatePreposition={latestUpdatePreposition}
       eyebrow={eyebrow}
       subtitle={subtitle}
       legend={

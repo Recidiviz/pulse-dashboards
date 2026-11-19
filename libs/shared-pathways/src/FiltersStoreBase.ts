@@ -178,7 +178,11 @@ export abstract class FiltersStoreBase {
       return acc;
     }, []);
 
-    if (this.metric?.isOverTime && this.metric.lastUpdated) {
+    if (
+      this.metric?.isOverTime &&
+      this.metric.lastUpdated &&
+      !this.metric.uploadDateLabel
+    ) {
       filtersStrings.push(
         `Data last updated on: ${formatDate(this.metric.lastUpdated, "MM-dd-yyyy")}`,
       );
@@ -307,6 +311,8 @@ export abstract class FiltersStoreBase {
     hydrationState: { status: string };
     dynamicFilterOptions: Partial<DynamicFilterOptions>;
     lastUpdated?: Date;
+    /** When set, the chart already shows its upload date above its title. */
+    uploadDateLabel?: string;
     isOverTime?: boolean;
     multiSelectFilters?: readonly string[];
   };

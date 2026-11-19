@@ -39,7 +39,7 @@ export const DASHBOARD_CADENCE_LABELS: Record<
   string
 > = {
   [PATHWAYS_PAGES.prison]: "Monthly",
-  [PATHWAYS_PAGES.admissionsAndReleases]: "Annual",
+  [PATHWAYS_PAGES.admissionsAndReleases]: "Monthly",
 };
 
 /**
