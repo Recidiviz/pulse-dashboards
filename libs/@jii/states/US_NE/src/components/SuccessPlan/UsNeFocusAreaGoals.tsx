@@ -16,7 +16,7 @@
 // =============================================================================
 
 import { rem } from "polished";
-import { FC } from "react";
+import { FC, useState } from "react";
 import styled, { css } from "styled-components";
 
 import { Card, Checkbox, Chip, SlateCopy } from "~@jii/common-ui";
@@ -37,8 +37,11 @@ const GoalCard = styled(Card)`
   }
 `;
 
-const GoalExpander = styled(Icon)`
-  align-self: start;
+const GoalExpander = styled.button`
+  background: none;
+  border: none;
+  padding: 0;
+  justify-self: left;
 `;
 
 const Goal = styled.div<{ $columns: boolean }>`
@@ -47,24 +50,24 @@ const Goal = styled.div<{ $columns: boolean }>`
     css`
       display: grid;
       grid-template-columns: ${rem(GOAL_CARD_COLUMN_WIDTH)} 1fr auto;
-      column-gap: ${rem(spacing.sm)};
+      column-gap: ${rem(spacing.xs)};
+      align-items: center;
     `}
-
-  margin-bottom: ${rem(spacing.lg)};
 `;
 
 const NoStepsGoal = styled(Sans18)`
   margin-bottom: ${rem(spacing.sm)};
 `;
 
+const StepCheckbox = styled(Checkbox)`
+  justify-self: left;
+`;
+
 export const Divider = styled.hr`
   border: none;
   border-top: 1px solid ${palette.slate30Opaque};
-`;
 
-const NoStepsWrapper = styled.div`
-  margin-left: ${rem(GOAL_CARD_COLUMN_WIDTH)};
-  margin-right: ${rem(spacing.sm)};
+  margin-top: ${rem(spacing.lg)};
 `;
 
 const StepColumns = styled.div<{ $columns: boolean }>`
@@ -73,6 +76,7 @@ const StepColumns = styled.div<{ $columns: boolean }>`
     css`
       display: grid;
       grid-template-columns: ${rem(GOAL_CARD_COLUMN_WIDTH)} auto;
+      column-gap: ${rem(spacing.xs)};
     `}
 
   margin-top: ${rem(spacing.md)};
@@ -110,7 +114,7 @@ const UsNeActionStep: FC<ActionStepProps> = ({
   return (
     <StepColumns $columns={isInteractive}>
       {/* TODO(OBT-54573): Control this input and send to database */}
-      {isInteractive && <Checkbox $size={24} />}
+      {isInteractive && <StepCheckbox $size={24} />}
       <div>
         <Sans16>{description}</Sans16>
         <TargetDateInfo>{dateText}</TargetDateInfo>
@@ -124,8 +128,8 @@ export const UsNeFocusAreaGoals: FC<GoalsProps> = ({
   actionSteps,
   isInteractive,
 }) => {
+  const [showGoals, setShowGoals] = useState(true);
   const { t } = useUsNeTranslations();
-  const noSteps = t(($) => $.successPlan.goal.noSteps);
 
   // TODO(OBT-54573): Replace with the actual count of checked-off steps
   const numCompletedSteps = 0;
@@ -135,13 +139,15 @@ export const UsNeFocusAreaGoals: FC<GoalsProps> = ({
     total: numSteps,
   });
 
+  const { noSteps, hideLabel, showLabel } = t(($) => $.successPlan.goal, {
+    returnObjects: true,
+  });
+
   if (numSteps === 0) {
     return (
       <Card>
-        <NoStepsWrapper>
-          <NoStepsGoal>{goal}</NoStepsGoal>
-          <SlateCopy>{noSteps}</SlateCopy>
-        </NoStepsWrapper>
+        <NoStepsGoal>{goal}</NoStepsGoal>
+        <SlateCopy>{noSteps}</SlateCopy>
       </Card>
     );
   }
@@ -149,35 +155,45 @@ export const UsNeFocusAreaGoals: FC<GoalsProps> = ({
   return (
     <GoalCard>
       <Goal $columns={isInteractive}>
-        {/* TODO(OBT-54573): Add expand/collapse functionality */}
         {isInteractive && (
           <GoalExpander
-            kind="ChevronDown"
-            size={24}
-            strokeWidth={2}
-            rotate={0}
-          />
+            onClick={() => {
+              setShowGoals(!showGoals);
+            }}
+            aria-label={showGoals ? hideLabel : showLabel}
+          >
+            <Icon
+              kind="ChevronDown"
+              size={24}
+              strokeWidth={2}
+              rotate={showGoals ? 0 : 180}
+            />
+          </GoalExpander>
         )}
         <Sans18>{goal}</Sans18>
         {isInteractive && <Chip color={"gray"}>{stepCount}</Chip>}
       </Goal>
 
-      <Divider />
+      {showGoals && (
+        <>
+          <Divider />
 
-      {actionSteps.map(({ description, targetDate }) => {
-        // The description should not be null in practice; this is for type safety
-        if (!description) return null;
+          {actionSteps.map(({ description, targetDate }) => {
+            // The description should not be null in practice; this is for type safety
+            if (!description) return null;
 
-        return (
-          <UsNeActionStep
-            key={description}
-            description={description}
-            targetDate={targetDate}
-            t={t}
-            isInteractive={isInteractive}
-          />
-        );
-      })}
+            return (
+              <UsNeActionStep
+                key={description}
+                description={description}
+                targetDate={targetDate}
+                t={t}
+                isInteractive={isInteractive}
+              />
+            );
+          })}
+        </>
+      )}
     </GoalCard>
   );
 };

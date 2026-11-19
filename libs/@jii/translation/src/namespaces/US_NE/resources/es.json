@@ -647,11 +647,14 @@
       },
       "areaLabel": "Focus Area ({{number}} of {{total}})",
       "benefitLabel": "How would this benefit me?",
-      "goalsLabel": "My Goals"
+      "goalsLabel": "My Goals",
+      "notice": "Your Case Manager and Reentry Specialist **won't be notified** when you check something off this list."
     },
     "goal": {
       "noSteps": "No next steps yet. Talk to your Case Manager or Reentry Specialist about what to do first.",
-      "numberStepsDone": "{{number}} of {{total}} done"
+      "numberStepsDone": "{{number}} of {{total}} done",
+      "showLabel": "Show action steps",
+      "hideLabel": "Hide action steps"
     },
     "actionStep": {
       "targetDate": "Target date: {{targetDate, formatFullDate}}",

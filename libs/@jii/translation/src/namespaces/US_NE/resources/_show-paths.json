@@ -647,11 +647,14 @@
       },
       "areaLabel": "[US_NE]successPlan.focusAreas.areaLabel",
       "benefitLabel": "[US_NE]successPlan.focusAreas.benefitLabel",
-      "goalsLabel": "[US_NE]successPlan.focusAreas.goalsLabel"
+      "goalsLabel": "[US_NE]successPlan.focusAreas.goalsLabel",
+      "notice": "[US_NE]successPlan.focusAreas.notice"
     },
     "goal": {
       "noSteps": "[US_NE]successPlan.goal.noSteps",
-      "numberStepsDone": "[US_NE]successPlan.goal.numberStepsDone"
+      "numberStepsDone": "[US_NE]successPlan.goal.numberStepsDone",
+      "showLabel": "[US_NE]successPlan.goal.showLabel",
+      "hideLabel": "[US_NE]successPlan.goal.hideLabel"
     },
     "actionStep": {
       "targetDate": "[US_NE]successPlan.actionStep.targetDate",
