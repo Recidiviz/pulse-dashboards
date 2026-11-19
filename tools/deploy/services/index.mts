@@ -30,6 +30,7 @@ import {
   oppsBackend,
   oppsDemoFrontend,
   oppsFrontend,
+  oppsProxyServer,
   oppsStorybook,
 } from "./opportunities.mts";
 import { sentencing } from "./sentencing.mts";
@@ -51,6 +52,7 @@ export const services = {
   oppsFrontend,
   oppsDemoFrontend,
   oppsStorybook,
+  oppsProxyServer,
   oppsTestData,
   demoFixtures,
   meetingsBackend,

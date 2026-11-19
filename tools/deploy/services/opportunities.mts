@@ -17,6 +17,7 @@
 
 import { $ } from "zx";
 
+import { getImageRef } from "../../get-image-ref.mts";
 import { jiiProject } from "../config.mts";
 import type { ReleasePlan, ServiceDefinition } from "../types.mts";
 
@@ -87,5 +88,44 @@ export const oppsStorybook: ServiceDefinition = {
     await $`nx deploy @jii/storybook --configuration ${plan.env} -m "${deployMessage(plan)}"`.pipe(
       process.stdout,
     );
+  },
+};
+
+/** Returns whether the jii-proxy-server image tagged with revision is in the registry. */
+async function proxyImageExists(revision: string): Promise<boolean> {
+  const image = await getImageRef("jii-proxy-server");
+  const result =
+    await $`gcloud artifacts docker images list ${image} --quiet --include-tags --filter=tags:${revision} --format=json`;
+  return JSON.parse(result.stdout).length > 0;
+}
+
+/**
+ * Deploy the Opportunities proxy server (nginx in front of opportunities.app) via atmos.
+ * Off by default since it rarely changes. Both environments run images from the staging registry.
+ */
+export const oppsProxyServer: ServiceDefinition = {
+  displayName: "Opportunities Proxy Server",
+  environments: ["staging", "production"],
+  defaultChecked: [],
+  pamProjects: (env) => [jiiProject(env)],
+  // Staging builds the image if this commit doesn't have one yet.
+  async build(plan) {
+    const { env, currentRevision } = plan;
+    if (env !== "staging" || (await proxyImageExists(currentRevision))) return;
+    await $`COMMIT_SHA=${currentRevision} nx container jii-proxy-server -c staging`.pipe(
+      process.stdout,
+    );
+  },
+  async deploy(plan) {
+    const { env, currentRevision } = plan;
+    // Production only runs images staging has already deployed.
+    if (env === "production" && !(await proxyImageExists(currentRevision))) {
+      throw new Error(
+        `No jii-proxy-server image for ${currentRevision}. Deploy Opportunities Proxy Server to staging at this commit first.`,
+      );
+    }
+    // Use the commit SHA as the tag - Cloud Run only picks up a new image when the tag changes.
+    await $`yarn atmos:apply apps/jii-proxy -s recidiviz-jii-${env}--jii-proxy-server -- -auto-approve \
+          -var server_version=${currentRevision}`.pipe(process.stdout);
   },
 };

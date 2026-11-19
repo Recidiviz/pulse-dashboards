@@ -32,8 +32,7 @@ variable "artifact_registry_repo" {
 
 variable "server_version" {
   type        = string
-  description = "The version tag of the image that we are deploying"
-  default     = "latest"
+  description = "The commit SHA tag of the image that we are deploying. The deploy script automatically sets this for you. If you're running Terraform by hand and not changing the image, use the SHA the service already runs."
 }
 
 variable "env_vars" {
