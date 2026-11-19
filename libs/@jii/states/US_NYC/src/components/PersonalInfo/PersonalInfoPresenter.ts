@@ -131,7 +131,12 @@ export class PersonalInfoPresenter {
   }
 
   get fields(): Array<PersonalInfoField> {
-    const { commissaryBalance, emergencyContactName, asOfDate } = this;
+    const {
+      commissaryBalance,
+      emergencyContactAddress,
+      emergencyContactName,
+      asOfDate,
+    } = this;
 
     return [
       {
@@ -155,7 +160,12 @@ export class PersonalInfoPresenter {
           : this.t(
               ($) => $.personalInformation.dates.emergencyContact.missingValue,
             ),
-        subheading: this.emergencyContactAddress,
+        subheading: emergencyContactAddress
+          ? emergencyContactAddress
+          : this.t(
+              ($) =>
+                $.personalInformation.dates.emergencyContact.missingAddress,
+            ),
         description: this.t(
           ($) => $.personalInformation.dates.emergencyContact.subheading,
         ),

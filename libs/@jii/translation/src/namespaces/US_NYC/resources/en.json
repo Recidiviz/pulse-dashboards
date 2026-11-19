@@ -149,7 +149,8 @@
       "emergencyContact": {
         "label": "Emergency Contact (Next-of-kin)",
         "subheading": "If this information is incorrect or missing, please speak to social services or program staff.",
-        "missingValue": "No contact on file"
+        "missingValue": "No contact on file",
+        "missingAddress": "No emergency contact address on file."
       }
     },
     "general": {
