@@ -19,20 +19,12 @@ import { rem } from "polished";
 import { FC, useState } from "react";
 import styled from "styled-components";
 
-import { RowDivider, SlateCopy } from "~@jii/common-ui";
+import { RowDivider } from "~@jii/common-ui";
 import { useUsNeTranslations } from "~@jii/translation";
 import { Icon, palette, spacing, typography } from "~design-system";
 
 import { EmptySuccessPlanArea } from "./EmptySuccessPlanArea";
-
-const Heading = styled.h2`
-  ${typography.Serif24}
-  margin-bottom: ${rem(spacing.sm)};
-`;
-
-const Description = styled(SlateCopy)`
-  margin-bottom: ${rem(spacing.lg)};
-`;
+import { SuccessPlanSectionDescription } from "./SuccessPlanSectionDescription";
 
 const TraitList = styled.div`
   display: flex;
@@ -90,8 +82,7 @@ export const UsNeTraitList: FC<UsNeTraitListProps> = ({ kind, traits }) => {
 
   return (
     <section>
-      <Heading>{heading}</Heading>
-      <Description options={{ forceBlock: true }}>{description}</Description>
+      <SuccessPlanSectionDescription {...{ heading, description }} />
 
       {traits.length === 0 ? (
         <EmptySuccessPlanArea {...empty} />

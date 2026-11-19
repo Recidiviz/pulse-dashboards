@@ -24,7 +24,7 @@ import { palette } from "~design-system";
 import { preventFlexibleLayoutOverflow } from "./styles";
 
 export const Card = styled.section`
-  border: 1px solid ${palette.slate30};
+  border: 1px solid ${palette.slate30Opaque};
   border-radius: ${rem(spacing.sm)};
   margin: ${rem(spacing.sm)} 0;
   padding: ${rem(spacing.lg)};

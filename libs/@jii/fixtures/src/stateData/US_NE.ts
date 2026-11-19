@@ -22,6 +22,8 @@ import {
   usNeResidentCommonDataFixtures,
 } from "~datatypes";
 
+const targetDates = [3, 7, 30, 45].map((n) => relativeFixtureDate({ days: n }));
+
 export const usNeResidentJiiDataFixtures: RawUsNeResidentJiiData[] = [
   {
     ...usNeResidentCommonDataFixtures[0],
@@ -52,7 +54,71 @@ export const usNeResidentJiiDataFixtures: RawUsNeResidentJiiData[] = [
     criticalDocuments: [],
     tentativeReleaseDate: relativeFixtureDate({ years: 2, months: 3 }),
     goodTimeRestorationTodos: [],
-    successPlan: null,
+    successPlan: {
+      skills: ["Carpentry", "Customer service", "Basic computer skills"],
+      strengths: [
+        "I am good at problem solving.",
+        "I never give up when faced with a challenge.",
+        "I work hard and learn quickly.",
+      ],
+      focusAreas: [
+        {
+          description: "Family relationships",
+          benefit:
+            "Staying close to my spouse and kids so I have support at home and can be there for them.",
+          goal: "Maintain a good relationship with my family",
+          actionSteps: [
+            {
+              description: "Call my spouse and kids weekly",
+              targetDate: null,
+              completedDate: null,
+            },
+            {
+              description:
+                "Explore parenting classes and/or books at the library",
+              targetDate: targetDates[0],
+              completedDate: null,
+            },
+          ],
+        },
+        {
+          description: "Job skills",
+          benefit:
+            "Getting the training I need to find steady work that pays enough to support my family.",
+          goal: "Find and keep a steady job",
+          actionSteps: [],
+        },
+        {
+          description: "Health and wellness",
+          benefit:
+            "Taking care of my body and mind so I can stay sober and handle stress in healthy ways.",
+          goal: "Maintain a healthy lifestyle",
+          actionSteps: [
+            {
+              description: "Find a mentor or group to support my sobriety",
+              targetDate: targetDates[0],
+              completedDate: null,
+            },
+            {
+              description: "Create a weekly exercise routine",
+              targetDate: targetDates[1],
+              completedDate: null,
+            },
+            {
+              description:
+                "Find hobbies and volunteer activities that help me relieve stress",
+              targetDate: targetDates[2],
+              completedDate: null,
+            },
+            {
+              description: "Attend counseling sessions",
+              targetDate: targetDates[3],
+              completedDate: null,
+            },
+          ],
+        },
+      ],
+    },
   },
   {
     ...usNeResidentCommonDataFixtures[1],
@@ -83,7 +149,11 @@ export const usNeResidentJiiDataFixtures: RawUsNeResidentJiiData[] = [
     criticalDocuments: [],
     tentativeReleaseDate: relativeFixtureDate({ years: 1, months: 6 }),
     goodTimeRestorationTodos: [],
-    successPlan: null,
+    successPlan: {
+      focusAreas: [],
+      skills: [],
+      strengths: [],
+    },
   },
   {
     ...usNeResidentCommonDataFixtures[2],

@@ -1,0 +1,156 @@
+// Recidiviz - a data platform for criminal justice reform
+// Copyright (C) 2026 Recidiviz, Inc.
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+// =============================================================================
+
+import { rem } from "polished";
+import { FC } from "react";
+import styled from "styled-components";
+
+import { Card, Checkbox, Chip, SlateCopy } from "~@jii/common-ui";
+import { useUsNeTranslations, UsNeTFunction } from "~@jii/translation";
+import { Icon, palette, Sans14, Sans16, Sans18, spacing } from "~design-system";
+
+import { FocusAreas } from "./UsNeFocusAreasSection";
+
+const GOAL_CARD_COLUMN_WIDTH = 42;
+
+const GoalCard = styled(Card)`
+  padding-left: 0;
+  padding-right: 0;
+
+  > :not(hr) {
+    padding-left: ${rem(spacing.lg)};
+    padding-right: ${rem(spacing.lg)};
+  }
+`;
+
+const GoalExpander = styled(Icon)`
+  align-self: start;
+`;
+
+const Goal = styled.div`
+  display: grid;
+  grid-template-columns: ${rem(GOAL_CARD_COLUMN_WIDTH)} 1fr auto;
+  margin-bottom: ${rem(spacing.lg)};
+`;
+
+const NoStepsGoal = styled(Sans18)`
+  margin-bottom: ${rem(spacing.sm)};
+`;
+
+const Divider = styled.hr`
+  border: none;
+  border-top: 1px solid ${palette.slate30Opaque};
+`;
+
+const NoStepsWrapper = styled.div`
+  margin-left: ${rem(GOAL_CARD_COLUMN_WIDTH)};
+  margin-right: ${rem(spacing.sm)};
+`;
+
+const StepColumns = styled.div`
+  display: grid;
+  grid-template-columns: ${rem(GOAL_CARD_COLUMN_WIDTH)} auto;
+  margin-top: ${rem(spacing.md)};
+  &:not(:last-child) {
+    padding-bottom: ${rem(spacing.md)};
+  }
+`;
+
+const TargetDateInfo = styled(Sans14)`
+  color: ${palette.slate85};
+  margin-top: ${rem(spacing.sm)};
+`;
+
+type ActionStepProps = {
+  description: string;
+  targetDate: Date | null;
+  t: UsNeTFunction;
+};
+
+type GoalsProps = Pick<FocusAreas[number], "goal" | "actionSteps">;
+
+const UsNeActionStep: FC<ActionStepProps> = ({
+  description,
+  targetDate,
+  t,
+}) => {
+  const dateText = targetDate
+    ? t(($) => $.successPlan.actionStep.targetDate, { targetDate })
+    : t(($) => $.successPlan.actionStep.noTargetDate);
+
+  return (
+    <StepColumns>
+      {/* TODO(OBT-54573): Control this input and send to database */}
+      <Checkbox $size={24} />
+      <div>
+        <Sans16>{description}</Sans16>
+        <TargetDateInfo>{dateText}</TargetDateInfo>
+      </div>
+    </StepColumns>
+  );
+};
+
+export const UsNeFocusAreaGoals: FC<GoalsProps> = ({ goal, actionSteps }) => {
+  const { t } = useUsNeTranslations();
+  const noSteps = t(($) => $.successPlan.goal.noSteps);
+
+  // TODO(OBT-54573): Replace with the actual count of checked-off steps
+  const numCompletedSteps = 0;
+  const numSteps = actionSteps.length;
+  const stepCount = t(($) => $.successPlan.goal.numberStepsDone, {
+    number: numCompletedSteps,
+    total: numSteps,
+  });
+
+  if (numSteps === 0) {
+    return (
+      <Card>
+        <NoStepsWrapper>
+          <NoStepsGoal>{goal}</NoStepsGoal>
+          <SlateCopy>{noSteps}</SlateCopy>
+        </NoStepsWrapper>
+      </Card>
+    );
+  }
+
+  return (
+    <GoalCard>
+      <Goal>
+        {/* TODO(OBT-54573): Add expand/collapse functionality */}
+        <GoalExpander kind="ChevronDown" size={24} strokeWidth={2} rotate={0} />
+        <Sans18>{goal}</Sans18>
+        <Chip color={"gray"}>{stepCount}</Chip>
+      </Goal>
+
+      <Divider />
+
+      {actionSteps.map(({ description, targetDate }) => {
+        // The description should not be null in practice; this is for type safety
+        if (!description) return null;
+
+        return (
+          <UsNeActionStep
+            key={description}
+            description={description}
+            targetDate={targetDate}
+            t={t}
+          />
+        );
+      })}
+    </GoalCard>
+  );
+};

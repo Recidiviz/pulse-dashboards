@@ -637,6 +637,25 @@
     "header": {
       "title": "Your Success Plan",
       "description": "Your Case Manager and Reentry Specialist made this plan with you. Check off action steps as you finish them to track your progress, and talk to them when you want to add new goals or steps."
+    },
+    "focusAreas": {
+      "heading": "My Focus Areas",
+      "description": "A focus area is a part of your life you’re working on, like family, work, or housing. Each one has goals, and the action steps to reach them if you specified any. ",
+      "empty": {
+        "heading": "No focus areas added yet",
+        "info": "Your Case Manager or Reentry Specialist will add focus areas, goals, and action steps here after you meet with them."
+      },
+      "areaLabel": "Focus Area ({{number}} of {{total}})",
+      "benefitLabel": "How would this benefit me?",
+      "goalsLabel": "My Goals"
+    },
+    "goal": {
+      "noSteps": "No next steps yet. Talk to your Case Manager or Reentry Specialist about what to do first.",
+      "numberStepsDone": "{{number}} of {{total}} done"
+    },
+    "actionStep": {
+      "targetDate": "Target date: {{targetDate, formatFullDate}}",
+      "noTargetDate": "No target date"
     }
   }
 }

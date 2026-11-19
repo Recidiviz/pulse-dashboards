@@ -30,6 +30,8 @@ const Wrapper = styled.span`
   border-radius: ${rem(spacing.xs)};
   border-style: solid;
   border-width: ${rem(1)};
+
+  align-self: center;
 `;
 
 const statusStyles = {

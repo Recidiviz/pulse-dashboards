@@ -25,6 +25,7 @@ import { State } from "~@jii/paths";
 import { useCommonTranslations, useUsNeTranslations } from "~@jii/translation";
 import { spacing, typography } from "~design-system";
 
+import { UsNeFocusAreasSection } from "./UsNeFocusAreasSection";
 import { UsNeTraitList } from "./UsNeTraitList";
 
 const SuccessPlanPageContainer = styled.div`
@@ -63,6 +64,7 @@ export const UsNeSuccessPlanPage = () => {
         <CopyWrapper>{description}</CopyWrapper>
       </header>
       <UsNeTraitList kind={"strengths"} traits={successPlan.strengths} />
+      <UsNeFocusAreasSection areas={successPlan.focusAreas} />
       <UsNeTraitList kind={"skills"} traits={successPlan.skills} />
     </SuccessPlanPageContainer>
   );
