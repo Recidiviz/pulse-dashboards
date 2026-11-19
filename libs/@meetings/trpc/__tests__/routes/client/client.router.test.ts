@@ -40,6 +40,7 @@ import {
   fakeActiveMeeting,
   fakeClients,
   fakeInactiveMeeting,
+  fakeMeetingStaff1,
   fakeStaff,
   pseudoMeetingType,
 } from "~@meetings/trpc/test/setup/seed";
@@ -640,8 +641,7 @@ describe("client router", () => {
 
       describe("caseload sort", () => {
         // fakeClients[0] and [3] are on the current user's caseload,
-        // fakeClients[1] is not. fakeClients[0] has an active meeting with the
-        // current user, so it stays pinned first in every case below.
+        // fakeClients[1] is not.
         test("caseload=mine groups the current user's caseload first without dropping anyone", async () => {
           const result = await testTRPCClient.v1.client.list.query({
             sort: { caseload: "mine", sortBy: "id", sortDirection: "asc" },
@@ -661,11 +661,11 @@ describe("client router", () => {
             sort: { caseload: "others", sortBy: "id", sortDirection: "desc" },
           });
           const ids = result.data.map((c) => c.personId);
-          // Without the caseload level, id DESC would give [0], [3], [1].
+          // Without the caseload level, id DESC would give [3], [1], [0].
           expect(ids).toEqual([
-            fakeClients[0].personId,
             fakeClients[1].personId,
             fakeClients[3].personId,
+            fakeClients[0].personId,
           ]);
           expect(result.total).toBe(3);
         });
@@ -690,10 +690,6 @@ describe("client router", () => {
             sort: { sortBy: "id", sortDirection: "asc" },
           });
           const ids = result.data.map((c) => c.personId);
-          // fakeClients[0] has an active meeting with the current user → first
-          // remaining sorted by displayPersonExternalId ASC:
-          //   fakeClients[1]: "client-display-ext-2"
-          //   fakeClients[3]: "client-display-ext-4"
           expect(ids).toEqual([
             fakeClients[0].personId,
             fakeClients[1].personId,
@@ -706,12 +702,41 @@ describe("client router", () => {
             sort: { sortBy: "lastMeeting", sortDirection: "desc" },
           });
           const ids = result.data.map((c) => c.personId);
-          // fakeClients[0]: active meeting with current user → first
-          // fakeClients[3]: has fakeInactiveMeeting (completed) → second
-          // fakeClients[1]: no completed meetings → last (NULLS LAST)
+          // fakeClients[3]: has fakeInactiveMeeting (completed) → first
+          // fakeClients[0], [1]: no completed meetings → last (NULLS LAST).
+          // fakeClients[0]'s unfinished meeting doesn't pin it without
+          // activeMeetingId.
+          expect(ids).toEqual([
+            fakeClients[3].personId,
+            fakeClients[0].personId,
+            fakeClients[1].personId,
+          ]);
+        });
+      });
+
+      describe("activeMeetingId", () => {
+        test("pins the person whose unfinished meeting it names first", async () => {
+          const result = await testTRPCClient.v1.client.list.query({
+            sort: { sortBy: "lastMeeting", sortDirection: "desc" },
+            activeMeetingId: fakeActiveMeeting.id,
+          });
+          const ids = result.data.map((c) => c.personId);
           expect(ids).toEqual([
             fakeClients[0].personId,
             fakeClients[3].personId,
+            fakeClients[1].personId,
+          ]);
+        });
+
+        test("ignores another staff member's meeting", async () => {
+          const result = await testTRPCClient.v1.client.list.query({
+            sort: { sortBy: "lastMeeting", sortDirection: "desc" },
+            activeMeetingId: fakeMeetingStaff1.id,
+          });
+          const ids = result.data.map((c) => c.personId);
+          expect(ids).toEqual([
+            fakeClients[3].personId,
+            fakeClients[0].personId,
             fakeClients[1].personId,
           ]);
         });

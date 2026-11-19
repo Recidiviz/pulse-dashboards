@@ -29,6 +29,7 @@ import {
   SortOption,
 } from "~@meetings/app/entities/person";
 import { feedbackLauncherScrollProps } from "~@meetings/app/features/intercom";
+import { useActiveMeetingStore } from "~@meetings/app/features/recording";
 import { useAnalytics } from "~@meetings/app/shared/analytics";
 import {
   CaseloadScope,
@@ -63,6 +64,9 @@ export function PersonsMobileList({
   const isFocused = useIsFocused();
   const { track } = useAnalytics();
   const serializedSortBy = serializeSort(sort.sortBy as SortOption);
+  const { meetingId } = useActiveMeetingStore();
+  const recordingMeetingId =
+    recordingState !== "idle" && meetingId ? meetingId : undefined;
 
   const caseloadProbe = trpc.v1.client.list.useQuery(
     { size: 1, filters: { caseload: "mine" } },
@@ -83,6 +87,7 @@ export function PersonsMobileList({
         sortDirection: sort.direction,
         caseload: caseloadSort,
       },
+      activeMeetingId: recordingMeetingId,
     },
     {
       enabled: isFocused && personType === "client",
@@ -98,6 +103,7 @@ export function PersonsMobileList({
         search: searchQuery,
       },
       sort: { sortBy: serializedSortBy, sortDirection: sort.direction },
+      activeMeetingId: recordingMeetingId,
     },
     {
       enabled: isFocused && personType === "resident",

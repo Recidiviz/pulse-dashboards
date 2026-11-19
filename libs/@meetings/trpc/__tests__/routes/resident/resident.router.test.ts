@@ -309,8 +309,6 @@ describe("resident router", () => {
             sort: { sortBy: "id", sortDirection: "asc" },
           });
           const ids = result.data.map((r) => r.personId);
-          // fakeResidents[0] has an active meeting with the current user → first
-          // fakeResidents[1]: "resident-display-ext-2" → second
           expect(ids).toEqual([
             fakeResidents[0].personId,
             fakeResidents[1].personId,
@@ -322,8 +320,21 @@ describe("resident router", () => {
             sort: { sortBy: "lastMeeting", sortDirection: "desc" },
           });
           const ids = result.data.map((r) => r.personId);
-          // fakeResidents[0]: active meeting with current user → first
-          // fakeResidents[1]: has fakeResidentMeetingCompleted → second
+          // fakeResidents[1]: has fakeResidentMeetingCompleted → first
+          // fakeResidents[0]: no completed meetings → last (NULLS LAST).
+          // Its unfinished meeting doesn't pin it without activeMeetingId.
+          expect(ids).toEqual([
+            fakeResidents[1].personId,
+            fakeResidents[0].personId,
+          ]);
+        });
+
+        test("activeMeetingId pins the person whose unfinished meeting it names first", async () => {
+          const result = await testTRPCClient.v1.resident.list.query({
+            sort: { sortBy: "lastMeeting", sortDirection: "desc" },
+            activeMeetingId: fakeResidentMeeting.id,
+          });
+          const ids = result.data.map((r) => r.personId);
           expect(ids).toEqual([
             fakeResidents[0].personId,
             fakeResidents[1].personId,

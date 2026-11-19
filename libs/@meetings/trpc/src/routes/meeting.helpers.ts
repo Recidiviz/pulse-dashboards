@@ -407,6 +407,7 @@ export async function listPersonsWithMeetingInfo<
         size?: number;
         filters?: F;
         sort?: S;
+        activeMeetingId?: string;
       }
     | undefined;
   getSecondaryOrderBy: (
@@ -417,7 +418,7 @@ export async function listPersonsWithMeetingInfo<
   additionalWhere?: Prisma.Sql;
   additionalOrderBy?: Prisma.Sql;
 }) {
-  const { page = 1, size = 20, filters, sort } = input ?? {};
+  const { page = 1, size = 20, filters, sort, activeMeetingId } = input ?? {};
   const { search } = filters ?? {};
   const { sortBy, sortDirection } = sort ?? {};
 
@@ -427,6 +428,15 @@ export async function listPersonsWithMeetingInfo<
   const fkSql = Prisma.raw(
     personType === "client" ? `"clientId"` : `"residentId"`,
   );
+
+  // Pin only the meeting the calling device is recording (see listInputSchema).
+  const activeMeetingJoin = activeMeetingId
+    ? Prisma.sql`LEFT JOIN "Meeting" am
+        ON am.${fkSql} = p."personId"
+        AND am."id" = ${activeMeetingId}
+        AND am."endTime" IS NULL
+        AND am."staffEmail" = ${user.email}`
+    : Prisma.empty;
 
   const lastMeetingJoin =
     sortBy === "lastMeeting"
@@ -443,7 +453,7 @@ export async function listPersonsWithMeetingInfo<
   const extraWhere = additionalWhere ?? Prisma.empty;
 
   const orderByLevels = [
-    Prisma.sql`BOOL_OR(am."id" IS NOT NULL) DESC`,
+    ...(activeMeetingId ? [Prisma.sql`BOOL_OR(am."id" IS NOT NULL) DESC`] : []),
     ...(additionalOrderBy ? [additionalOrderBy] : []),
     getSecondaryOrderBy(sortBy, sortDirection),
   ];
@@ -461,10 +471,7 @@ export async function listPersonsWithMeetingInfo<
   >`
     SELECT p."personId", COUNT(*) OVER() AS total
     FROM ${tableSql} p
-    LEFT JOIN "Meeting" am
-      ON am.${fkSql} = p."personId"
-      AND am."endTime" IS NULL
-      AND am."staffEmail" = ${user.email}
+    ${activeMeetingJoin}
     ${lastMeetingJoin}
     WHERE p."isActive" = true
     ${searchFilter}

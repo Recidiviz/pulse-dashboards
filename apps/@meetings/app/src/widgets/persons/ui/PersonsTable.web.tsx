@@ -98,6 +98,8 @@ export function PersonsTable({
     useActiveMeetingStore();
   const { state: recorderState } = useAudioRecording();
   const { track } = useAnalytics();
+  const recordingMeetingId =
+    recorderState !== "idle" && activeMeetingId ? activeMeetingId : undefined;
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const serializedSortBy = serializeSort(sort.sortBy as SortOption) as any;
@@ -111,6 +113,7 @@ export function PersonsTable({
         caseload,
       },
       sort: { sortBy: serializedSortBy, sortDirection: sort.direction },
+      activeMeetingId: recordingMeetingId,
     },
     {
       enabled: isFocused && type === "client",
@@ -126,6 +129,7 @@ export function PersonsTable({
         search,
       },
       sort: { sortBy: serializedSortBy, sortDirection: sort.direction },
+      activeMeetingId: recordingMeetingId,
     },
     {
       enabled: isFocused && type === "resident",

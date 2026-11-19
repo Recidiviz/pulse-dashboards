@@ -62,6 +62,9 @@ export const listInputSchema = z
     size: z.number().int().min(1).default(20),
     filters: listFiltersSchema,
     sort: listSortSchema,
+    // The meeting this device is recording, if any. Its person is pinned first.
+    // Unfinished meetings from other devices aren't pinned
+    activeMeetingId: z.string().optional(),
   })
   .optional();
 
