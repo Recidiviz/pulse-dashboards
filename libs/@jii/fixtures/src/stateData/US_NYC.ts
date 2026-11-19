@@ -59,7 +59,7 @@ export const usNycResidentJiiDataFixtures: RawUsNycResidentJiiData[] = [
     stateCode: "US_NYC",
     lastUpdatedDate: relativeFixtureDate(),
     housingFacility: "AMKC",
-    commissaryBalance: 0,
+    commissaryBalance: null,
     emergencyContactFullName: {
       givenNames: "Taylor",
       middleNames: null,

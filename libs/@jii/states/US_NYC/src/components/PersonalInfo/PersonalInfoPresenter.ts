@@ -75,9 +75,14 @@ export class PersonalInfoPresenter {
     this.hiddenState.setHidden(hidden);
   }
 
-  get commissaryBalance(): string | undefined {
+  get commissaryBalance(): string {
     const { commissaryBalance } = this.stateSpecificData;
-    if (commissaryBalance == null) return;
+    if (!commissaryBalance)
+      return this.t(
+        ($) =>
+          $.personalInformation.dates.commissaryBalance
+            .missingCommissaryBalance,
+      );
     return this.t(($) => $.personalInformation.dates.commissaryBalance.value, {
       commissaryBalance: commissaryBalance,
     });
@@ -126,12 +131,10 @@ export class PersonalInfoPresenter {
   }
 
   get fields(): Array<PersonalInfoField> {
-    const fields: Array<PersonalInfoField> = [];
-
     const { commissaryBalance, emergencyContactName, asOfDate } = this;
 
-    if (commissaryBalance) {
-      fields.push({
+    return [
+      {
         id: "commissaryBalance",
         label: this.t(
           ($) => $.personalInformation.dates.commissaryBalance.label,
@@ -141,23 +144,22 @@ export class PersonalInfoPresenter {
         description: this.t(
           ($) => $.personalInformation.dates.commissaryBalance.description,
         ),
-      });
-    }
-
-    fields.push({
-      id: "emergencyContact",
-      label: this.t(($) => $.personalInformation.dates.emergencyContact.label),
-      value: emergencyContactName
-        ? emergencyContactName
-        : this.t(
-            ($) => $.personalInformation.dates.emergencyContact.missingValue,
-          ),
-      subheading: this.t(
-        ($) => $.personalInformation.dates.emergencyContact.subheading,
-      ),
-      description: this.emergencyContactAddress,
-    });
-
-    return fields;
+      },
+      {
+        id: "emergencyContact",
+        label: this.t(
+          ($) => $.personalInformation.dates.emergencyContact.label,
+        ),
+        value: emergencyContactName
+          ? emergencyContactName
+          : this.t(
+              ($) => $.personalInformation.dates.emergencyContact.missingValue,
+            ),
+        subheading: this.t(
+          ($) => $.personalInformation.dates.emergencyContact.subheading,
+        ),
+        description: this.emergencyContactAddress,
+      },
+    ];
   }
 }
