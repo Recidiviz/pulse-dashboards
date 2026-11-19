@@ -25,7 +25,10 @@ import {
   TranscriptInput,
 } from "~@meetings/tasks/llm/schemas";
 import { buildWriterUserVariables } from "~@meetings/tasks/llm/writerInputs";
-import { mockGemini, mockOpenAI } from "~@meetings/tasks/test/setup";
+import {
+  mockOpenAI,
+  mockVertexGemini as mockGemini,
+} from "~@meetings/tasks/test/setup";
 
 describe("SpecialistCore", () => {
   const mockClient: Client = {
@@ -131,25 +134,25 @@ describe("SpecialistCore", () => {
 
     test("should throw error when OpenAI API key is missing", () => {
       vi.stubEnv("OPENAI_API_KEY", "");
-      vi.stubEnv("GOOGLE_API_KEY", "test-google-key");
+      vi.stubEnv("GOOGLE_CLOUD_PROJECT", "test-project");
 
       expect(() => SpecialistCore.factory("US_NE")).toThrow(
-        "Missing API keys. Set OPENAI_API_KEY and GOOGLE_API_KEY environment variables.",
+        "Missing API key. Set the OPENAI_API_KEY environment variable.",
       );
     });
 
-    test("should throw error when Google API key is missing", () => {
+    test("should throw error when the Vertex project is missing", () => {
       vi.stubEnv("OPENAI_API_KEY", "test-openai-key");
-      vi.stubEnv("GOOGLE_API_KEY", "");
+      vi.stubEnv("GOOGLE_CLOUD_PROJECT", "");
 
       expect(() => SpecialistCore.factory("US_NE")).toThrow(
-        "Missing API keys. Set OPENAI_API_KEY and GOOGLE_API_KEY environment variables.",
+        "Missing GOOGLE_CLOUD_PROJECT environment variable",
       );
     });
 
-    test("should create instance when API keys are present", () => {
+    test("should create instance when the API key and Vertex project are present", () => {
       vi.stubEnv("OPENAI_API_KEY", "test-openai-key");
-      vi.stubEnv("GOOGLE_API_KEY", "test-google-key");
+      vi.stubEnv("GOOGLE_CLOUD_PROJECT", "test-project");
 
       const instance = SpecialistCore.factory("US_NE");
 
@@ -930,26 +933,59 @@ describe("SpecialistCore", () => {
         ],
       };
 
-      const mockGenerateContent = vi.fn().mockResolvedValue({
-        response: {
-          text: () => JSON.stringify(mockVerification),
-        },
-      });
-
-      vi.mocked(mockGemini.getGenerativeModel).mockReturnValue({
-        generateContent: mockGenerateContent,
+      vi.mocked(mockGemini.models.generateContent).mockResolvedValueOnce({
+        text: JSON.stringify(mockVerification),
+        usageMetadata: { promptTokenCount: 900, totalTokenCount: 1300 },
       } as never);
 
+      const onCall = vi.fn();
       const result = await core.runVerification(
         mockTranscript,
         mockExtraction,
         mockClient,
+        { onCall },
       );
 
       expect(result.actionItems[0]?.evidenceQuotes).toEqual([
         "I'll get that proof to you by Friday",
       ]);
       expect(result.actionItems[0]?.context).toBeNull();
+      expect(onCall).toHaveBeenCalledWith({
+        model: "gemini-3.8-flash",
+        inputTokens: 900,
+        outputTokens: 400,
+        latencyMs: expect.any(Number),
+      });
+    });
+
+    test("should call gemini-3.8-flash at temperature 1", async () => {
+      vi.mocked(mockGemini.models.generateContent).mockResolvedValueOnce({
+        text: JSON.stringify({ verifications: [] }),
+      } as never);
+
+      await core.runVerification(
+        mockTranscript,
+        {
+          actionItems: [
+            {
+              assignee: "Client",
+              task: "Submit proof of residence",
+              deadline: null,
+              context: null,
+              evidenceQuotes: [],
+            },
+          ],
+          entities: [],
+        },
+        mockClient,
+      );
+
+      expect(mockGemini.models.generateContent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          model: "gemini-3.8-flash",
+          config: expect.objectContaining({ temperature: 1 }),
+        }),
+      );
     });
 
     test("should skip verification when no claims exist", async () => {
@@ -965,7 +1001,7 @@ describe("SpecialistCore", () => {
       );
 
       expect(result).toEqual(emptyExtraction);
-      expect(mockGemini.getGenerativeModel).not.toHaveBeenCalled();
+      expect(mockGemini.models.generateContent).not.toHaveBeenCalled();
     });
 
     test("should return unverified facts on error", async () => {
@@ -982,13 +1018,9 @@ describe("SpecialistCore", () => {
         entities: [],
       };
 
-      const mockGenerateContent = vi
-        .fn()
-        .mockRejectedValue(new Error("API error"));
-
-      vi.mocked(mockGemini.getGenerativeModel).mockReturnValue({
-        generateContent: mockGenerateContent,
-      } as never);
+      vi.mocked(mockGemini.models.generateContent).mockRejectedValueOnce(
+        new Error("API error"),
+      );
 
       const onError = vi.fn();
       const result = await core.runVerification(
@@ -1017,23 +1049,16 @@ describe("SpecialistCore", () => {
         entities: [],
       };
 
-      const mockGenerateContent = vi.fn().mockResolvedValue({
-        response: {
-          text: () =>
-            JSON.stringify({
-              verifications: [],
-            }),
-        },
-      });
-
-      vi.mocked(mockGemini.getGenerativeModel).mockReturnValue({
-        generateContent: mockGenerateContent,
+      vi.mocked(mockGemini.models.generateContent).mockResolvedValueOnce({
+        text: JSON.stringify({ verifications: [] }),
       } as never);
 
       await core.runVerification(mockTranscript, mockExtraction, mockClient);
 
-      expect(mockGenerateContent).toHaveBeenCalledWith(
-        expect.stringContaining("ID: ACT_0"),
+      expect(mockGemini.models.generateContent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          contents: expect.stringContaining("ID: ACT_0"),
+        }),
       );
     });
   });

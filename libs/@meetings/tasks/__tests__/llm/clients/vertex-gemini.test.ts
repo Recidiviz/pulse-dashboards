@@ -166,6 +166,71 @@ describe("Vertex Gemini Client", () => {
       );
     });
 
+    test("should report the model, token usage, and latency to onCall", async () => {
+      generateContent.mockResolvedValue({
+        text: JSON.stringify({ data: "test" }),
+        usageMetadata: {
+          promptTokenCount: 900,
+          candidatesTokenCount: 150,
+          totalTokenCount: 1300,
+        },
+      } as never);
+      const onCall = vi.fn();
+
+      await generateVertexContentWithZodSchema({
+        client: mockGemini,
+        systemInstruction: "Test",
+        parts: "Test",
+        schema: z.object({ data: z.string() }),
+        modelName: "gemini-3.8-flash",
+        onCall,
+      });
+
+      // Output tokens include thinking tokens, so they exceed candidatesTokenCount
+      expect(onCall).toHaveBeenCalledWith({
+        model: "gemini-3.8-flash",
+        inputTokens: 900,
+        outputTokens: 400,
+        latencyMs: expect.any(Number),
+      });
+    });
+
+    test("should report undefined token counts when usage metadata is missing", async () => {
+      mockResponseText(JSON.stringify({ data: "test" }));
+      const onCall = vi.fn();
+
+      await generateVertexContentWithZodSchema({
+        client: mockGemini,
+        systemInstruction: "Test",
+        parts: "Test",
+        schema: z.object({ data: z.string() }),
+        onCall,
+      });
+
+      expect(onCall).toHaveBeenCalledWith({
+        model: "gemini-3.8-flash",
+        inputTokens: undefined,
+        outputTokens: undefined,
+        latencyMs: expect.any(Number),
+      });
+    });
+
+    test("should call onCall even when the response fails to parse", async () => {
+      mockResponseText(JSON.stringify({ wrong_field: "value" }));
+      const onCall = vi.fn();
+
+      await expect(
+        generateVertexContentWithZodSchema({
+          client: mockGemini,
+          systemInstruction: "Test",
+          parts: "Test",
+          schema: z.object({ required_field: z.string() }),
+          onCall,
+        }),
+      ).rejects.toThrow();
+      expect(onCall).toHaveBeenCalledOnce();
+    });
+
     test("should send the converted schema as responseJsonSchema", async () => {
       const schema = z.object({ items: z.array(z.string()) });
       mockResponseText(JSON.stringify({ items: ["a", "b"] }));

@@ -8530,13 +8530,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@google/generative-ai@npm:0.24.1":
-  version: 0.24.1
-  resolution: "@google/generative-ai@npm:0.24.1"
-  checksum: 10c0/8da77fc648b04fc2ecef53e75230e2ee67a8fd29a34b6b8874e77a7332b2a1e4b51d44dd9eb604fb063ed8ea46d293aac5b1e2a955ae2435e2582a265f2cb80d
-  languageName: node
-  linkType: hard
-
 "@googleapis/sqladmin@npm:^35.2.0":
   version: 35.2.0
   resolution: "@googleapis/sqladmin@npm:35.2.0"
@@ -55730,7 +55723,6 @@ __metadata:
     "@google-cloud/storage": "npm:^7.17.1"
     "@google-cloud/tasks": "npm:^6.2.1"
     "@google/genai": "npm:2.29.1"
-    "@google/generative-ai": "npm:0.24.1"
     "@googlemaps/extended-component-library": "npm:^0.6.14"
     "@intercom/messenger-js-sdk": "npm:^0.0.11"
     "@juggle/resize-observer": "npm:^3.4.0"

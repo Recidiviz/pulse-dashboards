@@ -21,12 +21,12 @@
  * Implements the three-agent architecture:
  * - Extraction Agent (OpenAI): Extracts action items and status changes
  * - Writer Agent (OpenAI): Drafts case notes and staff feedback
- * - Auditor Agent (Gemini): Finds verbatim citations for verification
+ * - Auditor Agent (Gemini on Vertex AI): Finds verbatim citations for verification
  *
  * Each agent uses the model set for its step in AgencyConfig.models.
  */
 
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { GoogleGenAI } from "@google/genai";
 import dedent from "dedent";
 import { wrapOpenAI } from "langsmith/wrappers";
 import OpenAI from "openai";
@@ -38,8 +38,11 @@ import type {
   MeetingTypeConfigEntry,
 } from "~@meetings/config/types";
 import type { Person } from "~@meetings/prisma/types";
-import { generateContentWithZodSchema } from "~@meetings/tasks/llm/clients/gemini";
 import { completeChatWithZodSchema } from "~@meetings/tasks/llm/clients/openai";
+import {
+  createVertexGeminiClient,
+  generateVertexContentWithZodSchema,
+} from "~@meetings/tasks/llm/clients/vertex-gemini";
 import type { LlmCallMeta } from "~@meetings/tasks/llm/evaluation-store";
 import { PROMPTS } from "~@meetings/tasks/llm/prompts";
 import {
@@ -141,7 +144,7 @@ export type AgentCallOptions = {
 
 export class SpecialistCore {
   private openai: OpenAI;
-  private gemini: GoogleGenerativeAI;
+  private gemini: GoogleGenAI;
   private tracingEnabled: boolean;
 
   /**
@@ -151,11 +154,10 @@ export class SpecialistCore {
    */
   static factory(stateCode: string): SpecialistCore {
     const openaiKey = process.env["OPENAI_API_KEY"];
-    const geminiKey = process.env["GOOGLE_API_KEY"];
 
-    if (!openaiKey || !geminiKey) {
+    if (!openaiKey) {
       throw new Error(
-        "Missing API keys. Set OPENAI_API_KEY and GOOGLE_API_KEY environment variables.",
+        "Missing API key. Set the OPENAI_API_KEY environment variable.",
       );
     }
 
@@ -180,7 +182,7 @@ export class SpecialistCore {
 
     return new SpecialistCore({
       openai: langsmithEnabled ? wrapOpenAI(baseOpenAI) : baseOpenAI,
-      gemini: new GoogleGenerativeAI(geminiKey),
+      gemini: createVertexGeminiClient(),
       tracingEnabled: langsmithEnabled,
     });
   }
@@ -191,7 +193,7 @@ export class SpecialistCore {
     tracingEnabled = true,
   }: {
     openai: OpenAI;
-    gemini: GoogleGenerativeAI;
+    gemini: GoogleGenAI;
     /** Whether the Gemini calls are traced in LangSmith. Defaults to true. */
     tracingEnabled?: boolean;
   }) {
@@ -388,7 +390,7 @@ export class SpecialistCore {
     });
 
     try {
-      const evidence = await generateContentWithZodSchema({
+      const evidence = await generateVertexContentWithZodSchema({
         client: this.gemini,
         systemInstruction: PROMPTS.AUDITOR.SYSTEM(),
         parts: userMessage,

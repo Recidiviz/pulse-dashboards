@@ -56,10 +56,10 @@ images:
     platform: "linux"
     arch: "x64"
     owner: "475312562243"
-    name: "x64-pulse-node-deps-2026-11-18-223132-2ce3202c1c33bd96"
+    name: "x64-pulse-node-deps-2026-11-19-004544-7bfee1ddba280c7f"
 
   node-deps-arm64:
     platform: "linux"
     arch: "arm64"
     owner: "475312562243"
-    name: "arm64-pulse-node-deps-2026-11-18-223132-2ce3202c1c33bd96"
+    name: "arm64-pulse-node-deps-2026-11-19-004544-7bfee1ddba280c7f"

@@ -16,7 +16,6 @@
 // =============================================================================
 
 import type { GoogleGenAI } from "@google/genai";
-import type { GoogleGenerativeAI } from "@google/generative-ai";
 import { RunTree } from "langsmith";
 import { wrapOpenAI } from "langsmith/wrappers";
 import {
@@ -31,7 +30,7 @@ import {
 import { z } from "zod";
 
 import { SpecialistCore } from "~@meetings/tasks/llm/agents";
-import { generateContentWithZodSchema } from "~@meetings/tasks/llm/clients/gemini";
+import { generateVertexContentWithZodSchema } from "~@meetings/tasks/llm/clients/vertex-gemini";
 import { runAllEvaluators } from "~@meetings/tasks/llm/evaluators/orchestrator";
 import type { EvaluatorInputs } from "~@meetings/tasks/llm/evaluators/schemas";
 import { isTracingEnabledForState } from "~@meetings/tasks/llm/tracing";
@@ -45,14 +44,6 @@ vi.mock("langsmith/wrappers", async (importOriginal) => ({
 // property name, so langsmith mistakes it for a LangChain run config when it is
 // a traced function's first argument.
 const gemini = {
-  getGenerativeModel: vi.fn().mockReturnValue({
-    generateContent: vi
-      .fn()
-      .mockRejectedValue(new Error("Gemini is offline in tests")),
-  }),
-} as unknown as GoogleGenerativeAI;
-
-const vertexGemini = {
   models: {
     generateContent: vi
       .fn()
@@ -95,7 +86,7 @@ describe("LangSmith tracing by state", () => {
 
   test("SpecialistCore.factory traces OpenAI calls for other states only", () => {
     vi.stubEnv("OPENAI_API_KEY", "test-openai-key");
-    vi.stubEnv("GOOGLE_API_KEY", "test-google-key");
+    vi.stubEnv("GOOGLE_CLOUD_PROJECT", "test-project");
     vi.stubEnv("LANGSMITH_API_KEY", "test-langsmith-key");
 
     SpecialistCore.factory("US_CO");
@@ -142,7 +133,7 @@ describe("LangSmith tracing by state", () => {
     expect(postRun).toHaveBeenCalledTimes(1);
   });
 
-  test("generateContentWithZodSchema is traced unless tracingEnabled is false", async () => {
+  test("generateVertexContentWithZodSchema is traced unless tracingEnabled is false", async () => {
     const options = {
       client: gemini,
       systemInstruction: "Return an empty object.",
@@ -151,22 +142,19 @@ describe("LangSmith tracing by state", () => {
     };
 
     await expect(
-      generateContentWithZodSchema({ ...options, tracingEnabled: false }),
+      generateVertexContentWithZodSchema({ ...options, tracingEnabled: false }),
     ).rejects.toThrow();
     expect(postRun).not.toHaveBeenCalled();
 
-    await expect(generateContentWithZodSchema(options)).rejects.toThrow();
+    await expect(generateVertexContentWithZodSchema(options)).rejects.toThrow();
     expect(postRun).toHaveBeenCalledTimes(1);
   });
 
   test("runAllEvaluators traces nothing at any depth when tracingEnabled is false", async () => {
-    await runAllEvaluators(
-      { gemini: vertexGemini, tracingEnabled: false },
-      evaluatorInputs,
-    );
+    await runAllEvaluators({ gemini, tracingEnabled: false }, evaluatorInputs);
     expect(postRun).not.toHaveBeenCalled();
 
-    await runAllEvaluators({ gemini: vertexGemini }, evaluatorInputs);
+    await runAllEvaluators({ gemini }, evaluatorInputs);
     expect(postRun).toHaveBeenCalled();
   });
 });

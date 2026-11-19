@@ -39,7 +39,10 @@ import {
   StaffFeedbackOutput,
   TranscriptInput,
 } from "~@meetings/tasks/llm/schemas";
-import { mockGemini, mockOpenAI } from "~@meetings/tasks/test/setup";
+import {
+  mockOpenAI,
+  mockVertexGemini as mockGemini,
+} from "~@meetings/tasks/test/setup";
 
 const EMPTY_STAFF_FEEDBACK: StaffFeedbackOutput = {
   whatYouDidWell: [],

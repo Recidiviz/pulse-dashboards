@@ -21,6 +21,7 @@ import { traceable } from "langsmith/traceable";
 import { ZodSchema } from "zod";
 
 import { zodToGeminiResponseSchema } from "~@meetings/tasks/llm/clients/gemini";
+import type { LlmCallMeta } from "~@meetings/tasks/llm/evaluation-store";
 
 /** The model the LLM judges run on. */
 export const VERTEX_JUDGE_MODEL = "gemini-3.8-flash";
@@ -57,6 +58,8 @@ export type VertexGenerateContentOptions<T extends ZodSchema> = {
   timeout?: number;
   /** Set to false to skip the LangSmith trace for this call. Defaults to true. */
   tracingEnabled?: boolean;
+  /** Called once the provider responds, before the response is parsed. */
+  onCall?: (call: LlmCallMeta) => void;
 };
 
 const generateVertexContentInternal = async <T extends ZodSchema>({
@@ -66,7 +69,9 @@ const generateVertexContentInternal = async <T extends ZodSchema>({
   schema,
   modelName = VERTEX_JUDGE_MODEL,
   timeout,
+  onCall,
 }: VertexGenerateContentOptions<T>): Promise<T["_output"]> => {
+  const startedAt = Date.now();
   const response = await client.models.generateContent({
     model: modelName,
     contents: typeof parts === "string" ? parts : [{ role: "user", parts }],
@@ -79,6 +84,17 @@ const generateVertexContentInternal = async <T extends ZodSchema>({
       responseJsonSchema: zodToGeminiResponseSchema(schema),
       ...(timeout !== undefined ? { httpOptions: { timeout } } : {}),
     },
+  });
+  const usage = response.usageMetadata;
+  onCall?.({
+    model: modelName,
+    inputTokens: usage?.promptTokenCount,
+    // The total includes thinking tokens, which candidatesTokenCount leaves out
+    outputTokens:
+      usage?.totalTokenCount !== undefined
+        ? usage.totalTokenCount - (usage.promptTokenCount ?? 0)
+        : undefined,
+    latencyMs: Date.now() - startedAt,
   });
 
   const content = response.text;

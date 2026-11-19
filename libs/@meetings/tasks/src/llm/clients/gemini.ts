@@ -15,17 +15,15 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { GoogleGenerativeAI, Part, Schema } from "@google/generative-ai";
-import { traceable } from "langsmith/traceable";
 import { ZodSchema } from "zod";
 import { zodToJsonSchema } from "zod-to-json-schema";
-
-import type { LlmCallMeta } from "~@meetings/tasks/llm/evaluation-store";
 
 /**
  * Recursively removes fields that Gemini's API doesn't support
  */
-function stripUnsupportedFields(obj: Record<string, unknown>): Schema {
+function stripUnsupportedFields(
+  obj: Record<string, unknown>,
+): Record<string, unknown> {
   const cleaned: Record<string, unknown> = {};
 
   for (const [key, value] of Object.entries(obj)) {
@@ -56,7 +54,7 @@ function stripUnsupportedFields(obj: Record<string, unknown>): Schema {
     }
   }
 
-  return cleaned as unknown as Schema;
+  return cleaned;
 }
 
 /**
@@ -70,75 +68,3 @@ export function zodToGeminiResponseSchema(schema: ZodSchema) {
   });
   return stripUnsupportedFields(jsonSchema);
 }
-
-export type ZodGenerateContentOptions<T extends ZodSchema> = {
-  client: GoogleGenerativeAI;
-  systemInstruction: string;
-  /** Plain string or pre-built content parts (e.g. for multimodal input with audio). */
-  parts: Part[] | string;
-  schema: T;
-  modelName?: string;
-  /** Request timeout in milliseconds. Defaults to the Gemini SDK default (~10 minutes). */
-  timeout?: number;
-  /** Set to false to skip the LangSmith trace for this call. Defaults to true. */
-  tracingEnabled?: boolean;
-  /** Called once the provider responds, before the response is parsed. */
-  onCall?: (call: LlmCallMeta) => void;
-};
-
-/**
- * Generates content with Gemini using a Zod schema for structured output.
- * Accepts either a plain string message or an array of content Parts for multimodal input.
- */
-const generateContentWithZodSchemaInternal = async <T extends ZodSchema>({
-  client,
-  systemInstruction,
-  parts,
-  schema,
-  modelName = "gemini-2.5-flash",
-  timeout,
-  onCall,
-}: ZodGenerateContentOptions<T>): Promise<T["_output"]> => {
-  const model = client.getGenerativeModel(
-    {
-      model: modelName,
-      systemInstruction,
-      generationConfig: {
-        // Use a lower temperature for a more deterministic output
-        temperature: 0,
-        responseMimeType: "application/json",
-        responseSchema: zodToGeminiResponseSchema(schema),
-      },
-    },
-    timeout !== undefined ? { timeout } : undefined,
-  );
-
-  const contents =
-    typeof parts === "string" ? parts : { contents: [{ role: "user", parts }] };
-
-  const startedAt = Date.now();
-  const result = await model.generateContent(contents);
-  const usage = result.response.usageMetadata;
-  onCall?.({
-    model: modelName,
-    inputTokens: usage?.promptTokenCount,
-    // The total includes thinking tokens, which candidatesTokenCount leaves out
-    outputTokens: usage && usage.totalTokenCount - usage.promptTokenCount,
-    latencyMs: Date.now() - startedAt,
-  });
-  const content = result.response.text();
-
-  return schema.parse(JSON.parse(content));
-};
-
-const generateContentWithZodSchemaTraced = traceable(
-  generateContentWithZodSchemaInternal,
-  { name: "gemini-generate-content", run_type: "llm" },
-);
-
-export const generateContentWithZodSchema = <T extends ZodSchema>(
-  options: ZodGenerateContentOptions<T>,
-): Promise<T["_output"]> =>
-  options.tracingEnabled === false
-    ? generateContentWithZodSchemaInternal(options)
-    : generateContentWithZodSchemaTraced(options);
