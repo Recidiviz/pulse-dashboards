@@ -17,23 +17,23 @@
 
 import { FC } from "react";
 
-import { UsNeResidentJiiData } from "~@jii/schemas";
 import { useUsNeTranslations } from "~@jii/translation";
 
+import { SuccessPlan } from "../../fixtures/sampleSuccessPlan";
 import { EmptySuccessPlanArea } from "./EmptySuccessPlanArea";
 import { SuccessPlanSectionDescription } from "./SuccessPlanSectionDescription";
 import { UsNeFocusArea } from "./UsNeFocusArea";
-
-type SuccessPlan = NonNullable<UsNeResidentJiiData["successPlan"]>;
 
 export type FocusAreas = SuccessPlan["focusAreas"];
 
 type FocusAreasSectionProps = {
   areas: FocusAreas;
+  isInteractive: boolean;
 };
 
 export const UsNeFocusAreasSection: FC<FocusAreasSectionProps> = ({
   areas,
+  isInteractive,
 }) => {
   const { t } = useUsNeTranslations();
   const { heading, description, empty } = t(($) => $.successPlan.focusAreas, {
@@ -54,6 +54,7 @@ export const UsNeFocusAreasSection: FC<FocusAreasSectionProps> = ({
               area={area}
               index={i}
               numAreas={areas.length}
+              isInteractive={isInteractive}
             />
           );
         })

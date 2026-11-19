@@ -656,6 +656,16 @@
     "actionStep": {
       "targetDate": "Target date: {{targetDate, formatFullDate}}",
       "noTargetDate": "No target date"
+    },
+    "example": {
+      "cta": {
+        "text": "See an example of how complete a plan can get, then talk to your Case Manager or Reentry Specialist about adding to yours.",
+        "button": "See an example"
+      },
+      "modal": {
+        "heading": "Example Success Plan",
+        "description": "This example shows what a Success Plan can look like. It is not for a real person."
+      }
     }
   }
 }

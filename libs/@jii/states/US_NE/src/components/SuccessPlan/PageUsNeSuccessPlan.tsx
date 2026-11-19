@@ -25,10 +25,10 @@ import { State } from "~@jii/paths";
 import { useCommonTranslations, useUsNeTranslations } from "~@jii/translation";
 import { spacing, typography } from "~design-system";
 
-import { UsNeFocusAreasSection } from "./UsNeFocusAreasSection";
-import { UsNeTraitList } from "./UsNeTraitList";
+import { UsNeSampleSuccessPlan } from "./UsNeSampleSuccessPlan";
+import { UsNeSuccessPlanContent } from "./UsNeSuccessPlanContent";
 
-const SuccessPlanPageContainer = styled.div`
+export const SuccessPlanPageContainer = styled.div`
   display: flex;
   flex-direction: column;
   gap: ${rem(64)};
@@ -63,9 +63,8 @@ export const UsNeSuccessPlanPage = () => {
         <PageHeading>{title}</PageHeading>
         <CopyWrapper>{description}</CopyWrapper>
       </header>
-      <UsNeTraitList kind={"strengths"} traits={successPlan.strengths} />
-      <UsNeFocusAreasSection areas={successPlan.focusAreas} />
-      <UsNeTraitList kind={"skills"} traits={successPlan.skills} />
+      <UsNeSuccessPlanContent plan={successPlan} isInteractive={true} />
+      <UsNeSampleSuccessPlan />
     </SuccessPlanPageContainer>
   );
 };

@@ -17,7 +17,7 @@
 
 import { rem } from "polished";
 import { FC } from "react";
-import styled from "styled-components";
+import styled, { css } from "styled-components";
 
 import { Card, Checkbox, Chip, SlateCopy } from "~@jii/common-ui";
 import { useUsNeTranslations, UsNeTFunction } from "~@jii/translation";
@@ -41,9 +41,15 @@ const GoalExpander = styled(Icon)`
   align-self: start;
 `;
 
-const Goal = styled.div`
-  display: grid;
-  grid-template-columns: ${rem(GOAL_CARD_COLUMN_WIDTH)} 1fr auto;
+const Goal = styled.div<{ $columns: boolean }>`
+  ${({ $columns }) =>
+    $columns &&
+    css`
+      display: grid;
+      grid-template-columns: ${rem(GOAL_CARD_COLUMN_WIDTH)} 1fr auto;
+      column-gap: ${rem(spacing.sm)};
+    `}
+
   margin-bottom: ${rem(spacing.lg)};
 `;
 
@@ -51,7 +57,7 @@ const NoStepsGoal = styled(Sans18)`
   margin-bottom: ${rem(spacing.sm)};
 `;
 
-const Divider = styled.hr`
+export const Divider = styled.hr`
   border: none;
   border-top: 1px solid ${palette.slate30Opaque};
 `;
@@ -61,9 +67,14 @@ const NoStepsWrapper = styled.div`
   margin-right: ${rem(spacing.sm)};
 `;
 
-const StepColumns = styled.div`
-  display: grid;
-  grid-template-columns: ${rem(GOAL_CARD_COLUMN_WIDTH)} auto;
+const StepColumns = styled.div<{ $columns: boolean }>`
+  ${({ $columns }) =>
+    $columns &&
+    css`
+      display: grid;
+      grid-template-columns: ${rem(GOAL_CARD_COLUMN_WIDTH)} auto;
+    `}
+
   margin-top: ${rem(spacing.md)};
   &:not(:last-child) {
     padding-bottom: ${rem(spacing.md)};
@@ -79,23 +90,27 @@ type ActionStepProps = {
   description: string;
   targetDate: Date | null;
   t: UsNeTFunction;
+  isInteractive: boolean;
 };
 
-type GoalsProps = Pick<FocusAreas[number], "goal" | "actionSteps">;
+type GoalsProps = Pick<FocusAreas[number], "goal" | "actionSteps"> & {
+  isInteractive: boolean;
+};
 
 const UsNeActionStep: FC<ActionStepProps> = ({
   description,
   targetDate,
   t,
+  isInteractive,
 }) => {
   const dateText = targetDate
     ? t(($) => $.successPlan.actionStep.targetDate, { targetDate })
     : t(($) => $.successPlan.actionStep.noTargetDate);
 
   return (
-    <StepColumns>
+    <StepColumns $columns={isInteractive}>
       {/* TODO(OBT-54573): Control this input and send to database */}
-      <Checkbox $size={24} />
+      {isInteractive && <Checkbox $size={24} />}
       <div>
         <Sans16>{description}</Sans16>
         <TargetDateInfo>{dateText}</TargetDateInfo>
@@ -104,7 +119,11 @@ const UsNeActionStep: FC<ActionStepProps> = ({
   );
 };
 
-export const UsNeFocusAreaGoals: FC<GoalsProps> = ({ goal, actionSteps }) => {
+export const UsNeFocusAreaGoals: FC<GoalsProps> = ({
+  goal,
+  actionSteps,
+  isInteractive,
+}) => {
   const { t } = useUsNeTranslations();
   const noSteps = t(($) => $.successPlan.goal.noSteps);
 
@@ -129,11 +148,18 @@ export const UsNeFocusAreaGoals: FC<GoalsProps> = ({ goal, actionSteps }) => {
 
   return (
     <GoalCard>
-      <Goal>
+      <Goal $columns={isInteractive}>
         {/* TODO(OBT-54573): Add expand/collapse functionality */}
-        <GoalExpander kind="ChevronDown" size={24} strokeWidth={2} rotate={0} />
+        {isInteractive && (
+          <GoalExpander
+            kind="ChevronDown"
+            size={24}
+            strokeWidth={2}
+            rotate={0}
+          />
+        )}
         <Sans18>{goal}</Sans18>
-        <Chip color={"gray"}>{stepCount}</Chip>
+        {isInteractive && <Chip color={"gray"}>{stepCount}</Chip>}
       </Goal>
 
       <Divider />
@@ -148,6 +174,7 @@ export const UsNeFocusAreaGoals: FC<GoalsProps> = ({ goal, actionSteps }) => {
             description={description}
             targetDate={targetDate}
             t={t}
+            isInteractive={isInteractive}
           />
         );
       })}

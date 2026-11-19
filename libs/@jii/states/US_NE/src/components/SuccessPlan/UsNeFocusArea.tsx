@@ -32,6 +32,7 @@ type FocusAreaProps = {
   area: FocusAreas[number];
   index: number;
   numAreas: number;
+  isInteractive: boolean;
 };
 
 const Eyebrow = styled(Sans14)`
@@ -61,6 +62,7 @@ export const UsNeFocusArea: FC<FocusAreaProps> = ({
   area,
   index,
   numAreas,
+  isInteractive,
 }) => {
   const { t } = useUsNeTranslations();
   const { benefitLabel, goalsLabel } = t(($) => $.successPlan.focusAreas, {
@@ -87,7 +89,11 @@ export const UsNeFocusArea: FC<FocusAreaProps> = ({
 
       <h3>{goalsLabel}</h3>
 
-      <UsNeFocusAreaGoals goal={area.goal} actionSteps={area.actionSteps} />
+      <UsNeFocusAreaGoals
+        goal={area.goal}
+        actionSteps={area.actionSteps}
+        isInteractive={isInteractive}
+      />
     </Card>
   );
 };

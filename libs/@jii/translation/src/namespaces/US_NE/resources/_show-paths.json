@@ -656,6 +656,16 @@
     "actionStep": {
       "targetDate": "[US_NE]successPlan.actionStep.targetDate",
       "noTargetDate": "[US_NE]successPlan.actionStep.noTargetDate"
+    },
+    "example": {
+      "cta": {
+        "text": "[US_NE]successPlan.example.cta.text",
+        "button": "[US_NE]successPlan.example.cta.button"
+      },
+      "modal": {
+        "heading": "[US_NE]successPlan.example.modal.heading",
+        "description": "[US_NE]successPlan.example.modal.description"
+      }
     }
   }
 }
