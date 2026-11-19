@@ -35,7 +35,7 @@ function messageOf(run: () => unknown): string {
 }
 
 describe("validateCompletion", () => {
-  it("sets the type and subtype from the opportunity type", () => {
+  it("returns the validated formData", () => {
     expect(
       validateCompletion(usMiClassificationConfig, usMiCompletion(), NOW),
     ).toEqual({
@@ -44,18 +44,22 @@ describe("validateCompletion", () => {
     });
   });
 
-  it("leaves the subtype null for an initial classification", () => {
-    const result = validateCompletion(
-      usMiClassificationConfig,
-      usMiCompletion({
-        opportunityType: "usMiInitialClassificationReview2026Policy",
-      }),
-      NOW,
-    );
-
-    expect(result).toMatchObject({
-      classificationType: "INITIAL",
-    });
+  it.each([
+    ["usMiInitialClassificationReview2026Policy", "INITIAL"],
+    ["usMiAnnualClassificationReview2026Policy", "ANNUAL"],
+    ["usMiCustodyLevelDowngrade2026Policy", "CUSTODY_LEVEL_DOWNGRADE"],
+    [
+      "usMiSpecialCustodyLevelUpgrade2026Policy",
+      "SPECIAL_CUSTODY_LEVEL_UPGRADE",
+    ],
+  ])("sets the type of a %s form to %s", (opportunityType, type) => {
+    expect(
+      validateCompletion(
+        usMiClassificationConfig,
+        usMiCompletion({ opportunityType }),
+        NOW,
+      ),
+    ).toMatchObject({ classificationType: type });
   });
 
   it.each([

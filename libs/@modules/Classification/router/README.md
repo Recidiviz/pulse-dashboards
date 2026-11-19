@@ -8,7 +8,7 @@ Every procedure requires a `StateCode` header and works on that state's own data
 
 - `listForResident({ personExternalId })`: the resident's completed classifications, newest first, with the fields the list shows.
 - `getById({ id })`: one completed classification, including its `formData`.
-- `complete({ ... })`: saves a completed classification. A completed classification is final, so this only inserts. The server sets the classification type and subtype from the opportunity type and takes `completedByEmail` from the token. Retrying with the same `idempotencyKey` and the same form returns the first row's id, and reusing it for a different form is a `CONFLICT`.
+- `complete({ ... })`: saves a completed classification. A completed classification is final, so this only inserts. The server sets the classification type from the opportunity type and takes `completedByEmail` from the token. Retrying with the same `idempotencyKey` and the same form returns the first row's id, and reusing it for a different form is a `CONFLICT`.
 
 Each call logs one `Classification records accessed` line with the form ids and a hash of the caller's email. It never logs a person's id or any form contents.
 

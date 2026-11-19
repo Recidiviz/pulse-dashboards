@@ -71,6 +71,13 @@ const Cell = styled.td`
   white-space: nowrap;
 `;
 
+// The only column that wraps, so a long type label fits the side panel.
+const TypeCell = styled(Cell)`
+  width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+`;
+
 const ViewCell = styled(Cell)`
   text-align: right;
 `;
@@ -127,9 +134,9 @@ const PastClassificationsContent = observer(
               return (
                 <tr key={row.id}>
                   <Cell>{date}</Cell>
-                  <Cell>
+                  <TypeCell>
                     {classificationTypeLabel(config, row.classificationType)}
-                  </Cell>
+                  </TypeCell>
                   <Cell>{row.actualLevel}</Cell>
                   <ViewCell>
                     <ViewLink

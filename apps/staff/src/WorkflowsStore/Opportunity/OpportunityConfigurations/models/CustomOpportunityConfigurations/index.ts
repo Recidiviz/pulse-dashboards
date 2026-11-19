@@ -97,6 +97,8 @@ const customOpportunityConfigurations: Partial<
   usMiInitialClassificationReview2026Policy:
     UsMiClassification2026Configuration,
   usMiAnnualClassificationReview2026Policy: UsMiClassification2026Configuration,
+  usMiCustodyLevelDowngrade2026Policy: UsMiClassification2026Configuration,
+  usMiSpecialCustodyLevelUpgrade2026Policy: UsMiClassification2026Configuration,
 
   // Missouri
   usMoOutsideClearance: UsMoWorkReleaseConfiguration,

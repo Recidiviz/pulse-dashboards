@@ -24,7 +24,14 @@ const PAST_CLASSIFICATIONS_STATES: Record<
   string,
   PastClassificationsStateConfig
 > = {
-  US_MI: { typeLabels: { INITIAL: "Initial", ANNUAL: "Annual" } },
+  US_MI: {
+    typeLabels: {
+      INITIAL: "Initial",
+      ANNUAL: "Annual",
+      CUSTODY_LEVEL_DOWNGRADE: "Custody level downgrade",
+      SPECIAL_CUSTODY_LEVEL_UPGRADE: "Special custody level upgrade",
+    },
+  },
 };
 
 /**

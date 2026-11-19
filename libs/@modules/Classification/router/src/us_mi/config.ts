@@ -33,6 +33,14 @@ export const usMiClassificationConfig: ClassificationStateConfig = {
       classificationType: "ANNUAL",
       formDataSchemas: { [US_MI_FORM_SCHEMA_V1]: usMiFormDataV1 },
     },
+    usMiCustodyLevelDowngrade2026Policy: {
+      classificationType: "CUSTODY_LEVEL_DOWNGRADE",
+      formDataSchemas: { [US_MI_FORM_SCHEMA_V1]: usMiFormDataV1 },
+    },
+    usMiSpecialCustodyLevelUpgrade2026Policy: {
+      classificationType: "SPECIAL_CUSTODY_LEVEL_UPGRADE",
+      formDataSchemas: { [US_MI_FORM_SCHEMA_V1]: usMiFormDataV1 },
+    },
   },
   validate(input, formData) {
     if (input.totalScore === undefined) return "Total score is required";
