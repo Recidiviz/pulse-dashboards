@@ -1,5 +1,5 @@
 # Build stage
-FROM node:22.23.4-slim AS builder
+FROM node:22.23.5-slim AS builder
 WORKDIR /usr/src/app
 
 RUN set -eux; \
@@ -15,7 +15,7 @@ RUN yarn workspaces focus --production
 COPY dist/apps/@idaho-th/server .
 
 # Production stage
-FROM node:22.23.4-slim
+FROM node:22.23.5-slim
 WORKDIR /usr/src/app
 
 ENV NODE_ENV=production
