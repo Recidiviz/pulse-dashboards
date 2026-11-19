@@ -77,7 +77,7 @@ export class PersonalInfoPresenter {
 
   get commissaryBalance(): string {
     const { commissaryBalance } = this.stateSpecificData;
-    if (!commissaryBalance)
+    if (commissaryBalance === null)
       return this.t(
         ($) =>
           $.personalInformation.dates.commissaryBalance
