@@ -668,8 +668,23 @@ export const mockApiOpportunityConfigurationResponse = {
       ineligibleCriteriaCopy: [],
       initialHeader: null,
       isAlert: false,
-      markSubmittedOnFormDownload: true,
-      markSubmittedOptionsByTab: [],
+      markSubmittedOnFormDownload: false,
+      markSubmittedOptionsByTab: [
+        {
+          tab: "Eligible Now",
+          texts: ["IN_PROGRESS", "READY_FOR_SUPERVISOR"],
+        },
+        { tab: "In Progress", texts: ["READY_FOR_SUPERVISOR"] },
+        { tab: "Ready for Supervisor Approval", texts: ["IN_PROGRESS"] },
+        {
+          tab: "Marked Ineligible",
+          texts: ["IN_PROGRESS", "READY_FOR_SUPERVISOR"],
+        },
+        {
+          tab: "Not Currently Eligible",
+          texts: ["IN_PROGRESS", "READY_FOR_SUPERVISOR"],
+        },
+      ],
       methodologyUrl: "https://example.com",
       nonOmsCriteria: [],
       nonOmsCriteriaHeader: null,
@@ -691,7 +706,13 @@ export const mockApiOpportunityConfigurationResponse = {
           text: "Current custody level is not higher than the recommended level",
         },
       ],
-      subcategoryHeadings: [],
+      subcategoryHeadings: [
+        { subcategory: "IN_PROGRESS", text: "In Progress" },
+        {
+          subcategory: "READY_FOR_SUPERVISOR",
+          text: "Ready for Supervisor Approval",
+        },
+      ],
       subcategoryOrderings: [],
       subheading:
         "Identifies residents whose current custody level is higher than the level recommended by their latest classification under the 2026 policy.",
@@ -702,7 +723,17 @@ export const mockApiOpportunityConfigurationResponse = {
       supportsSupervisorReviewOnGrants: false,
       supportsSupervisorReviewOnSnooze: false,
       systemType: "INCARCERATION",
-      tabGroups: null,
+      tabGroups: [
+        {
+          key: "ELIGIBILITY STATUS",
+          tabs: [
+            "Eligible Now",
+            "In Progress",
+            "Ready for Supervisor Approval",
+            "Marked Ineligible",
+          ],
+        },
+      ],
       tabPrefaceCopy: [],
       tooltipEligibilityText: null,
       urlSection: "custodyLevelDowngrade2026Policy",
@@ -1542,8 +1573,23 @@ export const mockApiOpportunityConfigurationResponse = {
       ineligibleCriteriaCopy: [],
       initialHeader: null,
       isAlert: false,
-      markSubmittedOnFormDownload: true,
-      markSubmittedOptionsByTab: [],
+      markSubmittedOnFormDownload: false,
+      markSubmittedOptionsByTab: [
+        {
+          tab: "Eligible Now",
+          texts: ["IN_PROGRESS", "READY_FOR_SUPERVISOR"],
+        },
+        { tab: "In Progress", texts: ["READY_FOR_SUPERVISOR"] },
+        { tab: "Ready for Supervisor Approval", texts: ["IN_PROGRESS"] },
+        {
+          tab: "Marked Ineligible",
+          texts: ["IN_PROGRESS", "READY_FOR_SUPERVISOR"],
+        },
+        {
+          tab: "Not Currently Eligible",
+          texts: ["IN_PROGRESS", "READY_FOR_SUPERVISOR"],
+        },
+      ],
       methodologyUrl: "https://example.com",
       nonOmsCriteria: [],
       nonOmsCriteriaHeader: null,
@@ -1565,7 +1611,13 @@ export const mockApiOpportunityConfigurationResponse = {
           text: "Current custody level is not lower than the recommended level",
         },
       ],
-      subcategoryHeadings: [],
+      subcategoryHeadings: [
+        { subcategory: "IN_PROGRESS", text: "In Progress" },
+        {
+          subcategory: "READY_FOR_SUPERVISOR",
+          text: "Ready for Supervisor Approval",
+        },
+      ],
       subcategoryOrderings: [],
       subheading:
         "Identifies residents whose current custody level is lower than the level recommended by their latest classification under the 2026 policy.",
@@ -1576,7 +1628,17 @@ export const mockApiOpportunityConfigurationResponse = {
       supportsSupervisorReviewOnGrants: false,
       supportsSupervisorReviewOnSnooze: false,
       systemType: "INCARCERATION",
-      tabGroups: null,
+      tabGroups: [
+        {
+          key: "ELIGIBILITY STATUS",
+          tabs: [
+            "Eligible Now",
+            "In Progress",
+            "Ready for Supervisor Approval",
+            "Marked Ineligible",
+          ],
+        },
+      ],
       tabPrefaceCopy: [],
       tooltipEligibilityText: null,
       urlSection: "specialCustodyLevelUpgrade2026Policy",

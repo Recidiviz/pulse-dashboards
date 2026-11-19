@@ -24,10 +24,9 @@ import {
 
 import { Resident } from "../../../Resident";
 import { UsMiReviewClassificationForm } from "../../Forms/UsMiReviewClassification2026Form";
-import { OpportunityBase } from "../../OpportunityBase";
+import { UsMiClassification2026OpportunityBase } from "../UsMiClassification2026OpportunityBase";
 
-export class UsMiSpecialCustodyLevelUpgrade2026Opportunity extends OpportunityBase<
-  Resident,
+export class UsMiSpecialCustodyLevelUpgrade2026Opportunity extends UsMiClassification2026OpportunityBase<
   UsMiReviewClassificationRecord["output"]
 > {
   form: UsMiReviewClassificationForm;

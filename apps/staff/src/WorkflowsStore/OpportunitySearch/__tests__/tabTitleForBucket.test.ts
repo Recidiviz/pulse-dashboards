@@ -32,10 +32,12 @@ import {
   usIdTransferToCRCLikeBedFixtures,
   usMiAddInPersonSecurityClassificationCommitteeReviewV2Fixtures,
   usMiAnnualClassificationReview2026PolicyFixtures,
+  usMiCustodyLevelDowngrade2026PolicyFixtures,
   usMiCustodyLevelDowngradeFixtures,
   usMiInitialClassificationReview2026PolicyFixtures,
   usMiPastFTRDFixtures,
   usMiSecurityClassificationCommitteeReviewV2Fixtures,
+  usMiSpecialCustodyLevelUpgrade2026PolicyFixtures,
   usMiWardenInPersonSecurityClassificationCommitteeReviewV2Fixtures,
   usNcCreditReductionReviewFixtures,
   usNdTransferToMinFacilityFixtures,
@@ -92,7 +94,7 @@ const OVERRIDES_WITH_FIXTURES: Array<
   ],
   ["usMiCustodyLevelDowngrade", usMiCustodyLevelDowngradeFixtures],
   ["usMiPastFTRD", usMiPastFTRDFixtures],
-  // Both extend UsMiClassification2026OpportunityBase, whose tabTitle reads
+  // All four extend UsMiClassification2026OpportunityBase, whose tabTitle reads
   // only eligibility and the submitted subcategory.
   [
     "usMiInitialClassificationReview2026Policy",
@@ -101,6 +103,14 @@ const OVERRIDES_WITH_FIXTURES: Array<
   [
     "usMiAnnualClassificationReview2026Policy",
     usMiAnnualClassificationReview2026PolicyFixtures,
+  ],
+  [
+    "usMiCustodyLevelDowngrade2026Policy",
+    usMiCustodyLevelDowngrade2026PolicyFixtures,
+  ],
+  [
+    "usMiSpecialCustodyLevelUpgrade2026Policy",
+    usMiSpecialCustodyLevelUpgrade2026PolicyFixtures,
   ],
   ["usNdTransferToMinFacility", usNdTransferToMinFacilityFixtures],
   ["usUtEarlyTermination", usUtEarlyTerminationFixtures],
@@ -151,7 +161,7 @@ const OVERRIDES_COVERED_VIA_SUBCLASS = [
   "UsAzReleaseToTransitionProgramOpportunityBase",
   // Covered by the two usTx*V2 entries.
   "UsTxArsErsV2OpportunityBase",
-  // Covered by the two usMi*ClassificationReview2026Policy entries.
+  // Covered by the four US_MI 2026 classification entries.
   "UsMiClassification2026OpportunityBase",
 ];
 
