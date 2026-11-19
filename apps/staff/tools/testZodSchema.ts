@@ -150,6 +150,8 @@ const OPPORTUNITY_SCHEMAS: Partial<Record<OpportunityType, z.ZodTypeAny>> = {
   usMiWardenInPersonSecurityClassificationCommitteeReviewV2:
     usMiWardenInPersonSecurityClassificationCommitteeReviewV2Schema,
   usMiInitialClassificationReview2026Policy: usMiInitialClassificationSchema,
+  usMiCustodyLevelDowngrade2026Policy: usMiReviewClassificationSchema,
+  usMiSpecialCustodyLevelUpgrade2026Policy: usMiReviewClassificationSchema,
   usMiAnnualClassificationReview2026Policy: usMiReviewClassificationSchema,
 
   // US_MO

@@ -64,10 +64,12 @@ import { UsIdCRCWorkReleaseOpportunity } from "./UsId/UsIdCRCWorkReleaseOpportun
 import { UsIdOverdueFaceToFaceContactOpportunity } from "./UsId/usIdOverdueFaceToFaceContact";
 import { UsIdTransferToCRCLikeBedOpportunity } from "./UsId/UsIdTransferToCRCLikeBedOpportunity";
 import { usMiAddInPersonSecurityClassificationCommitteeReviewV2Opportunity } from "./UsMi/UsMiAddInPersonSecurityClassificationCommitteeReviewV2Opportunity";
+import { UsMiCustodyLevelDowngrade2026Opportunity } from "./UsMi/UsMiCustodyLevelDowngrade2026Opportunity";
 import { UsMiInitialClassificationOpportunity } from "./UsMi/UsMiInitialClassification2026Opportunity/UsMiInitialClassificationOpportunity";
 import { usMiReclassificationRequestOpportunity } from "./UsMi/UsMiReclassificationRequestOpportunity";
 import { UsMiReviewClassification2026Opportunity } from "./UsMi/UsMiReviewClassification2026Opportunity";
 import { usMiSecurityClassificationCommitteeReviewV2Opportunity } from "./UsMi/UsMiSecurityClassificationCommitteeReviewV2Opportunity";
+import { UsMiSpecialCustodyLevelUpgrade2026Opportunity } from "./UsMi/UsMiSpecialCustodyLevelUpgrade2026Opportunity";
 import { usMiWardenInPersonSecurityClassificationCommitteeReviewV2Opportunity } from "./UsMi/UsMiWardenInPersonSecurityClassificationCommitteeReviewV2Opportunity";
 import { UsMoOverdueRestrictiveHousingInitialHearingOpportunity } from "./UsMo/UsMoOverdueRestrictiveHousingInitialHearingOpportunity";
 import { UsMoOverdueRestrictiveHousingReleaseOpportunity } from "./UsMo/UsMoOverdueRestrictiveHousingReleaseOpportunity";
@@ -154,6 +156,9 @@ export const opportunityConstructors = {
     UsMiInitialClassificationOpportunity,
   usMiAnnualClassificationReview2026Policy:
     UsMiReviewClassification2026Opportunity,
+  usMiCustodyLevelDowngrade2026Policy: UsMiCustodyLevelDowngrade2026Opportunity,
+  usMiSpecialCustodyLevelUpgrade2026Policy:
+    UsMiSpecialCustodyLevelUpgrade2026Opportunity,
 
   // US_MO
   usMoOverdueRestrictiveHousingInitialHearing:

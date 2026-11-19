@@ -27,8 +27,10 @@ import {
   ParsedRecord,
   supervisionStaffFixtures,
   usMiAddInPersonSecurityClassificationCommitteeReviewV2Fixtures,
+  usMiCustodyLevelDowngrade2026PolicyFixtures,
   usMiCustodyLevelDowngradeFixtures,
   usMiSecurityClassificationCommitteeReviewV2Fixtures,
+  usMiSpecialCustodyLevelUpgrade2026PolicyFixtures,
   usMiWardenInPersonSecurityClassificationCommitteeReviewV2Fixtures,
   usNcCreditReductionReviewFixtures,
   usNeGoodTimeRestorationFixtures,
@@ -163,6 +165,10 @@ const OPPORTUNITY_FIXTURES_TO_LOAD: PartialRecord<
   ...mapValues<Record<string, FixtureMapping>, FirestoreFixture<ParsedRecord>>(
     {
       usMiCustodyLevelDowngradeReferrals: usMiCustodyLevelDowngradeFixtures,
+      usMiCustodyLevelDowngrade2026PolicyReferrals:
+        usMiCustodyLevelDowngrade2026PolicyFixtures,
+      usMiSpecialCustodyLevelUpgrade2026PolicyReferrals:
+        usMiSpecialCustodyLevelUpgrade2026PolicyFixtures,
       usMiSecurityClassificationCommitteeReviewV2Referrals:
         usMiSecurityClassificationCommitteeReviewV2Fixtures,
       usMiWardenInPersonSecurityClassificationCommitteeReviewV2Referrals:

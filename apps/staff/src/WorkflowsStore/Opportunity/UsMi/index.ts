@@ -16,10 +16,12 @@
 // =============================================================================
 
 export * from "./UsMiClassificationReviewOpportunity";
+export * from "./UsMiCustodyLevelDowngrade2026Opportunity";
 export * from "./UsMiCustodyLevelDowngradeOpportunity";
 export * from "./UsMiEarlyDischargeOpportunity";
 export * from "./UsMiInitialClassification2026Opportunity";
 export * from "./UsMiMinimumTelephoneReportingOpportunity";
 export * from "./UsMiPastFTRDOpportunity";
 export * from "./UsMiReviewClassification2026Opportunity";
+export * from "./UsMiSpecialCustodyLevelUpgrade2026Opportunity";
 export * from "./UsMiSupervisionLevelDowngradeOpportunity";

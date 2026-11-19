@@ -56,6 +56,8 @@ export const constructedOpportunityTypes = [
   "usMiCustodyLevelDowngrade",
   "usMiInitialClassificationReview2026Policy",
   "usMiAnnualClassificationReview2026Policy",
+  "usMiCustodyLevelDowngrade2026Policy",
+  "usMiSpecialCustodyLevelUpgrade2026Policy",
 
   // US_MO
   "usMoOverdueRestrictiveHousingRelease",

@@ -24,6 +24,7 @@ export const usMiResidents: ResidentFixture[] = [
     allEligibleOpportunities: [
       "usMiSecurityClassificationCommitteeReviewV2",
       "usMiCustodyLevelDowngrade",
+      "usMiSpecialCustodyLevelUpgrade2026Policy",
     ],
     stateCode: "US_MI",
     personExternalId: "RES019",
@@ -36,7 +37,7 @@ export const usMiResidents: ResidentFixture[] = [
     pseudonymizedId: "anonres019",
     facilityId: "FACILITY1",
     unitId: "UNIT A",
-    custodyLevel: "MINIMUM",
+    custodyLevel: "CLOSE",
     admissionDate: relativeFixtureDate({ years: -8, months: -1 }),
     releaseDate: relativeFixtureDate({ months: 35 }),
     metadata: {
@@ -49,6 +50,7 @@ export const usMiResidents: ResidentFixture[] = [
     allEligibleOpportunities: [
       "usMiSecurityClassificationCommitteeReviewV2",
       "usMiCustodyLevelDowngrade",
+      "usMiCustodyLevelDowngrade2026Policy",
     ],
     stateCode: "US_MI",
     personExternalId: "RES020",
@@ -62,7 +64,7 @@ export const usMiResidents: ResidentFixture[] = [
     pseudonymizedId: "anonres020",
     facilityId: "FACILITY2",
     unitId: "UNIT B",
-    custodyLevel: "MINIMUM",
+    custodyLevel: "CLOSE",
     admissionDate: relativeFixtureDate({ months: -46, days: 1 }),
     releaseDate: relativeFixtureDate({ months: 26 }),
     metadata: {
@@ -75,6 +77,7 @@ export const usMiResidents: ResidentFixture[] = [
     allEligibleOpportunities: [
       "usMiSecurityClassificationCommitteeReviewV2",
       "usMiCustodyLevelDowngrade",
+      "usMiCustodyLevelDowngrade2026Policy",
     ],
     stateCode: "US_MI",
     personExternalId: "RES021",
@@ -87,13 +90,13 @@ export const usMiResidents: ResidentFixture[] = [
     pseudonymizedId: "anonres021",
     facilityId: "FACILITY2",
     unitId: "UNIT B",
-    custodyLevel: "MINIMUM",
+    custodyLevel: "RESTRICTIVE_MINIMUM",
     admissionDate: relativeFixtureDate({ months: -46, days: 1 }),
     releaseDate: relativeFixtureDate({ months: 26 }),
     metadata: {},
   },
   {
-    allEligibleOpportunities: [],
+    allEligibleOpportunities: ["usMiSpecialCustodyLevelUpgrade2026Policy"],
     officerId: "OFFICER8",
     stateCode: "US_MI",
     personExternalId: "RES022",
