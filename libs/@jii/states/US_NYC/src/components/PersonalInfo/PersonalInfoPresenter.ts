@@ -155,10 +155,10 @@ export class PersonalInfoPresenter {
           : this.t(
               ($) => $.personalInformation.dates.emergencyContact.missingValue,
             ),
-        subheading: this.t(
+        subheading: this.emergencyContactAddress,
+        description: this.t(
           ($) => $.personalInformation.dates.emergencyContact.subheading,
         ),
-        description: this.emergencyContactAddress,
       },
     ];
   }
