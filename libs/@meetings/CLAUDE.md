@@ -1,0 +1,1 @@
+@../../apps/@meetings/CLAUDE.md
