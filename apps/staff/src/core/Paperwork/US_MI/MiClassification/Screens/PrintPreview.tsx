@@ -50,9 +50,6 @@ import {
   PreviewNotesBox,
   QuestionNotesIndent,
   QuestionRow,
-  SignatureBlock,
-  SignatureLine,
-  SignatureRow,
   SubtotalRow,
   TableCell,
 } from "./PreviewStyle";
@@ -331,24 +328,6 @@ function formBlocks(
         );
       });
     });
-  });
-
-  blocks.push({
-    key: "signatures",
-    content: (
-      <PreviewBlock>
-        <SignatureRow>
-          <SignatureBlock>
-            <SignatureLine />
-            <div>Assessed by / date</div>
-          </SignatureBlock>
-          <SignatureBlock>
-            <SignatureLine />
-            <div>Supervisor reviewing / date</div>
-          </SignatureBlock>
-        </SignatureRow>
-      </PreviewBlock>
-    ),
   });
 
   return blocks;

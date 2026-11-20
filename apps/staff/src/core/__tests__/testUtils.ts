@@ -106,6 +106,7 @@ export const mockOpportunity: Opportunity<Client> = {
   setLastViewed: () => undefined,
   setDenialReasons: async () => undefined,
   setCompletedIfEligible: () => undefined,
+  setCompletedClearingDenial: () => undefined,
   setOtherReasonText: async () => undefined,
   type: "pastFTRD",
   eligibilityDate: undefined,

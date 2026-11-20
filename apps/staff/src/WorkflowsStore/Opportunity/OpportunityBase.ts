@@ -174,6 +174,7 @@ export class OpportunityBase<
       updates: computed,
       reviewStatus: computed,
       setCompletedIfEligible: action,
+      setCompletedClearingDenial: action,
       setAutoSnooze: action,
       setManualSnooze: action,
       setDenialReasons: action,
@@ -492,6 +493,31 @@ export class OpportunityBase<
         );
         this.rootStore.analyticsStore.trackSetOpportunityStatus({
           justiceInvolvedPersonId: pseudonymizedId,
+          status: "COMPLETED",
+          opportunityType: this.type,
+          opportunityId: this.sentryTrackingId,
+        });
+      },
+    );
+  }
+
+  /**
+   * Marks the opportunity completed even when it's marked ineligible, and
+   * clears the denial and any snooze so that its status reads as completed.
+   * Does nothing when it's already completed.
+   */
+  setCompletedClearingDenial(): void {
+    when(
+      () => isHydrated(this),
+      () => {
+        if (this.isCompleted) return;
+
+        const { firestoreStore, analyticsStore } = this.rootStore;
+        if (this.isDenied)
+          firestoreStore.deleteOpportunityDenialAndSnooze(this);
+        firestoreStore.updateOpportunityCompleted(this.currentUserEmail, this);
+        analyticsStore.trackSetOpportunityStatus({
+          justiceInvolvedPersonId: this.person.pseudonymizedId,
           status: "COMPLETED",
           opportunityType: this.type,
           opportunityId: this.sentryTrackingId,

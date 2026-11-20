@@ -49,7 +49,7 @@ function setup(save: Mock) {
     listForResident: { pathKey: () => [["Classification", "listForResident"]] },
   });
   const opportunity = {
-    setCompletedIfEligible: vi.fn(),
+    setCompletedClearingDenial: vi.fn(),
   } as unknown as Opportunity;
   const queryClient = new QueryClient({
     defaultOptions: { mutations: { retry: false } },
@@ -71,7 +71,7 @@ describe("useCompleteClassification", () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(save.mock.calls[0][0]).toEqual({ ...completion, idempotencyKey });
-    expect(opportunity.setCompletedIfEligible).toHaveBeenCalledOnce();
+    expect(opportunity.setCompletedClearingDenial).toHaveBeenCalledOnce();
   });
 
   test("leaves Firestore alone when the save fails", async () => {
@@ -81,7 +81,7 @@ describe("useCompleteClassification", () => {
     act(() => result.current.mutate(variables));
 
     await waitFor(() => expect(result.current.isError).toBe(true));
-    expect(opportunity.setCompletedIfEligible).not.toHaveBeenCalled();
+    expect(opportunity.setCompletedClearingDenial).not.toHaveBeenCalled();
   });
 
   test("fails without saving when the record can't be built", async () => {
@@ -99,7 +99,7 @@ describe("useCompleteClassification", () => {
 
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(save).not.toHaveBeenCalled();
-    expect(opportunity.setCompletedIfEligible).not.toHaveBeenCalled();
+    expect(opportunity.setCompletedClearingDenial).not.toHaveBeenCalled();
   });
 });
 

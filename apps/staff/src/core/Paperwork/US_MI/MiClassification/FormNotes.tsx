@@ -275,7 +275,7 @@ export function questionNoteRows(
         rows: newestIncidentsFirst(note.data.incidentsList ?? []).map(
           (incident) => (
             <NoteRow
-              key={`incidents-note-${incident.infractionTypeRawText}-${dateKey(incident.incidentDate)}`}
+              key={`incidents-note-${incident.incarcerationIncidentId}`}
               event={incidentEvent(incident)}
               date={incident.incidentDate}
             />

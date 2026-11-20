@@ -18,7 +18,11 @@
 import { observer } from "mobx-react-lite";
 import { ChangeEventHandler, useState } from "react";
 
-import { AssessmentOption, UsMiAssessmentQuestionSpec } from "~datatypes";
+import {
+  AssessmentOption,
+  US_MI_NO_ASSAULTIVE_MISCONDUCT_CAP_NOTE,
+  UsMiAssessmentQuestionSpec,
+} from "~datatypes";
 import * as Styled from "~sentencing-client/components/CaseDetails/CaseDetails.styles";
 
 import { UsMiInitialClassificationForm } from "../../../../WorkflowsStore/Opportunity/Forms/UsMiInitialClassification2026Form";
@@ -51,6 +55,9 @@ import {
   QuestionScore,
   QuestionStatusBadge,
   QuestionTitle,
+  QuestionWarning,
+  QuestionWarningIcon,
+  QuestionWarningTitle,
   RequiredAsterisk,
   StyledQuestionButton,
 } from "./Styles";
@@ -292,6 +299,13 @@ export const ClassificationQuestion = observer(function ClassificationQuestion({
 
   const status = question.autofilled !== false && "AUTO-FILLED";
 
+  // Only the review form's derived data has noAssaultiveMisconducts, which
+  // comes from its assaultive misconducts question, s2q4.
+  const showCapWarning =
+    questionKey === "s2q4" &&
+    "noAssaultiveMisconducts" in derivedData &&
+    derivedData.noAssaultiveMisconducts;
+
   const required = form.isQuestionUnanswered(
     selectionKey,
     questionNumber,
@@ -362,6 +376,17 @@ export const ClassificationQuestion = observer(function ClassificationQuestion({
           )}
         </QuestionNotesSection>
       </FlexColumn>
+      {showCapWarning && (
+        <QuestionWarning role="status">
+          <QuestionWarningIcon aria-hidden>!</QuestionWarningIcon>
+          <div>
+            <QuestionWarningTitle>
+              {US_MI_NO_ASSAULTIVE_MISCONDUCT_CAP_NOTE.title}
+            </QuestionWarningTitle>{" "}
+            {US_MI_NO_ASSAULTIVE_MISCONDUCT_CAP_NOTE.detail}
+          </div>
+        </QuestionWarning>
+      )}
     </QuestionBox>
   );
 });

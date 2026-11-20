@@ -127,80 +127,78 @@ export const UsMiClassificationPreviewScreen = observer(
 
     return (
       <OverrideContainer>
-        {!readOnly && (
-          <Button
-            type="button"
-            kind="secondary"
-            onClick={() => onChangeNavigation("OVERRIDE")}
-          >
-            Back
-          </Button>
-        )}
+        <Button
+          type="button"
+          kind="secondary"
+          onClick={() => onChangeNavigation("OVERRIDE")}
+          disabled={readOnly}
+        >
+          Back
+        </Button>
         {readOnly && (
           <UsMiClassificationReadOnlyCard
             completedDate={completedDate}
             completedBy={completedUpdate?.by}
           />
         )}
-        {usMiCanFinalizeClassification && (
-          <CompletionCard>
-            <CompletionCardHeader>
-              <ClassificationText
-                $fontWeight={600}
-                $color={palette.text.primary}
-                $fontSize={18}
-              >
-                {form.type} Classification Summary
-              </ClassificationText>
-
+        <CompletionCard>
+          <CompletionCardHeader>
+            <ClassificationText
+              $fontWeight={600}
+              $color={palette.text.primary}
+              $fontSize={18}
+            >
+              {form.formTitle} Classification Summary
+            </ClassificationText>
+            {usMiCanFinalizeClassification && (
               <CompleteClassificationButton
                 opportunity={form.opportunity}
                 buildCompletion={() => buildUsMiCompletion(form)}
                 disabled={readOnly || form.remainingFields > 0}
               />
-            </CompletionCardHeader>
-            <CardHr />
-            <CompletionCardBody>
-              <ClassificationText
-                $fontWeight={500}
-                $color={palette.text.primary}
-                $fontSize={16}
-              >
-                Confirm that the classification has been entered in COMS
-              </ClassificationText>
-              <CompletionCardText>
-                The PC enters the classification in COMS. Check that COMS
-                matches the values here, then complete.
-              </CompletionCardText>
-              <StepList>
-                {steps.map((step, index) => (
-                  <StepRow key={step.id}>
-                    <StepDot
-                      $isCompleted={true}
-                      $isCurrent={false}
-                      $compact={false}
-                      $accentColor={palette.pine3}
-                    >
-                      {index + 1}
-                    </StepDot>
-                    <ClassificationText as="span" $padding="0 0 0 5px">
-                      {step.text}
-                    </ClassificationText>
-                  </StepRow>
-                ))}
-              </StepList>
-              <AfterCompleteHeading>After you complete</AfterCompleteHeading>
-              <AfterCompleteList>
-                <li>Answers and overrides are locked.</li>
-                <li>
-                  The classification moves to {PAST_CLASSIFICATIONS_TITLE} on{" "}
-                  {residentName}’s profile.
-                </li>
-                <li>You can still download the form.</li>
-              </AfterCompleteList>
-            </CompletionCardBody>
-          </CompletionCard>
-        )}
+            )}
+          </CompletionCardHeader>
+          <CardHr />
+          <CompletionCardBody>
+            <ClassificationText
+              $fontWeight={500}
+              $color={palette.text.primary}
+              $fontSize={16}
+            >
+              Confirm that the classification has been entered in COMS
+            </ClassificationText>
+            <CompletionCardText>
+              The PC enters the classification in COMS. Check that COMS matches
+              the values here, then complete.
+            </CompletionCardText>
+            <StepList>
+              {steps.map((step, index) => (
+                <StepRow key={step.id}>
+                  <StepDot
+                    $isCompleted={true}
+                    $isCurrent={false}
+                    $compact={false}
+                    $accentColor={palette.pine3}
+                  >
+                    {index + 1}
+                  </StepDot>
+                  <ClassificationText as="span" $padding="0 0 0 5px">
+                    {step.text}
+                  </ClassificationText>
+                </StepRow>
+              ))}
+            </StepList>
+            <AfterCompleteHeading>After you complete</AfterCompleteHeading>
+            <AfterCompleteList>
+              <li>Answers and overrides are locked.</li>
+              <li>
+                The classification moves to {PAST_CLASSIFICATIONS_TITLE} on{" "}
+                {residentName}’s profile.
+              </li>
+              <li>You can still download the form.</li>
+            </AfterCompleteList>
+          </CompletionCardBody>
+        </CompletionCard>
         <UsMiClassificationSummaryBanner summary={summary} final={true} />
         <UsMiClassificationPrintPreview
           summary={summary}

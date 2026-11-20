@@ -166,6 +166,39 @@ export const QuestionBox = styled.div<{
     `}
 `;
 
+// Uses the same warning colors as an unanswered QuestionBox.
+export const QuestionWarning = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 11px 23px;
+  border-radius: 6px;
+  font-size: ${rem(14)};
+  background: rgba(224, 168, 82, 0.15);
+  border: 1px solid rgba(224, 168, 82, 0.55);
+  color: #6b4a14;
+`;
+
+export const QuestionWarningIcon = styled.span`
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgb(224, 168, 82);
+  color: ${palette.white};
+  font-size: ${rem(14)};
+  font-weight: 700;
+`;
+
+export const QuestionWarningTitle = styled.span`
+  color: ${palette.pine1};
+  font-weight: 700;
+`;
+
 export const QuestionStatusBadge = styled.div<{ $status: string }>`
   font-weight: 700;
   padding: 5px 8px;

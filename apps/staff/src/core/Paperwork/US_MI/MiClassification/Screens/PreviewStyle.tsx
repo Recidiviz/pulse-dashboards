@@ -214,20 +214,3 @@ export const SubtotalRow = styled.div`
   justify-content: flex-end;
   font-weight: 600;
 `;
-
-export const SignatureRow = styled.div`
-  display: flex;
-  flex-direction: row;
-  justify-content: space-around;
-  width: 100%;
-`;
-
-export const SignatureBlock = styled(FlexColumn)`
-  align-items: center;
-  width: 100%;
-`;
-
-export const SignatureLine = styled(BlackHr)`
-  width: 95%;
-  margin: 30px auto 2px;
-`;

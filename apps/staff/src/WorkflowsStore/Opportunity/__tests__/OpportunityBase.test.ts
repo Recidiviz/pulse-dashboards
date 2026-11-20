@@ -495,6 +495,73 @@ describe("setCompletedIfEligible", () => {
   });
 });
 
+describe("setCompletedClearingDenial", () => {
+  beforeEach(() => {
+    vi.spyOn(root.workflowsStore, "user", "get").mockReturnValue(mockUser);
+    vi.spyOn(root.firestoreStore, "updateOpportunityCompleted");
+    vi.spyOn(root.firestoreStore, "deleteOpportunityDenialAndSnooze");
+    mockUserStateCode.mockReturnValue(mockUser.info.stateCode);
+  });
+
+  test("waits for hydration", () => {
+    opp.setCompletedClearingDenial();
+    expect(
+      root.firestoreStore.updateOpportunityCompleted,
+    ).not.toHaveBeenCalled();
+
+    mockHydration();
+
+    expect(root.firestoreStore.updateOpportunityCompleted).toHaveBeenCalled();
+  });
+
+  test("completes an eligible opportunity without touching denial", () => {
+    mockHydration();
+
+    opp.setCompletedClearingDenial();
+
+    expect(root.firestoreStore.updateOpportunityCompleted).toHaveBeenCalledWith(
+      "test@email.gov",
+      opp,
+    );
+    expect(
+      root.firestoreStore.deleteOpportunityDenialAndSnooze,
+    ).not.toHaveBeenCalled();
+  });
+
+  test("clears the denial and completes an ineligible opportunity", () => {
+    mockDenied();
+
+    opp.setCompletedClearingDenial();
+
+    expect(
+      root.firestoreStore.deleteOpportunityDenialAndSnooze,
+    ).toHaveBeenCalledWith(opp);
+    expect(root.firestoreStore.updateOpportunityCompleted).toHaveBeenCalledWith(
+      "test@email.gov",
+      opp,
+    );
+    expect(root.analyticsStore.trackSetOpportunityStatus).toHaveBeenCalledWith({
+      justiceInvolvedPersonId: ineligibleClientRecord.pseudonymizedId,
+      opportunityType: "TEST",
+      status: "COMPLETED",
+      opportunityId: opp.sentryTrackingId,
+    });
+  });
+
+  test("does nothing if the opportunity is already completed", () => {
+    mockCompleted();
+
+    opp.setCompletedClearingDenial();
+
+    expect(
+      root.firestoreStore.updateOpportunityCompleted,
+    ).not.toHaveBeenCalled();
+    expect(
+      root.analyticsStore.trackSetOpportunityStatus,
+    ).not.toHaveBeenCalled();
+  });
+});
+
 describe("setDenialReasons", () => {
   beforeEach(() => {
     vi.spyOn(root.firestoreStore, "updateOpportunityDenial");

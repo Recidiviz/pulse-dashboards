@@ -396,7 +396,7 @@ describe("buildUsMiCompletion with the real Michigan forms", () => {
     });
   }
 
-  test("saves a best case review with a negative total score", () => {
+  test("floors a best case review's negative total score at 0", () => {
     const form = realForm(
       UsMiReviewClassificationForm,
       "usMiAnnualClassificationReview2026Policy",
@@ -412,7 +412,7 @@ describe("buildUsMiCompletion with the real Michigan forms", () => {
     const completion = buildUsMiCompletion(form, today);
 
     expect(completion).toMatchObject({
-      totalScore: -5.3,
+      totalScore: 0,
       calculatedLevel: "Level I",
       actualLevel: "Level I",
       formData: {
@@ -434,7 +434,7 @@ describe("buildUsMiCompletion with the real Michigan forms", () => {
         points: -4.2,
       }),
     );
-    expect(summary).toContainEqual({ label: "Total score", value: "-5.3" });
+    expect(summary).toContainEqual({ label: "Total score", value: "0" });
   });
 
   test("saves a worst case initial capped at 60 points", () => {

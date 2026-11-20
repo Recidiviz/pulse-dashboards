@@ -19,6 +19,7 @@ import {
   calculateUsMiClassificationLevels,
   calculateUsMiLevelIndex,
   deriveMiInitialClassification,
+  deriveMiReviewClassification,
   usMiFemaleLevelBreakdowns,
   usMiMaleLevelBreakdowns,
 } from "../utils";
@@ -181,5 +182,56 @@ describe("deriveMiInitialClassification misconduct questions", () => {
 
     expect(derived.s3q7_1Score).toBeUndefined();
     expect(derived.s3q7Score).toBe(0);
+  });
+});
+
+describe("deriveMiReviewClassification assaultive misconduct cap", () => {
+  // Scores 13.1 (age) + 2.1 (VFO) + 42 (10 ad seg placements) = 57.2 before
+  // any assaultive misconducts.
+  const highScoringAnswers = {
+    s1q1Selection: 0,
+    s1q2Selection: 2,
+    s2q3Selection: 10,
+    s2q4_1Selection: 0,
+    s2q4_2Selection: 0,
+    s2q4_3Selection: 0,
+    s2q4_4Selection: 0,
+    s2q4_5Selection: 0,
+    s2q5_1Selection: 0,
+    s2q5_2Selection: 0,
+    s2q5_3Selection: 0,
+    s2q5_4Selection: 0,
+    s2q6Selection: 0,
+    s3q7Selection: 2,
+    s3q8Selection: 0,
+    s3q9Selection: 1,
+    s3q10Selection: 0,
+  };
+
+  it("caps the score at the top of Level IV with no assaultive misconducts", () => {
+    const derived = deriveMiReviewClassification(highScoringAnswers, "MALE");
+
+    expect(derived.totalScore).toBe(49.9);
+    expect(derived.noAssaultiveMisconducts).toBe(true);
+  });
+
+  it("doesn't cap the score when any interval has an assaultive misconduct", () => {
+    const derived = deriveMiReviewClassification(
+      { ...highScoringAnswers, s2q4_5Selection: 1 },
+      "MALE",
+    );
+
+    expect(derived.totalScore).toBe(60);
+    expect(derived.noAssaultiveMisconducts).toBe(false);
+  });
+
+  it("leaves a score that is already below the cap unchanged", () => {
+    const derived = deriveMiReviewClassification(
+      { ...highScoringAnswers, s2q3Selection: 0 },
+      "MALE",
+    );
+
+    expect(derived.totalScore).toBe(15.2);
+    expect(derived.noAssaultiveMisconducts).toBe(true);
   });
 });

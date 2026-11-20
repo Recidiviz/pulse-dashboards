@@ -395,6 +395,17 @@ function getVfoOptionText(vfoLevelDetail: string | null | undefined) {
 }
 
 export const US_MI_MAX_TOTAL_SCORE = 60;
+export const US_MI_MIN_TOTAL_SCORE = 0;
+
+// The top of Level IV. A review form with no assaultive misconducts in the
+// past 36 months can't score above it.
+export const US_MI_NO_ASSAULTIVE_MISCONDUCT_MAX_SCORE = 49.9;
+
+export const US_MI_NO_ASSAULTIVE_MISCONDUCT_CAP_NOTE = {
+  title: "Capped at Level IV.",
+  detail:
+    "No assaultive misconducts in past 36 months, so this prisoner can’t score above Level IV.",
+};
 
 // The female VFO question has no "High" option, so a high score falls back to
 // "None", which carries the same score as "Medium".
@@ -628,7 +639,10 @@ export function deriveMiInitialClassification(
     s3q8_2Score,
     s3q9Score,
     subscores: [s1SubScore, s2SubScore, s3SubScore],
-    totalScore: Math.min(totalScore, US_MI_MAX_TOTAL_SCORE),
+    totalScore: Math.max(
+      US_MI_MIN_TOTAL_SCORE,
+      Math.min(totalScore, US_MI_MAX_TOTAL_SCORE),
+    ),
     s1q1Notes,
     s1q2Notes,
     s2q3Notes,
@@ -775,7 +789,23 @@ export function deriveMiReviewClassification(
     ).toFixed(2),
   );
 
-  const totalScore = Number((s1SubScore + s2SubScore + s3SubScore).toFixed(2));
+  const totalScore = Math.max(
+    US_MI_MIN_TOTAL_SCORE,
+    Math.min(
+      Number((s1SubScore + s2SubScore + s3SubScore).toFixed(2)),
+      US_MI_MAX_TOTAL_SCORE,
+    ),
+  );
+
+  // Every Q4 interval, current and previous periods, covers the past 36
+  // months, so all of them at 0 means no assaultive misconducts in that time.
+  const noAssaultiveMisconducts = [
+    formData.s2q4_1Selection,
+    formData.s2q4_2Selection,
+    formData.s2q4_3Selection,
+    formData.s2q4_4Selection,
+    formData.s2q4_5Selection,
+  ].every((selection) => selection === 0);
 
   return {
     // section 1
@@ -804,7 +834,10 @@ export function deriveMiReviewClassification(
     s3q10Score,
 
     subscores: [s1SubScore, s2SubScore, s3SubScore],
-    totalScore: Math.min(totalScore, US_MI_MAX_TOTAL_SCORE),
+    totalScore: noAssaultiveMisconducts
+      ? Math.min(totalScore, US_MI_NO_ASSAULTIVE_MISCONDUCT_MAX_SCORE)
+      : totalScore,
+    noAssaultiveMisconducts,
 
     s1q1Notes: classificationNote("age", formData.ageNotes),
     s1q2Notes: classificationNote("vfo", formData.vfoNotes),

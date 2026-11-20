@@ -165,6 +165,7 @@ export interface Opportunity<
   lastViewed: UpdateLog | undefined;
   setLastViewed: () => void;
   setCompletedIfEligible: () => void;
+  setCompletedClearingDenial: () => void;
   almostEligibilityDate: Date | undefined;
   eligibilityDate: Date | undefined;
   readonly supportsExternalRequest: boolean;

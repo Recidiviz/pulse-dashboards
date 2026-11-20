@@ -68,7 +68,13 @@ export const FormUsMiClassification = observer(
       remainingFields,
     } = form;
 
-    const [stage, setStage] = useState<FormStages>("FORM");
+    const readOnly = form.opportunity.isCompleted;
+
+    const [selectedStage, setSelectedStage] = useState<FormStages>("FORM");
+    // Derived on every render so that a form completed elsewhere, such as in
+    // another tab, switches to the preview and stops offering its edit
+    // controls.
+    const stage: FormStages = readOnly ? "PREVIEW" : selectedStage;
 
     const [headerVisible, isHeaderVisible] = useState(true);
 
@@ -90,7 +96,7 @@ export const FormUsMiClassification = observer(
     }, []);
 
     const changePage = (direction: FormStages) => {
-      setStage(direction);
+      setSelectedStage(direction);
       window.scrollTo(0, 0);
     };
 

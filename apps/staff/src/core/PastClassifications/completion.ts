@@ -64,7 +64,9 @@ export function useCompleteClassification(opportunity: Opportunity) {
     }: CompleteVariables) => {
       const saved = await mutateAsync({ ...buildCompletion(), idempotencyKey });
       // Best effort and not awaited, since the module already holds the record.
-      opportunity.setCompletedIfEligible();
+      // A classification can be finalized for someone marked ineligible, and
+      // finalizing it completes the opportunity either way.
+      opportunity.setCompletedClearingDenial();
       return saved;
     },
     onSuccess: () =>
