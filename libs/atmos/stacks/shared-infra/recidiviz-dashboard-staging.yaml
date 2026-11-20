@@ -33,3 +33,9 @@ components:
         project_id: "{{ .settings.context.project_id }}"
         location: "{{ .settings.context.location }}"
         proxy_only_subnet_cidr: 10.129.0.0/23
+        # Hourly Firestore read alert. Peak hour over the 6 weeks to 2026-11-18
+        # was ~6.4M reads; the threshold sits about 4x above that.
+        firestore_read_alert:
+          threshold_per_hour: 25000000
+          # Also email private #aurora-alerts via its Slack inbound address.
+          slack_email_address: "aurora-aaaaeow56jkmlpr63o5qnzfkny@recidiviz.slack.com"
