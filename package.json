@@ -476,7 +476,7 @@
     "typescript-eslint": "8.62.1",
     "utility-types": "^3.10.0",
     "v8r": "^4.2.1",
-    "vite": "6.3.5",
+    "vite": "6.4.6",
     "vite-node": "^1.6.0",
     "vite-plugin-babel-macros": "^1.0.6",
     "vite-plugin-comlink": "^4.0.2",
