@@ -42,6 +42,7 @@ import {
   pastClassificationsConfigFor,
   PastClassificationsStateConfig,
 } from "./config";
+import { PAST_CLASSIFICATIONS_TITLE } from "./copy";
 
 // With more rows than this, the list starts collapsed to two rows.
 const MAX_ROWS_BEFORE_COLLAPSING = 3;
@@ -71,11 +72,12 @@ const Cell = styled.td`
   white-space: nowrap;
 `;
 
-// The only column that wraps, so a long type label fits the side panel.
+// The only column that wraps, so a long type label fits the side panel. It
+// wraps between words; break-word splits a word only if it can't fit alone.
 const TypeCell = styled(Cell)`
   width: 100%;
   white-space: normal;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 `;
 
 const ViewCell = styled(Cell)`
@@ -110,7 +112,7 @@ const PastClassificationsContent = observer(
     const [expanded, setExpanded] = useState(false);
 
     if (rows.length === 0) {
-      return <EmptyCopy>No past classification forms on record.</EmptyCopy>;
+      return <EmptyCopy>No past pilot classifications</EmptyCopy>;
     }
 
     const collapsible = rows.length > MAX_ROWS_BEFORE_COLLAPSING;
@@ -171,7 +173,7 @@ const PastClassificationsContent = observer(
 
 function PastClassificationsSkeleton(): React.ReactElement {
   return (
-    <dd aria-busy="true" aria-label="Loading past classifications">
+    <dd aria-busy="true" aria-label={`Loading ${PAST_CLASSIFICATIONS_TITLE}`}>
       <Skeleton count={2} height={32} />
     </dd>
   );
@@ -179,7 +181,7 @@ function PastClassificationsSkeleton(): React.ReactElement {
 
 const errorFallback: FallbackRender = ({ resetError }) => (
   <EmptyCopy>
-    Past classifications could not be loaded.{" "}
+    {PAST_CLASSIFICATIONS_TITLE} could not be loaded.{" "}
     <Button kind="link" onClick={resetError}>
       Try again
     </Button>
@@ -200,7 +202,7 @@ export const PastClassifications = observer(function PastClassifications({
 
   return (
     <DetailsSection>
-      <DetailsHeading>Past classifications</DetailsHeading>
+      <DetailsHeading>{PAST_CLASSIFICATIONS_TITLE}</DetailsHeading>
       {/* Keyed so switching residents in the side panel starts fresh. */}
       <QueryErrorResetBoundary>
         {({ reset }) => (

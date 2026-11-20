@@ -94,7 +94,7 @@ describe("PastClassifications", () => {
   test("shows the empty state", () => {
     renderSection();
     expect(
-      screen.getByText("No past classification forms on record."),
+      screen.getByText("No past pilot classifications"),
     ).toBeInTheDocument();
     expect(usePastClassificationListMock).toHaveBeenCalledWith("000001");
   });
@@ -104,6 +104,9 @@ describe("PastClassifications", () => {
     renderSection();
 
     // The date is a calendar date, so it reads the same in every time zone.
+    expect(
+      screen.getByText("Past Classifications [2026 Policy]"),
+    ).toBeInTheDocument();
     expect(screen.getByText("Jan 10, 2026")).toBeInTheDocument();
     expect(screen.getByText("Annual")).toBeInTheDocument();
     expect(screen.getByText("Level II")).toBeInTheDocument();
@@ -169,7 +172,9 @@ describe("PastClassifications", () => {
     renderSection();
 
     expect(
-      screen.getByText("Past classifications could not be loaded."),
+      screen.getByText(
+        "Past Classifications [2026 Policy] could not be loaded.",
+      ),
     ).toBeInTheDocument();
   });
 
@@ -181,14 +186,18 @@ describe("PastClassifications", () => {
     });
     const { rerender } = renderSection();
     expect(
-      screen.getByText("Past classifications could not be loaded."),
+      screen.getByText(
+        "Past Classifications [2026 Policy] could not be loaded.",
+      ),
     ).toBeInTheDocument();
 
     rerender(section(otherResident));
 
     expect(usePastClassificationListMock).toHaveBeenLastCalledWith("000002");
     expect(
-      screen.queryByText("Past classifications could not be loaded."),
+      screen.queryByText(
+        "Past Classifications [2026 Policy] could not be loaded.",
+      ),
     ).not.toBeInTheDocument();
     expect(screen.getByText("Jan 10, 2026")).toBeInTheDocument();
   });

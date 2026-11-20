@@ -24,6 +24,7 @@ import { Button, palette, StepDot } from "~design-system";
 import { useFeatureVariants } from "../../../../../components/StoreProvider";
 import { formatWorkflowsDate } from "../../../../../utils";
 import { CompleteClassificationButton } from "../../../../PastClassifications/CompleteClassificationButton";
+import { PAST_CLASSIFICATIONS_TITLE } from "../../../../PastClassifications/copy";
 import { buildUsMiCompletion } from "../../../../PastClassifications/us_mi/buildUsMiCompletion";
 import { useOpportunityFormContext } from "../../../OpportunityFormContext";
 import { classificationPdfFilename } from "../classificationPdfFilename";
@@ -86,8 +87,8 @@ export const UsMiClassificationPreviewScreen = observer(
         id: "past-classifications",
         text: (
           <>
-            The classification moves to past classifications on {residentName}’s
-            profile.
+            The classification moves to {PAST_CLASSIFICATIONS_TITLE} on{" "}
+            {residentName}’s profile.
           </>
         ),
       },
@@ -192,7 +193,7 @@ export const UsMiClassificationPreviewScreen = observer(
               <AfterCompleteList>
                 <li>Answers and overrides are locked.</li>
                 <li>
-                  The classification moves to Past classifications on{" "}
+                  The classification moves to {PAST_CLASSIFICATIONS_TITLE} on{" "}
                   {residentName}’s profile.
                 </li>
                 <li>You can still download the form.</li>

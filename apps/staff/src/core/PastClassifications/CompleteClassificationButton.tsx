@@ -28,6 +28,7 @@ import {
   ClassificationCompletion,
   useCompleteClassification,
 } from "./completion";
+import { PAST_CLASSIFICATIONS_TITLE } from "./copy";
 
 const ModalHeader = styled.div`
   ${typography.Sans18};
@@ -60,7 +61,7 @@ type CompleteClassificationButtonProps = {
 };
 
 /**
- * The Complete Classification button and its confirm dialog. One idempotency
+ * The Finalize Classification button and its confirm dialog. One idempotency
  * key per mount, and the button stays disabled after a successful save.
  */
 export const CompleteClassificationButton = observer(
@@ -98,13 +99,13 @@ export const CompleteClassificationButton = observer(
           disabled={disabled || completion.isSuccess}
           onClick={() => setIsOpen(true)}
         >
-          Complete Classification
+          Finalize Classification
         </Button>
         <Modal isOpen={isOpen} onRequestClose={close}>
-          <ModalHeader>Complete classification?</ModalHeader>
+          <ModalHeader>Finalize classification?</ModalHeader>
           <ModalDescription>
-            Answers lock once you complete, and the classification moves to Past
-            classifications.
+            Answers lock once you finalize, and the classification moves to{" "}
+            {PAST_CLASSIFICATIONS_TITLE}.
           </ModalDescription>
           {completion.isError && (
             <ErrorText role="alert">

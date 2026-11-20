@@ -45,7 +45,7 @@ const completion = {
 
 async function openDialog() {
   await userEvent.click(
-    screen.getByRole("button", { name: "Complete Classification" }),
+    screen.getByRole("button", { name: "Finalize Classification" }),
   );
 }
 
@@ -88,9 +88,12 @@ describe("CompleteClassificationButton", () => {
     const { mutate } = renderButton();
 
     await userEvent.click(
-      screen.getByRole("button", { name: "Complete Classification" }),
+      screen.getByRole("button", { name: "Finalize Classification" }),
     );
-    expect(screen.getByText("Complete classification?")).toBeInTheDocument();
+    expect(screen.getByText("Finalize classification?")).toBeInTheDocument();
+    expect(
+      screen.getByText(/moves to Past Classifications \[2026 Policy\]/),
+    ).toBeInTheDocument();
     expect(mutate).not.toHaveBeenCalled();
 
     await userEvent.click(screen.getByRole("button", { name: "Confirm" }));
@@ -108,7 +111,7 @@ describe("CompleteClassificationButton", () => {
     const { mutate } = renderButton({ isError: true });
 
     await userEvent.click(
-      screen.getByRole("button", { name: "Complete Classification" }),
+      screen.getByRole("button", { name: "Finalize Classification" }),
     );
     expect(screen.getByRole("alert")).toHaveTextContent(
       "The classification could not be saved.",
@@ -142,7 +145,7 @@ describe("CompleteClassificationButton", () => {
 
     await waitFor(() =>
       expect(
-        screen.queryByText("Complete classification?"),
+        screen.queryByText("Finalize classification?"),
       ).not.toBeInTheDocument(),
     );
     expect(mutate).toHaveBeenCalledTimes(1);
@@ -152,7 +155,7 @@ describe("CompleteClassificationButton", () => {
     renderButton({ isSuccess: true });
 
     expect(
-      screen.getByRole("button", { name: "Complete Classification" }),
+      screen.getByRole("button", { name: "Finalize Classification" }),
     ).toBeDisabled();
   });
 
@@ -164,7 +167,7 @@ describe("CompleteClassificationButton", () => {
 
     await waitFor(() =>
       expect(
-        screen.queryByText("Complete classification?"),
+        screen.queryByText("Finalize classification?"),
       ).not.toBeInTheDocument(),
     );
   });
@@ -176,7 +179,7 @@ describe("CompleteClassificationButton", () => {
     expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
     pressEscape();
 
-    expect(screen.getByText("Complete classification?")).toBeInTheDocument();
+    expect(screen.getByText("Finalize classification?")).toBeInTheDocument();
     expect(reset).not.toHaveBeenCalled();
   });
 
@@ -220,7 +223,7 @@ describe("CompleteClassificationButton", () => {
     const { mutate } = renderButton({ isPending: true });
 
     await userEvent.click(
-      screen.getByRole("button", { name: "Complete Classification" }),
+      screen.getByRole("button", { name: "Finalize Classification" }),
     );
     await userEvent.click(screen.getByRole("button", { name: "Confirm" }));
     expect(mutate).not.toHaveBeenCalled();
@@ -230,7 +233,7 @@ describe("CompleteClassificationButton", () => {
     const { mutate, reset } = renderButton();
 
     await userEvent.click(
-      screen.getByRole("button", { name: "Complete Classification" }),
+      screen.getByRole("button", { name: "Finalize Classification" }),
     );
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
@@ -238,7 +241,7 @@ describe("CompleteClassificationButton", () => {
     expect(reset).toHaveBeenCalled();
     await waitFor(() =>
       expect(
-        screen.queryByText("Complete classification?"),
+        screen.queryByText("Finalize classification?"),
       ).not.toBeInTheDocument(),
     );
   });
