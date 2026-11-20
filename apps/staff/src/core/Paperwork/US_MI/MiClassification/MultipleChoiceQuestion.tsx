@@ -29,6 +29,7 @@ import { UsMiInitialClassificationForm } from "../../../../WorkflowsStore/Opport
 import { UsMiReviewClassificationForm } from "../../../../WorkflowsStore/Opportunity/Forms/UsMiReviewClassification2026Form";
 import { useOpportunityFormContext } from "../../OpportunityFormContext";
 import { QuestionNotes } from "./FormNotes";
+import { usMiIntervalTitle } from "./intervalTitle";
 import {
   FlexColumn,
   FormInput,
@@ -198,6 +199,10 @@ export const MultipleSectionQuestion = observer(
     questionKey: string;
     firstInterval: number;
   }) {
+    const form = useOpportunityFormContext() as
+      | UsMiInitialClassificationForm
+      | UsMiReviewClassificationForm;
+    const dates = form.opportunity.record?.formInformation;
     return (
       <div>
         <MultipleSubsectionTitle>{section.subtitle}</MultipleSubsectionTitle>
@@ -205,7 +210,7 @@ export const MultipleSectionQuestion = observer(
           {section.subsubsections.map((subsubsection, index) => (
             <NumberMultiplierQuestion
               key={subsubsection.title}
-              title={subsubsection.title}
+              title={usMiIntervalTitle(subsubsection, dates)}
               multiplier={subsubsection.multiplier}
               bounds={subsubsection.bounds}
               keyPrefix={`${questionKey}_${firstInterval + index}`}

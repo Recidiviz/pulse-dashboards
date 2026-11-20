@@ -61,7 +61,7 @@ type CompleteClassificationButtonProps = {
 };
 
 /**
- * The Finalize Classification button and its confirm dialog. One idempotency
+ * The Complete Classification button and its confirm dialog. One idempotency
  * key per mount, and the button stays disabled after a successful save.
  */
 export const CompleteClassificationButton = observer(
@@ -99,10 +99,10 @@ export const CompleteClassificationButton = observer(
           disabled={disabled || completion.isSuccess}
           onClick={() => setIsOpen(true)}
         >
-          Finalize Classification
+          Complete Classification
         </Button>
         <Modal isOpen={isOpen} onRequestClose={close}>
-          <ModalHeader>Finalize classification?</ModalHeader>
+          <ModalHeader>Complete classification?</ModalHeader>
           <ModalDescription>
             Answers lock once you finalize, and the classification moves to{" "}
             {PAST_CLASSIFICATIONS_TITLE}.

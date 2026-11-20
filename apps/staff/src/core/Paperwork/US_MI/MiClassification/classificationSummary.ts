@@ -43,6 +43,7 @@ import {
 
 import { UsMiInitialClassificationForm } from "../../../../WorkflowsStore/Opportunity/Forms/UsMiInitialClassification2026Form";
 import { UsMiReviewClassificationForm } from "../../../../WorkflowsStore/Opportunity/Forms/UsMiReviewClassification2026Form";
+import { usMiIntervalTitle } from "./intervalTitle";
 
 export type UsMiClassificationForm =
   | UsMiInitialClassificationForm
@@ -209,7 +210,10 @@ export function summaryFromForm(
             interval += 1;
             const intervalKey = `${key}_${interval}`;
             return {
-              title: row.title,
+              title: usMiIntervalTitle(
+                row,
+                form.opportunity.record?.formInformation,
+              ),
               count: numberOrUndefined(draft[`${intervalKey}Selection`]),
               multiplier: row.multiplier,
               points: numberOrUndefined(derived[`${intervalKey}Score`]),

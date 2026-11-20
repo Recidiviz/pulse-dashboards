@@ -23,7 +23,17 @@ import {
   usMiInitialClassificationSchema,
 } from "./schema";
 
+// Window boundaries for the misconduct interval rows on the form.
+const intervalDates = {
+  zeroMonthsAgo: relativeFixtureDate(),
+  sixMonthsAgo: relativeFixtureDate({ months: -6 }),
+  twelveMonthsAgo: relativeFixtureDate({ months: -12 }),
+  twentyFourMonthsAgo: relativeFixtureDate({ months: -24 }),
+  thirtySixMonthsAgo: relativeFixtureDate({ months: -36 }),
+};
+
 const emptyFormInformation = {
+  ...intervalDates,
   prevLevelFiveNotes: null,
   prevLevelFiveScore: null,
 };

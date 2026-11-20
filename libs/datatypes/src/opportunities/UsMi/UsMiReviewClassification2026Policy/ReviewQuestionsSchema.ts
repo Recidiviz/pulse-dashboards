@@ -53,7 +53,7 @@ export const miBaseReviewClassificationQuestions = [
         type: "NUMBER",
         countDescriptor: "Placements",
         description:
-          "Counts distinct administrative segregation placement starts (current or previous incarceration periods) in past 36 months.",
+          "Auto-fills distinct administrative segregation placement starts (current and previous incarceration periods) in past 36 months. If a placement was for MSP referral, protective order with no other beds, or TB test refusal, manually subtract it from the count.",
         bounds: 0,
         multiplier: 4.2,
         note: {
@@ -64,7 +64,8 @@ export const miBaseReviewClassificationQuestions = [
       {
         title:
           "Number of misconducts for assault, homicide, sexual violence, inciting a riot or strike",
-        description: "",
+        description:
+          "Auto-fills misconduct counts based on defined windows and where each incident date falls. If every row in Q4 is 0, the prisoner can’t score above Level IV, even if their total points are higher.",
         autofilled: true,
         type: "MULTIPLE",
         note: {
@@ -80,21 +81,25 @@ export const miBaseReviewClassificationQuestions = [
             subsubsections: [
               {
                 title: "In past 6 months",
+                monthsAgo: [0, 6],
                 multiplier: 12.3,
                 bounds: 0,
               },
               {
                 title: "In past 6-12 months",
+                monthsAgo: [6, 12],
                 multiplier: 7.5,
                 bounds: 0,
               },
               {
                 title: "In past 12-24 months",
+                monthsAgo: [12, 24],
                 multiplier: 4.6,
                 bounds: 0,
               },
               {
                 title: "In past 24-36 months",
+                monthsAgo: [24, 36],
                 multiplier: 3.7,
                 bounds: 0,
               },
@@ -105,6 +110,7 @@ export const miBaseReviewClassificationQuestions = [
             subsubsections: [
               {
                 title: "In past 36 months",
+                monthsAgo: [0, 36],
                 multiplier: 3.7,
                 bounds: 4,
               },
@@ -115,7 +121,8 @@ export const miBaseReviewClassificationQuestions = [
       {
         title:
           "Number of misconducts for fighting, threatening behavior, or possession of a weapon",
-        description: "",
+        description:
+          "Auto-fills misconduct counts based on defined windows and where each incident date falls.",
         autofilled: true,
         type: "MULTIPLE",
         note: {
@@ -131,16 +138,19 @@ export const miBaseReviewClassificationQuestions = [
             subsubsections: [
               {
                 title: "In the past 6 months",
+                monthsAgo: [0, 6],
                 multiplier: 6,
                 bounds: 0,
               },
               {
                 title: "In past 6-12 months",
+                monthsAgo: [6, 12],
                 multiplier: 3.5,
                 bounds: 0,
               },
               {
                 title: "In past 12-36 months",
+                monthsAgo: [12, 36],
                 multiplier: 2,
                 bounds: 0,
               },
@@ -151,6 +161,7 @@ export const miBaseReviewClassificationQuestions = [
             subsubsections: [
               {
                 title: "In past 0-36 months",
+                monthsAgo: [0, 36],
                 multiplier: 2,
                 bounds: 4,
               },
@@ -163,7 +174,8 @@ export const miBaseReviewClassificationQuestions = [
           "Number of other Class I or Class II misconducts in past 6 months in current incarceration period",
         type: "NUMBER",
         countDescriptor: "Misconducts",
-        description: "Auto-filled from misconduct records.",
+        description:
+          "Auto-fills misconduct counts based on defined windows and where each incident date falls. Doesn’t include misconducts counted in the assault or fighting questions above.",
         bounds: 0,
         multiplier: 1,
         note: {
@@ -203,11 +215,11 @@ export const miBaseReviewClassificationQuestions = [
       },
 
       {
-        title: "Program completion since 2021 - Core (max 2)",
+        title:
+          "Count of core program completions since 2021 and in current incarceration period",
         type: "NUMBER",
         countDescriptor: "Programs",
-        description:
-          "Count of Core program completions in the current incarceration period.",
+        description: "Auto-fills count of completions, max 2.",
         bounds: 2,
         multiplier: -2.1,
         note: {
@@ -216,26 +228,29 @@ export const miBaseReviewClassificationQuestions = [
         },
       },
       {
-        title: "Program completion since 2021 - High",
+        title:
+          "Violence Prevention Intervention completion since 2021 and in current incarceration period",
         type: "SINGLE",
         description:
-          "Has High program completions in the current incarceration period.",
+          "Auto-fills based on completion of Violence Prevention Intervention or Beyond Violence program.",
         options: [
-          { text: "True", score: -2.3 },
-          { text: "False", score: 0 },
+          { text: "Yes", score: -2.3 },
+          { text: "No", score: 0 },
         ],
         note: {
-          header: "Count of High program completions",
-          notfound: "No High program completions recorded",
+          header:
+            "List of Violence Prevention Intervention or Beyond Violence program completions",
+          notfound:
+            "No Violence Prevention Intervention or Beyond Violence program completions recorded",
         },
       },
       {
-        title: "Work participation",
+        title: "Satisfactory work performance",
         type: "NUMBER",
         countDescriptor: "Periods with satisfactory work",
         autofilled: false,
         description:
-          "Not autofilled. Number of 4-month periods with satisfactory work performance in past 12 months. Satisfactory performance is determined by facility staff.",
+          "Not auto-filled. Count of 4-month periods of satisfactory work performance in past 12 months and in current incarceration period (max 3). Periods don’t need to match calendar months. Facility staff determine satisfactory performance.",
         bounds: 3,
         multiplier: -1,
       },

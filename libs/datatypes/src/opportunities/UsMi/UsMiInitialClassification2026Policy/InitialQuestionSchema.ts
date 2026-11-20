@@ -41,6 +41,9 @@ export type MultiplierExtendedAssessmentQuestionSpec = {
   autofilled?: boolean;
 };
 
+// Months-ago boundaries that the record has a date for, plus 0 for today.
+export type UsMiMonthsAgo = 0 | 6 | 12 | 24 | 36;
+
 export type UsMiTimeIntervalSections = {
   title: string;
   description: string;
@@ -54,6 +57,9 @@ export type UsMiTimeIntervalSections = {
       title: string;
       multiplier: number;
       bounds: number;
+      // The window this row counts, as [near, far] months ago. When the record
+      // has the boundary dates, the form shows them in place of title.
+      monthsAgo?: [UsMiMonthsAgo, UsMiMonthsAgo];
     }[];
   }[];
 };
@@ -73,7 +79,8 @@ export const miBaseInitialClassificationQuestions = [
     title: "Criminal & incarceration history",
     questions: [
       {
-        title: "Released from Level V in the past 60 months",
+        title:
+          "Most recent release in past 60 months was at True Security Level V",
         type: "SINGLE",
         description:
           "Based on the most recent release to supervision or liberty in the past 60 months and the True Security Level at that release.",
@@ -93,7 +100,7 @@ export const miBaseInitialClassificationQuestions = [
         type: "SINGLE",
         autofilled: false,
         description:
-          "Not auto-filled. Review the felony convictions below and determine which are assaultive per MDOC policy. 36 months is based on the sentence date.",
+          "Not auto-filled. Review the relevant felony convictions below and determine if any are assaultive per MDOC policy.",
         options: [
           { text: "Yes", score: 1.6 },
           { text: "No", score: 0 },
@@ -114,7 +121,7 @@ export const miBaseInitialClassificationQuestions = [
         type: "NUMBER",
         countDescriptor: "Placements",
         description:
-          "Counts distinct ad seg placement starts (current or previous incarceration periods) in past 36 months.",
+          "Auto-fills distinct administrative segregation placement starts (current and previous incarceration periods) in past 36 months. If a placement was for MSP referral, protective order with no other beds, or TB test refusal, manually subtract it from the count.",
         bounds: 99,
         multiplier: 4.2,
         note: {
@@ -138,7 +145,8 @@ export const miBaseInitialClassificationQuestions = [
       {
         title:
           "Number of misconducts for assault, homicide, sexual violence, inciting a riot or strike",
-        description: "",
+        description:
+          "Auto-fills misconduct counts based on defined windows and where each incident date falls.",
         autofilled: true,
         type: "MULTIPLE",
         note: {
@@ -154,6 +162,7 @@ export const miBaseInitialClassificationQuestions = [
             subsubsections: [
               {
                 title: "In past 6 months",
+                monthsAgo: [0, 6],
                 multiplier: 24.1,
                 bounds: 0,
               },
@@ -164,6 +173,7 @@ export const miBaseInitialClassificationQuestions = [
             subsubsections: [
               {
                 title: "In past 36 months",
+                monthsAgo: [0, 36],
                 multiplier: 9.7,
                 bounds: 4,
               },
@@ -174,7 +184,8 @@ export const miBaseInitialClassificationQuestions = [
       {
         title:
           "Number of misconducts for fighting, threatening behavior, or possession of a weapon",
-        description: "",
+        description:
+          "Auto-fills misconduct counts based on defined windows and where each incident date falls.",
         autofilled: true,
         type: "MULTIPLE",
         note: {
@@ -190,6 +201,7 @@ export const miBaseInitialClassificationQuestions = [
             subsubsections: [
               {
                 title: "In past 6 months",
+                monthsAgo: [0, 6],
                 multiplier: 6,
                 bounds: 0,
               },
@@ -200,6 +212,7 @@ export const miBaseInitialClassificationQuestions = [
             subsubsections: [
               {
                 title: "In past 36 months",
+                monthsAgo: [0, 36],
                 multiplier: 2,
                 bounds: 4,
               },
@@ -212,7 +225,8 @@ export const miBaseInitialClassificationQuestions = [
           "Number of other Class I or Class II misconducts in past 6 months in current incarceration period",
         type: "NUMBER",
         countDescriptor: "Misconducts",
-        description: "Auto-filled from misconduct records.",
+        description:
+          "Auto-fills misconduct counts based on defined windows and where each incident date falls. Doesn’t include misconducts counted in the assault or fighting questions above.",
         bounds: 0,
         multiplier: 1,
         note: {

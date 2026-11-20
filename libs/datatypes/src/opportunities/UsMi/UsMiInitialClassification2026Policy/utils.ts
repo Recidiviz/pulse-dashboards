@@ -111,6 +111,11 @@ export const usMiClassificationFormBaseSchema = z
     pastFightThreatPowIncScore: z.coerce.number().nullable(),
     pastViolentIncScore: z.coerce.number().nullable(),
     vfoScore: z.coerce.number().nullable(),
+    zeroMonthsAgo: dateStringSchema.nullish(),
+    sixMonthsAgo: dateStringSchema.nullish(),
+    twelveMonthsAgo: dateStringSchema.nullish(),
+    twentyFourMonthsAgo: dateStringSchema.nullish(),
+    thirtySixMonthsAgo: dateStringSchema.nullish(),
   })
   .partial()
   .passthrough();

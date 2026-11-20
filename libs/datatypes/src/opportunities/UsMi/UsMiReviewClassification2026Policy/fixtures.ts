@@ -26,7 +26,17 @@ import {
 type FormInformationInput =
   UsMiReviewClassificationRecord["input"]["formInformation"];
 
+// Window boundaries for the misconduct interval rows on the form.
+const intervalDates = {
+  zeroMonthsAgo: relativeFixtureDate(),
+  sixMonthsAgo: relativeFixtureDate({ months: -6 }),
+  twelveMonthsAgo: relativeFixtureDate({ months: -12 }),
+  twentyFourMonthsAgo: relativeFixtureDate({ months: -24 }),
+  thirtySixMonthsAgo: relativeFixtureDate({ months: -36 }),
+};
+
 const cleanRecordFormInformation: FormInformationInput = {
+  ...intervalDates,
   ageNotes: {
     age: 34,
     birthdate: relativeFixtureDate({ years: -34 }),
@@ -76,6 +86,7 @@ const cleanRecordFormInformation: FormInformationInput = {
 };
 
 const recentMisconductFormInformation: FormInformationInput = {
+  ...intervalDates,
   ageNotes: {
     age: 23,
     birthdate: relativeFixtureDate({ years: -23 }),
@@ -325,6 +336,7 @@ export const usMiSpecialCustodyLevelUpgrade2026PolicyFixtures = {
 } satisfies FixtureMapping<UsMiReviewClassificationRecord>;
 
 const emptyFormInformation = {
+  ...intervalDates,
   programCompleteCoreScore: null,
   programCompleteHighScore: null,
   goodBehPastYearScore: null,
@@ -361,6 +373,7 @@ export const usMiAnnualClassificationReview2026PolicyFixtures = {
     },
     ineligibleCriteria: {},
     formInformation: {
+      ...intervalDates,
       ageNotes: { age: 34 },
       ageScore: 1,
       vfoNotes: {
