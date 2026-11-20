@@ -401,6 +401,31 @@ describe("resolveSection", () => {
     ]);
   });
 
+  it("leaves out a row marked as the PHI's in a section where the PHI can't add rows", () => {
+    const { rows } = resolveSection(
+      {
+        fields: {},
+        rows: {
+          fromAtlas: (atlas: Array<{ id: string; name: string }>) => atlas,
+          id: (row) => row.id,
+          label: (row) => row.name,
+          phiAddsRows: false,
+          fields: { notes: {} },
+        },
+      },
+      [{ id: "1001", name: "Robbery" }],
+      {
+        rows: {
+          phi_a: { source: "PHI", fields: { notes: phiEdit("Paroled") } },
+        },
+      },
+    );
+
+    expect(rows.map((row) => [row.id, row.status])).toEqual([
+      ["1001", "IN_ATLAS"],
+    ]);
+  });
+
   it("returns no rows for a section without row config", () => {
     expect(
       resolveSection({ fields: { victim: {} } }, {}, undefined).rows,

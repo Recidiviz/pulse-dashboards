@@ -214,6 +214,52 @@ describe("paroleBoardReportSchema", () => {
     ).toBe(true);
   });
 
+  it("parses a report with a Description of Crime(s) for an instant offense", () => {
+    const report = paroleBoardReportSchema.parse({
+      ...baseReport,
+      sections: {
+        descriptionOfCrimes: {
+          rows: {
+            "1001": {
+              source: "ATLAS",
+              atlasLabel: "Robbery §18-6501, Case # CR25-08-1142",
+              fields: {
+                description: phiEdit(
+                  "Took about $300 from a store clerk at gunpoint.\n\nArrested two blocks away.",
+                ),
+                residentComments: phiEdit(null),
+              },
+            },
+          },
+        },
+      },
+    });
+
+    const row = report.sections.descriptionOfCrimes?.rows?.["1001"];
+    expect(row?.fields?.description?.value).toBe(
+      "Took about $300 from a store clerk at gunpoint.\n\nArrested two blocks away.",
+    );
+    expect(row?.fields?.residentComments?.value).toBeNull();
+  });
+
+  it("parses a Description of Crime(s) longer than the input allows, so one long description can't break the report", () => {
+    expect(
+      paroleBoardReportSchema.safeParse({
+        ...baseReport,
+        sections: {
+          descriptionOfCrimes: {
+            rows: {
+              "1001": {
+                source: "ATLAS",
+                fields: { description: phiEdit("x".repeat(1501)) },
+              },
+            },
+          },
+        },
+      }).success,
+    ).toBe(true);
+  });
+
   it("parses a report with Criminal History cases and the prosecutor's comment", () => {
     const rowId = "phi_1793800000000_a1b2c3d4";
     const report = paroleBoardReportSchema.parse({

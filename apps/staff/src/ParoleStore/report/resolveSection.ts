@@ -59,11 +59,19 @@ type AtlasRowsConfig<AtlasSection, AtlasRow> = {
   // Names the row. Writers save it as atlasLabel with the row's first edit,
   // so the row can still be named after it drops out of Atlas.
   label: (row: AtlasRow) => string;
+  // False for a section whose rows all come from Atlas, such as Offense
+  // Information, where the PHI can't add a row. Defaults to true.
+  phiAddsRows?: boolean;
 };
 
 // A section whose rows all come from the PHI, such as Past Actions, reads no
 // rows from Atlas.
-type NoAtlasRows = { fromAtlas?: never; id?: never; label?: never };
+type NoAtlasRows = {
+  fromAtlas?: never;
+  id?: never;
+  label?: never;
+  phiAddsRows?: never;
+};
 
 /**
  * How one section's Atlas data and PHI input fit together. List every field
@@ -209,7 +217,9 @@ function hasAnyValue<Atlas, RowFields>(
  * In a section whose config reads no rows from Atlas, such as Past Actions,
  * the PHI adds every row, so a row marked as from Atlas is left out too.
  * Nothing in the app writes one there, and showing it would label input the
- * PHI never entered as Atlas data.
+ * PHI never entered as Atlas data. In the same way, a section whose config
+ * sets phiAddsRows to false, such as Offense Information, leaves out a row
+ * marked as the PHI's, which would otherwise show with no Atlas label.
  *
  * Every missing value is null rather than undefined, because submitting a
  * report writes this output to Firestore as its snapshot.
@@ -257,9 +267,10 @@ export function resolveSection<
       ([id, entry]) =>
         !atlasIds.has(id) &&
         !entry.removed &&
-        (entry.source === "PHI" ||
-          (rowConfig.fromAtlas !== undefined &&
-            hasAnyValue(rowConfig.fields, entry))),
+        (entry.source === "PHI"
+          ? rowConfig.phiAddsRows !== false
+          : rowConfig.fromAtlas !== undefined &&
+            hasAnyValue(rowConfig.fields, entry)),
     )
     .sort(([a], [b]) => a.localeCompare(b));
   const toRow = ([id, entry]: [

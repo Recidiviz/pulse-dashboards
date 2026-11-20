@@ -259,6 +259,19 @@ describe("resolveOffenseInformation", () => {
     expect(section.rows.map((row) => row.id)).toEqual(["1002"]);
   });
 
+  it("leaves out a row marked as the PHI's, since the PHI can't add an offense", () => {
+    const section = resolveOffenseInformation([ROBBERY], {
+      rows: {
+        phi_1793800000000_a1b2c3d4: {
+          source: "PHI",
+          fields: { sentencingDate: phiEdit("2020-01-17") },
+        },
+      },
+    });
+
+    expect(section.rows.map((row) => row.id)).toEqual(["1001"]);
+  });
+
   it("shows the PHI's Case Details answers", () => {
     const { fields } = resolveOffenseInformation([ROBBERY], {
       fields: {

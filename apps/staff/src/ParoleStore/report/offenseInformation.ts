@@ -59,13 +59,28 @@ export type ResolvedOffenseInformation = ResolvedSection<
   InstantOffenseFields
 >;
 
-type IdentifiedOffense = ParoleOffense & { id: string };
+export type IdentifiedOffense = ParoleOffense & { id: string };
+
+/**
+ * Returns the instant offenses a section can key the PHI's input on, in
+ * Atlas's order. It leaves out an offense without an id, such as the
+ * placeholder the profile shows for a resident with no sentences.
+ *
+ * @param offenses - The resident's instant offenses as Atlas has them today.
+ */
+export function identifiedOffenses(
+  offenses: ParoleOffense[],
+): IdentifiedOffense[] {
+  return offenses.filter(
+    (offense): offense is IdentifiedOffense => offense.id !== undefined,
+  );
+}
 
 /**
  * Names an instant offense by its charge, statute, and case number, for
  * example "Robbery §18-6501, Case # CR25-08-1142". It labels the offense's row
- * once the offense drops out of Atlas, so Description of Crime(s) should name
- * its rows the same way.
+ * once the offense drops out of Atlas, in Offense Information and in
+ * Description of Crime(s).
  *
  * @param offense - The offense to name.
  */
@@ -87,14 +102,10 @@ const offenseInformationConfig: SectionConfig<
   // Neither field comes from Atlas.
   fields: { psychologicalEvaluation: {}, victim: {} },
   rows: {
-    // An offense without an id, such as the placeholder for a resident with
-    // no sentences, has nothing to key the PHI's input on.
-    fromAtlas: (offenses) =>
-      offenses.filter(
-        (offense): offense is IdentifiedOffense => offense.id !== undefined,
-      ),
+    fromAtlas: identifiedOffenses,
     id: (offense) => offense.id,
     label: instantOffenseLabel,
+    phiAddsRows: false,
     fields: {
       sentencingDate: { fromAtlas: (offense) => offense.sentencingDate },
       conviction: { fromAtlas: (offense) => offense.conviction },

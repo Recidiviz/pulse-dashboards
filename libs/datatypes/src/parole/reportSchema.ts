@@ -148,6 +148,25 @@ export const pastActionsInputSchema = reportSectionInputSchema(
 );
 export type PastActionsInput = z.infer<typeof pastActionsInputSchema>;
 
+/**
+ * Description of Crime(s): the PHI's description of each instant offense and
+ * the resident's comments on it, one row per offense, keyed the same way as
+ * Offense Information. Atlas has neither, and the PHI can't add or remove an
+ * offense, so every row is an instant offense from Atlas.
+ */
+export const descriptionOfCrimesInputSchema = reportSectionInputSchema(
+  {},
+  {
+    // The inputs limit each box to 1,500 characters. The schema doesn't, for
+    // the same reason as Past Actions' notes.
+    description: phiValueSchema(z.string()).optional(),
+    residentComments: phiValueSchema(z.string()).optional(),
+  },
+);
+export type DescriptionOfCrimesInput = z.infer<
+  typeof descriptionOfCrimesInputSchema
+>;
+
 // Whether the PHI contacted the prosecutor's office about the resident, and
 // whether the office commented in time for the report.
 export const PAROLE_REPORT_PROSECUTOR_CONTACT = z.enum([
@@ -324,6 +343,7 @@ export const paroleBoardReportSchema = z.object({
     .object({
       offenseInformation: offenseInformationInputSchema.optional(),
       pastActions: pastActionsInputSchema.optional(),
+      descriptionOfCrimes: descriptionOfCrimesInputSchema.optional(),
       criminalHistory: criminalHistoryInputSchema.optional(),
       personalHistory: personalHistoryInputSchema.optional(),
       communityReentryPlan: communityReentryPlanInputSchema.optional(),
