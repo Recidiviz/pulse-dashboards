@@ -34,6 +34,17 @@ runners:
     # Use large disk
     volume: 80gb
 
+  # For jobs that only drive work elsewhere, like Packer builds that run on their
+  # own EC2 instances. On-demand so a spot interruption can't abandon a build
+  # midway; 2 burstable vCPUs because the job mostly waits.
+  packer-orchestrator:
+    image: ubuntu24-stepsecurity-x64
+    family: ["t3a.*", "t3.*"]
+    cpu: 2
+    ram: 4
+    ssh: false
+    spot: false
+
 images:
   ubuntu24-stepsecurity-x64:
     platform: "linux"

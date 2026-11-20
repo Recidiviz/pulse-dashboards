@@ -124,6 +124,19 @@ source "amazon-ebs" "build-x64" {
     delay_seconds = 30
     max_attempts  = 120
   }
+  # Require IMDSv2 (session tokens) on the build instance, and mark the AMI as
+  # IMDSv2-only so instances launched from it default to the same.
+  metadata_options {
+    http_endpoint               = "enabled"
+    http_tokens                 = "required"
+    http_put_response_hop_limit = 1
+  }
+  imds_support = "v2.0"
+  # Names the temporary build instance and its resources so they're
+  # identifiable while a build runs.
+  run_tags = {
+    Name = "packer-ami-build"
+  }
 }
 
 source "amazon-ebs" "build-arm64" {
@@ -154,6 +167,19 @@ source "amazon-ebs" "build-arm64" {
   aws_polling {
     delay_seconds = 30
     max_attempts  = 120
+  }
+  # Require IMDSv2 (session tokens) on the build instance, and mark the AMI as
+  # IMDSv2-only so instances launched from it default to the same.
+  metadata_options {
+    http_endpoint               = "enabled"
+    http_tokens                 = "required"
+    http_put_response_hop_limit = 1
+  }
+  imds_support = "v2.0"
+  # Names the temporary build instance and its resources so they're
+  # identifiable while a build runs.
+  run_tags = {
+    Name = "packer-ami-build"
   }
 }
 
