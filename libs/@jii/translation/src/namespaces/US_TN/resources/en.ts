@@ -63,6 +63,6 @@ export default {
       "**Please note:** The Opportunities app will be down for updates starting November 12. TDOC is moving to a new records system. We will post an update by November 20 with more information on when the app will be back with your latest dates and credits. The rest of the Edovo application will continue to work as normal during that time.",
     page: `# This app is down for updates
 
-TDOC is moving to a new records system. While that happens, your dates and credits are being checked to make sure they are correct. We will post an update by November 20 with more information on when the app will be back. If you have questions about your dates, talk to your case manager.`,
+TDOC is moving to a new records system. While that happens, your dates and credits are being checked to make sure they are correct. This is still being worked on. We will post the next update by November 30 with more information on when the app will be back. If you have questions about your dates, talk to your case manager.`,
   },
 };
