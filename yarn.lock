@@ -11136,6 +11136,7 @@ __metadata:
     expo-document-picker: "npm:^57.0.0"
     expo-font: "npm:^57.0.0"
     expo-haptics: "npm:^57.0.0"
+    expo-in-app-updates: "npm:0.13.0"
     expo-notifications: "npm:^57.0.0"
     expo-splash-screen: "npm:^57.0.0"
     expo-status-bar: "npm:^57.0.0"
@@ -36449,6 +36450,17 @@ __metadata:
   peerDependencies:
     expo: "*"
   checksum: 10c0/d538332720a7fa08f73c08f2803d53f82e6359fe41d5e518392cd16148eed682852df9ec062aeafbb88eaa893d8f0bf2295f6f3dfb0b665e7a81637f043caa0b
+  languageName: node
+  linkType: hard
+
+"expo-in-app-updates@npm:0.13.0":
+  version: 0.13.0
+  resolution: "expo-in-app-updates@npm:0.13.0"
+  peerDependencies:
+    expo: "*"
+    react: "*"
+    react-native: "*"
+  checksum: 10c0/18456bf91c0bbbea1886268179cb748e99d3b44568b4e88a0e65cac981c4cebb83f58805a5eb3d96a89722f0d408c35110b17469529e2948afcd9f64be7804a2
   languageName: node
   linkType: hard
 

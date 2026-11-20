@@ -20,6 +20,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Linking, Platform } from "react-native";
 
 import { publicTrpc } from "~@meetings/app/shared/api";
+import { APP_STORE_URL, PLAY_STORE_URL } from "~@meetings/app/shared/config";
 
 interface VersionCheckOptions {
   title?: string;
@@ -34,9 +35,8 @@ const APP_UPDATE_OPTIONS: VersionCheckOptions = {
   message:
     "A new version of Recidiviz is available. Please update for the best experience.",
   forceUpgrade: false,
-  appStoreUrl: "https://apps.apple.com/app/recidiviz",
-  playStoreUrl:
-    "https://play.google.com/store/apps/details?id=org.recidiviz.app",
+  appStoreUrl: APP_STORE_URL,
+  playStoreUrl: PLAY_STORE_URL,
 };
 
 export function useAppVersionCheck() {

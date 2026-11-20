@@ -27,3 +27,9 @@ const DEPLOY_ENV_LABELS: Record<string, string> = {
 
 export const DEPLOY_ENV_LABEL =
   DEPLOY_ENV_LABELS[env.EXPO_PUBLIC_DEPLOY_ENV] ?? env.EXPO_PUBLIC_DEPLOY_ENV;
+
+export const APP_STORE_URL =
+  "https://apps.apple.com/us/app/recidiviz/id6759736464";
+
+export const PLAY_STORE_URL =
+  "https://play.google.com/store/apps/details?id=org.recidiviz.app";

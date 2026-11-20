@@ -18,7 +18,12 @@
 import { Platform, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import {
+  StoreUpdateBanner,
+  useStoreUpdate,
+} from "~@meetings/app/features/app-update";
 import { OtaUpdateBanner } from "~@meetings/app/features/ota-update";
+import { useActiveMeetingStore } from "~@meetings/app/features/recording";
 
 import { HeaderProps } from "../model/header";
 import { DesktopNav } from "./DesktopNav";
@@ -30,6 +35,9 @@ export const Header = ({
   showGoBack = false,
   onGoBack,
 }: HeaderProps) => {
+  const storeUpdate = useStoreUpdate();
+  const { meetingId } = useActiveMeetingStore();
+
   return (
     <SafeAreaView edges={["top"]} className="z-10 bg-primary">
       {Platform.select({
@@ -53,7 +61,13 @@ export const Header = ({
         ),
       })}
       <StatusBanners />
-      <OtaUpdateBanner />
+      {/* Updating restarts the app, which would lose an unfinished recording. */}
+      {!meetingId &&
+        (storeUpdate.isAvailable ? (
+          <StoreUpdateBanner onPress={storeUpdate.openStore} />
+        ) : (
+          <OtaUpdateBanner />
+        ))}
     </SafeAreaView>
   );
 };

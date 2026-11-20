@@ -15,4 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+export { useStoreUpdate } from "./model/useStoreUpdate";
 export { AppUpdateModal } from "./ui/AppUpdateModal";
+export { StoreUpdateBanner } from "./ui/StoreUpdateBanner";
