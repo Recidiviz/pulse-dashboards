@@ -176,6 +176,7 @@ describe("UsIdParoleCaseProfile with the PHI report", () => {
   // place each entry where its section renders.
   const REPORT_NAV_LABELS = [
     "Offense Information",
+    "Past Actions",
     "Description of Crime(s)",
     "Institutional History",
     "Criminal History",

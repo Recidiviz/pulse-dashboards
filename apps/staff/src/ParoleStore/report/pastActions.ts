@@ -44,6 +44,8 @@ const pastActionsConfig: SectionConfig<
   rows: { fields: { date: {}, notes: {} }, compare: byDate },
 };
 
+export type ResolvedPastActions = ResolvedSection<NoFields, PastActionFields>;
+
 /**
  * Returns the Past Actions rows the report shows, dated rows oldest first and
  * then undated rows in the order the PHI added them.
@@ -69,6 +71,6 @@ const pastActionsConfig: SectionConfig<
  */
 export function resolvePastActions(
   input: PastActionsInput | undefined,
-): ResolvedSection<NoFields, PastActionFields> {
+): ResolvedPastActions {
   return resolveSection(pastActionsConfig, undefined, input);
 }

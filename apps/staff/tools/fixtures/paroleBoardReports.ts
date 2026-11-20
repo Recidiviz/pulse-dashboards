@@ -108,6 +108,46 @@ export const paroleBoardReportsFixture = {
           },
         },
       },
+      pastActions: {
+        fields: {},
+        rows: {
+          phi_1234567891011_a1b2c3d4: {
+            source: "PHI",
+            fields: {
+              date: {
+                value: "2012-03",
+                updatedBy: PHI_EMAIL,
+                updatedAt: EDITED_AT,
+              },
+              notes: {
+                value: "test note #1",
+                updatedBy: PHI_EMAIL,
+                updatedAt: EDITED_AT,
+              },
+            },
+          },
+          phi_1234567891012_e5f6a7b8: {
+            source: "PHI",
+            fields: {
+              notes: {
+                value: "no date row test",
+                updatedBy: PHI_EMAIL,
+                updatedAt: EDITED_AT,
+              },
+            },
+          },
+          phi_1234567891013_abcd1234: {
+            source: "PHI",
+            fields: {
+              date: {
+                value: "2023-04",
+                updatedBy: PHI_EMAIL,
+                updatedAt: EDITED_AT,
+              },
+            },
+          },
+        },
+      },
       descriptionOfCrimes: {
         rows: {
           [CORRECTED_OFFENSE_ID]: {

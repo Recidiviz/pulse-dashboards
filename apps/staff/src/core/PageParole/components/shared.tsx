@@ -355,6 +355,7 @@ export const DocumentLink = styled.a`
 // case profile puts these ids on both its SectionAnchors and its nav entries.
 export const PAROLE_SECTION_IDS = {
   offenseHistory: "parole-section-offense-history",
+  pastActions: "parole-section-past-actions",
   descriptionOfCrimes: "parole-section-description-of-crimes",
   riskAssessment: "parole-section-risk-assessment",
   riskAndNeedsAssessment: "parole-section-risk-and-needs-assessment",

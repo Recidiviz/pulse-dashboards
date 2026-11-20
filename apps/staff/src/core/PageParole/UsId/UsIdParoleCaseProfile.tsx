@@ -40,6 +40,7 @@ import { resolveCommunityReentryPlan } from "../../../ParoleStore/report/communi
 import { resolveCriminalHistory } from "../../../ParoleStore/report/criminalHistory";
 import { resolveDescriptionOfCrimes } from "../../../ParoleStore/report/descriptionOfCrimes";
 import { resolveOffenseInformation } from "../../../ParoleStore/report/offenseInformation";
+import { resolvePastActions } from "../../../ParoleStore/report/pastActions";
 import { resolvePersonalHistory } from "../../../ParoleStore/report/personalHistory";
 import { resolveSummary } from "../../../ParoleStore/report/summary";
 import ModelHydrator from "../../ModelHydrator";
@@ -57,6 +58,7 @@ import { UsIdHearingHistorySection } from "../components/US_ID/UsIdHearingHistor
 import { UsIdInstitutionalHistorySection } from "../components/US_ID/UsIdInstitutionalHistorySection";
 import { UsIdOffenseHistorySection } from "../components/US_ID/UsIdOffenseHistorySection";
 import { UsIdParoleSidebar } from "../components/US_ID/UsIdParoleSidebar";
+import { UsIdPastActionsSection } from "../components/US_ID/UsIdPastActionsSection";
 import { UsIdPersonalHistorySection } from "../components/US_ID/UsIdPersonalHistorySection";
 import { UsIdSummarySection } from "../components/US_ID/UsIdSummarySection";
 import { ParoleCaseProfileLayout } from "../ParoleCaseProfile/ParoleCaseProfileLayout";
@@ -70,6 +72,11 @@ import { ParoleCaseProfileLayout } from "../ParoleCaseProfile/ParoleCaseProfileL
 const SECTION_NAV: ReadonlyArray<ParoleSectionNavItem & { reportOnly?: true }> =
   [
     { id: PAROLE_SECTION_IDS.offenseHistory, label: "Offense Information" },
+    {
+      id: PAROLE_SECTION_IDS.pastActions,
+      label: "Past Actions",
+      reportOnly: true,
+    },
     {
       id: PAROLE_SECTION_IDS.descriptionOfCrimes,
       label: "Description of Crime(s)",
@@ -181,6 +188,27 @@ const UsIdParoleCaseProfileContents = observer(
             }
           />
         </SectionAnchor>
+
+        {mode && (
+          <SectionAnchor id={PAROLE_SECTION_IDS.pastActions}>
+            <UsIdPastActionsSection
+              mode={mode}
+              pastActions={resolvePastActions(
+                presenter.report?.sections.pastActions,
+              )}
+              onSave={(rowId, changes) => {
+                return presenter.setRowValues(
+                  "pastActions",
+                  { id: rowId, source: "PHI" },
+                  changes,
+                );
+              }}
+              onRemove={(row) => {
+                return presenter.removeRow("pastActions", row);
+              }}
+            />
+          </SectionAnchor>
+        )}
 
         {mode && (
           <SectionAnchor id={PAROLE_SECTION_IDS.descriptionOfCrimes}>
