@@ -31,7 +31,7 @@ import { EmploymentHistory } from "./constants";
 interface EmploymentHistoryItemProps {
   history: EmploymentHistory;
   onEdit: (id: string) => void;
-  onDelete: (id: string) => Promise<void>;
+  onDelete: (id: string) => Promise<boolean>;
   onUndo: (data: Omit<EmploymentHistory, "id">) => Promise<void>;
   disabled?: boolean;
 }
@@ -45,12 +45,15 @@ export const EmploymentHistoryItem: React.FC<EmploymentHistoryItemProps> = ({
 }) => {
   const handleDelete = async () => {
     const { id, ...savedData } = history;
+    let deleted: boolean;
     try {
-      await onDelete(id);
+      deleted = await onDelete(id);
     } catch {
       toast.error("Failed to delete. Please try again.");
       return;
     }
+    // The SAR locked, so nothing was deleted and the lock already has a toast
+    if (!deleted) return;
     toast(
       (t) => (
         <Styled.UndoToastContent>

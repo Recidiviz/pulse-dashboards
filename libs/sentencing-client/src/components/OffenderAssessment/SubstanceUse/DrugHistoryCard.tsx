@@ -70,9 +70,7 @@ export const DrugHistoryCard: React.FC<DrugHistoryCardProps> = observer(
       }
     };
 
-    const handleDelete = async (id: string) => {
-      await presenter.deleteDrugHistory(id);
-    };
+    const handleDelete = (id: string) => presenter.deleteDrugHistory(id);
 
     const handleUndo = async (data: Omit<DrugHistory, "id">) => {
       await presenter.createDrugHistory(data);

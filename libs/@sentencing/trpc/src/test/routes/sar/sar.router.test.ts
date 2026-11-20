@@ -878,7 +878,7 @@ describe("SAR router", () => {
         }),
       ).rejects.toThrowError(
         new TRPCError({
-          code: "PRECONDITION_FAILED",
+          code: "CONFLICT",
           message:
             "This Sentencing Assessment Report is locked and can't be edited",
         }),
@@ -908,7 +908,7 @@ describe("SAR router", () => {
         }),
       ).rejects.toThrowError(
         new TRPCError({
-          code: "PRECONDITION_FAILED",
+          code: "CONFLICT",
           message:
             "This Sentencing Assessment Report is locked and can't be edited",
         }),
@@ -1001,7 +1001,7 @@ describe("SAR router", () => {
         }),
       ).rejects.toThrowError(
         new TRPCError({
-          code: "PRECONDITION_FAILED",
+          code: "CONFLICT",
           message:
             "This Sentencing Assessment Report is locked and can't be edited",
         }),
@@ -1016,7 +1016,7 @@ describe("SAR router", () => {
         }),
       ).rejects.toThrowError(
         new TRPCError({
-          code: "PRECONDITION_FAILED",
+          code: "CONFLICT",
           message:
             "This Sentencing Assessment Report is locked and can't be edited",
         }),
@@ -1032,7 +1032,7 @@ describe("SAR router", () => {
         }),
       ).rejects.toThrowError(
         new TRPCError({
-          code: "PRECONDITION_FAILED",
+          code: "CONFLICT",
           message:
             "This Sentencing Assessment Report is locked and can't be edited",
         }),
@@ -1048,7 +1048,7 @@ describe("SAR router", () => {
         }),
       ).rejects.toThrowError(
         new TRPCError({
-          code: "PRECONDITION_FAILED",
+          code: "CONFLICT",
           message:
             "This Sentencing Assessment Report is locked and can't be edited",
         }),
@@ -1064,7 +1064,7 @@ describe("SAR router", () => {
         }),
       ).rejects.toThrowError(
         new TRPCError({
-          code: "PRECONDITION_FAILED",
+          code: "CONFLICT",
           message:
             "This Sentencing Assessment Report is locked and can't be edited",
         }),
@@ -1079,7 +1079,7 @@ describe("SAR router", () => {
         }),
       ).rejects.toThrowError(
         new TRPCError({
-          code: "PRECONDITION_FAILED",
+          code: "CONFLICT",
           message:
             "This Sentencing Assessment Report is locked and can't be edited",
         }),
@@ -1231,7 +1231,7 @@ describe("SAR router", () => {
         }),
       ).rejects.toThrowError(
         new TRPCError({
-          code: "PRECONDITION_FAILED",
+          code: "CONFLICT",
           message:
             "This Sentencing Assessment Report is locked and can't be edited",
         }),
@@ -1244,7 +1244,7 @@ describe("SAR router", () => {
         caller.sar.deleteDrugHistory({ id: fakeLockedSARDrugHistory.id }),
       ).rejects.toThrowError(
         new TRPCError({
-          code: "PRECONDITION_FAILED",
+          code: "CONFLICT",
           message:
             "This Sentencing Assessment Report is locked and can't be edited",
         }),
@@ -1260,7 +1260,7 @@ describe("SAR router", () => {
         }),
       ).rejects.toThrowError(
         new TRPCError({
-          code: "PRECONDITION_FAILED",
+          code: "CONFLICT",
           message:
             "This Sentencing Assessment Report is locked and can't be edited",
         }),
@@ -1276,7 +1276,7 @@ describe("SAR router", () => {
         }),
       ).rejects.toThrowError(
         new TRPCError({
-          code: "PRECONDITION_FAILED",
+          code: "CONFLICT",
           message:
             "This Sentencing Assessment Report is locked and can't be edited",
         }),
@@ -1289,7 +1289,7 @@ describe("SAR router", () => {
         caller.sar.deleteDrugHistory({ id: fakeLockedSARDrugHistory.id }),
       ).rejects.toThrowError(
         new TRPCError({
-          code: "PRECONDITION_FAILED",
+          code: "CONFLICT",
           message:
             "This Sentencing Assessment Report is locked and can't be edited",
         }),
@@ -1305,7 +1305,7 @@ describe("SAR router", () => {
         }),
       ).rejects.toThrowError(
         new TRPCError({
-          code: "PRECONDITION_FAILED",
+          code: "CONFLICT",
           message:
             "This Sentencing Assessment Report is locked and can't be edited",
         }),
@@ -1338,7 +1338,7 @@ describe("SAR router", () => {
         }),
       ).rejects.toThrowError(
         new TRPCError({
-          code: "PRECONDITION_FAILED",
+          code: "CONFLICT",
           message:
             "This Sentencing Assessment Report is locked and can't be edited",
         }),
@@ -1353,7 +1353,7 @@ describe("SAR router", () => {
         }),
       ).rejects.toThrowError(
         new TRPCError({
-          code: "PRECONDITION_FAILED",
+          code: "CONFLICT",
           message:
             "This Sentencing Assessment Report is locked and can't be edited",
         }),
@@ -1369,7 +1369,7 @@ describe("SAR router", () => {
         }),
       ).rejects.toThrowError(
         new TRPCError({
-          code: "PRECONDITION_FAILED",
+          code: "CONFLICT",
           message:
             "This Sentencing Assessment Report is locked and can't be edited",
         }),
@@ -1385,7 +1385,7 @@ describe("SAR router", () => {
         }),
       ).rejects.toThrowError(
         new TRPCError({
-          code: "PRECONDITION_FAILED",
+          code: "CONFLICT",
           message:
             "This Sentencing Assessment Report is locked and can't be edited",
         }),
@@ -1400,7 +1400,7 @@ describe("SAR router", () => {
         }),
       ).rejects.toThrowError(
         new TRPCError({
-          code: "PRECONDITION_FAILED",
+          code: "CONFLICT",
           message:
             "This Sentencing Assessment Report is locked and can't be edited",
         }),
@@ -1416,7 +1416,7 @@ describe("SAR router", () => {
         }),
       ).rejects.toThrowError(
         new TRPCError({
-          code: "PRECONDITION_FAILED",
+          code: "CONFLICT",
           message:
             "This Sentencing Assessment Report is locked and can't be edited",
         }),
@@ -1700,7 +1700,7 @@ describe("SAR router", () => {
           }),
         ).rejects.toThrowError(
           new TRPCError({
-            code: "PRECONDITION_FAILED",
+            code: "CONFLICT",
             message:
               "This Sentencing Assessment Report is locked and can't be edited",
           }),

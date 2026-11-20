@@ -103,7 +103,7 @@ const SARSectionContent: React.FC<{
           presenter={presenter}
           title="Enter Defendant's Version"
           fieldName="defendantStatement"
-          disabled={!!presenter.SARData?.completionDate}
+          disabled={presenter.isLocked}
           placeholder={
             presenter.defendantDeclinedToParticipate === true
               ? "Since the client declined to participate, please write a short paragraph describing your attempts to contact the client."
@@ -118,7 +118,7 @@ const SARSectionContent: React.FC<{
             title="Enter Victim Impact Statement"
             fieldName="victimImpactStatement"
             placeholder="Please add the Victim Impact here"
-            disabled={!!presenter.SARData?.completionDate}
+            disabled={presenter.isLocked}
           />
         )}
       {currentSection === SARSection.RECOMMENDATION && (

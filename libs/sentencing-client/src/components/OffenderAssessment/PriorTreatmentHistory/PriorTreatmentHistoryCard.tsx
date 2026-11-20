@@ -64,9 +64,8 @@ export const PriorTreatmentHistoryCard: React.FC<PriorTreatmentHistoryCardProps>
       }
     };
 
-    const handleDelete = async (id: string) => {
-      await presenter.deletePriorTreatmentHistory(id);
-    };
+    const handleDelete = (id: string) =>
+      presenter.deletePriorTreatmentHistory(id);
 
     const handleUndo = async (data: Omit<PriorTreatmentHistory, "id">) => {
       await presenter.createPriorTreatmentHistory(data);

@@ -33,6 +33,8 @@ import { SARDetailsPresenter } from "./SARDetailsPresenter";
  *
  * Error handling: These methods intentionally propagate errors to the calling
  * component. The modal catches errors and displays user-friendly messages.
+ * The exception is a save rejected because the SAR locked, which
+ * SARDetailsPresenter.saveUnlessLocked handles by reloading the SAR.
  */
 export class PriorTreatmentHistoryPresenter {
   constructor(
@@ -136,18 +138,20 @@ export class PriorTreatmentHistoryPresenter {
   ): Promise<void> {
     if (!this.SARData) return;
 
-    const result = await this.apiClient.createPriorTreatmentHistory({
-      sarId: this.SARData.id,
-      ...data,
-    });
-
-    runInAction(() => {
-      if (this.SARData) {
-        this.SARData.priorTreatmentHistories = [
-          ...this.SARData.priorTreatmentHistories,
-          result,
-        ];
-      }
+    const sarId = this.SARData.id;
+    await this.sarDetailsPresenter.saveUnlessLocked(sarId, async () => {
+      const result = await this.apiClient.createPriorTreatmentHistory({
+        sarId,
+        ...data,
+      });
+      runInAction(() => {
+        if (this.SARData) {
+          this.SARData.priorTreatmentHistories = [
+            ...this.SARData.priorTreatmentHistories,
+            result,
+          ];
+        }
+      });
     });
   }
 
@@ -157,34 +161,42 @@ export class PriorTreatmentHistoryPresenter {
   ): Promise<void> {
     if (!this.SARData) return;
 
-    await this.apiClient.updatePriorTreatmentHistory({ id, ...data });
-
-    runInAction(() => {
-      if (this.SARData) {
-        const index = this.SARData.priorTreatmentHistories.findIndex(
-          (e) => e.id === id,
-        );
-        if (index !== -1) {
-          this.SARData.priorTreatmentHistories[index] = {
-            ...this.SARData.priorTreatmentHistories[index],
-            ...data,
-          };
-        }
-      }
-    });
+    await this.sarDetailsPresenter.saveUnlessLocked(
+      this.SARData.id,
+      async () => {
+        await this.apiClient.updatePriorTreatmentHistory({ id, ...data });
+        runInAction(() => {
+          if (this.SARData) {
+            const index = this.SARData.priorTreatmentHistories.findIndex(
+              (e) => e.id === id,
+            );
+            if (index !== -1) {
+              this.SARData.priorTreatmentHistories[index] = {
+                ...this.SARData.priorTreatmentHistories[index],
+                ...data,
+              };
+            }
+          }
+        });
+      },
+    );
   }
 
-  async deletePriorTreatmentHistory(id: string): Promise<void> {
-    if (!this.SARData) return;
+  async deletePriorTreatmentHistory(id: string): Promise<boolean> {
+    if (!this.SARData) return false;
 
-    await this.apiClient.deletePriorTreatmentHistory({ id });
-
-    runInAction(() => {
-      if (this.SARData) {
-        this.SARData.priorTreatmentHistories =
-          this.SARData.priorTreatmentHistories.filter((e) => e.id !== id);
-      }
-    });
+    return this.sarDetailsPresenter.saveUnlessLocked(
+      this.SARData.id,
+      async () => {
+        await this.apiClient.deletePriorTreatmentHistory({ id });
+        runInAction(() => {
+          if (this.SARData) {
+            this.SARData.priorTreatmentHistories =
+              this.SARData.priorTreatmentHistories.filter((e) => e.id !== id);
+          }
+        });
+      },
+    );
   }
 
   async updatePriorTreatmentHistorySummary(value: string): Promise<void> {

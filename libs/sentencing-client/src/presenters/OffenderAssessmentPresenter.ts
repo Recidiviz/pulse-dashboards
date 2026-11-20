@@ -53,6 +53,8 @@ import { SARDetailsPresenter } from "./SARDetailsPresenter";
  * Error handling: These methods intentionally propagate errors to the calling
  * component (e.g., EmploymentHistoryModal). The modal catches errors and displays
  * user-friendly messages. This keeps error UI concerns in the component layer.
+ * The exception is a save rejected because the SAR locked, which
+ * SARDetailsPresenter.saveUnlessLocked handles by reloading the SAR.
  */
 export class OffenderAssessmentPresenter {
   constructor(
@@ -163,18 +165,20 @@ export class OffenderAssessmentPresenter {
   ): Promise<void> {
     if (!this.SARData) return;
 
-    const result = await this.apiClient.createEmploymentHistory({
-      sarId: this.SARData.id,
-      ...data,
-    });
-
-    runInAction(() => {
-      if (this.SARData) {
-        this.SARData.employmentHistories = [
-          ...this.SARData.employmentHistories,
-          result,
-        ];
-      }
+    const sarId = this.SARData.id;
+    await this.sarDetailsPresenter.saveUnlessLocked(sarId, async () => {
+      const result = await this.apiClient.createEmploymentHistory({
+        sarId,
+        ...data,
+      });
+      runInAction(() => {
+        if (this.SARData) {
+          this.SARData.employmentHistories = [
+            ...this.SARData.employmentHistories,
+            result,
+          ];
+        }
+      });
     });
   }
 
@@ -184,34 +188,42 @@ export class OffenderAssessmentPresenter {
   ): Promise<void> {
     if (!this.SARData) return;
 
-    await this.apiClient.updateEmploymentHistory({ id, ...data });
-
-    runInAction(() => {
-      if (this.SARData) {
-        const index = this.SARData.employmentHistories.findIndex(
-          (e) => e.id === id,
-        );
-        if (index !== -1) {
-          this.SARData.employmentHistories[index] = {
-            ...this.SARData.employmentHistories[index],
-            ...data,
-          };
-        }
-      }
-    });
+    await this.sarDetailsPresenter.saveUnlessLocked(
+      this.SARData.id,
+      async () => {
+        await this.apiClient.updateEmploymentHistory({ id, ...data });
+        runInAction(() => {
+          if (this.SARData) {
+            const index = this.SARData.employmentHistories.findIndex(
+              (e) => e.id === id,
+            );
+            if (index !== -1) {
+              this.SARData.employmentHistories[index] = {
+                ...this.SARData.employmentHistories[index],
+                ...data,
+              };
+            }
+          }
+        });
+      },
+    );
   }
 
-  async deleteEmploymentHistory(id: string): Promise<void> {
-    if (!this.SARData) return;
+  async deleteEmploymentHistory(id: string): Promise<boolean> {
+    if (!this.SARData) return false;
 
-    await this.apiClient.deleteEmploymentHistory({ id });
-
-    runInAction(() => {
-      if (this.SARData) {
-        this.SARData.employmentHistories =
-          this.SARData.employmentHistories.filter((e) => e.id !== id);
-      }
-    });
+    return this.sarDetailsPresenter.saveUnlessLocked(
+      this.SARData.id,
+      async () => {
+        await this.apiClient.deleteEmploymentHistory({ id });
+        runInAction(() => {
+          if (this.SARData) {
+            this.SARData.employmentHistories =
+              this.SARData.employmentHistories.filter((e) => e.id !== id);
+          }
+        });
+      },
+    );
   }
 
   get clientFirstName(): string {
@@ -249,18 +261,17 @@ export class OffenderAssessmentPresenter {
   async createDrugHistory(data: CreateDrugHistoryInput): Promise<void> {
     if (!this.SARData) return;
 
-    const result = await this.apiClient.createDrugHistory({
-      sarId: this.SARData.id,
-      ...data,
-    });
-
-    runInAction(() => {
-      if (this.SARData && result) {
-        this.SARData.drugHistories = [
-          ...this.SARData.drugHistories,
-          { ...data, id: result.id },
-        ];
-      }
+    const sarId = this.SARData.id;
+    await this.sarDetailsPresenter.saveUnlessLocked(sarId, async () => {
+      const result = await this.apiClient.createDrugHistory({ sarId, ...data });
+      runInAction(() => {
+        if (this.SARData && result) {
+          this.SARData.drugHistories = [
+            ...this.SARData.drugHistories,
+            { ...data, id: result.id },
+          ];
+        }
+      });
     });
   }
 
@@ -270,33 +281,43 @@ export class OffenderAssessmentPresenter {
   ): Promise<void> {
     if (!this.SARData) return;
 
-    await this.apiClient.updateDrugHistory({ id, ...data });
-
-    runInAction(() => {
-      if (this.SARData) {
-        const index = this.SARData.drugHistories.findIndex((e) => e.id === id);
-        if (index !== -1) {
-          this.SARData.drugHistories[index] = {
-            ...this.SARData.drugHistories[index],
-            ...data,
-          };
-        }
-      }
-    });
+    await this.sarDetailsPresenter.saveUnlessLocked(
+      this.SARData.id,
+      async () => {
+        await this.apiClient.updateDrugHistory({ id, ...data });
+        runInAction(() => {
+          if (this.SARData) {
+            const index = this.SARData.drugHistories.findIndex(
+              (e) => e.id === id,
+            );
+            if (index !== -1) {
+              this.SARData.drugHistories[index] = {
+                ...this.SARData.drugHistories[index],
+                ...data,
+              };
+            }
+          }
+        });
+      },
+    );
   }
 
-  async deleteDrugHistory(id: string): Promise<void> {
-    if (!this.SARData) return;
+  async deleteDrugHistory(id: string): Promise<boolean> {
+    if (!this.SARData) return false;
 
-    await this.apiClient.deleteDrugHistory({ id });
-
-    runInAction(() => {
-      if (this.SARData) {
-        this.SARData.drugHistories = this.SARData.drugHistories.filter(
-          (e) => e.id !== id,
-        );
-      }
-    });
+    return this.sarDetailsPresenter.saveUnlessLocked(
+      this.SARData.id,
+      async () => {
+        await this.apiClient.deleteDrugHistory({ id });
+        runInAction(() => {
+          if (this.SARData) {
+            this.SARData.drugHistories = this.SARData.drugHistories.filter(
+              (e) => e.id !== id,
+            );
+          }
+        });
+      },
+    );
   }
 
   async updateDrugHistorySummary(value: string): Promise<void> {

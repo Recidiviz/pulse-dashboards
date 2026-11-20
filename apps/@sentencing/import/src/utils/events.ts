@@ -24,10 +24,10 @@ const IMPORT_RUN_START = new Date();
 /**
  * Logs an event of eventType for each SAR in sarIds, skipping locked SARs, SARs
  * created in this run, and SARs that already got one of that type in this run.
- * The import doesn't change a locked SAR, other than the write that locks it
- * once it's completed. A new SAR's first data, such as its first charges,
- * isn't an update. Several imports in a
- * run can change the same SAR, and the SAR gets one event of each type.
+ * The import writes to a locked SAR only to lock it once it's completed, or to
+ * unlock it when MO reopens it, and an unlocked SAR's changes are logged. A new
+ * SAR's first data, such as its first charges, isn't an update. Several imports
+ * in a run can change the same SAR, and the SAR gets one event of each type.
  */
 export async function logDataUpdatedEvents(
   prismaClient: PrismaClient,

@@ -15,7 +15,9 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import { TRPCClientError } from "@trpc/client";
 import { runInAction } from "mobx";
+import toast from "react-hot-toast";
 
 import { SAR } from "../../api";
 import { SARDetailsFixture, StaffInfoFixture } from "../../api/offlineFixtures";
@@ -23,7 +25,12 @@ import { ORAS_EMPTY_FORM } from "../../components/OffenderAssessment/utils";
 import { SARSection } from "../../components/SARDetails/constants";
 import { SentencingStore } from "../../datastores/SentencingStore";
 import { createMockSentencingStore } from "../../utils/test";
-import { SARDetailsPresenter } from "../SARDetailsPresenter";
+import {
+  SAR_LOCKED_TOAST_ID,
+  SARDetailsPresenter,
+} from "../SARDetailsPresenter";
+
+vi.mock("react-hot-toast", () => ({ default: vi.fn() }));
 
 const sarId = "default";
 let sentencingStore: SentencingStore;
@@ -334,11 +341,11 @@ describe("signing", () => {
     );
   });
 
-  async function hydrateWithCompletionDate(completionDate: Date | null) {
+  async function hydrateWithLockedAt(lockedAt: Date | null) {
     // A fresh copy, since signing mutates SARData in place.
     vi.spyOn(sentencingStore.apiClient, "getSARDetails").mockResolvedValue({
       ...SARDetailsFixture[sarId],
-      completionDate,
+      lockedAt,
     });
     await presenter.hydrate();
   }
@@ -346,7 +353,7 @@ describe("signing", () => {
   it.each(["signOfficer", "signSupervisor"] as const)(
     "%s saves the signature on an unlocked report",
     async (method) => {
-      await hydrateWithCompletionDate(null);
+      await hydrateWithLockedAt(null);
       expect(presenter.isLocked).toBe(false);
 
       await presenter[method]("Jane Doe", "Some Title");
@@ -363,7 +370,7 @@ describe("signing", () => {
   ] as const)(
     "%s does nothing on a locked report",
     async (method, signatureData) => {
-      await hydrateWithCompletionDate(new Date("2026-02-01"));
+      await hydrateWithLockedAt(new Date("2026-02-01"));
       expect(presenter.isLocked).toBe(true);
 
       await presenter[method]("Jane Doe", "Some Title");
@@ -372,6 +379,59 @@ describe("signing", () => {
       expect(presenter[signatureData].signature).toBeNull();
     },
   );
+});
+
+describe("locked report", () => {
+  beforeEach(() => {
+    vi.spyOn(sentencingStore.apiClient, "updateSARDetails").mockResolvedValue(
+      undefined as never,
+    );
+  });
+
+  async function hydrateWith(overrides: Partial<SAR>) {
+    vi.spyOn(sentencingStore.apiClient, "getSARDetails").mockResolvedValue({
+      ...SARDetailsFixture[sarId],
+      ...overrides,
+    });
+    await presenter.hydrate();
+  }
+
+  it("is locked by lockedAt even without a completion date", async () => {
+    await hydrateWith({
+      lockedAt: new Date("2026-10-21"),
+      completionDate: null,
+    });
+
+    expect(presenter.isLocked).toBe(true);
+  });
+
+  it("is not locked by a completion date alone", async () => {
+    await hydrateWith({
+      lockedAt: null,
+      completionDate: new Date("2026-10-21"),
+    });
+
+    expect(presenter.isLocked).toBe(false);
+  });
+
+  it("doesn't save the report type", async () => {
+    await hydrateWith({ lockedAt: new Date("2026-10-21") });
+
+    await presenter.updateReportType("PSR", null);
+
+    expect(sentencingStore.apiClient.updateSARDetails).not.toHaveBeenCalled();
+  });
+
+  it("doesn't save ORAS data", async () => {
+    await hydrateWith({ lockedAt: new Date("2026-10-21") });
+
+    await presenter.saveORASData({
+      ...ORAS_EMPTY_FORM,
+      assessmentType: "ORAS_CST",
+    });
+
+    expect(sentencingStore.apiClient.updateSARDetails).not.toHaveBeenCalled();
+  });
 });
 
 describe("defendant declined to participate", () => {
@@ -646,5 +706,227 @@ describe("initialSection", () => {
     });
 
     expect(presenter.initialSection).toBe(SARSection.SUMMARY);
+  });
+});
+
+// SENTENCING-SERVER-7F: a page loaded before the import locked its SAR kept
+// sending saves, and the server rejected each one
+describe("saving a report that locked after the page loaded", () => {
+  const lockDate = new Date("2026-11-18");
+
+  function trpcError(code: string) {
+    return TRPCClientError.from({
+      error: { code: -32000, message: "Rejected", data: { code } },
+    });
+  }
+
+  const lockedError = () => trpcError("CONFLICT");
+
+  beforeEach(async () => {
+    vi.mocked(toast).mockClear();
+    vi.mocked(sentencingStore.apiClient.getSARDetails)
+      .mockResolvedValueOnce({
+        ...SARDetailsFixture[sarId],
+        completionDate: null,
+        lockedAt: null,
+      })
+      .mockResolvedValue({
+        ...SARDetailsFixture[sarId],
+        completionDate: lockDate,
+        lockedAt: lockDate,
+      });
+    await presenter.hydrate();
+    expect(presenter.isLocked).toBe(false);
+  });
+
+  it("reloads the report, locks it, and tells the user", async () => {
+    vi.spyOn(sentencingStore.apiClient, "updateSARDetails").mockRejectedValue(
+      lockedError(),
+    );
+
+    await presenter.updateDefendantStatement("Unsaved text");
+
+    expect(sentencingStore.apiClient.getSARDetails).toHaveBeenCalledTimes(2);
+    expect(presenter.isLocked).toBe(true);
+    expect(presenter.SARData?.defendantStatement).toBeNull();
+    expect(toast).toHaveBeenCalledTimes(1);
+    expect(toast).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ id: SAR_LOCKED_TOAST_ID }),
+    );
+  });
+
+  it("stops sending saves once the reloaded report is locked", async () => {
+    vi.spyOn(sentencingStore.apiClient, "updateSARDetails").mockRejectedValue(
+      lockedError(),
+    );
+
+    await presenter.updateDefendantStatement("First edit");
+    await presenter.updateDefendantStatement("Second edit");
+
+    expect(sentencingStore.apiClient.updateSARDetails).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives every save rejected in a burst the same toast id", async () => {
+    vi.spyOn(sentencingStore.apiClient, "updateSARDetails").mockRejectedValue(
+      lockedError(),
+    );
+
+    await Promise.all([
+      presenter.updateDefendantStatement("First edit"),
+      presenter.updateVictimImpactStatement("Second edit"),
+    ]);
+
+    expect(toast).toHaveBeenCalledTimes(2);
+    for (const [, options] of vi.mocked(toast).mock.calls) {
+      expect(options).toMatchObject({ id: SAR_LOCKED_TOAST_ID });
+    }
+  });
+
+  it("rethrows any other error so the caller rolls back", async () => {
+    vi.spyOn(sentencingStore.apiClient, "updateSARDetails").mockRejectedValue(
+      trpcError("INTERNAL_SERVER_ERROR"),
+    );
+
+    await expect(
+      presenter.signOfficer("Jane Doe", "Some Title"),
+    ).rejects.toBeInstanceOf(TRPCClientError);
+
+    expect(presenter.officerSignatureData.signature).toBeNull();
+    expect(sentencingStore.apiClient.getSARDetails).toHaveBeenCalledTimes(1);
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  // Each entry names the APIClient method a history edit calls and runs that
+  // edit through its presenter
+  const historyEdits: [
+    Exclude<keyof SentencingStore["apiClient"], "sentencingStore">,
+    () => Promise<unknown>,
+  ][] = [
+    [
+      "createEmploymentHistory",
+      () =>
+        presenter.offenderAssessment.createEmploymentHistory({
+          employerName: "Synthetic Employer",
+        } as Parameters<
+          typeof presenter.offenderAssessment.createEmploymentHistory
+        >[0]),
+    ],
+    [
+      "updateEmploymentHistory",
+      () => presenter.offenderAssessment.updateEmploymentHistory("history", {}),
+    ],
+    [
+      "deleteEmploymentHistory",
+      () => presenter.offenderAssessment.deleteEmploymentHistory("history"),
+    ],
+    [
+      "createDrugHistory",
+      () =>
+        presenter.offenderAssessment.createDrugHistory(
+          {} as Parameters<
+            typeof presenter.offenderAssessment.createDrugHistory
+          >[0],
+        ),
+    ],
+    [
+      "updateDrugHistory",
+      () => presenter.offenderAssessment.updateDrugHistory("history", {}),
+    ],
+    [
+      "deleteDrugHistory",
+      () => presenter.offenderAssessment.deleteDrugHistory("history"),
+    ],
+    [
+      "createPriorTreatmentHistory",
+      () =>
+        presenter.priorTreatmentHistory.createPriorTreatmentHistory(
+          {} as Parameters<
+            typeof presenter.priorTreatmentHistory.createPriorTreatmentHistory
+          >[0],
+        ),
+    ],
+    [
+      "updatePriorTreatmentHistory",
+      () =>
+        presenter.priorTreatmentHistory.updatePriorTreatmentHistory(
+          "history",
+          {},
+        ),
+    ],
+    [
+      "deletePriorTreatmentHistory",
+      () =>
+        presenter.priorTreatmentHistory.deletePriorTreatmentHistory("history"),
+    ],
+  ];
+
+  it.each(historyEdits)(
+    "reloads the report and tells the user when %s is rejected",
+    async (method, edit) => {
+      vi.spyOn(sentencingStore.apiClient, method).mockRejectedValue(
+        lockedError(),
+      );
+      const reloaded = {
+        ...SARDetailsFixture[sarId],
+        completionDate: lockDate,
+        lockedAt: lockDate,
+      };
+
+      await edit();
+
+      expect(sentencingStore.apiClient.getSARDetails).toHaveBeenCalledTimes(2);
+      expect(presenter.isLocked).toBe(true);
+      expect(presenter.SARData?.employmentHistories).toEqual(
+        reloaded.employmentHistories,
+      );
+      expect(presenter.SARData?.drugHistories).toEqual(reloaded.drugHistories);
+      expect(presenter.SARData?.priorTreatmentHistories).toEqual(
+        reloaded.priorTreatmentHistories,
+      );
+      expect(toast).toHaveBeenCalledWith(
+        expect.any(String),
+        expect.objectContaining({ id: SAR_LOCKED_TOAST_ID }),
+      );
+    },
+  );
+
+  it("reports that a delete rejected by the lock deleted nothing", async () => {
+    vi.spyOn(
+      sentencingStore.apiClient,
+      "deleteEmploymentHistory",
+    ).mockRejectedValue(lockedError());
+
+    await expect(
+      presenter.offenderAssessment.deleteEmploymentHistory("history"),
+    ).resolves.toBe(false);
+  });
+
+  it("rethrows any other history error so the modal shows it", async () => {
+    vi.spyOn(
+      sentencingStore.apiClient,
+      "deleteEmploymentHistory",
+    ).mockRejectedValue(trpcError("INTERNAL_SERVER_ERROR"));
+
+    await expect(
+      presenter.offenderAssessment.deleteEmploymentHistory("history"),
+    ).rejects.toBeInstanceOf(TRPCClientError);
+
+    expect(sentencingStore.apiClient.getSARDetails).toHaveBeenCalledTimes(1);
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it("rethrows a PRECONDITION_FAILED error that isn't the lock", async () => {
+    vi.spyOn(sentencingStore.apiClient, "updateSARDetails").mockRejectedValue(
+      trpcError("PRECONDITION_FAILED"),
+    );
+
+    await expect(
+      presenter.updateDefendantStatement("Unsaved text"),
+    ).rejects.toBeInstanceOf(TRPCClientError);
+
+    expect(presenter.isLocked).toBe(false);
+    expect(sentencingStore.apiClient.getSARDetails).toHaveBeenCalledTimes(1);
+    expect(toast).not.toHaveBeenCalled();
   });
 });

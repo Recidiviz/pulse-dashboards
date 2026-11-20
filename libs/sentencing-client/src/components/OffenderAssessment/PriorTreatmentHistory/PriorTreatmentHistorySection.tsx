@@ -55,7 +55,7 @@ export const PriorTreatmentHistorySection: React.FC<PriorTreatmentHistorySection
       (histories) => histories.length > 0,
     );
     const isDeclined = presenter.defendantDeclinedToParticipate;
-    const isDisabled = !!presenter.SARData?.completionDate;
+    const isDisabled = presenter.isLocked;
 
     const docHistoriesSection = (
       <PriorTreatmentSection>

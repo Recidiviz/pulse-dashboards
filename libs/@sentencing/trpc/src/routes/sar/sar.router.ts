@@ -21,6 +21,7 @@ import _ from "lodash";
 import { Prisma, PrismaClient } from "~@sentencing/prisma/client";
 import { handlePrismaError } from "~@sentencing/trpc/errors";
 import { baseProcedure, router } from "~@sentencing/trpc/init";
+import { SAR_LOCKED_ERROR_MESSAGE } from "~@sentencing/trpc/routes/sar/constants";
 import {
   lookUpSARInsight,
   SAR_INSIGHT_SELECT,
@@ -127,17 +128,19 @@ function sarNotFoundError() {
 }
 
 // Distinct from the FORBIDDEN no-access error so the frontend can tell the
-// user the report is locked rather than that they lack access.
+// user the report is locked rather than that they lack access. The frontend
+// reloads the SAR on any CONFLICT, so no other sentencing error should use
+// that code.
 function sarLockedError() {
   return new TRPCError({
-    code: "PRECONDITION_FAILED",
-    message: "This Sentencing Assessment Report is locked and can't be edited",
+    code: "CONFLICT",
+    message: SAR_LOCKED_ERROR_MESSAGE,
   });
 }
 
 // Throws FORBIDDEN unless the given SAR is accessible to staffPseudonymizedId
 // (its assignee or their district/org-wide supervisor), and
-// PRECONDITION_FAILED if it's locked. No staffPseudonymizedId means an
+// CONFLICT if it's locked. No staffPseudonymizedId means an
 // internal user, who skips the staff scoping but not the lock. Shared by every
 // mutation that operates directly on a SAR id.
 async function assertSAREditable(
@@ -164,7 +167,7 @@ async function assertSAREditable(
 }
 
 // Throws FORBIDDEN unless `findRecord` resolves to a record, and
-// PRECONDITION_FAILED if that record's SAR is locked. Shared by the history
+// CONFLICT if that record's SAR is locked. Shared by the history
 // CRUD mutations, which each look up their child record (employment/drug/
 // prior-treatment history) scoped to an accessible SAR via its own delegate
 // -- `findRecord` supplies that delegate-specific lookup, this just owns the

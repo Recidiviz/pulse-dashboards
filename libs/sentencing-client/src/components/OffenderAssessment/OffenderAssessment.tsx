@@ -150,7 +150,7 @@ export const OffenderAssessment: React.FC<OffenderAssessmentProps> = observer(
       }
     }, [currentSubsection]);
 
-    const isDisabled = !!presenter.SARData?.completionDate;
+    const isDisabled = presenter.isLocked;
 
     if (presenter.defendantDeclinedToParticipate) {
       return (

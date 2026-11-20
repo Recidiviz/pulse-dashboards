@@ -343,10 +343,10 @@ async function writeORASFields(
 }
 
 /**
- * Writes one SAR in a transaction: its OPII fields, its lock once it's
- * completed, and its ORAS fields. Returns the SAR as written, or undefined if
- * it's locked, and whether its OPII or ORAS data changed. A new SAR doesn't
- * count as changed.
+ * Writes one SAR in a transaction: its unlock if MO reopened it, its OPII
+ * fields, its lock once it's completed, and its ORAS fields. Returns the SAR as
+ * written, or undefined if it's locked, and whether its OPII or ORAS data
+ * changed. A new SAR doesn't count as changed.
  */
 async function writeSAR(
   prismaClient: PrismaClient,
@@ -360,13 +360,29 @@ async function writeSAR(
     orasChanged: false,
     hasUnexpectedAssessmentLevel: false,
   };
-  // A locked SAR isn't written, so the report stays as it was when it locked
-  if (existingSAR?.lockedAt) return skipped;
+  // A locked SAR was reopened in MO when MO clears the completion date we had
+  // stored. It's unlocked and written like any open SAR. A SAR locked without
+  // a completion date stays locked.
+  const isReopened =
+    !!existingSAR?.lockedAt &&
+    !!existingSAR.completionDate &&
+    !sarData.completion_date;
+
+  // Any other locked SAR isn't written, so the report stays as it was when it
+  // locked
+  if (existingSAR?.lockedAt && !isReopened) return skipped;
 
   const opiiFields = buildOPIIFields(sarData, existingSAR);
   const { orasFields, hasUnexpectedAssessmentLevel } = buildORASFields(sarData);
 
   const written = await prismaClient.$transaction(async (tx) => {
+    if (isReopened) {
+      await tx.sentencingAssessmentReport.updateMany({
+        where: { externalId: sarData.external_id },
+        data: { lockedAt: null },
+      });
+    }
+
     let updatedSAR;
     if (existingSAR) {
       // ORAS fields are left out here, since writeORASFields writes them only
@@ -417,7 +433,7 @@ async function writeSAR(
     const orasUpdatedSAR = await writeORASFields(
       tx,
       sarData,
-      existingSAR,
+      isReopened ? { ...existingSAR, lockedAt: null } : existingSAR,
       orasFields,
     );
     if (orasUpdatedSAR) updatedSAR = orasUpdatedSAR;

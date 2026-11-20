@@ -35,7 +35,7 @@ export const Recommendation: React.FC<RecommendationProps> = observer(
       institutionalStrategyRecommendation,
     } = presenter.SARData ?? {};
 
-    const isDisabled = !!presenter.SARData?.completionDate;
+    const isDisabled = presenter.isLocked;
 
     return (
       <SkippableSection

@@ -32,7 +32,8 @@ import {
 interface DrugHistoryItemProps {
   history: DrugHistory;
   onEdit: (id: string) => void;
-  onDelete: (id: string) => Promise<void>;
+  // Resolves to whether the record was deleted
+  onDelete: (id: string) => Promise<boolean>;
   onUndo: (data: Omit<DrugHistory, "id">) => Promise<void>;
   disabled?: boolean;
 }
@@ -46,12 +47,15 @@ export const DrugHistoryItem: React.FC<DrugHistoryItemProps> = ({
 }) => {
   const handleDelete = async () => {
     const { id, ...savedData } = history;
+    let deleted: boolean;
     try {
-      await onDelete(id);
+      deleted = await onDelete(id);
     } catch {
       toast.error("Failed to delete. Please try again.");
       return;
     }
+    // The SAR locked, so nothing was deleted and the lock already has a toast
+    if (!deleted) return;
     toast(
       (t) => (
         <Styled.UndoToastContent>

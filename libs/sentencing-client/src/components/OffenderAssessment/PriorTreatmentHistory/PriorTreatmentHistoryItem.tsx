@@ -27,7 +27,7 @@ import { PriorTreatmentHistory } from "./types";
 interface PriorTreatmentHistoryItemProps {
   history: PriorTreatmentHistory;
   onEdit: (id: string) => void;
-  onDelete: (id: string) => Promise<void>;
+  onDelete: (id: string) => Promise<boolean>;
   onUndo: (data: Omit<PriorTreatmentHistory, "id">) => Promise<void>;
   disabled?: boolean;
 }
@@ -37,12 +37,15 @@ export const PriorTreatmentHistoryItem: React.FC<
 > = ({ history, onEdit, onDelete, onUndo, disabled = false }) => {
   const handleDelete = async () => {
     const { id, ...savedData } = history;
+    let deleted: boolean;
     try {
-      await onDelete(id);
+      deleted = await onDelete(id);
     } catch {
       toast.error("Failed to delete. Please try again.");
       return;
     }
+    // The SAR locked, so nothing was deleted and the lock already has a toast
+    if (!deleted) return;
     toast(
       (t) => (
         <Styled.UndoToastContent>

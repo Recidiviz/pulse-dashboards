@@ -319,20 +319,103 @@ describe("import SAR data", () => {
       expect((await findSAR())?.lockedAt).toEqual(existingLockedAt);
     });
 
-    test("should not update ORAS data on a locked SAR that has no completion date", async () => {
+    test("should not update a locked SAR that's still complete", async () => {
       const existingLockedAt = new Date("2026-09-15T00:00:00.000Z");
-      await createSAR({ lockedAt: existingLockedAt, assessmentScore: 7 });
+      await createSAR({
+        lockedAt: existingLockedAt,
+        completionDate: existingLockedAt,
+        dueDate: null,
+      });
+
+      await importSARs([
+        createSARImportRow({
+          completion_date: COMPLETION_DATE,
+          due_date: DUE_DATE,
+        }),
+      ]);
+
+      expect(await findSAR()).toEqual(
+        expect.objectContaining({
+          lockedAt: existingLockedAt,
+          completionDate: existingLockedAt,
+          dueDate: null,
+        }),
+      );
+    });
+
+    test("should unlock and update a locked SAR reopened in MO", async () => {
+      const existingLockedAt = new Date("2026-09-15T00:00:00.000Z");
+      await createSAR({
+        lockedAt: existingLockedAt,
+        completionDate: existingLockedAt,
+        assessmentScore: 7,
+        dueDate: null,
+      });
+
+      await importSARs([
+        createSARImportRow({
+          due_date: DUE_DATE,
+          assessment_score: "12",
+          assessment_level: "LOW",
+        }),
+      ]);
+
+      expect(await findSAR()).toEqual(
+        expect.objectContaining({
+          lockedAt: null,
+          completionDate: null,
+          dueDate: DUE_DATE,
+          assessmentScore: 12,
+        }),
+      );
+    });
+
+    test("should not overwrite ORAS data the officer entered on a reopened SAR", async () => {
+      const existingLockedAt = new Date("2026-09-15T00:00:00.000Z");
+      await createSAR({
+        lockedAt: existingLockedAt,
+        completionDate: existingLockedAt,
+        ORASEnteredManually: true,
+        assessmentScore: 7,
+      });
 
       await importSARs([
         createSARImportRow({ assessment_score: "12", assessment_level: "LOW" }),
       ]);
 
       expect(await findSAR()).toEqual(
-        expect.objectContaining({
-          lockedAt: existingLockedAt,
-          assessmentScore: 7,
-        }),
+        expect.objectContaining({ lockedAt: null, assessmentScore: 7 }),
       );
+    });
+
+    test("should not unlock a locked SAR that has no completion date", async () => {
+      const existingLockedAt = new Date("2026-09-15T00:00:00.000Z");
+      await createSAR({
+        lockedAt: existingLockedAt,
+        completionDate: null,
+        dueDate: null,
+      });
+
+      await importSARs([createSARImportRow({ due_date: DUE_DATE })]);
+
+      expect(await findSAR()).toEqual(
+        expect.objectContaining({ lockedAt: existingLockedAt, dueDate: null }),
+      );
+    });
+
+    test("should lock a reopened SAR again once it's completed", async () => {
+      const existingLockedAt = new Date("2026-09-15T00:00:00.000Z");
+      await createSAR({
+        lockedAt: existingLockedAt,
+        completionDate: existingLockedAt,
+      });
+
+      await importSARs([createSARImportRow()]);
+      await importSARs([
+        createSARImportRow({ completion_date: COMPLETION_DATE }),
+      ]);
+
+      expect((await findSAR())?.lockedAt).toEqual(COMPLETION_DATE);
     });
   });
 
@@ -432,15 +515,29 @@ describe("import SAR data", () => {
     });
 
     test("should not update or log an event for a locked SAR", async () => {
-      await createSAR({
-        lockedAt: new Date("2026-09-15T00:00:00.000Z"),
-        dueDate: null,
-      });
+      const lockedAt = new Date("2026-09-15T00:00:00.000Z");
+      await createSAR({ lockedAt, completionDate: lockedAt, dueDate: null });
 
-      await importSARs([createSARImportRow({ due_date: DUE_DATE })]);
+      await importSARs([
+        createSARImportRow({ completion_date: lockedAt, due_date: DUE_DATE }),
+      ]);
 
       expect((await findSAR())?.dueDate).toBeNull();
       expect(await findDataUpdatedEvents(testPrismaClient)).toEqual([]);
+    });
+
+    test("should log an OPII event for a locked SAR reopened in MO", async () => {
+      const lockedAt = new Date("2026-09-15T00:00:00.000Z");
+      await createSAR({ lockedAt, completionDate: lockedAt });
+
+      await importSARs([createSARImportRow()]);
+
+      expect(
+        await findDataUpdatedEvents(
+          testPrismaClient,
+          SAREventType.DataUpdatedOPII,
+        ),
+      ).toHaveLength(1);
     });
 
     test("should not log a second event of a type a SAR already got in this run", async () => {

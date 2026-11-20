@@ -15,11 +15,14 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import { isTRPCClientError } from "@trpc/client";
 import { pick } from "lodash";
 import { flowResult, makeAutoObservable, reaction, runInAction } from "mobx";
 import moment from "moment";
+import toast from "react-hot-toast";
 
 import {
+  type AppRouter,
   compareSeverityRanks,
   getChargeSeverityRank,
   getMostSevereCharges,
@@ -79,6 +82,7 @@ import {
 import { InsightDescriptionContext } from "../components/Summary/insightsUtils";
 import { RiskProfileCardData } from "../components/Summary/ReportRiskProfileSummaryCard";
 import { SignatureData } from "../components/Summary/ReportSignature";
+import { ERROR_TOAST_DURATION } from "../datastores/constants";
 import { SentencingStore } from "../datastores/SentencingStore";
 import { FormCharge } from "../datastores/types";
 import {
@@ -131,6 +135,10 @@ const RECOMMENDATION_FIELDS = [
 ] as const;
 
 const EMPTY_SECTION = { completed: 0, total: 0 };
+
+// Every locked-SAR toast shares this id, so a burst of rejected saves shows
+// one toast instead of one per save
+export const SAR_LOCKED_TOAST_ID = "sar-locked";
 
 // All SAR sections that contribute to progress (excludes read-only Summary)
 type ProgressSection = Exclude<SARSectionName, SARSection.SUMMARY>;
@@ -450,10 +458,51 @@ export class SARDetailsPresenter implements Hydratable {
     return this.mostSevereCharges.length > 1;
   }
 
-  // TODO(MO-13053): Use the full lock state once SAR locking ships, so a
-  // downloaded report is locked and a reopened one is not.
+  // Matches the server, which rejects every edit to a SAR with lockedAt set
   get isLocked(): boolean {
-    return !!this.SARData?.completionDate;
+    return !!this.SARData?.lockedAt;
+  }
+
+  /**
+   * Runs save, which writes to the SAR or one of its history records and then
+   * applies the change locally, and returns whether it saved. The server
+   * rejects the write with CONFLICT when the SAR locked after this page loaded
+   * it, such as when the import recorded its completion. In that case save
+   * stops before its local change, and this reloads the SAR so the page shows
+   * it as locked, tells the user, and returns false. Any other error is
+   * rethrown.
+   */
+  async saveUnlessLocked(
+    sarId: string,
+    save: () => Promise<void>,
+  ): Promise<boolean> {
+    try {
+      await save();
+      return true;
+    } catch (e) {
+      if (!isTRPCClientError<AppRouter>(e) || e.data?.code !== "CONFLICT") {
+        throw e;
+      }
+      const data = await this.sentencingStore.apiClient.getSARDetails(sarId);
+      runInAction(() => {
+        this.SARData = data;
+      });
+      toast("This report has been locked and can no longer be edited.", {
+        id: SAR_LOCKED_TOAST_ID,
+        duration: ERROR_TOAST_DURATION,
+      });
+      return false;
+    }
+  }
+
+  // Returns whether the server accepted the updates. See saveUnlessLocked.
+  private saveSARDetails(
+    sarId: string,
+    updates: Partial<MutableSARAttributes>,
+  ): Promise<boolean> {
+    return this.saveUnlessLocked(sarId, async () => {
+      await this.sentencingStore.apiClient.updateSARDetails(sarId, updates);
+    });
   }
 
   async updateMostSevereOffenseName(offenseName: string): Promise<void> {
@@ -465,10 +514,11 @@ export class SARDetailsPresenter implements Hydratable {
       sarData.mostSevereOffenseName = offenseName;
     });
 
-    await this.sentencingStore.apiClient.updateSARDetails(this.SARData.id, {
+    const updates = {
       mostSevereOffenseName: offenseName,
       status: this.statusForUpdate,
-    });
+    };
+    if (!(await this.saveSARDetails(this.SARData.id, updates))) return;
 
     if (offenseChanged) this.loadInsight();
   }
@@ -518,7 +568,7 @@ export class SARDetailsPresenter implements Hydratable {
     isVictimImpactOnly: boolean | null,
   ): Promise<void> {
     const sarData = this.SARData;
-    if (!sarData) return;
+    if (!sarData || this.isLocked) return;
 
     const prev = {
       reportType: sarData.reportType,
@@ -530,10 +580,11 @@ export class SARDetailsPresenter implements Hydratable {
     });
 
     try {
-      await this.sentencingStore.apiClient.updateSARDetails(sarData.id, {
+      const updates = {
         reportType: reportType,
         isVictimImpactOnly: isVictimImpactOnly,
-      });
+      };
+      if (!(await this.saveSARDetails(sarData.id, updates))) return;
       runInAction(() => {
         this.isChangingReportType = false;
       });
@@ -573,12 +624,13 @@ export class SARDetailsPresenter implements Hydratable {
     });
 
     try {
-      await this.sentencingStore.apiClient.updateSARDetails(sarData.id, {
+      const updates = {
         officerSignature: signature,
         officerTitle: title,
         officerLastSignedAt: now,
         status: this.statusForUpdate,
-      });
+      };
+      if (!(await this.saveSARDetails(sarData.id, updates))) return;
       runInAction(() => {
         this.updateLocalStatus(this.statusForUpdate);
         this.sentencingStore.analyticsStore.trackSARSignatureAdded({
@@ -616,12 +668,13 @@ export class SARDetailsPresenter implements Hydratable {
     });
 
     try {
-      await this.sentencingStore.apiClient.updateSARDetails(sarData.id, {
+      const updates = {
         supervisorSignature: signature,
         supervisorTitle: title,
         supervisorLastSignedAt: now,
         status: this.statusForUpdate,
-      });
+      };
+      if (!(await this.saveSARDetails(sarData.id, updates))) return;
       runInAction(() => {
         this.updateLocalStatus(this.statusForUpdate);
         this.sentencingStore.analyticsStore.trackSARSignatureAdded({
@@ -946,10 +999,7 @@ export class SARDetailsPresenter implements Hydratable {
       [fieldName]: value,
       status: this.statusForUpdate,
     };
-    await this.sentencingStore.apiClient.updateSARDetails(
-      this.SARData.id,
-      updates,
-    );
+    if (!(await this.saveSARDetails(this.SARData.id, updates))) return;
 
     // Update local status after successful save
     runInAction(() => {
@@ -996,10 +1046,7 @@ export class SARDetailsPresenter implements Hydratable {
       ...(division !== undefined ? { division } : {}),
       status: this.statusForUpdate,
     };
-    await this.sentencingStore.apiClient.updateSARDetails(
-      this.SARData.id,
-      updates,
-    );
+    if (!(await this.saveSARDetails(this.SARData.id, updates))) return;
 
     runInAction(() => {
       this.updateLocalStatus(this.statusForUpdate);
@@ -1043,10 +1090,7 @@ export class SARDetailsPresenter implements Hydratable {
         })),
         status: this.statusForUpdate,
       };
-      await this.sentencingStore.apiClient.updateSARDetails(
-        this.SARData.id,
-        updates,
-      );
+      if (!(await this.saveSARDetails(this.SARData.id, updates))) return;
 
       // Update local status after successful save
       runInAction(() => {
@@ -1078,10 +1122,7 @@ export class SARDetailsPresenter implements Hydratable {
       needsToBeAddressed: values as SAR["needsToBeAddressed"],
       status: this.statusForUpdate,
     };
-    await this.sentencingStore.apiClient.updateSARDetails(
-      this.SARData.id,
-      updates,
-    );
+    if (!(await this.saveSARDetails(this.SARData.id, updates))) return;
 
     // Update local status after successful save
     runInAction(() => {
@@ -1103,10 +1144,7 @@ export class SARDetailsPresenter implements Hydratable {
       otherNeedToBeAddressed: value,
       status: this.statusForUpdate,
     };
-    await this.sentencingStore.apiClient.updateSARDetails(
-      this.SARData.id,
-      updates,
-    );
+    if (!(await this.saveSARDetails(this.SARData.id, updates))) return;
 
     // Update local status after successful save
     runInAction(() => {
@@ -1128,10 +1166,7 @@ export class SARDetailsPresenter implements Hydratable {
       mitigatingFactors: values as SAR["mitigatingFactors"],
       status: this.statusForUpdate,
     };
-    await this.sentencingStore.apiClient.updateSARDetails(
-      this.SARData.id,
-      updates,
-    );
+    if (!(await this.saveSARDetails(this.SARData.id, updates))) return;
 
     // Update local status after successful save
     runInAction(() => {
@@ -1153,10 +1188,7 @@ export class SARDetailsPresenter implements Hydratable {
       otherMitigatingFactor: value,
       status: this.statusForUpdate,
     };
-    await this.sentencingStore.apiClient.updateSARDetails(
-      this.SARData.id,
-      updates,
-    );
+    if (!(await this.saveSARDetails(this.SARData.id, updates))) return;
 
     // Update local status after successful save
     runInAction(() => {
@@ -1205,10 +1237,7 @@ export class SARDetailsPresenter implements Hydratable {
       updates.metadata = this.metadata as SARMetadata;
     }
 
-    await this.sentencingStore.apiClient.updateSARDetails(
-      this.SARData.id,
-      updates,
-    );
+    if (!(await this.saveSARDetails(this.SARData.id, updates))) return;
 
     runInAction(() => {
       this.updateLocalStatus(this.statusForUpdate);
@@ -1304,7 +1333,7 @@ export class SARDetailsPresenter implements Hydratable {
 
   async saveORASData(data: ORASFormData): Promise<void> {
     const sarData = this.SARData;
-    if (!sarData) return;
+    if (!sarData || this.isLocked) return;
 
     type ScoredDomain = DomainConfig & {
       scoreField: keyof ORASFormData;
@@ -1363,7 +1392,7 @@ export class SARDetailsPresenter implements Hydratable {
       updates.metadata = this.metadata as SARMetadata;
     }
 
-    await this.sentencingStore.apiClient.updateSARDetails(sarData.id, updates);
+    if (!(await this.saveSARDetails(sarData.id, updates))) return;
 
     runInAction(() => {
       this.updateLocalStatus(this.statusForUpdate);
@@ -1394,7 +1423,7 @@ export class SARDetailsPresenter implements Hydratable {
       updates.metadata = this.metadata as SARMetadata;
     }
 
-    await this.sentencingStore.apiClient.updateSARDetails(sarId, updates);
+    if (!(await this.saveSARDetails(sarId, updates))) return;
 
     // Update local status after successful save
     runInAction(() => {
@@ -1417,10 +1446,7 @@ export class SARDetailsPresenter implements Hydratable {
       status: this.statusForUpdate,
     };
 
-    await this.sentencingStore.apiClient.updateSARDetails(
-      this.SARData.id,
-      updates,
-    );
+    if (!(await this.saveSARDetails(this.SARData.id, updates))) return;
 
     runInAction(() => {
       this.updateLocalStatus(this.statusForUpdate);
@@ -1442,10 +1468,7 @@ export class SARDetailsPresenter implements Hydratable {
       status: this.statusForUpdate,
     };
 
-    await this.sentencingStore.apiClient.updateSARDetails(
-      this.SARData.id,
-      updates,
-    );
+    if (!(await this.saveSARDetails(this.SARData.id, updates))) return;
 
     runInAction(() => {
       this.updateLocalStatus(this.statusForUpdate);
@@ -1467,10 +1490,7 @@ export class SARDetailsPresenter implements Hydratable {
       status: this.statusForUpdate,
     };
 
-    await this.sentencingStore.apiClient.updateSARDetails(
-      this.SARData.id,
-      updates,
-    );
+    if (!(await this.saveSARDetails(this.SARData.id, updates))) return;
 
     runInAction(() => {
       this.updateLocalStatus(this.statusForUpdate);
@@ -1492,10 +1512,7 @@ export class SARDetailsPresenter implements Hydratable {
       status: this.statusForUpdate,
     };
 
-    await this.sentencingStore.apiClient.updateSARDetails(
-      this.SARData.id,
-      updates,
-    );
+    if (!(await this.saveSARDetails(this.SARData.id, updates))) return;
 
     runInAction(() => {
       this.updateLocalStatus(this.statusForUpdate);
@@ -1651,10 +1668,11 @@ export class SARDetailsPresenter implements Hydratable {
     });
 
     // Persist to backend with updated status
-    await this.sentencingStore.apiClient.updateSARDetails(this.SARData.id, {
+    const updates = {
       metadata: updatedMetadata,
       status: this.statusForUpdate,
-    } as Partial<MutableSARAttributes>);
+    } as Partial<MutableSARAttributes>;
+    if (!(await this.saveSARDetails(this.SARData.id, updates))) return;
 
     // Update local status after successful save
     runInAction(() => {

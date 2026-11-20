@@ -64,9 +64,7 @@ export const EmploymentHistoryCard: React.FC<EmploymentHistoryCardProps> =
       }
     };
 
-    const handleDelete = async (id: string) => {
-      await presenter.deleteEmploymentHistory(id);
-    };
+    const handleDelete = (id: string) => presenter.deleteEmploymentHistory(id);
 
     const handleUndo = async (data: Omit<EmploymentHistory, "id">) => {
       await presenter.createEmploymentHistory(data);
