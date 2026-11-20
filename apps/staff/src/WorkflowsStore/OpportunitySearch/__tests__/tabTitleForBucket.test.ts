@@ -166,7 +166,6 @@ const OVERRIDES_COVERED_VIA_SUBCLASS = [
 ];
 
 const OVERRIDES_WITHOUT_FIXTURES = [
-  "UsAzTransferToAdministrativeSupervisionOpportunity",
   "UsAzTransferToAdministrativeSupervisionV2Opportunity",
   // Withheld rather than guessed at. tabCountCoverage.test.ts proves the
   // list that decides this.
