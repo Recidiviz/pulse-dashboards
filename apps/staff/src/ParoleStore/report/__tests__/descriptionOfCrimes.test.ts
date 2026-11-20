@@ -15,8 +15,14 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { DescriptionOfCrimesInput, ParoleOffense } from "~datatypes";
+import {
+  DescriptionOfCrimesInput,
+  paroleBoardReportSchema,
+  paroleCasesFixtureByState,
+  ParoleOffense,
+} from "~datatypes";
 
+import { paroleBoardReportsFixture } from "../../../../tools/fixtures/paroleBoardReports";
 import { resolveDescriptionOfCrimes } from "../descriptionOfCrimes";
 import { resolveOffenseInformation } from "../offenseInformation";
 
@@ -224,5 +230,36 @@ describe("resolveDescriptionOfCrimes", () => {
     });
 
     expect(section.rows.map((row) => row.id)).toEqual(["1001"]);
+  });
+});
+
+describe("the offline report fixture", () => {
+  // The fixture's rows key on the offline case's synthetic offense ids, so
+  // the two fixtures have to stay in step.
+  it("resolves to one described offense, two empty ones, and one that left Atlas", () => {
+    const report = paroleBoardReportSchema.parse(
+      paroleBoardReportsFixture.report,
+    );
+    const { offenses } =
+      paroleCasesFixtureByState.US_ID[report.pseudonymizedId].offenseHistory;
+
+    const section = resolveDescriptionOfCrimes(
+      offenses,
+      report.sections.descriptionOfCrimes,
+    );
+
+    expect(
+      section.rows.map(({ id, status, fields }) => [
+        id,
+        status,
+        fields.description.source,
+        fields.residentComments.source,
+      ]),
+    ).toEqual([
+      ["900101", "IN_ATLAS", "PHI", "PHI"],
+      ["900102", "IN_ATLAS", "ATLAS", "ATLAS"],
+      ["900103", "IN_ATLAS", "ATLAS", "ATLAS"],
+      ["900099", "NO_LONGER_IN_ATLAS", "PHI", "ATLAS"],
+    ]);
   });
 });

@@ -49,7 +49,7 @@ import {
   SectionStack,
 } from "../shared";
 import { offenseFlagLabel } from "./offenseFlagLabel";
-import { reportLinkButtonStyles } from "./report/reportFieldControls";
+import { NoLongerInAtlasNote } from "./report/NoLongerInAtlasNote";
 import { Removal, useRemoveWithUndo } from "./report/useRemoveWithUndo";
 import { UsIdCaseDetails } from "./UsIdCaseDetails";
 import { UsIdSentencingDate } from "./UsIdSentencingDate";
@@ -79,18 +79,6 @@ const OffenseFlag = styled.div`
 const OffenseFact = styled(ParoleFactStack)`
   flex: 0 0 auto;
   min-width: ${rem(164)};
-`;
-
-const NoLongerInAtlasNote = styled.div`
-  ${typography.Sans14}
-  display: flex;
-  align-items: center;
-  gap: ${rem(spacing.sm)};
-  color: ${palette.slate70};
-`;
-
-const RemoveButton = styled.button.attrs({ type: "button" })`
-  ${reportLinkButtonStyles}
 `;
 
 const LIFE = "Life";
@@ -292,15 +280,10 @@ function NoLongerInAtlasCard({
       <OffenseCardHeading>
         <ParoleRecordHeading>{row.label}</ParoleRecordHeading>
         {mode === "EDIT" && (
-          <NoLongerInAtlasNote>
-            No longer in Atlas. Your entries are saved.
-            <RemoveButton
-              aria-label={`Remove ${row.label ?? "offense"}`}
-              onClick={onRemove}
-            >
-              Remove
-            </RemoveButton>
-          </NoLongerInAtlasNote>
+          <NoLongerInAtlasNote
+            label={row.label ?? "offense"}
+            onRemove={onRemove}
+          />
         )}
       </OffenseCardHeading>
       <FactRow>

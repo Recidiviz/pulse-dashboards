@@ -108,6 +108,44 @@ export const paroleBoardReportsFixture = {
           },
         },
       },
+      descriptionOfCrimes: {
+        rows: {
+          [CORRECTED_OFFENSE_ID]: {
+            source: "ATLAS",
+            atlasLabel: "Armed Robbery §18-6501, Case # 2021-CF-0489",
+            fields: {
+              description: {
+                value:
+                  "The resident showed a gas station clerk a handgun and " +
+                  "demanded the cash in the register, then left with about " +
+                  "$400.\n\nOfficers arrested them at home the next morning.",
+                updatedBy: PHI_EMAIL,
+                updatedAt: EDITED_AT,
+              },
+              residentComments: {
+                value:
+                  "Says they were using methamphetamine daily at the time " +
+                  "and needed money for it.",
+                updatedBy: PHI_EMAIL,
+                updatedAt: EDITED_AT,
+              },
+            },
+          },
+          // The same offense that dropped out of Atlas in Offense
+          // Information, which stays here because the PHI described it.
+          "900099": {
+            source: "ATLAS",
+            atlasLabel: "Burglary §18-1401, Case # 2019-CF-0077",
+            fields: {
+              description: {
+                value: "Entered a closed business at night through a window.",
+                updatedBy: PHI_EMAIL,
+                updatedAt: EDITED_AT,
+              },
+            },
+          },
+        },
+      },
       criminalHistory: {
         fields: {
           detainersWarrantsNoContactOrders: {

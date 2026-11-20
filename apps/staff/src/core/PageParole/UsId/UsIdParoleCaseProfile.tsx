@@ -38,6 +38,7 @@ import {
 } from "../../../ParoleStore/presenters/ParoleBoardReportPresenter";
 import { resolveCommunityReentryPlan } from "../../../ParoleStore/report/communityReentryPlan";
 import { resolveCriminalHistory } from "../../../ParoleStore/report/criminalHistory";
+import { resolveDescriptionOfCrimes } from "../../../ParoleStore/report/descriptionOfCrimes";
 import { resolveOffenseInformation } from "../../../ParoleStore/report/offenseInformation";
 import { resolvePersonalHistory } from "../../../ParoleStore/report/personalHistory";
 import { resolveSummary } from "../../../ParoleStore/report/summary";
@@ -51,6 +52,7 @@ import { SectionAnchor } from "../components/SectionAnchor";
 import { PAROLE_SECTION_IDS } from "../components/shared";
 import { UsIdCommunityReentryPlanSection } from "../components/US_ID/UsIdCommunityReentryPlanSection";
 import { UsIdCriminalHistorySection } from "../components/US_ID/UsIdCriminalHistorySection";
+import { UsIdDescriptionOfCrimesSection } from "../components/US_ID/UsIdDescriptionOfCrimesSection";
 import { UsIdHearingHistorySection } from "../components/US_ID/UsIdHearingHistorySection";
 import { UsIdInstitutionalHistorySection } from "../components/US_ID/UsIdInstitutionalHistorySection";
 import { UsIdOffenseHistorySection } from "../components/US_ID/UsIdOffenseHistorySection";
@@ -68,6 +70,11 @@ import { ParoleCaseProfileLayout } from "../ParoleCaseProfile/ParoleCaseProfileL
 const SECTION_NAV: ReadonlyArray<ParoleSectionNavItem & { reportOnly?: true }> =
   [
     { id: PAROLE_SECTION_IDS.offenseHistory, label: "Offense Information" },
+    {
+      id: PAROLE_SECTION_IDS.descriptionOfCrimes,
+      label: "Description of Crime(s)",
+      reportOnly: true,
+    },
     {
       id: PAROLE_SECTION_IDS.institutionalHistory,
       label: "Institutional History",
@@ -174,6 +181,30 @@ const UsIdParoleCaseProfileContents = observer(
             }
           />
         </SectionAnchor>
+
+        {mode && (
+          <SectionAnchor id={PAROLE_SECTION_IDS.descriptionOfCrimes}>
+            <UsIdDescriptionOfCrimesSection
+              mode={mode}
+              section={resolveDescriptionOfCrimes(
+                caseDetail.offenseHistory.offenses,
+                presenter.report?.sections.descriptionOfCrimes,
+              )}
+              onSave={(row, field, value) =>
+                presenter.setRowValues(
+                  "descriptionOfCrimes",
+                  reportRowFor(row),
+                  {
+                    [field]: value,
+                  },
+                )
+              }
+              onRemove={(row) =>
+                presenter.removeRow("descriptionOfCrimes", row)
+              }
+            />
+          </SectionAnchor>
+        )}
 
         <SectionAnchor id={PAROLE_SECTION_IDS.institutionalHistory}>
           <UsIdInstitutionalHistorySection

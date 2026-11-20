@@ -176,6 +176,7 @@ describe("UsIdParoleCaseProfile with the PHI report", () => {
   // place each entry where its section renders.
   const REPORT_NAV_LABELS = [
     "Offense Information",
+    "Description of Crime(s)",
     "Institutional History",
     "Criminal History",
     "Personal History",
@@ -335,6 +336,42 @@ describe("UsIdParoleCaseProfile with the PHI report", () => {
           atlasLabel: `${first.conviction} §${first.statute}, Case # ${first.docket}`,
         },
         { sentencingDate: null },
+      ),
+    );
+  });
+
+  it("saves an offense's description to its row, with its label", async () => {
+    render(
+      <MemoryRouter>
+        <UsIdParoleCaseProfile
+          caseDetail={{
+            ...CASE,
+            recordId: "us_id_000001",
+            hearingDate: "2026-12-01",
+          }}
+          config={US_ID_CONFIG.paroleConfig}
+        />
+      </MemoryRouter>,
+    );
+
+    const [firstBox] = await screen.findAllByLabelText("Description");
+    fireEvent.focus(firstBox);
+    fireEvent.change(firstBox, {
+      target: { value: "Showed a store clerk a handgun." },
+    });
+    fireEvent.blur(firstBox);
+
+    const [first] = CASE.offenseHistory.offenses;
+    await waitFor(() =>
+      expect(setParoleBoardReportRowValues).toHaveBeenCalledWith(
+        { recordId: "us_id_000001", reportId: "new_report" },
+        "descriptionOfCrimes",
+        {
+          id: first.id,
+          source: "ATLAS",
+          atlasLabel: `${first.conviction} §${first.statute}, Case # ${first.docket}`,
+        },
+        { description: "Showed a store clerk a handgun." },
       ),
     );
   });

@@ -35,6 +35,8 @@ export type ReportTextBox<Field extends string> = {
   label: string;
   // The data sheet's character limit for the box.
   maxLength: number;
+  // Shows in the empty box, such as "Enter description".
+  placeholder?: string;
 };
 
 /**
@@ -68,6 +70,7 @@ export function ReportTextBoxes<Field extends string>({
           value={values[box.field]}
           onSave={(value) => onSave(box.field, value)}
           maxLength={box.maxLength}
+          placeholder={box.placeholder}
         />
       ))}
     </Stack>
