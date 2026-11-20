@@ -328,36 +328,123 @@ describe("UserContext", () => {
       ).resolves.toBeUndefined();
     });
 
-    it("re-throws errors that are not session expiry, without redirecting", async () => {
+    describe("transient failure retries", () => {
+      const RETRY_WINDOW_MS = 250 + 1000;
+      const credentials = { accessToken: "token" };
       const networkError = Object.assign(new Error("Network error"), {
         name: "NO_NETWORK",
         code: "NO_NETWORK",
         type: "NO_NETWORK",
       });
-      mockGetCredentials.mockRejectedValue(networkError);
 
-      mockUseAuth0.mockReturnValue({
-        user: mockUser,
-        isLoading: false,
-        getCredentials: mockGetCredentials,
-        clearSession: mockClearSession,
-        clearCredentials: mockClearCredentials,
+      beforeEach(() => {
+        jest.useFakeTimers({ advanceTimers: true });
       });
 
-      const wrapper = ({ children }: { children: React.ReactNode }) => (
-        <UserContextProvider isSkipAuthUser={false}>
-          {children}
-        </UserContextProvider>
-      );
+      afterEach(() => {
+        jest.useRealTimers();
+      });
 
-      const { result } = renderHook(() => useUserContext(), { wrapper });
+      const renderAfterMount = async () => {
+        mockGetCredentials.mockResolvedValue(credentials);
+        mockUseAuth0.mockReturnValue({
+          user: mockUser,
+          isLoading: false,
+          getCredentials: mockGetCredentials,
+          clearSession: mockClearSession,
+          clearCredentials: mockClearCredentials,
+        });
 
-      await expect(
-        result.current.getCredentials(undefined, undefined, {
+        const wrapper = ({ children }: { children: React.ReactNode }) => (
+          <UserContextProvider isSkipAuthUser={false}>
+            {children}
+          </UserContextProvider>
+        );
+
+        const { result } = renderHook(() => useUserContext(), { wrapper });
+        await waitFor(() =>
+          expect(mockGetCredentials).toHaveBeenCalledTimes(1),
+        );
+        mockGetCredentials.mockClear();
+        return result;
+      };
+
+      it("retries a transient failure and resolves once getCredentials succeeds", async () => {
+        const result = await renderAfterMount();
+        mockGetCredentials.mockRejectedValueOnce(networkError);
+
+        const call = result.current.getCredentials(undefined, undefined, {
           audience: "test-audience",
-        }),
-      ).rejects.toThrow("Network error");
-      expect(mockClearCredentials).not.toHaveBeenCalled();
+        });
+        await jest.advanceTimersByTimeAsync(RETRY_WINDOW_MS);
+
+        await expect(call).resolves.toEqual(credentials);
+        expect(mockGetCredentials).toHaveBeenCalledTimes(2);
+        expect(mockClearCredentials).not.toHaveBeenCalled();
+      });
+
+      it("rethrows once retries run out, without redirecting", async () => {
+        const result = await renderAfterMount();
+        mockGetCredentials.mockRejectedValue(networkError);
+
+        const rejection = result.current
+          .getCredentials(undefined, undefined, { audience: "test-audience" })
+          .then(
+            () => undefined,
+            (error: unknown) => error,
+          );
+        await jest.advanceTimersByTimeAsync(RETRY_WINDOW_MS);
+
+        expect(await rejection).toBe(networkError);
+        expect(mockGetCredentials).toHaveBeenCalledTimes(3);
+        expect(mockClearCredentials).not.toHaveBeenCalled();
+      });
+
+      it("shares one retry sequence between concurrent callers", async () => {
+        const result = await renderAfterMount();
+        mockGetCredentials.mockRejectedValueOnce(networkError);
+
+        const call1 = result.current.getCredentials(undefined, undefined, {
+          audience: "test-audience",
+        });
+        const call2 = result.current.getCredentials(undefined, undefined, {
+          audience: "test-audience",
+        });
+        await jest.advanceTimersByTimeAsync(RETRY_WINDOW_MS);
+
+        await expect(call1).resolves.toEqual(credentials);
+        await expect(call2).resolves.toEqual(credentials);
+        expect(mockGetCredentials).toHaveBeenCalledTimes(2);
+      });
+
+      it.each([
+        [
+          "login_required",
+          Object.assign(new Error("Login required"), {
+            name: "login_required",
+            code: "login_required",
+          }),
+        ],
+        [
+          "CRYPTO_EXCEPTION",
+          Object.assign(new Error("Crypto exception"), {
+            name: "CRYPTO_EXCEPTION",
+            code: "CRYPTO_EXCEPTION",
+            type: "CRYPTO_EXCEPTION",
+          }),
+        ],
+      ])("does not retry %s", async (_, error) => {
+        const result = await renderAfterMount();
+        mockGetCredentials.mockRejectedValueOnce(error);
+
+        const call = result.current
+          .getCredentials(undefined, undefined, { audience: "test-audience" })
+          .catch(() => undefined);
+        await jest.advanceTimersByTimeAsync(RETRY_WINDOW_MS);
+        await call;
+
+        expect(mockGetCredentials).toHaveBeenCalledTimes(1);
+      });
     });
 
     it.each([

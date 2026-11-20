@@ -42,6 +42,12 @@ import { logoutIntercom } from "./intercomLogout";
 // never goes out with a token that expires in flight.
 export const ACCESS_TOKEN_MIN_TTL_SECONDS = 60;
 
+// Delays before each retry of a getCredentials() failure that is neither
+// session expiry nor a keystore failure (e.g. a dropped network request or a
+// web IndexedDB race). Rethrowing those immediately fails the tRPC request the
+// credentials were for, even though a moment later the call would succeed.
+const TRANSIENT_RETRY_DELAYS_MS = [250, 1000];
+
 interface UserContextType {
   isLoading: boolean;
   /**
@@ -105,7 +111,7 @@ export const UserContextProvider: React.FC<{
     (...args) => {
       if (inFlightRef.current) return inFlightRef.current;
 
-      const request = (async () => {
+      const fetchCredentials = async (attempt: number) => {
         try {
           return await getCredentials(...args);
         } catch (error) {
@@ -142,7 +148,9 @@ export const UserContextProvider: React.FC<{
               "auth.keystore_failure",
               extractErrorDetails(error),
             );
-          } else {
+            throw error;
+          }
+          if (attempt >= TRANSIENT_RETRY_DELAYS_MS.length) {
             // Keep the stored session: signing out here would end an
             // in-progress recording over a failure the next attempt can
             // recover from.
@@ -150,10 +158,20 @@ export const UserContextProvider: React.FC<{
               "auth.refresh_transient_failure",
               extractErrorDetails(error),
             );
+            throw error;
           }
-          throw error;
+          Sentry.logger.warn("auth.get_credentials.transient_retry", {
+            ...extractErrorDetails(error),
+            attempt: attempt + 1,
+          });
+          await new Promise((resolve) =>
+            setTimeout(resolve, TRANSIENT_RETRY_DELAYS_MS[attempt]),
+          );
+          return fetchCredentials(attempt + 1);
         }
-      })();
+      };
+
+      const request = fetchCredentials(0);
 
       inFlightRef.current = request;
       // Clears the in-flight ref once settled. `request` itself is returned
