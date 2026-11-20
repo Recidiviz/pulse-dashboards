@@ -65,7 +65,7 @@ export const miBaseReviewClassificationQuestions = [
         title:
           "Number of misconducts for assault, homicide, sexual violence, inciting a riot or strike",
         description:
-          "Auto-fills misconduct counts based on defined windows and where each incident date falls. If every row in Q4 is 0, the prisoner can’t score above Level IV, even if their total points are higher.",
+          "Auto-fills misconduct counts based on defined windows and where each incident date falls",
         autofilled: true,
         type: "MULTIPLE",
         note: {
