@@ -19,7 +19,7 @@ import { MoveToButton } from "./MoveToButton";
 
 export default {};
 
-// In the action bar for CCF on September 15, before "Delete hearing".
+// In the action bar for CCF on September 15, after "Delete hearing".
 export const Default = () => (
   <MoveToButton label="CCF" date="2026-09-15" onClick={() => undefined} />
 );

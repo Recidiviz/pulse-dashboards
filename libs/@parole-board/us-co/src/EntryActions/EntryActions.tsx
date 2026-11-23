@@ -55,8 +55,8 @@ export interface EntryActionsProps {
   /** Called by the question's "Cancel" and by Escape. */
   onDeleteCancel(): void;
   /**
-   * Actions shown before "Delete hearing", such as "Move to…" and a meeting's
-   * "Cancel". They're hidden while the delete question is open.
+   * Actions shown before "Delete hearing", such as a meeting's "Cancel".
+   * They're hidden while the delete question is open.
    */
   children?: ReactNode;
 }
