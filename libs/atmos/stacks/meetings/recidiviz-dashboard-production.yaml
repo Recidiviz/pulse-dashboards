@@ -42,6 +42,10 @@ components:
           - "https://recidiviz-meetings.web.app"
           - "https://meet.recidiviz.org"
           - "https://label-studio.recidiviz.org"
+        # The OpenAI project that Meetings prod, staging, and dev API keys all call.
+        # Its PSP records land in this project's bucket, staging traffic included.
+        openai_psp_project_ids:
+          - proj_CGQ6krTCqRZLJcOwe1A7U5oy
 
     postgres-bq-data-transfer:
       vars:

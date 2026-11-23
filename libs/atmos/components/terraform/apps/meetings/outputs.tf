@@ -34,3 +34,13 @@ output "additional_databases" {
   description = "The names of the per-state databases created in the Cloud SQL instance"
   value       = local.additional_databases
 }
+
+output "openai_psp_storage_registration" {
+  description = "The values to enter in the OpenAI console's Connect external storage form (GCP tab), or null when no OpenAI PSP project is configured."
+  value = local.openai_psp_enabled ? {
+    bucket_name                      = module.openai_psp_bucket[0].names[local.openai_psp_bucket_name]
+    workload_identity_project_number = var.project_number
+    workload_identity_pool_id        = local.openai_psp_pool_id
+    workload_identity_provider_id    = local.openai_psp_provider_id
+  } : null
+}

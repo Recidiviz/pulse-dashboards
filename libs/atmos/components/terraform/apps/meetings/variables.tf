@@ -159,3 +159,14 @@ variable "database_public_ip_enabled" {
   description = "Whether the SQL instance keeps a public IPv4 address. Only turn off after private_vpc_egress is validated for this service."
   default     = true
 }
+
+variable "openai_psp_project_ids" {
+  type        = list(string)
+  description = "OpenAI project IDs (proj_...) allowed to write Private Safety Processing records to this project's meetings-openai-psp bucket. When empty, none of the OpenAI PSP resources are created."
+  default     = []
+
+  validation {
+    condition     = alltrue([for id in var.openai_psp_project_ids : can(regex("^proj_[A-Za-z0-9]+$", id))])
+    error_message = "ERROR: Each OpenAI project ID must look like proj_ followed by letters and digits."
+  }
+}
