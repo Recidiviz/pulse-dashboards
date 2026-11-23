@@ -21,8 +21,10 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { Mock } from "vitest";
 
 import type { ParoleBoardHost } from "~@parole-board/common";
+import { initModuleTrpcClients } from "~trpc-client-utils";
 
 import { useRootStore } from "../../../../components/StoreProvider";
+import { queryClient } from "../../../../reactQuery/client";
 import { PAROLE_PATHS } from "../../../views";
 import { UsCoParolePublicCalendarView } from "../UsCoParolePublicCalendarView";
 
@@ -64,11 +66,22 @@ function renderAt(path: string) {
   );
 }
 
+// RootStore's constructor sets up the module clients, which the host's
+// calendar client comes from; this test mocks RootStore.
+beforeAll(() => {
+  initModuleTrpcClients({
+    url: "https://modules.example.test",
+    tokenStore: {},
+    queryClient,
+  });
+});
+
 describe("UsCoParolePublicCalendarView", () => {
   beforeEach(() => {
     adminProps.length = 0;
     adminFailure.failing = false;
     (useRootStore as Mock).mockReturnValue(rootStore);
+    vi.stubEnv("VITE_MODULE_BACKEND_URL", "https://modules.example.test");
   });
 
   it("shows the admin page skeleton while the admin tool's code loads", async () => {

@@ -124,33 +124,37 @@ async function resolveCalendar<Code extends string>(
 }
 
 /**
- * A signed-in staff user in the state named by the StateCode header. The
- * header may name a state with no Calendar database; the editor procedure then
- * refuses it as another state's.
+ * A signed-in staff user who may act in the given state, which comes from the
+ * route the procedure serves. It builds on the Calendar module's protected
+ * procedure, which reads the TenantId header into ctx.tenantId and applies the
+ * module registry's tenant and feature-variant gating. The header must also
+ * name the given state, so a Recidiviz user acting in another state is
+ * refused too. ctx.stateCode is the given state.
  */
-export const calendarAuthedProcedure = protectedProcedure;
+export function calendarAuthedProcedure(stateCode: string) {
+  return protectedProcedure.use(async ({ ctx, next }) => {
+    if (ctx.tenantId !== stateCode) {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: `This calendar belongs to ${stateCode}`,
+      });
+    }
+    return next({ ctx: { stateCode } });
+  });
+}
 
 /**
- * Builds the editor procedure for one fixed calendar. The caller must be in
- * the calendar's state (the StateCode header names it, and
- * calendarAuthedProcedure has checked the user may act there) and have the
- * editor route from the calendar's settings, unless they're a Recidiviz user.
- * Both checks run before any query; only then does it open the calendar's own
- * state's Calendar database, never the one the header names. ctx.prisma
- * is that database's client and ctx.calendar the resolved calendar.
+ * Builds the editor procedure for one fixed calendar. The caller must be
+ * allowed in the calendar's state, which calendarAuthedProcedure checks, and
+ * have the editor route from the calendar's settings, unless they're a
+ * Recidiviz user. Both checks run before any query; only then does it open
+ * the calendar's own state's Calendar database. ctx.prisma is that database's
+ * client and ctx.calendar the resolved calendar.
  */
 export function createCalendarEditorProcedure<Code extends string>(
   fixed: FixedCalendar<Code>,
 ) {
-  return calendarAuthedProcedure.use(async ({ ctx, next }) => {
-    // A Recidiviz user passes calendarAuthedProcedure with any state's header,
-    // so this check alone keeps them off another state's calendar.
-    if (ctx.tenantId !== fixed.stateCode) {
-      throw new TRPCError({
-        code: "FORBIDDEN",
-        message: `This calendar belongs to ${fixed.stateCode}`,
-      });
-    }
+  return calendarAuthedProcedure(fixed.stateCode).use(async ({ ctx, next }) => {
     if (
       !ctx.user.isRecidivizUser &&
       !resolveHasRouteAccess(ctx.user.routes, fixed.rules.settings.editorRoute)
@@ -178,7 +182,7 @@ const publicProcedure = basePublicProcedure.concat(
 
 /**
  * Builds the anonymous public read procedure for one fixed calendar. It reads
- * no token and no StateCode header and gives handlers no user, so a result
+ * no token and no TenantId header and gives handlers no user, so a result
  * never depends on who asks. Mutations fail with METHOD_NOT_SUPPORTED. It
  * builds on publicProcedure, so every call gets its Cache-Control.
  */

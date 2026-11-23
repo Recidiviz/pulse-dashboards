@@ -7,7 +7,7 @@ Import it as `~@parole-board/common`. Test helpers live behind their own alias, 
 ## What goes here
 
 - **`src/host/`**: `ParoleBoardHost`, `ParoleBoardHostProvider`, `useParoleBoardHost()` and `useHostLink()`, which returns the host app's `Link` (staff's keeps the `tenantId` in the URL) or react-router's.
-- **`src/api/`**: `createCalendarTrpc`, the data hooks, the error helpers and the API types (below).
+- **`src/api/`**: the `CalendarTrpc` type, the data hooks, the error helpers and the API types (below).
 - **`src/components/`**: shared UI primitives. Build each one by wrapping or composing `~design-system` parts (or `@recidiviz/design-system`, only for exports `~design-system` lacks). Never edit `libs/design-system` or `apps/staff` to get one. When a screen needs a staff component, such as `StatusMessage`, copy it here and note the copy in the PR.
 - **`src/theme/`**: `semantics`, the colours, type, spacing and radius every Parole Board component uses. The names follow the Figma System v2 groups (text, icon, surface, border, action, status, radius) and every value aliases a `~design-system` token. Components read only `semantics`, never `palette` or a hex or rgb literal; a missing value becomes one new alias there, mapped to the nearest design-system token. Stand-ins for exports the design system lacks carry a `TODO(CO-935)`.
 - **`src/CalendarGrid/`**: `CalendarGrid`, the month grid built on FullCalendar, with its types and date helpers (`toIsoDate`, `isInMonth`, `monthStartIso`, `weekStartsOnToFirstDay`).
@@ -25,7 +25,7 @@ The calendar's input dialogs keep their field state in `@tanstack/react-form` an
 
 ## The calendar API
 
-The hooks call Colorado's Public Calendar API, which the Modules server's `Calendar` module serves at `Calendar.usCo.paroleBoard`. The client points at that path, so hooks call `admin.*` and `public.*` directly. It is typed by `UsCoParoleBoardCalendarRouter`, read off `CalendarRouter` from `~@modules-server/trpc-types`, and the API types (`MonthDetail`, `MonthListPage`, `EntryDto`, `CalendarApiConfig` and the rest, in `src/api/types.ts`) are read off its procedures, since this library can't import the server library that declares them. No hook takes a calendar code: the router serves one calendar.
+The hooks call Colorado's Public Calendar API, which the Modules server's `Calendar` module serves at `Calendar.usCo.paroleBoard`. The client is the Calendar module querier's branch at that path, so hooks call `admin.*` and `public.*` directly. `CalendarBranchRouter` is any state's calendar branch read off the Calendar module's router, `RouterByModule["Calendar"]` from `~@modules-server/trpc-types`, and the API types (`MonthDetail`, `MonthListPage`, `EntryDto`, `CalendarApiConfig` and the rest, in `src/api/types.ts`) are read off its procedures, since this library can't import the server library that declares them. No hook takes a calendar code: each branch serves one calendar.
 
 | Hook                                                                                    | Procedure                     | Kind                                                                                                                                           |
 | --------------------------------------------------------------------------------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -44,7 +44,7 @@ The hooks call Colorado's Public Calendar API, which the Modules server's `Calen
 
 A PUBLISHED month is locked: the server answers every entry write to it with PRECONDITION_FAILED until an editor clicks Edit month. Every write except create returns the month as it is after the write, and the hook stores it as that month's query data before `mutateAsync` resolves, so nothing refetches after a success. A failure that means the editor's copy is stale (`STALE_CALENDAR_CODES`: CONFLICT, NOT_FOUND and PRECONDITION_FAILED) or an unknown one refetches only that month, and publish's CONFLICT also refetches its preview, so the screen snaps back to the server's state; BAD_REQUEST refetches nothing. Create returns no months, so it refetches the month lists, Add month's choices and the months it created. `editorErrorMessage(error, fallback)` returns the server's message when it was written for editors (CONFLICT, NOT_FOUND, PRECONDITION_FAILED and BAD_REQUEST other than input validation) and `fallback` otherwise, and `getCalendarErrorMessage(error)` falls back to a generic message; mutations send every other error to the host's `reportError`. Queries never retry an error written for editors, since the answer won't change (`calendarRetry`).
 
-`createCalendarTrpc({ getToken, getStateCode, queryClient })` sends requests only to `VITE_MODULE_BACKEND_URL`, with the token `getToken` returns and a `StateCode` header from `getStateCode`, both read at request time. A request fails before it's sent when the URL isn't set or there's no token or state code. The hooks use the `QueryClientProvider` they render under; in the staff app that is its one shared `QueryClient`, as for staff's other tRPC clients, and `createCalendarTrpc` takes that same client.
+The staff host's `calendarTrpc` is the `Calendar.usCo.paroleBoard` branch of `useModuleTrpcQuerier("Calendar")` from `~trpc-client-utils`, which sends the user's token and the staff app's current tenant as the `TenantId` header; the server checks that header against the state of the route it serves. Its query keys start with the `"Calendar"` prefix, and `createFakeCalendarTrpc` builds the same shape, so tests and examples use the same keys. The hooks use the `QueryClientProvider` they render under; in the staff app that is its one shared `QueryClient`, as for staff's other tRPC clients, and `calendarTrpc.queryClient` is that same client.
 
 ## Loading and errors
 
@@ -87,11 +87,10 @@ const host: ParoleBoardHost = {
   tenantStore: rootStore.tenantStore,
   // createParoleBoardAnalytics lives in the same staff folder.
   analyticsStore: createParoleBoardAnalytics(rootStore.analyticsStore),
-  calendarTrpc: createCalendarTrpc({
-    getToken: () => rootStore.userStore.getToken?.(),
-    getStateCode: () => rootStore.currentTenantId,
+  calendarTrpc: {
+    querier, // useModuleTrpcQuerier("Calendar").usCo.paroleBoard
     queryClient, // the staff app's singleton
-  }),
+  },
   reportError: (error) => captureException(error),
   // The public calendar site's https:// origin, per environment.
   publicCalendarUrl: import.meta.env.VITE_US_CO_PUBLIC_CALENDAR_URL,
@@ -100,7 +99,7 @@ const host: ParoleBoardHost = {
 <UsCoParoleCalendarAdmin host={host} />;
 ```
 
-The staff app builds the host in the admin tool's lazily loaded chunk, so the client and the rest of these libraries stay out of its main bundle. `ParoleBoardAnalytics` declares one method per admin calendar event; the staff adapter `createParoleBoardAnalytics` sends each to `AnalyticsStore.track` under its `frontend.pb_public_calendar_*` name. Event metadata holds months, counts, kind codes and public location codes only, never emails, ids or free text, because it goes to Segment.
+The staff app builds the host in the admin tool's lazily loaded chunk, so the client and the rest of these libraries stay out of its main bundle. There, `UsCoParoleCalendarAdminWithHost` gets the querier from `useModuleTrpcQuerier` in a component and passes it to `createParoleBoardHost`. Without `VITE_MODULE_BACKEND_URL` it shows the offline or not-configured message and never builds the querier. `ParoleBoardAnalytics` declares one method per admin calendar event; the staff adapter `createParoleBoardAnalytics` sends each to `AnalyticsStore.track` under its `frontend.pb_public_calendar_*` name. Event metadata holds months, counts, kind codes and public location codes only, never emails, ids or free text, because it goes to Segment.
 
 ## Tests, lint and examples
 

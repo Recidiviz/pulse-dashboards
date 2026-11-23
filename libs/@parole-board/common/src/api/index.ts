@@ -16,7 +16,6 @@
 // =============================================================================
 
 export type { CalendarTrpc } from "./client";
-export { createCalendarTrpc } from "./client";
 export * from "./errors";
 export * from "./mutations";
 export * from "./queries";

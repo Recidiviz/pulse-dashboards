@@ -16,28 +16,45 @@
 // =============================================================================
 
 import type { QueryClient } from "@tanstack/react-query";
-import {
-  createTRPCClient,
-  httpBatchLink,
-  TRPCClient,
-  TRPCClientError,
-  TRPCLink,
-} from "@trpc/client";
+import { TRPCClientError, TRPCLink } from "@trpc/client";
 import { observable } from "@trpc/server/observable";
-import {
-  createTRPCOptionsProxy,
+import type {
+  DecorateRouterKeyable,
   TRPCOptionsProxy,
 } from "@trpc/tanstack-react-query";
-import superjson from "superjson";
 
-import { subrouteScopedLink } from "~trpc-client-utils";
+import type { RouterByModule } from "~@modules-server/trpc-types";
 
-import type { UsCoParoleBoardCalendarRouter } from "./types";
+type CalendarRouter = RouterByModule["Calendar"];
 
-/** The calendar API's tRPC client, its React Query options proxy and cache. */
+type CalendarModuleQuerier = TRPCOptionsProxy<
+  CalendarRouter,
+  { keyPrefix: true }
+>;
+
+/** A proxy level's branches, without the pathKey and pathFilter every level has. */
+type Branches<Level> = Exclude<
+  keyof Level,
+  keyof DecorateRouterKeyable<{ keyPrefix: true }>
+>;
+type CalendarState = Exclude<Branches<CalendarModuleQuerier>, "stub">;
+
+/**
+ * The React Query options proxy for any calendar the Calendar module serves,
+ * in any state: a <state>.<calendar> branch of the module's querier, such as
+ * usCo.paroleBoard, whose query keys start with the "Calendar" prefix. The
+ * host passes the branch for its calendar; createFakeCalendarTrpc builds the
+ * same shape.
+ */
+type CalendarQuerier = {
+  [State in CalendarState]: CalendarModuleQuerier[State][Branches<
+    CalendarModuleQuerier[State]
+  >];
+}[CalendarState];
+
+/** The calendar API's React Query options proxy and cache. */
 export interface CalendarTrpc {
-  client: TRPCClient<UsCoParoleBoardCalendarRouter>;
-  querier: TRPCOptionsProxy<UsCoParoleBoardCalendarRouter>;
+  querier: CalendarQuerier;
   /**
    * The QueryClient the options proxy was built on. The hooks read the
    * ambient QueryClientProvider, which should hold this same client.
@@ -46,87 +63,12 @@ export interface CalendarTrpc {
 }
 
 /**
- * Wraps a tRPC client for the calendar API in the options proxy the data
- * hooks read.
- */
-export function toCalendarTrpc(
-  client: TRPCClient<UsCoParoleBoardCalendarRouter>,
-  queryClient: QueryClient,
-): CalendarTrpc {
-  const querier = createTRPCOptionsProxy<UsCoParoleBoardCalendarRouter>({
-    client,
-    queryClient,
-  });
-  return { client, querier, queryClient };
-}
-
-/**
  * A link that fails every request with message and never reaches the
  * network.
  */
-export function failingLink(
-  message: string,
-): TRPCLink<UsCoParoleBoardCalendarRouter> {
+export function failingLink(message: string): TRPCLink<CalendarRouter> {
   return () => () =>
     observable((observer) => {
       observer.error(new TRPCClientError(message));
     });
-}
-
-/**
- * Builds the client for Colorado's calendar API on the Modules server, at
- * VITE_MODULE_BACKEND_URL and under its "Calendar.usCo.paroleBoard" path, so
- * calls name only the procedure, such as admin.months.get. Requests
- * carry the user's Auth0 token and a StateCode header naming the state the
- * user acts in, which the editor procedures require, and go only to that URL.
- * A request fails before it's sent when the URL isn't set (an empty URL would
- * send the token to the host app's own origin), when getToken has no token,
- * such as before Auth0 has loaded, or when getStateCode has no state code.
- *
- * Args:
- *   getToken: Returns the current user's Auth0 access token, or undefined
- *     when there is none. It runs before every request batch.
- *   getStateCode: Returns the state the user acts in, such as "US_CO", or
- *     undefined when there is none. It runs before every request batch.
- *   queryClient: The host app's QueryClient, which holds the calendar cache.
- *     The host renders the calendar under a QueryClientProvider with it.
- */
-export function createCalendarTrpc({
-  getToken,
-  getStateCode,
-  queryClient,
-}: {
-  getToken: () => Promise<string | undefined> | string | undefined;
-  getStateCode: () => string | undefined;
-  queryClient: QueryClient;
-}): CalendarTrpc {
-  const url: string | undefined = import.meta.env["VITE_MODULE_BACKEND_URL"];
-  const client = createTRPCClient<UsCoParoleBoardCalendarRouter>({
-    links: url
-      ? [
-          subrouteScopedLink("Calendar.usCo.paroleBoard"),
-          httpBatchLink({
-            url,
-            headers: async () => {
-              const token = await getToken();
-              if (!token) {
-                throw new TRPCClientError(
-                  "The calendar needs a signed-in user",
-                );
-              }
-              const stateCode = getStateCode();
-              if (!stateCode) {
-                throw new TRPCClientError("The calendar needs a state code");
-              }
-              return {
-                Authorization: `Bearer ${token}`,
-                StateCode: stateCode,
-              };
-            },
-            transformer: superjson,
-          }),
-        ]
-      : [failingLink("VITE_MODULE_BACKEND_URL isn't set")],
-  });
-  return toCalendarTrpc(client, queryClient);
 }

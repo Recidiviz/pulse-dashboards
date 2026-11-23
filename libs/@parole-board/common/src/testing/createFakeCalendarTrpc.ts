@@ -18,9 +18,16 @@
 import { QueryClient } from "@tanstack/react-query";
 import { createTRPCClient, TRPCClientError, TRPCLink } from "@trpc/client";
 import { observable } from "@trpc/server/observable";
+import { createTRPCOptionsProxy } from "@trpc/tanstack-react-query";
 
-import { CalendarTrpc, failingLink, toCalendarTrpc } from "../api/client";
-import type { UsCoParoleBoardCalendarRouter } from "../api/types";
+import type { RouterByModule } from "~@modules-server/trpc-types";
+
+import { CalendarTrpc, failingLink } from "../api/client";
+
+type CalendarRouter = RouterByModule["Calendar"];
+
+/** The path of Colorado's calendar under the Calendar module's router. */
+const CALENDAR_PATH = "usCo.paroleBoard.";
 
 /**
  * Answers a calendar procedure in place of the server, by its path under
@@ -33,15 +40,16 @@ export type FakeCalendarProcedures = Partial<
 
 function proceduresLink(
   procedures: FakeCalendarProcedures,
-): TRPCLink<UsCoParoleBoardCalendarRouter> {
+): TRPCLink<CalendarRouter> {
   return () =>
     ({ op }) =>
       observable((observer) => {
-        const procedure = procedures[op.path];
+        const path = op.path.slice(CALENDAR_PATH.length);
+        const procedure = procedures[path];
         Promise.resolve()
           .then(() => {
             if (!procedure) {
-              throw new TRPCClientError(`No fake for ${op.path}`);
+              throw new TRPCClientError(`No fake for ${path}`);
             }
             return procedure(op.input);
           })
@@ -58,7 +66,9 @@ function proceduresLink(
 }
 
 /**
- * Builds a calendar client that never reaches the network. Without
+ * Builds a calendar client that never reaches the network. Its querier is
+ * built the way useModuleTrpcQuerier("Calendar") builds the staff host's,
+ * so its query keys carry the same "Calendar" prefix. Without
  * procedures every request fails, so a data hook an example or test forgot
  * to inject or fake fails loudly instead of waiting forever. Render the hooks
  * under a QueryClientProvider with its queryClient, which by default has
@@ -78,8 +88,10 @@ export function createFakeCalendarTrpc({
     : failingLink(
         "This fake calendar client has no procedures: inject the data hook or pass procedures",
       );
-  return toCalendarTrpc(
-    createTRPCClient<UsCoParoleBoardCalendarRouter>({ links: [link] }),
+  const querier = createTRPCOptionsProxy<CalendarRouter, { keyPrefix: true }>({
+    client: createTRPCClient<CalendarRouter>({ links: [link] }),
     queryClient,
-  );
+    keyPrefix: "Calendar",
+  }).usCo.paroleBoard;
+  return { querier, queryClient };
 }

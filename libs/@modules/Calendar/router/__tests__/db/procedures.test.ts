@@ -51,6 +51,11 @@ const TEST_CALENDAR: FixedCalendar = {
   rules: TEST_RULES,
 };
 const MISSING_CALENDAR: FixedCalendar = { ...TEST_CALENDAR, code: "NOPE" };
+/** A calendar of a state the TenantId header doesn't name. */
+const OTHER_STATE_CALENDAR: FixedCalendar = {
+  ...TEST_CALENDAR,
+  stateCode: "US_ID",
+};
 const OTHER_ROUTE_CALENDAR: FixedCalendar = {
   ...TEST_CALENDAR,
   rules: {
@@ -71,9 +76,14 @@ const editorFor = (fixed: FixedCalendar) =>
   }));
 
 const testRouter = router({
-  authed: calendarAuthedProcedure.query(({ ctx }) => ctx.user),
+  authed: calendarAuthedProcedure("US_CO").query(({ ctx }) => ({
+    stateCode: ctx.stateCode,
+    user: ctx.user,
+  })),
+  otherStateAuthed: calendarAuthedProcedure("US_ID").query(() => "no"),
   editor: editorFor(TEST_CALENDAR),
   missingEditor: editorFor(MISSING_CALENDAR),
+  otherStateEditor: editorFor(OTHER_STATE_CALENDAR),
   otherRouteEditor: editorFor(OTHER_ROUTE_CALENDAR),
   pub: createCalendarPublicProcedure(TEST_CALENDAR).query(({ ctx }) => ({
     hasUser: ctx.user !== undefined,
@@ -127,7 +137,7 @@ function rawGet(path: string, headers: Record<string, string> = {}) {
 }
 
 /** The headers a signed-in staff call sends, for rawGet. */
-const SIGNED_IN = { Authorization: "Bearer test-token", StateCode: "US_CO" };
+const SIGNED_IN = { Authorization: "Bearer test-token", TenantId: "US_CO" };
 
 function findTestCalendar() {
   return testPrismaClient.calendar.findUniqueOrThrow({
@@ -149,7 +159,7 @@ describe("the error table", () => {
     [
       "no token, no header",
       undefined,
-      { omitAuth: true, omitStateCode: true },
+      { omitAuth: true, omitTenantId: true },
       "UNAUTHORIZED",
       "UNAUTHORIZED",
       "OK",
@@ -157,7 +167,7 @@ describe("the error table", () => {
     [
       "CO editor, no header",
       coEditor,
-      { omitStateCode: true },
+      { omitTenantId: true },
       "BAD_REQUEST",
       "BAD_REQUEST",
       "OK",
@@ -165,7 +175,7 @@ describe("the error table", () => {
     [
       "CO editor, lowercase header",
       coEditor,
-      { stateCode: "us_co" },
+      { tenantId: "us_co" },
       "BAD_REQUEST",
       "BAD_REQUEST",
       "OK",
@@ -174,7 +184,7 @@ describe("the error table", () => {
     [
       "CO editor, US_ID header",
       coEditor,
-      { stateCode: "US_ID" },
+      { tenantId: "US_ID" },
       "FORBIDDEN",
       "FORBIDDEN",
       "OK",
@@ -186,8 +196,8 @@ describe("the error table", () => {
     [
       "Recidiviz user, US_ID header",
       recidivizUser,
-      { stateCode: "US_ID" },
-      "OK",
+      { tenantId: "US_ID" },
+      "FORBIDDEN",
       "FORBIDDEN",
       "OK",
     ],
@@ -210,25 +220,53 @@ describe("the error table", () => {
   });
 });
 
-describe("error messages", () => {
-  it("rejects an unknown StateCode header without repeating it", async () => {
-    const trpc = await client(coEditor, { stateCode: "US_CO<script>" });
-
-    const error = await errorOf(trpc.authed.query());
-
-    expect(error.message).toBe("Missing or unsupported StateCode header");
-  });
-});
-
 describe("calendarAuthedProcedure", () => {
   it("lowercases the email claim and passes on only email, isRecidivizUser and routes", async () => {
     const trpc = await client(coEditor);
 
-    expect(await trpc.authed.query()).toEqual({
+    expect((await trpc.authed.query()).user).toEqual({
       email: "co.editor@example.com",
       isRecidivizUser: false,
       routes: { publicCalendar: true },
     });
+  });
+
+  it.each([
+    ["a US_CO user", coEditor],
+    ["a Recidiviz user", recidivizUser],
+  ])("sets ctx.stateCode to the given state for %s", async (_label, user) => {
+    const trpc = await client(user);
+
+    expect((await trpc.authed.query()).stateCode).toBe("US_CO");
+  });
+
+  it.each([
+    ["a US_CO user", coEditor],
+    ["a Recidiviz user", recidivizUser],
+  ])(
+    "refuses %s when the TenantId header names another state than the given one",
+    async (_label, user) => {
+      const trpc = await client(user);
+
+      const error = await errorOf(trpc.otherStateAuthed.query());
+
+      expect({ code: error.data?.code, message: error.message }).toEqual({
+        code: "FORBIDDEN",
+        message: "This calendar belongs to US_ID",
+      });
+    },
+  );
+
+  it("ignores a StateCode header", async () => {
+    const coTrpc = await client(coEditor, {
+      extraHeaders: { StateCode: "US_ID" },
+    });
+    expect((await coTrpc.authed.query()).stateCode).toBe("US_CO");
+
+    const idTrpc = await client(idUser, {
+      extraHeaders: { StateCode: "US_ID" },
+    });
+    expect(await outcome(idTrpc.authed.query())).toBe("FORBIDDEN");
   });
 
   it("ignores an X-Impersonated-Email header", async () => {
@@ -236,7 +274,9 @@ describe("calendarAuthedProcedure", () => {
       extraHeaders: { "X-Impersonated-Email": "someone-else@example.com" },
     });
 
-    expect((await trpc.authed.query()).email).toBe("co.editor@example.com");
+    expect((await trpc.authed.query()).user.email).toBe(
+      "co.editor@example.com",
+    );
   });
 
   it("ignores an X-Skip-Auth header", async () => {
@@ -264,17 +304,20 @@ describe("createCalendarEditorProcedure", () => {
   // getPrismaClient throws for a state whose CALENDAR__<STATE>_DATABASE_URL
   // isn't set, which the caller would see as INTERNAL_SERVER_ERROR. A clean
   // FORBIDDEN shows the state check ran before any database was opened.
-  it.each(["US_ID", "US_DEMO"])(
-    "refuses a Recidiviz user acting in %s before opening any database",
-    async (stateCode) => {
-      expect(() => getPrismaClient(stateCode)).toThrow();
-      const trpc = await client(recidivizUser, { stateCode });
+  it.each([
+    ["a US_CO editor", coEditor],
+    ["a Recidiviz user", recidivizUser],
+  ])(
+    "refuses %s another state's calendar before opening any database",
+    async (_label, user) => {
+      expect(() => getPrismaClient("US_ID")).toThrow();
+      const trpc = await client(user);
 
-      const error = await errorOf(trpc.editor.query());
+      const error = await errorOf(trpc.otherStateEditor.query());
 
       expect({ code: error.data?.code, message: error.message }).toEqual({
         code: "FORBIDDEN",
-        message: "This calendar belongs to US_CO",
+        message: "This calendar belongs to US_ID",
       });
     },
   );

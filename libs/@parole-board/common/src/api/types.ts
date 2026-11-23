@@ -24,30 +24,32 @@ import type {
 import type { RouterByModule } from "~@modules-server/trpc-types";
 
 type CalendarRouter = RouterByModule["Calendar"];
+type CalendarRecord = CalendarRouter["_def"]["record"];
+type CalendarState = Exclude<keyof CalendarRecord, "stub">;
 
 /**
- * Colorado's Parole Board calendar API, which the Calendar module serves at
- * Calendar.usCo.paroleBoard. tRPC types a nested router as a plain
- * record, so this rebuilds the module router's usCo.paroleBoard branch as a
- * router, with the module's root types, for the client to point at.
+ * The calendar API for every calendar the Calendar module serves, in any
+ * state, such as usCo.paroleBoard. tRPC types a nested router as a plain
+ * record, so this rebuilds the module router's <state>.<calendar> branches as
+ * a router, with the module's root types, for the client to point at.
  */
-export type UsCoParoleBoardCalendarRouter = TRPCBuiltRouter<
+export type CalendarBranchRouter = TRPCBuiltRouter<
   CalendarRouter["_def"]["_config"]["$types"],
-  CalendarRouter["usCo"]["paroleBoard"]
+  {
+    [State in CalendarState]: CalendarRecord[State][keyof CalendarRecord[State]];
+  }[CalendarState]
 >;
 
 /**
- * The calendar API's types, read off UsCoParoleBoardCalendarRouter's
- * procedures. This library is tagged scope:client, so it can't import the
- * server library that declares them, but it may import router types from
- * ~@modules-server/trpc-types. The API serves only Colorado's Parole Board
- * calendar, so entry kinds are Colorado's fixed list. Timestamps
- * are Dates, which superjson carries; calendar dates are "YYYY-MM-DD" strings.
+ * The calendar API's types, read off CalendarBranchRouter's procedures. This
+ * library is tagged scope:client, so it can't import the server library that
+ * declares them, but it may import router types from
+ * ~@modules-server/trpc-types. Entry kinds are the served calendars' kinds.
+ * Timestamps are Dates, which superjson carries; calendar dates are
+ * "YYYY-MM-DD" strings.
  */
-export type CalendarRouterInputs =
-  inferRouterInputs<UsCoParoleBoardCalendarRouter>;
-export type CalendarRouterOutputs =
-  inferRouterOutputs<UsCoParoleBoardCalendarRouter>;
+export type CalendarRouterInputs = inferRouterInputs<CalendarBranchRouter>;
+export type CalendarRouterOutputs = inferRouterOutputs<CalendarBranchRouter>;
 
 type AdminOutputs = CalendarRouterOutputs["admin"];
 

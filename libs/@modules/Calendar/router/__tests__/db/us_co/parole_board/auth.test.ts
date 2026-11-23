@@ -182,8 +182,8 @@ describe("Calendar access", () => {
 
   it.each([
     ["a US_CO user without the route", coViewer, {}],
-    ["a Recidiviz user acting in US_ID", recidivizUser, { stateCode: "US_ID" }],
-    ["a US_ID user with the route", idUser, { stateCode: "US_ID" }],
+    ["a Recidiviz user acting in US_ID", recidivizUser, { tenantId: "US_ID" }],
+    ["a US_ID user with the route", idUser, { tenantId: "US_ID" }],
   ])("is FORBIDDEN for %s", async (_label, user, options) => {
     expect(await outcomes(ADMIN_CALLS, user, options)).toEqual(
       every(ADMIN_PROCEDURES, "FORBIDDEN"),
@@ -198,8 +198,8 @@ describe("Calendar access", () => {
   });
 
   it.each([
-    ["no token", undefined, { omitAuth: true, omitStateCode: true }],
-    ["a US_ID user", idUser, { stateCode: "US_ID" }],
+    ["no token", undefined, { omitAuth: true, omitTenantId: true }],
+    ["a US_ID user", idUser, { tenantId: "US_ID" }],
   ])("lets anyone reach the public read: %s", async (_label, user, options) => {
     expect(await outcomes(PUBLIC_CALLS, user, options)).toEqual({
       "public.months.get": "OK",

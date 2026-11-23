@@ -18,22 +18,46 @@
 import { observer } from "mobx-react-lite";
 import { useMemo } from "react";
 
-import { UsCoParoleCalendarAdmin } from "~@parole-board/us-co";
+import {
+  AdminRootContent,
+  UsCoParoleCalendarAdmin,
+} from "~@parole-board/us-co";
+import { isDemoMode, isOfflineMode } from "~client-env-utils";
+import { useModuleTrpcQuerier } from "~trpc-client-utils";
 
 import { useRootStore } from "../../../components/StoreProvider";
 import { createParoleBoardHost } from "./createParoleBoardHost";
+
+function LiveAdmin() {
+  const rootStore = useRootStore();
+  const querier = useModuleTrpcQuerier("Calendar").usCo.paroleBoard;
+  const host = useMemo(
+    () => createParoleBoardHost(rootStore, querier),
+    [rootStore, querier],
+  );
+  return <UsCoParoleCalendarAdmin host={host} />;
+}
 
 /**
  * The US_CO admin tool with a host built from the staff RootStore.
  * UsCoParolePublicCalendarView loads this module lazily, so the calendar
  * client and the rest of the Parole Board libraries stay in the admin tool's
  * chunk rather than the main bundle.
+ *
+ * Without VITE_MODULE_BACKEND_URL, as in offline mode, it shows the offline
+ * or not-configured message and never builds the Calendar module's querier,
+ * which throws without a URL.
  */
 const UsCoParoleCalendarAdminWithHost = observer(
   function UsCoParoleCalendarAdminWithHost() {
-    const rootStore = useRootStore();
-    const host = useMemo(() => createParoleBoardHost(rootStore), [rootStore]);
-    return <UsCoParoleCalendarAdmin host={host} />;
+    if (!import.meta.env.VITE_MODULE_BACKEND_URL) {
+      return (
+        <AdminRootContent
+          mode={isOfflineMode() || isDemoMode() ? "offline" : "notConfigured"}
+        />
+      );
+    }
+    return <LiveAdmin />;
   },
 );
 

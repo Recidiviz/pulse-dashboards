@@ -37,8 +37,8 @@ export const US_CO_PAROLE_BOARD_CALENDAR: FixedCalendar<UsCoParoleBoardKindCode>
 /**
  * An editor of the Parole Board calendar: a US_CO user with the
  * publicCalendar route from Colorado's settings (Auth0 sends it as
- * parole_publicCalendar), or any Recidiviz user. Both must send
- * the US_CO StateCode header.
+ * parole_publicCalendar), or any Recidiviz user. The state is always US_CO,
+ * this calendar's state, and the TenantId header must name it too.
  */
 export const usCoPublicCalendarEditorProcedure = createCalendarEditorProcedure(
   US_CO_PAROLE_BOARD_CALENDAR,

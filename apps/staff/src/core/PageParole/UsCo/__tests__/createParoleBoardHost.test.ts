@@ -17,12 +17,16 @@
 
 import { captureException } from "@sentry/react";
 
+import { createFakeCalendarTrpc } from "~@parole-board/common/testing";
+
 import { queryClient } from "../../../../reactQuery/client";
 import type { RootStore } from "../../../../RootStore";
 import { Link } from "../../../Link";
 import { createParoleBoardHost } from "../createParoleBoardHost";
 
 vi.mock("@sentry/react", () => ({ captureException: vi.fn() }));
+
+const { querier } = createFakeCalendarTrpc();
 
 describe("createParoleBoardHost", () => {
   it("reads currentTenantId from the root store on each access", () => {
@@ -32,7 +36,7 @@ describe("createParoleBoardHost", () => {
       tenantStore: {},
       analyticsStore: {},
     } as unknown as RootStore;
-    const host = createParoleBoardHost(rootStore);
+    const host = createParoleBoardHost(rootStore, querier);
 
     (rootStore as { currentTenantId: string }).currentTenantId = "US_ID";
 
@@ -41,9 +45,10 @@ describe("createParoleBoardHost", () => {
 
   it("sends the calendar's analytics events through the root store's AnalyticsStore", () => {
     const track = vi.fn();
-    const host = createParoleBoardHost({
-      analyticsStore: { track },
-    } as unknown as RootStore);
+    const host = createParoleBoardHost(
+      { analyticsStore: { track } } as unknown as RootStore,
+      querier,
+    );
 
     host.analyticsStore.trackPbPublicCalendarMonthUnpublished({
       year: 2026,
@@ -57,7 +62,7 @@ describe("createParoleBoardHost", () => {
   });
 
   it("reports the errors the calendar catches to Sentry", () => {
-    const host = createParoleBoardHost({} as RootStore);
+    const host = createParoleBoardHost({} as RootStore, querier);
     const error = new Error("Network error");
 
     host.reportError?.(error);
@@ -66,7 +71,7 @@ describe("createParoleBoardHost", () => {
   });
 
   it("gives the calendar the staff Link, which keeps the tenantId in the URL", () => {
-    const host = createParoleBoardHost({} as RootStore);
+    const host = createParoleBoardHost({} as RootStore, querier);
 
     expect(host.Link).toBe(Link);
   });
@@ -76,48 +81,15 @@ describe("createParoleBoardHost", () => {
       "VITE_US_CO_PUBLIC_CALENDAR_URL",
       "https://public-calendar.test",
     );
-    const host = createParoleBoardHost({} as RootStore);
+    const host = createParoleBoardHost({} as RootStore, querier);
 
     expect(host.publicCalendarUrl).toBe("https://public-calendar.test");
   });
 
-  it("builds the calendar client on the staff QueryClient, with the user's current token and tenant", async () => {
-    vi.stubEnv("VITE_MODULE_BACKEND_URL", "https://modules.example.test");
-    const fetchSpy = vi
-      .spyOn(globalThis, "fetch")
-      .mockRejectedValue(new Error("stop after the request is built"));
-    const userStore = {
-      getToken: vi.fn(() => Promise.resolve("token-a")),
-    };
-    const rootStore = { userStore, currentTenantId: "US_CO" };
-    const host = createParoleBoardHost(rootStore as unknown as RootStore);
+  it("builds the calendar client from the querier it's passed, on the staff QueryClient", () => {
+    const host = createParoleBoardHost({} as RootStore, querier);
 
-    userStore.getToken.mockResolvedValue("token-b");
-    rootStore.currentTenantId = "US_ID";
-    await host.calendarTrpc.client.admin.config.get
-      .query()
-      .catch(() => undefined);
-
+    expect(host.calendarTrpc.querier).toBe(querier);
     expect(host.calendarTrpc.queryClient).toBe(queryClient);
-    const [url, init] = fetchSpy.mock.calls[0];
-    expect(String(url)).toMatch(
-      /^https:\/\/modules\.example\.test\/Calendar\.usCo\.paroleBoard\.admin\.config\.get/,
-    );
-    const headers = new Headers(init?.headers);
-    expect(headers.get("Authorization")).toBe("Bearer token-b");
-    expect(headers.get("StateCode")).toBe("US_ID");
-  });
-
-  it("sends no calendar request before Auth0 gives UserStore a getToken", async () => {
-    vi.stubEnv("VITE_MODULE_BACKEND_URL", "https://modules.example.test");
-    const fetchSpy = vi.spyOn(globalThis, "fetch");
-    const host = createParoleBoardHost({
-      userStore: {},
-    } as unknown as RootStore);
-
-    await expect(
-      host.calendarTrpc.client.admin.config.get.query(),
-    ).rejects.toThrow("The calendar needs a signed-in user");
-    expect(fetchSpy).not.toHaveBeenCalled();
   });
 });

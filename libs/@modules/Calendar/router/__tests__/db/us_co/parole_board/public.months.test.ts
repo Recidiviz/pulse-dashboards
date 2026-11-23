@@ -108,11 +108,11 @@ async function createMonth(
   return row;
 }
 
-/** Reads as the public does: no token and no StateCode header. */
+/** Reads as the public does: no token and no TenantId header. */
 async function read(input: { month?: string } = {}) {
   const client = await initUsCoClient(undefined, {
     omitAuth: true,
-    omitStateCode: true,
+    omitTenantId: true,
   });
   return client.Calendar.usCo.paroleBoard.public.months.get.query(input);
 }
@@ -314,7 +314,7 @@ describe("Calendar.usCo.paroleBoard.public.months.get", () => {
 
   it("answers the same for a signed-in user of another state", async () => {
     await createMonth(2026, 10);
-    const client = await initUsCoClient(idUser, { stateCode: "US_ID" });
+    const client = await initUsCoClient(idUser, { tenantId: "US_ID" });
 
     expect(
       await client.Calendar.usCo.paroleBoard.public.months.get.query({}),

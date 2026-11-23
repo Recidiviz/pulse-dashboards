@@ -718,7 +718,7 @@ describe("calendar and state isolation", () => {
   });
 
   it("is FORBIDDEN for a US_ID editor, whose state this calendar isn't", async () => {
-    const client = await initUsCoClient(idUser, { stateCode: "US_ID" });
+    const client = await initUsCoClient(idUser, { tenantId: "US_ID" });
 
     await expect(
       client.Calendar.usCo.paroleBoard.admin.entries.delete.mutate({

@@ -17,7 +17,7 @@
 
 import { captureException } from "@sentry/react";
 
-import { createCalendarTrpc, ParoleBoardHost } from "~@parole-board/common";
+import { CalendarTrpc, ParoleBoardHost } from "~@parole-board/common";
 
 import { queryClient } from "../../../reactQuery/client";
 import type { RootStore } from "../../../RootStore";
@@ -30,9 +30,8 @@ import { createParoleBoardAnalytics } from "./createParoleBoardAnalytics";
  * tenant the user switches to, and MobX observers inside the library
  * re-render on that change. Errors the calendar catches and recovers from go
  * to Sentry, which the page's own error boundary would otherwise never see.
- * The calendar's queries live in the staff app's one QueryClient, as for
- * staff's other tRPC clients, and its requests read the user's token from
- * UserStore and the StateCode header from currentTenantId when they're sent.
+ * The calendar's client is the querier passed in, on the staff app's one
+ * QueryClient.
  * The calendar's links are the staff Link, which keeps the tenantId in the
  * URL. View public page opens the public calendar site at the build env value
  * VITE_US_CO_PUBLIC_CALENDAR_URL, which is set per environment.
@@ -40,7 +39,10 @@ import { createParoleBoardAnalytics } from "./createParoleBoardAnalytics";
  * It imports the Parole Board libraries' code, so only the lazily loaded
  * UsCoParoleCalendarAdminWithHost may import it.
  */
-export function createParoleBoardHost(rootStore: RootStore): ParoleBoardHost {
+export function createParoleBoardHost(
+  rootStore: RootStore,
+  querier: CalendarTrpc["querier"],
+): ParoleBoardHost {
   return {
     get currentTenantId() {
       return rootStore.currentTenantId;
@@ -48,11 +50,7 @@ export function createParoleBoardHost(rootStore: RootStore): ParoleBoardHost {
     userStore: rootStore.userStore,
     tenantStore: rootStore.tenantStore,
     analyticsStore: createParoleBoardAnalytics(rootStore.analyticsStore),
-    calendarTrpc: createCalendarTrpc({
-      getToken: () => rootStore.userStore.getToken?.(),
-      getStateCode: () => rootStore.currentTenantId,
-      queryClient,
-    }),
+    calendarTrpc: { querier, queryClient },
     reportError: (error) => {
       captureException(error);
     },

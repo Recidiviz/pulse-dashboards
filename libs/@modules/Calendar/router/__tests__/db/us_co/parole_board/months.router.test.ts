@@ -506,7 +506,7 @@ describe("calendar and state isolation", () => {
     ["a US_ID editor", idUser],
     ["a Recidiviz user", recidivizUser],
   ])("is FORBIDDEN for %s acting in US_ID", async (_label, user) => {
-    const client = await initUsCoClient(user, { stateCode: "US_ID" });
+    const client = await initUsCoClient(user, { tenantId: "US_ID" });
 
     await expect(
       client.Calendar.usCo.paroleBoard.admin.months.list.query({}),

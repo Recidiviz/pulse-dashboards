@@ -64,10 +64,10 @@ async function stopServer() {
 export interface HarnessOptions<TRouter extends AnyRouter> {
   /** Send no Authorization header. */
   omitAuth?: boolean;
-  /** The StateCode header. Defaults to "US_CO". */
-  stateCode?: string;
-  /** Send no StateCode header. */
-  omitStateCode?: boolean;
+  /** The TenantId header. Defaults to "US_CO". */
+  tenantId?: string;
+  /** Send no TenantId header. */
+  omitTenantId?: boolean;
   extraHeaders?: Record<string, string>;
   /** The router to mount. */
   router: TRouter;
@@ -100,8 +100,8 @@ export async function initFastifyAndSetUser<TRouter extends AnyRouter>(
     url: `http://${testHost}:${testPort}`,
     headers() {
       const headers: Record<string, string> = {};
-      if (!options.omitStateCode) {
-        headers["StateCode"] = options.stateCode ?? "US_CO";
+      if (!options.omitTenantId) {
+        headers["TenantId"] = options.tenantId ?? "US_CO";
       }
       if (!options.omitAuth) {
         headers["Authorization"] = "Bearer test-token";

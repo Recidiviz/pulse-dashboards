@@ -21,7 +21,7 @@ import { getHTTPStatusCodeFromError } from "@trpc/server/http";
 import { TRPC_ERROR_CODES_BY_KEY } from "@trpc/server/rpc";
 
 import type { CalendarErrorCode } from "../api/errors";
-import type { UsCoParoleBoardCalendarRouter } from "../api/types";
+import type { CalendarBranchRouter } from "../api/types";
 
 /**
  * The error a failed calendar request gives the client, as the Modules server
@@ -32,8 +32,8 @@ import type { UsCoParoleBoardCalendarRouter } from "../api/types";
 export function calendarApiError(
   code: CalendarErrorCode,
   message: string,
-): TRPCClientError<UsCoParoleBoardCalendarRouter> {
-  return new TRPCClientError<UsCoParoleBoardCalendarRouter>(message, {
+): TRPCClientError<CalendarBranchRouter> {
+  return new TRPCClientError<CalendarBranchRouter>(message, {
     result: {
       error: {
         message,

@@ -26,16 +26,16 @@ import {
 import { observable } from "@trpc/server/observable";
 import superjson from "superjson";
 
-import type { UsCoParoleBoardCalendarRouter } from "~@parole-board/common";
+import type { CalendarBranchRouter } from "~@parole-board/common";
 import { subrouteScopedLink } from "~trpc-client-utils";
 
 /** The tRPC client for Colorado's public calendar and its QueryClient. */
 export interface PublicCalendarTrpc {
-  client: TRPCClient<UsCoParoleBoardCalendarRouter>;
+  client: TRPCClient<CalendarBranchRouter>;
   queryClient: QueryClient;
 }
 
-function failingLink(message: string): TRPCLink<UsCoParoleBoardCalendarRouter> {
+function failingLink(message: string): TRPCLink<CalendarBranchRouter> {
   return () => () =>
     observable((observer) => {
       observer.error(new TRPCClientError(message));
@@ -53,7 +53,7 @@ function failingLink(message: string): TRPCLink<UsCoParoleBoardCalendarRouter> {
 export function createPublicCalendarTrpc(
   url: string | undefined,
 ): PublicCalendarTrpc {
-  const client = createTRPCClient<UsCoParoleBoardCalendarRouter>({
+  const client = createTRPCClient<CalendarBranchRouter>({
     links: url
       ? [
           subrouteScopedLink("Calendar.usCo.paroleBoard"),

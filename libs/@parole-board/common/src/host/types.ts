@@ -49,9 +49,9 @@ export interface ParoleBoardHost {
   };
   analyticsStore: ParoleBoardAnalytics;
   /**
-   * The calendar API client the data hooks read through, built with
-   * createCalendarTrpc on the host app's QueryClient. The host renders the
-   * calendar under a QueryClientProvider with that same client.
+   * The calendar API client the data hooks read through, on the host app's
+   * QueryClient. The host renders the calendar under a QueryClientProvider
+   * with that same client.
    */
   calendarTrpc: CalendarTrpc;
   /**

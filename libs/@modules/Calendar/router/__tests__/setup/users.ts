@@ -62,9 +62,10 @@ export const idUser = tokenUser("id-user@example.com", {
   routes: { publicCalendar: true },
 });
 
-/** A Recidiviz user, who may act in any state. */
+/** A Recidiviz user whose allowed states include US_CO. */
 export const recidivizUser = tokenUser("recidiviz-user@example.com", {
   stateCode: "recidiviz",
+  allowedStates: ["US_CO"],
 });
 
 /** A US_CO token with the route but no email claim. */

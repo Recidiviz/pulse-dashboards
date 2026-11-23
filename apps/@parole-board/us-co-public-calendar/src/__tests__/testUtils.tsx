@@ -19,7 +19,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { createTRPCClient, TRPCClientError } from "@trpc/client";
 import { observable } from "@trpc/server/observable";
 
-import type { UsCoParoleBoardCalendarRouter } from "~@parole-board/common";
+import type { CalendarBranchRouter } from "~@parole-board/common";
 
 import type { PageCounts } from "../analytics/pageCounts";
 import type { PublicCalendarServices } from "../services";
@@ -42,7 +42,7 @@ export function createTestServices(
   );
   // React Query's default retries, so the tests see the query's own retry rule.
   const queryClient = new QueryClient();
-  const client = createTRPCClient<UsCoParoleBoardCalendarRouter>({
+  const client = createTRPCClient<CalendarBranchRouter>({
     links: [
       () =>
         ({ op }) =>

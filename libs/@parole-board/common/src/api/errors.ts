@@ -19,7 +19,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { isTRPCClientError } from "@trpc/client";
 import type { TRPC_ERROR_CODE_KEY } from "@trpc/server/rpc";
 
-import type { UsCoParoleBoardCalendarRouter } from "./types";
+import type { CalendarBranchRouter } from "./types";
 
 export type CalendarErrorCode = TRPC_ERROR_CODE_KEY;
 
@@ -60,8 +60,7 @@ export const GENERIC_CALENDAR_ERROR_MESSAGE =
 export function getCalendarErrorCode(
   error: unknown,
 ): CalendarErrorCode | undefined {
-  if (!isTRPCClientError<UsCoParoleBoardCalendarRouter>(error))
-    return undefined;
+  if (!isTRPCClientError<CalendarBranchRouter>(error)) return undefined;
   return error.data?.code;
 }
 
