@@ -37,6 +37,7 @@ import {
   getFlaggedSections,
   ResidentMeetings,
   useCreateMeeting,
+  useDiscardMeeting,
 } from "~@meetings/app/entities/meeting";
 import {
   useMeetingTypeStore,
@@ -53,6 +54,7 @@ import {
 } from "~@meetings/app/features/recording";
 import { useAnalytics } from "~@meetings/app/shared/analytics";
 import { Person, PersonType } from "~@meetings/app/shared/api";
+import { useErrorCapture } from "~@meetings/app/shared/lib/errors";
 import { useIsMobileWidth } from "~@meetings/app/shared/lib/platform";
 import { BlockLink } from "~@meetings/app/shared/ui/BlockLink";
 import { ErrorState } from "~@meetings/app/shared/ui/ErrorState";
@@ -102,7 +104,9 @@ export const ProfileMeetings = ({
   const isPlannerVisible = useIsSuccessPlannerVisible(personType === "client");
   const { track } = useAnalytics();
   const { openMeeting, setNote: setRecordingNote } = useActiveMeetingStore();
-  const { startRecording, state: recordingState } = useAudioRecording();
+  const { tryStartRecording, state: recordingState } = useAudioRecording();
+  const discardMeeting = useDiscardMeeting();
+  const { captureError } = useErrorCapture();
 
   const openAudioUpload = useAudioUploadStore((s) => s.open);
   const setUploadNotepadNotes = useAudioUploadStore(
@@ -175,6 +179,29 @@ export const ProfileMeetings = ({
     meetingTypeCategory: meetingTypeCategoryValue,
     personType: personType,
     onSuccess: async (meetingId) => {
+      // Open the meeting only once the recorder is running; otherwise the user
+      // is left in a meeting that has no audio to save.
+      //
+      // TODO(MM-768): Consider only creating meetings once the audio uploads rather
+      // than discarding a meeting where the recorder did not succesfully start.
+      const started = await tryStartRecording();
+      if (!started) {
+        try {
+          await discardMeeting.mutateAsync({
+            meetingId,
+            personId: person.personId,
+            personType,
+          });
+        } catch (error) {
+          captureError({
+            message: "meeting.discard.error",
+            error,
+            params: { meetingId },
+          });
+        }
+        return;
+      }
+
       track("meeting_started", {
         meetingId,
         personId: person.personId.toString(),
@@ -192,7 +219,6 @@ export const ProfileMeetings = ({
       // The pre-meeting notepad is web-only, so this is empty on iOS and Android.
       setRecordingNote(preMeetingNote);
       setPreMeetingNote("");
-      await startRecording();
       resetMeetingTypeStore(meetingTypes[0]?.type ?? undefined);
     },
   });

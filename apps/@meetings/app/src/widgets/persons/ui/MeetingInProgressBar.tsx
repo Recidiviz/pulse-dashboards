@@ -27,6 +27,7 @@ import { Person } from "~@meetings/app/shared/api";
 import PauseSvg from "~@meetings/app/shared/assets/icons/pause.svg";
 import PlaySvg from "~@meetings/app/shared/assets/icons/play.svg";
 import StopSvg from "~@meetings/app/shared/assets/icons/stop.svg";
+import LinearProgressBar from "~@meetings/app/shared/ui/LinearProgressBar";
 import { RecordingIndicator } from "~@meetings/app/shared/ui/RecordingIndicator";
 import { Typography } from "~@meetings/app/shared/ui/Typography";
 
@@ -55,7 +56,7 @@ const MeetingInProgressBar = ({
 }: MeetingInProgressBarProps) => {
   const isPaused = recordingState === "paused";
 
-  const { setShowEndModal } = useActiveMeetingStore();
+  const { setShowEndModal, controlsDisabled } = useActiveMeetingStore();
   const {
     durationMs,
     pauseRecording,
@@ -71,23 +72,25 @@ const MeetingInProgressBar = ({
   return (
     <View
       className={clsx(
-        "flex-row items-center justify-between rounded-xl bg-secondary px-3 py-2",
+        "flex-row items-center justify-between overflow-hidden rounded-xl bg-secondary px-3 py-2",
         className,
       )}
     >
       <View className="flex flex-row items-center gap-1">
         <RecordingIndicator isRecording={recorderState === "recording"} />
         <Typography variant="body-s-medium" className="leading-4">
-          Recording
+          {controlsDisabled ? "Saving..." : "Recording"}
         </Typography>
-        <Typography variant="body-s-regular" className="leading-4">
-          {formatDuration(durationMs)}
-        </Typography>
+        {!controlsDisabled && (
+          <Typography variant="body-s-regular" className="leading-4">
+            {formatDuration(durationMs)}
+          </Typography>
+        )}
       </View>
       <View className="flex-row items-center space-x-2">
         <TouchableOpacity
           className={clsx(
-            "rounded-full px-3 py-1.5",
+            "rounded-full px-3 py-1.5 aria-disabled:opacity-40",
             isPaused
               ? "border border-brand bg-brand"
               : "border border-subtle bg-transparent",
@@ -97,6 +100,7 @@ const MeetingInProgressBar = ({
               source: "in_progress_bar",
             })
           }
+          disabled={controlsDisabled}
         >
           <View className="flex-row items-center">
             {isPaused ? (
@@ -114,12 +118,18 @@ const MeetingInProgressBar = ({
         </TouchableOpacity>
 
         <TouchableOpacity
-          className="ml-2 rounded-full border border-attention bg-attention p-[6px]"
+          className="ml-2 rounded-full border border-attention bg-attention p-[6px] aria-disabled:opacity-40"
           onPress={onEndPress}
+          disabled={controlsDisabled}
         >
           <StopSvg className="size-4 fill-on-brand" />
         </TouchableOpacity>
       </View>
+      {controlsDisabled && (
+        <View className="absolute inset-x-0 bottom-0 h-1">
+          <LinearProgressBar />
+        </View>
+      )}
     </View>
   );
 };

@@ -29,6 +29,7 @@ jest.mock("@react-native-async-storage/async-storage", () =>
 // Capture the onSuccess callback that ProfileMeetings passes down, so we can
 // invoke it directly without needing to simulate a full tRPC mutation.
 let capturedOnSuccess: ((meetingId: string) => Promise<void>) | undefined;
+const mockDiscardMeeting = jest.fn();
 jest.mock("~@meetings/app/entities/meeting", () => ({
   useCreateMeeting: jest.fn(
     ({ onSuccess }: { onSuccess: (meetingId: string) => Promise<void> }) => {
@@ -36,13 +37,19 @@ jest.mock("~@meetings/app/entities/meeting", () => ({
       return { handleCreateMeeting: jest.fn(), isCreating: false };
     },
   ),
+  useDiscardMeeting: () => ({ mutateAsync: mockDiscardMeeting }),
+}));
+
+const mockCaptureError = jest.fn();
+jest.mock("~@meetings/app/shared/lib/errors", () => ({
+  useErrorCapture: () => ({ captureError: mockCaptureError }),
 }));
 
 // mock-prefixed variables are hoisted by Jest alongside jest.mock calls,
 // so they're safely accessible inside factory functions.
 let mockMeetingTypes: { type: string }[] = [];
 const mockOpenMeeting = jest.fn();
-const mockStartRecording = jest.fn();
+const mockTryStartRecording = jest.fn();
 const mockSetNote = jest.fn();
 const mockTrack = jest.fn();
 const mockResetMeetingTypeStore = jest.fn();
@@ -77,7 +84,7 @@ jest.mock("~@meetings/app/features/recording", () => ({
     setNote: mockSetNote,
   })),
   useAudioRecording: jest.fn(() => ({
-    startRecording: mockStartRecording,
+    tryStartRecording: mockTryStartRecording,
     state: "idle",
   })),
 }));
@@ -164,6 +171,8 @@ describe("ProfileMeetings", () => {
     jest.clearAllMocks();
     capturedOnSuccess = undefined;
     mockMeetingTypes = [];
+    mockTryStartRecording.mockResolvedValue(true);
+    mockDiscardMeeting.mockResolvedValue(undefined);
   });
 
   describe("after a successful meeting creation", () => {
@@ -180,7 +189,7 @@ describe("ProfileMeetings", () => {
         person: mockPerson,
       });
       expect(mockSetNote).toHaveBeenCalledWith("");
-      expect(mockStartRecording).toHaveBeenCalled();
+      expect(mockTryStartRecording).toHaveBeenCalled();
     });
 
     it("tracks the meeting_started analytics event", async () => {
@@ -217,6 +226,54 @@ describe("ProfileMeetings", () => {
       });
 
       expect(mockResetMeetingTypeStore).toHaveBeenCalledWith(undefined);
+    });
+
+    it("does not discard the meeting", async () => {
+      renderComponent();
+      await act(async () => {
+        await capturedOnSuccess?.(MEETING_ID);
+      });
+
+      expect(mockDiscardMeeting).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("when the recording fails to start", () => {
+    beforeEach(() => {
+      mockTryStartRecording.mockResolvedValue(false);
+    });
+
+    it("discards the meeting without opening it", async () => {
+      renderComponent();
+      await act(async () => {
+        await capturedOnSuccess?.(MEETING_ID);
+      });
+
+      expect(mockDiscardMeeting).toHaveBeenCalledWith({
+        meetingId: MEETING_ID,
+        personId: mockPerson.personId,
+        personType: "client",
+      });
+      expect(mockOpenMeeting).not.toHaveBeenCalled();
+      expect(mockTrack).not.toHaveBeenCalled();
+      expect(mockResetMeetingTypeStore).not.toHaveBeenCalled();
+    });
+
+    it("captures the error when discarding the meeting fails", async () => {
+      const err = new Error("discard failed");
+      mockDiscardMeeting.mockRejectedValue(err);
+
+      renderComponent();
+      await act(async () => {
+        await capturedOnSuccess?.(MEETING_ID);
+      });
+
+      expect(mockCaptureError).toHaveBeenCalledWith({
+        message: "meeting.discard.error",
+        error: err,
+        params: { meetingId: MEETING_ID },
+      });
+      expect(mockOpenMeeting).not.toHaveBeenCalled();
     });
   });
 });

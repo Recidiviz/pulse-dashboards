@@ -93,16 +93,36 @@ describe("RecordingProvider", () => {
     }).toThrow("useAudioRecording must be used within <RecordingProvider>");
   });
 
-  describe("startRecording", () => {
-    it("calls recorder.start and logs to Sentry", async () => {
+  describe("tryStartRecording", () => {
+    it("calls recorder.start, logs to Sentry, and returns true", async () => {
       const { result } = renderHook(() => useAudioRecording(), { wrapper });
 
+      let started: boolean | undefined;
       await act(async () => {
-        await result.current.startRecording();
+        started = await result.current.tryStartRecording();
       });
 
       expect(mockStart).toHaveBeenCalled();
       expect(Sentry.logger.info).toHaveBeenCalledWith("recording.start");
+      expect(started).toBe(true);
+    });
+
+    it("returns false when recorder.start fails", async () => {
+      mockStart.mockRejectedValueOnce(
+        new DOMException("Permission dismissed", "NotAllowedError"),
+      );
+
+      const { result } = renderHook(() => useAudioRecording(), { wrapper });
+
+      let started: boolean | undefined;
+      await act(async () => {
+        started = await result.current.tryStartRecording();
+      });
+
+      expect(started).toBe(false);
+      // Each recorder cleans up its own failed start. A discard here would
+      // delete the previous recording's file on native.
+      expect(mockDiscard).not.toHaveBeenCalled();
     });
 
     it("shows specific mic error message when start fails with NotAllowedError", async () => {
@@ -112,7 +132,7 @@ describe("RecordingProvider", () => {
       const { result } = renderHook(() => useAudioRecording(), { wrapper });
 
       await act(async () => {
-        await result.current.startRecording();
+        await result.current.tryStartRecording();
       });
 
       expect(mockShowSnackbar).toHaveBeenCalledWith(
@@ -134,7 +154,7 @@ describe("RecordingProvider", () => {
       const { result } = renderHook(() => useAudioRecording(), { wrapper });
 
       await act(async () => {
-        await result.current.startRecording();
+        await result.current.tryStartRecording();
       });
 
       expect(mockShowSnackbar).toHaveBeenCalledWith(
@@ -155,7 +175,7 @@ describe("RecordingProvider", () => {
       const { result } = renderHook(() => useAudioRecording(), { wrapper });
 
       await act(async () => {
-        await result.current.startRecording();
+        await result.current.tryStartRecording();
       });
 
       expect(mockShowSnackbar).toHaveBeenCalledWith(
@@ -174,7 +194,7 @@ describe("RecordingProvider", () => {
       const { result } = renderHook(() => useAudioRecording(), { wrapper });
 
       await act(async () => {
-        await result.current.startRecording();
+        await result.current.tryStartRecording();
       });
 
       expect(mockShowSnackbar).toHaveBeenCalledWith(
@@ -195,7 +215,7 @@ describe("RecordingProvider", () => {
       const { result } = renderHook(() => useAudioRecording(), { wrapper });
 
       await act(async () => {
-        await result.current.startRecording();
+        await result.current.tryStartRecording();
       });
 
       expect(mockShowSnackbar).toHaveBeenCalledWith(
@@ -346,7 +366,7 @@ describe("RecordingProvider", () => {
       const { result } = renderHook(() => useAudioRecording(), { wrapper });
 
       act(() => mockOnDurationLimitReached());
-      await act(() => result.current.startRecording());
+      await act(() => result.current.tryStartRecording());
       act(() => result.current.resumeRecording());
 
       expect(mockResume).toHaveBeenCalled();

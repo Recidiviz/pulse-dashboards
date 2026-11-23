@@ -44,7 +44,7 @@ type PauseResumeOptions = { source?: RecordingControlsSource };
 type RecordingContextValue = {
   state: RecorderState;
   audioLevel: number;
-  startRecording: () => Promise<void>;
+  tryStartRecording: () => Promise<boolean>;
   pauseRecording: (options?: PauseResumeOptions) => void;
   resumeRecording: (options?: PauseResumeOptions) => void;
   finalizeRecording: () => Promise<string>;
@@ -85,12 +85,14 @@ export function RecordingProvider({ children }: { children: ReactNode }) {
   useLeavePageWarning(recorder.state !== "idle");
   useScreenWakeLock(recorder.state === "recording");
 
-  const startRecording = async () => {
+  // Returns whether the recorder actually started.
+  const tryStartRecording = async (): Promise<boolean> => {
     try {
       setDurationReached(false);
       await recorder.start();
       markActivity();
       Sentry.logger.info("recording.start");
+      return true;
     } catch (err) {
       const micError = getMicErrorType(err);
       const { title, message } = MIC_ERROR_MESSAGES[micError];
@@ -100,6 +102,7 @@ export function RecordingProvider({ children }: { children: ReactNode }) {
         micError,
       });
       Sentry.captureException(err);
+      return false;
     }
   };
 
@@ -156,7 +159,7 @@ export function RecordingProvider({ children }: { children: ReactNode }) {
       value={{
         state: recorder.state,
         audioLevel: recorder.audioLevel,
-        startRecording,
+        tryStartRecording,
         pauseRecording,
         finalizeRecording,
         discardRecording,

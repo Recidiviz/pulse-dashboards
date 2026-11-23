@@ -149,16 +149,7 @@ export function useRecorder(props: AudioRecorderProps = {}): AudioRecorder {
     setAudioLevel(0);
   };
 
-  const start = async (): Promise<void> => {
-    // Some browsers (Firefox) can't encode AAC, so we can leverage
-    // Mediabunny's own AAC encoder
-    if (!(await canEncodeAudio("aac"))) {
-      registerAacEncoder();
-    }
-
-    setDurationSec(0);
-    recordedSecondsRef.current = 0;
-
+  const _openMicAndStartOutput = async () => {
     const stream = await grabMic();
     micStreamRef.current = stream;
 
@@ -195,6 +186,29 @@ export function useRecorder(props: AudioRecorderProps = {}): AudioRecorder {
       Sentry.captureException(error);
     });
     await output.start();
+  };
+
+  const start = async (): Promise<void> => {
+    // Some browsers (Firefox) can't encode AAC, so we can leverage
+    // Mediabunny's own AAC encoder
+    if (!(await canEncodeAudio("aac"))) {
+      registerAacEncoder();
+    }
+
+    setDurationSec(0);
+    recordedSecondsRef.current = 0;
+
+    try {
+      await _openMicAndStartOutput();
+    } catch (err) {
+      // Release the mic and level monitor if we failed partway through. Log but
+      // swallow any discard error so the original start error still propagates.
+      await discard().catch((discardErr) => {
+        Sentry.captureException(discardErr);
+      });
+      throw err;
+    }
+
     setRecorderState("recording");
   };
 

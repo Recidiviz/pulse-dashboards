@@ -73,7 +73,7 @@ export function MeetingMinimizedModal() {
   if (!person) return null;
 
   return (
-    <FloatingCard position="bottom-right" className="h-[150px] w-[360px]">
+    <FloatingCard position="bottom-right" className="h-[158px] w-[360px]">
       <View className="grow">
         <View className="mb-1 w-full flex-row justify-between">
           <Typography className="flex flex-row items-center gap-2 text-lg font-medium text-primary">
@@ -142,7 +142,7 @@ export function MeetingMinimizedModal() {
           </TouchableOpacity>
         </View>
       </View>
-      <View className="h-1">
+      <View className="mt-2 h-1">
         {controlsDisabled && recorderState === "idle" && <LinearProgressBar />}
       </View>
     </FloatingCard>

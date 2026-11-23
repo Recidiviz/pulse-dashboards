@@ -41,6 +41,7 @@ type MockAudioSource = {
 
 const mockAudioSources: MockAudioSource[] = [];
 const mockTargets: { buffer: ArrayBuffer | null }[] = [];
+let mockOutputStartError: Error | null = null;
 
 jest.mock("@sentry/react-native", () => ({
   logger: {
@@ -90,6 +91,7 @@ jest.mock("mediabunny", () => ({
       state: "pending",
       addAudioTrack: jest.fn(),
       start: jest.fn(async () => {
+        if (mockOutputStartError) throw mockOutputStartError;
         output.state = "started";
       }),
       finalize: jest.fn(async () => {
@@ -163,6 +165,7 @@ describe("useRecorder (web)", () => {
     mockOutputs.length = 0;
     mockAudioSources.length = 0;
     mockTargets.length = 0;
+    mockOutputStartError = null;
     stubBrowserApis();
   });
 
@@ -338,5 +341,41 @@ describe("useRecorder (web)", () => {
     expect(latestOutput().finalize).toHaveBeenCalled();
     expect(result.current.state).toBe("idle");
     expect(result.current.getUrl()).toBe("blob:recording");
+  });
+
+  it("releases the mic and rethrows when start fails partway", async () => {
+    const error = new Error("Output failed to start");
+    mockOutputStartError = error;
+    const { result } = renderHook(() => useRecorder());
+
+    await act(async () => {
+      await expect(result.current.start()).rejects.toBe(error);
+    });
+
+    expect(mockTrackStop).toHaveBeenCalled();
+    expect(mockAudioCtxClose).toHaveBeenCalled();
+    expect(result.current.state).toBe("idle");
+    expect(result.current.audioLevel).toBe(0);
+
+    advance(1000);
+    expect(result.current.durationMs).toBe(0);
+  });
+
+  it("does not return the previous recording's audio after a failed start", async () => {
+    const { result } = await renderStartedRecorder();
+    await act(() => result.current.stop());
+    expect(result.current.getUrl()).toBe("blob:recording");
+
+    // Fail at mic access, before start() replaces the previous recording's
+    // buffer, so only the cleanup in start() can clear it.
+    const micError = new DOMException("Permission denied", "NotAllowedError");
+    jest
+      .mocked(navigator.mediaDevices.getUserMedia)
+      .mockRejectedValueOnce(micError);
+    await act(async () => {
+      await expect(result.current.start()).rejects.toBe(micError);
+    });
+
+    expect(result.current.getUrl()).toBeNull();
   });
 });
