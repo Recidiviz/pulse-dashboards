@@ -69,7 +69,7 @@ export const SentencingAssessmentReport: React.FC<SentencingAssessmentReportProp
       factorsDisplayItems,
       defendantDeclinedToParticipate: declined,
     } = presenter;
-    const insightData = presenter.insightData;
+    const insightData = presenter.insight;
     const insightDescriptionContext = presenter.emptyStateDescriptionContext;
     const timeServedData =
       insightData?.avgPctServed != null &&

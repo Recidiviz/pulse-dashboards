@@ -16,21 +16,22 @@
 // =============================================================================
 
 import type { APIClient } from "../../../api";
-import type { SAR, SARInsight } from "./SARPdfTemplate.types";
+import type { SAR, SARInsightResponse } from "./SARPdfTemplate.types";
 
 /**
  * Fetches the Historical Outcome insight for a SAR without a presenter, so
  * callers that only have a raw SAR (e.g. the client Full Profile's "Download
- * Report") can build the same PDF the SAR Summary page does. Returns null when
- * no insight exists for the SAR or the request fails.
+ * Report") can build the same PDF the SAR Summary page does. Returns the
+ * getSARInsight response, whose insight is undefined when none exists, or null
+ * when the request fails.
  */
 export async function loadSARInsight(
   // Accept either the live or offline client — both expose getSARInsight.
   apiClient: Pick<APIClient, "getSARInsight">,
   sar: SAR,
-): Promise<SARInsight | null> {
+): Promise<SARInsightResponse | null> {
   try {
-    return (await apiClient.getSARInsight(sar.id)) ?? null;
+    return await apiClient.getSARInsight(sar.id);
   } catch {
     return null;
   }

@@ -222,8 +222,14 @@ export const sarRouter = router({
 
         if (!sar) throw sarNotFoundError();
 
+        // dataAsOf is when the returned insight was taken. It's returned even
+        // when there's no insight, so the report can show there was none as
+        // of that date.
         if (sar.lockedAt !== null && sar.insightSnapshot) {
-          return snapshotToInsight(sar.insightSnapshot);
+          return {
+            insight: snapshotToInsight(sar.insightSnapshot),
+            dataAsOf: sar.insightSnapshot.updatedAt,
+          };
         }
 
         const insight = await lookUpSARInsight(sar, prisma);
@@ -233,14 +239,16 @@ export const sarRouter = router({
         // TODO(MO-34): Save the snapshot only when the report is downloaded
         // and locked, instead of on every load.
         if (sar.lockedAt === null) {
-          await saveInsightSnapshot(prisma, sar.id, insight);
-          return insight;
+          const dataAsOf = await saveInsightSnapshot(prisma, sar.id, insight);
+          return { insight, dataAsOf };
         }
 
         // A locked report without a snapshot was locked before snapshots
         // existed, so it shows the current insight, which may differ from
-        // what the officer saw when they submitted it.
-        return insight;
+        // what the officer saw when they submitted it. It always reads the
+        // current Insight table, so its data is as of today; this is the
+        // permanent behavior for those reports, not a temporary fallback.
+        return { insight, dataAsOf: new Date() };
       },
     ),
 

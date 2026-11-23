@@ -28,21 +28,17 @@ function makeApiClient() {
 
 describe("loadSARInsight", () => {
   it("fetches the insight by SAR id", async () => {
-    const insight = { dispositionData: [] };
+    const response = {
+      insight: { dispositionData: [] },
+      dataAsOf: new Date("2026-10-13"),
+    };
     const apiClient = makeApiClient();
-    apiClient.getSARInsight.mockResolvedValue(insight);
+    apiClient.getSARInsight.mockResolvedValue(response);
 
     const result = await loadSARInsight(apiClient, sar);
 
     expect(apiClient.getSARInsight).toHaveBeenCalledWith("sar-1");
-    expect(result).toBe(insight);
-  });
-
-  it("returns null when no insight exists", async () => {
-    const apiClient = makeApiClient();
-    apiClient.getSARInsight.mockResolvedValue(undefined);
-    const result = await loadSARInsight(apiClient, sar);
-    expect(result).toBeNull();
+    expect(result).toBe(response);
   });
 
   it("returns null when getSARInsight throws", async () => {

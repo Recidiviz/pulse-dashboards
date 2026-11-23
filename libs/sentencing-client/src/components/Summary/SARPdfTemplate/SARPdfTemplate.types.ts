@@ -18,10 +18,10 @@
 import type { Styles } from "@react-pdf/renderer";
 
 // The template consumes the raw tRPC responses directly — no bespoke PDF
-// schema. `SAR` is the getSAR output; `SARInsight` is the getSARInsight output
-// (Historical Outcome). Re-exported here so template components import a single
-// local type module.
-export type { SAR, SARInsight } from "../../../api";
+// schema. `SAR` is the getSAR output; `SARInsightResponse` is the getSARInsight
+// output, and `SARInsight` is its insight (Historical Outcome). Re-exported here
+// so template components import a single local type module.
+export type { SAR, SARInsight, SARInsightResponse } from "../../../api";
 
 /**
  * Optional style override every template component accepts; merged after the

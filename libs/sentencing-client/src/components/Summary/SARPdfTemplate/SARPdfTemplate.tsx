@@ -41,8 +41,10 @@ import { color, font, space } from "./tokens";
 export interface SARPdfTemplateProps {
   /** The raw getSAR tRPC response. */
   sar: SAR;
-  /** The getSARInsight response (Historical Outcome); null when none exists. */
+  /** The getSARInsight insight (Historical Outcome); null when none exists. */
   insight?: SARInsight | null;
+  /** When the insight was taken, shown beside the Historical Outcome heading. */
+  insightDataAsOf?: Date | null;
   activeFeatureVariants: ActiveFeatureVariants;
 }
 
@@ -61,11 +63,13 @@ const blockSpacing = { marginBottom: space.blockGap };
 export const SARPdfTemplate: React.FC<SARPdfTemplateProps> = ({
   sar,
   insight = null,
+  insightDataAsOf = null,
   activeFeatureVariants,
 }) => (
   <SARProvider
     sar={sar}
     insight={insight}
+    insightDataAsOf={insightDataAsOf}
     activeFeatureVariants={activeFeatureVariants}
   >
     <Document

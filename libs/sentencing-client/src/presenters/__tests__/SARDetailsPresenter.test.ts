@@ -709,8 +709,6 @@ describe("initialSection", () => {
   });
 });
 
-// SENTENCING-SERVER-7F: a page loaded before the import locked its SAR kept
-// sending saves, and the server rejected each one
 describe("saving a report that locked after the page loaded", () => {
   const lockDate = new Date("2026-11-18");
 
@@ -928,5 +926,37 @@ describe("saving a report that locked after the page loaded", () => {
     expect(presenter.isLocked).toBe(false);
     expect(sentencingStore.apiClient.getSARDetails).toHaveBeenCalledTimes(1);
     expect(toast).not.toHaveBeenCalled();
+  });
+});
+
+describe("insightDataAsOf", () => {
+  it("is the response's dataAsOf even when there's no insight", async () => {
+    const dataAsOf = new Date("2026-10-13T15:00:00.000Z");
+    vi.spyOn(sentencingStore.apiClient, "getSARInsight").mockResolvedValue({
+      insight: undefined,
+      dataAsOf,
+    });
+
+    await presenter.hydrate();
+
+    await vi.waitFor(() => expect(presenter.insightDataAsOf).toEqual(dataAsOf));
+    expect(presenter.insight).toBeUndefined();
+  });
+
+  it("is cleared when reloading the insight fails", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    vi.spyOn(sentencingStore.apiClient, "getSARInsight").mockResolvedValue({
+      insight: undefined,
+      dataAsOf: new Date("2026-10-13T15:00:00.000Z"),
+    });
+    await presenter.hydrate();
+    await vi.waitFor(() => expect(presenter.insightDataAsOf).toBeDefined());
+
+    vi.mocked(sentencingStore.apiClient.getSARInsight).mockRejectedValue(
+      new Error("request failed"),
+    );
+    await presenter.loadInsight();
+
+    expect(presenter.insightDataAsOf).toBeUndefined();
   });
 });

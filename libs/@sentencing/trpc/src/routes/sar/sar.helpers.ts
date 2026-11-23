@@ -120,8 +120,9 @@ export async function lookUpSARInsight(
 
 /**
  * Saves insight as the SAR's snapshot, replacing any earlier snapshot and its
- * dispositions. With no insight, every data field is saved as null, which
- * snapshotToInsight reads as "no insight existed".
+ * dispositions, and returns the snapshot's updatedAt. With no insight, every
+ * data field is saved as null, which snapshotToInsight reads as "no insight
+ * existed".
  */
 export async function saveInsightSnapshot(
   prisma: Prisma.TransactionClient,
@@ -139,8 +140,9 @@ export async function saveInsightSnapshot(
   };
   const dispositions = insight?.dispositionData ?? [];
 
-  await prisma.sARInsightSnapshot.upsert({
+  const { updatedAt } = await prisma.sARInsightSnapshot.upsert({
     where: { sentencingAssessmentReportId: sarId },
+    select: { updatedAt: true },
     create: {
       ...snapshotData,
       sentencingAssessmentReport: { connect: { id: sarId } },
@@ -154,4 +156,5 @@ export async function saveInsightSnapshot(
       },
     },
   });
+  return updatedAt;
 }

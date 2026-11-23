@@ -232,7 +232,7 @@ export const Summary: React.FC<SummaryProps> = observer(function Summary({
             employmentHistories: presenter.employmentHistories,
           },
           activeFeatureVariants,
-          presenter.insight,
+          presenter.insightResponse,
           fileName,
         );
       } else if (targetRef.current) {

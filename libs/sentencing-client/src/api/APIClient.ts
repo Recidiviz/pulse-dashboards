@@ -58,7 +58,11 @@ export type CaseInsight = NonNullable<Case["insight"]>;
 
 export type Insight = Awaited<ReturnType<APIClient["getInsight"]>>;
 
-export type SARInsight = Awaited<ReturnType<APIClient["getSARInsight"]>>;
+export type SARInsightResponse = Awaited<
+  ReturnType<APIClient["getSARInsight"]>
+>;
+
+export type SARInsight = SARInsightResponse["insight"];
 
 export type SAR = Awaited<ReturnType<APIClient["getSARDetails"]>>;
 

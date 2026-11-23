@@ -33,6 +33,7 @@ import type { ActiveFeatureVariants } from "../../../datastores/types";
 export interface SARContextValue {
   sar: SAR;
   insight: NonNullable<SARInsight> | null;
+  insightDataAsOf: Date | null;
   activeFeatureVariants: ActiveFeatureVariants;
 }
 
@@ -41,11 +42,17 @@ const SARContext = createContext<SARContextValue | null>(null);
 export const SARProvider: React.FC<{
   sar: SAR;
   insight?: SARInsight | null;
+  insightDataAsOf?: Date | null;
   activeFeatureVariants: ActiveFeatureVariants;
   children: React.ReactNode;
-}> = ({ sar, insight, activeFeatureVariants, children }) => (
+}> = ({ sar, insight, insightDataAsOf, activeFeatureVariants, children }) => (
   <SARContext.Provider
-    value={{ sar, insight: insight ?? null, activeFeatureVariants }}
+    value={{
+      sar,
+      insight: insight ?? null,
+      insightDataAsOf: insightDataAsOf ?? null,
+      activeFeatureVariants,
+    }}
   >
     {children}
   </SARContext.Provider>

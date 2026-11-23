@@ -35,7 +35,7 @@ import {
   HydrationState,
 } from "~hydration-utils";
 
-import { SAR, SARInsight } from "../api";
+import { SAR, SARInsightResponse } from "../api";
 import { GenderToDisplayName } from "../components/CaseDetails/constants";
 import { MutableSARAttributes } from "../components/CaseDetails/types";
 import {
@@ -170,7 +170,7 @@ export class SARDetailsPresenter implements Hydratable {
 
   SARData?: SAR;
 
-  insight?: SARInsight | null;
+  insightResponse?: SARInsightResponse | null;
 
   offenderAssessment: OffenderAssessmentPresenter;
 
@@ -258,17 +258,22 @@ export class SARDetailsPresenter implements Hydratable {
     if (!sarData) return;
 
     try {
-      this.insight = yield this.sentencingStore.apiClient.getSARInsight(
+      this.insightResponse = yield this.sentencingStore.apiClient.getSARInsight(
         sarData.id,
       );
     } catch (e) {
       console.warn(`[SARDetailsPresenter] Failed to load insight: ${e}`);
-      this.insight = null;
+      this.insightResponse = null;
     }
   }
 
-  get insightData() {
-    return this.insight ?? undefined;
+  get insight() {
+    return this.insightResponse?.insight;
+  }
+
+  /** When the insight was taken, even if there was no insight. */
+  get insightDataAsOf() {
+    return this.insightResponse?.dataAsOf;
   }
 
   get emptyStateDescriptionContext(): InsightDescriptionContext | null {

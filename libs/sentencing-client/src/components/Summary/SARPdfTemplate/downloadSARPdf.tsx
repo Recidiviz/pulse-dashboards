@@ -21,7 +21,7 @@ import React from "react";
 
 import type { ActiveFeatureVariants } from "../../../datastores/types";
 import { SARPdfTemplate } from "./SARPdfTemplate";
-import type { SAR, SARInsight } from "./SARPdfTemplate.types";
+import type { SAR, SARInsightResponse } from "./SARPdfTemplate.types";
 
 /** Default download filename (no extension); matches the SAR Summary page. */
 const defaultFileName = (sar: SAR): string =>
@@ -37,13 +37,14 @@ const defaultFileName = (sar: SAR): string =>
 export async function downloadSARPdf(
   sar: SAR,
   activeFeatureVariants: ActiveFeatureVariants,
-  insight?: SARInsight | null,
+  insightResponse?: SARInsightResponse | null,
   fileName: string = defaultFileName(sar),
 ): Promise<void> {
   const blob = await pdf(
     <SARPdfTemplate
       sar={sar}
-      insight={insight ?? null}
+      insight={insightResponse?.insight ?? null}
+      insightDataAsOf={insightResponse?.dataAsOf ?? null}
       activeFeatureVariants={activeFeatureVariants}
     />,
   ).toBlob();

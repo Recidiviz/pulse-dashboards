@@ -55,8 +55,8 @@ export function useDownloadSARReport() {
     queryFn: async () => {
       const { apiClient } = sentencingStore;
       const details = await apiClient.getSARDetails(sar.id);
-      const insight = await loadSARInsight(apiClient, details);
-      return { sar: details, insight };
+      const insightResponse = await loadSARInsight(apiClient, details);
+      return { sar: details, insightResponse };
     },
     staleTime: STALE_TIME_MS,
   });
@@ -76,9 +76,8 @@ export function useDownloadSARReport() {
       caseId: sar.id,
     });
     try {
-      const { sar: details, insight } = await queryClient.ensureQueryData(
-        queryOptions(sar),
-      );
+      const { sar: details, insightResponse } =
+        await queryClient.ensureQueryData(queryOptions(sar));
       // TODO(OBT-29467): remove spread once import skips manually-updated SARs
       const showImported =
         userStore.activeFeatureVariants.SARImportEmploymentRecords;
@@ -90,7 +89,11 @@ export function useDownloadSARReport() {
               (h) => !h.importedFromDOC,
             ),
           };
-      await downloadSARPdf(sarForPdf, userStore.activeFeatureVariants, insight);
+      await downloadSARPdf(
+        sarForPdf,
+        userStore.activeFeatureVariants,
+        insightResponse,
+      );
     } catch (e) {
       Sentry.captureException(e);
     }

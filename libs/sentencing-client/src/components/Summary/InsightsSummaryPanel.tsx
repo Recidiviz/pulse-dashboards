@@ -68,7 +68,7 @@ function InsightsChartEmptyState({
 export const InsightsSummaryPanel: React.FC<{
   presenter: SARDetailsPresenter;
 }> = observer(function InsightsSummaryPanel({ presenter }) {
-  const insightData = presenter.insightData;
+  const insightData = presenter.insight;
   const visibleDispositionData = presenter.visibleDispositionData;
   const hasOrasAssessment = presenter.offenderAssessment.hasOrasAssessment;
   const emptyStateContext = presenter.emptyStateDescriptionContext;

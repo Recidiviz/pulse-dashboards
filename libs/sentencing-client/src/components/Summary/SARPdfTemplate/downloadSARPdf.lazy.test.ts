@@ -19,22 +19,30 @@ import { describe, expect, it, vi } from "vitest";
 
 import { downloadSARPdf as renderAndDownload } from "./downloadSARPdf";
 import { downloadSARPdf } from "./downloadSARPdf.lazy";
-import type { SAR, SARInsight } from "./SARPdfTemplate.types";
+import type { SAR, SARInsightResponse } from "./SARPdfTemplate.types";
 
 vi.mock("./downloadSARPdf", () => ({ downloadSARPdf: vi.fn() }));
 
 describe("lazy downloadSARPdf", () => {
   it("loads the renderer and passes every argument through", async () => {
     const sar = { id: "sar-1" } as SAR;
-    const insight = { rollupOffense: "Burglary" } as unknown as SARInsight;
+    const insightResponse = {
+      insight: { rollupOffense: "Burglary" },
+      dataAsOf: new Date("2026-10-13"),
+    } as unknown as SARInsightResponse;
     vi.mocked(renderAndDownload).mockResolvedValue(undefined);
 
-    await downloadSARPdf(sar, { SARSignature: {} }, insight, "Custom name");
+    await downloadSARPdf(
+      sar,
+      { SARSignature: {} },
+      insightResponse,
+      "Custom name",
+    );
 
     expect(renderAndDownload).toHaveBeenCalledWith(
       sar,
       { SARSignature: {} },
-      insight,
+      insightResponse,
       "Custom name",
     );
   });

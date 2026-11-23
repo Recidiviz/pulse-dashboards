@@ -30,7 +30,7 @@ import {
   Insight,
   Opportunities,
   SAR,
-  SARInsight,
+  SARInsightResponse,
   SARsByClient,
   Staff,
   Supervisor,
@@ -103,11 +103,11 @@ export class OfflineAPIClient {
     return InsightFixture;
   }
 
-  async getSARInsight(): Promise<SARInsight> {
+  async getSARInsight(): Promise<SARInsightResponse> {
     const { SARInsightFixture } = await import(
       "./offlineFixtures/InsightFixtures"
     );
-    return SARInsightFixture;
+    return { insight: SARInsightFixture, dataAsOf: new Date() };
   }
 
   async getSARsByClient(): Promise<SARsByClient> {
