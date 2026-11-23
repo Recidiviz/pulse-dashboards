@@ -18,7 +18,7 @@
 import type { CSSProperties } from "react";
 import styled, { css } from "styled-components";
 
-import { palette } from "~design-system";
+import { palette, typography } from "~design-system";
 
 const flexColumn = css`
   display: flex;
@@ -231,6 +231,20 @@ export const InsightsChartCard = styled.div`
   flex-shrink: 0;
   width: ${INSIGHTS_CHART_CARD_WIDTH}px;
   height: ${INSIGHTS_CHART_CARD_HEIGHT}px;
+`;
+
+export const InsightsTitleRow = styled.div`
+  display: flex;
+  align-self: stretch;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+`;
+
+export const InsightsDataDate = styled.span`
+  ${typography.Sans14}
+  flex-shrink: 0;
+  color: ${palette.slate80};
 `;
 
 export const InsightsSubtitle = styled.p`

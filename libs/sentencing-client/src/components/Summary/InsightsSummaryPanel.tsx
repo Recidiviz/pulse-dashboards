@@ -71,6 +71,7 @@ export const InsightsSummaryPanel: React.FC<{
   const insightData = presenter.insight;
   const visibleDispositionData = presenter.visibleDispositionData;
   const hasOrasAssessment = presenter.offenderAssessment.hasOrasAssessment;
+  const dataDateText = presenter.insightDataDateText;
   const emptyStateContext = presenter.emptyStateDescriptionContext;
   const clientFullName = presenter.SARAttributes.client?.fullName;
 
@@ -214,7 +215,12 @@ export const InsightsSummaryPanel: React.FC<{
 
   return (
     <Styled.InsightsSidePanel>
-      <Styled.SectionTitle>Insights</Styled.SectionTitle>
+      <Styled.InsightsTitleRow>
+        <Styled.SectionTitle>Insights</Styled.SectionTitle>
+        {dataDateText && (
+          <Styled.InsightsDataDate>{dataDateText}</Styled.InsightsDataDate>
+        )}
+      </Styled.InsightsTitleRow>
       {hasDispositionData && (
         <Styled.InsightsSubtitle>
           This information represents outcomes for cases similar to that of the

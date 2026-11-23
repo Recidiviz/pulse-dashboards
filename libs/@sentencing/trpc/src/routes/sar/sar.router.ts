@@ -222,13 +222,15 @@ export const sarRouter = router({
 
         if (!sar) throw sarNotFoundError();
 
-        // dataAsOf is when the returned insight was taken. It's returned even
-        // when there's no insight, so the report can show there was none as
-        // of that date.
+        // dataAsOf is set only for a locked report without a snapshot, whose
+        // insight is live and can change after each import, so the report
+        // notes which date its numbers reflect. It's set even when there's
+        // no insight, so the report can show there was none as of that date.
+        // Reports with a snapshot don't show the note, so they return null.
         if (sar.lockedAt !== null && sar.insightSnapshot) {
           return {
             insight: snapshotToInsight(sar.insightSnapshot),
-            dataAsOf: sar.insightSnapshot.updatedAt,
+            dataAsOf: null,
           };
         }
 
@@ -239,8 +241,8 @@ export const sarRouter = router({
         // TODO(MO-34): Save the snapshot only when the report is downloaded
         // and locked, instead of on every load.
         if (sar.lockedAt === null) {
-          const dataAsOf = await saveInsightSnapshot(prisma, sar.id, insight);
-          return { insight, dataAsOf };
+          await saveInsightSnapshot(prisma, sar.id, insight);
+          return { insight, dataAsOf: null };
         }
 
         // A locked report without a snapshot was locked before snapshots

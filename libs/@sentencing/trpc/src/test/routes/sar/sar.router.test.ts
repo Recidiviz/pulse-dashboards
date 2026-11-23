@@ -264,7 +264,7 @@ describe("SAR router", () => {
       await caller().sar.getSARInsight({ sarId: fakeSAR.id });
     }
 
-    test("an unlocked SAR returns the live insight and saves it as the snapshot", async () => {
+    test("an unlocked SAR returns the live insight, with no dataAsOf, and saves it as the snapshot", async () => {
       const { insight, dataAsOf } = await caller().sar.getSARInsight({
         sarId: fakeSAR.id,
       });
@@ -292,7 +292,7 @@ describe("SAR router", () => {
         }),
       );
       expect(snapshot?.dispositionData).toHaveLength(fakeDispositions.length);
-      expect(dataAsOf).toEqual(snapshot?.updatedAt);
+      expect(dataAsOf).toBeNull();
     });
 
     test("an unlocked SAR replaces its snapshot on every load without duplicating dispositions", async () => {
@@ -309,11 +309,10 @@ describe("SAR router", () => {
       expect(snapshot?.dispositionData).toHaveLength(fakeDispositions.length);
     });
 
-    test("a locked SAR with a snapshot returns the snapshot, not the live insight", async () => {
+    test("a locked SAR with a snapshot returns the snapshot, not the live insight, with no dataAsOf", async () => {
       await snapshotLiveInsight();
       await lockSAR();
       await changeLiveInsight();
-      const snapshot = await getSnapshot();
 
       const { insight, dataAsOf } = await caller().sar.getSARInsight({
         sarId: fakeSAR.id,
@@ -321,7 +320,7 @@ describe("SAR router", () => {
 
       expect(insight?.dispositionNumRecords).toEqual(42);
       expect(insight?.dispositionData).toHaveLength(fakeDispositions.length);
-      expect(dataAsOf).toEqual(snapshot?.updatedAt);
+      expect(dataAsOf).toBeNull();
     });
 
     test("a locked SAR returns its snapshot even after the report's offense or risk level changes", async () => {
@@ -349,7 +348,7 @@ describe("SAR router", () => {
       );
     });
 
-    test("a locked SAR without a snapshot returns the live insight without saving one", async () => {
+    test("a locked SAR without a snapshot returns the live insight, as of today, without saving one", async () => {
       await lockSAR();
       const requestedAt = new Date();
 
@@ -358,7 +357,7 @@ describe("SAR router", () => {
       });
 
       expect(insight?.dispositionNumRecords).toEqual(42);
-      expect(dataAsOf.getTime()).toBeGreaterThanOrEqual(requestedAt.getTime());
+      expect(dataAsOf?.getTime()).toBeGreaterThanOrEqual(requestedAt.getTime());
       expect(await getSnapshot()).toBeNull();
     });
 
@@ -375,20 +374,19 @@ describe("SAR router", () => {
       });
 
       expect(insight).toBeUndefined();
-      expect(dataAsOf.getTime()).toBeGreaterThanOrEqual(requestedAt.getTime());
+      expect(dataAsOf?.getTime()).toBeGreaterThanOrEqual(requestedAt.getTime());
     });
 
-    test("a locked SAR whose snapshot recorded no insight returns no insight, as of the snapshot", async () => {
+    test("a locked SAR whose snapshot recorded no insight returns no insight and no dataAsOf", async () => {
       await saveInsightSnapshot(testPrismaClient, fakeSAR.id, undefined);
       await lockSAR();
-      const snapshot = await getSnapshot();
 
       const { insight, dataAsOf } = await caller().sar.getSARInsight({
         sarId: fakeSAR.id,
       });
 
       expect(insight).toBeUndefined();
-      expect(dataAsOf).toEqual(snapshot?.updatedAt);
+      expect(dataAsOf).toBeNull();
     });
 
     test("returns undefined when the SAR has no assessment date", async () => {

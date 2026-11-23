@@ -26,7 +26,10 @@ import { formatOffenseLabel } from "../../../../utils/utils";
 import { getRiskChipLabel } from "../../../CaseDetails/components/charts/DispositionChart/sarUtils";
 import { GenderToDisplayName } from "../../../CaseDetails/constants";
 import { type DispositionLegendLabel } from "../../../SARDetails/constants";
-import { buildInsightsFootnoteText } from "../../insightsUtils";
+import {
+  buildInsightsDataDateText,
+  buildInsightsFootnoteText,
+} from "../../insightsUtils";
 import {
   keyFindingText,
   sentenceDistributionRows,
@@ -64,7 +67,7 @@ const GLYPH_BY_LABEL: Record<string, LegendGlyph> = {
 export const HistoricalOutcomeBlock: React.FC<{ style?: PdfStyle }> = ({
   style = {},
 }) => {
-  const { sar, insight } = useSAR();
+  const { sar, insight, insightDataAsOf } = useSAR();
   if (!shouldShowHistoricalOutcome(sar, insight)) return null;
 
   const tags = [
@@ -85,7 +88,9 @@ export const HistoricalOutcomeBlock: React.FC<{ style?: PdfStyle }> = ({
     <View style={style}>
       {/* Keep the heading, flag, and disclaimer together on one page. */}
       <View wrap={false}>
-        <UnderlinedHeading>Historical Outcome Reference</UnderlinedHeading>
+        <UnderlinedHeading meta={buildInsightsDataDateText(insightDataAsOf)}>
+          Historical Outcome Reference
+        </UnderlinedHeading>
         <View
           style={{
             flexDirection: "row",

@@ -71,6 +71,7 @@ export const SentencingAssessmentReport: React.FC<SentencingAssessmentReportProp
     } = presenter;
     const insightData = presenter.insight;
     const insightDescriptionContext = presenter.emptyStateDescriptionContext;
+    const insightDataDateText = presenter.insightDataDateText;
     const timeServedData =
       insightData?.avgPctServed != null &&
       insightData?.timeServedNumRecords != null
@@ -291,10 +292,12 @@ export const SentencingAssessmentReport: React.FC<SentencingAssessmentReportProp
                     <ReportDispositionChart
                       insight={insightData}
                       visibleDispositionData={presenter.visibleDispositionData}
+                      dataDateText={insightDataDateText}
                     />
                   ) : (
                     <ReportDispositionChartEmpty
                       descriptionContext={insightDescriptionContext}
+                      dataDateText={insightDataDateText}
                     />
                   ))}
                 {presenter.shouldShowInReport(SARSection.OFFENDER_ASSESSMENT) &&

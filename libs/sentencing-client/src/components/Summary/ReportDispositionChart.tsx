@@ -94,13 +94,15 @@ function DispositionDonutSVG({ pieData }: DonutChartProps) {
 
 interface ReportDispositionChartEmptyProps {
   descriptionContext: InsightDescriptionContext | null;
+  dataDateText?: string;
 }
 
 export const ReportDispositionChartEmpty: React.FC<
   ReportDispositionChartEmptyProps
-> = ({ descriptionContext }) => (
+> = ({ descriptionContext, dataDateText }) => (
   <SentencingAssessmentReportSection
     title={SECTION_TITLE}
+    note={dataDateText}
     noHeaderMargin
     splittable
     titleRight={
@@ -134,11 +136,13 @@ export const ReportDispositionChartEmpty: React.FC<
 interface ReportDispositionChartProps {
   insight: NonNullable<SARInsight>;
   visibleDispositionData: NonNullable<SARInsight>["dispositionData"];
+  dataDateText?: string;
 }
 
 export const ReportDispositionChart: React.FC<ReportDispositionChartProps> = ({
   insight,
   visibleDispositionData,
+  dataDateText,
 }) => {
   const { gender, assessmentRiskLevel, offense, dispositionNumRecords } =
     insight;
@@ -163,7 +167,10 @@ export const ReportDispositionChart: React.FC<ReportDispositionChartProps> = ({
   );
 
   return (
-    <SentencingAssessmentReportSection title={SECTION_TITLE}>
+    <SentencingAssessmentReportSection
+      title={SECTION_TITLE}
+      note={dataDateText}
+    >
       <Styled.DispositionDisclaimerRow>
         <Styled.DispositionDisclaimerFlag>
           <FlagIcon />

@@ -960,3 +960,41 @@ describe("insightDataAsOf", () => {
     expect(presenter.insightDataAsOf).toBeUndefined();
   });
 });
+
+describe("insightDataDateText", () => {
+  const dataAsOf = new Date("2026-10-13T15:00:00.000Z");
+
+  beforeEach(() => {
+    vi.spyOn(sentencingStore.apiClient, "getSARInsight").mockResolvedValue({
+      insight: undefined,
+      dataAsOf,
+    });
+  });
+
+  it("shows the date when there's an ORAS assessment", async () => {
+    vi.spyOn(sentencingStore.apiClient, "getSARDetails").mockResolvedValue({
+      ...SARDetailsFixture[sarId],
+      assessmentType: "ORAS_CST",
+      assessmentDate: new Date("2025-01-01"),
+    });
+    await presenter.hydrate();
+
+    await vi.waitFor(() =>
+      expect(presenter.insightDataDateText).toBe(
+        "Insights reflect data from 10/13/2026",
+      ),
+    );
+  });
+
+  it("is undefined without an ORAS assessment, even with a date", async () => {
+    vi.spyOn(sentencingStore.apiClient, "getSARDetails").mockResolvedValue({
+      ...SARDetailsFixture[sarId],
+      assessmentType: null,
+      assessmentDate: null,
+    });
+    await presenter.hydrate();
+
+    await vi.waitFor(() => expect(presenter.insightDataAsOf).toEqual(dataAsOf));
+    expect(presenter.insightDataDateText).toBeUndefined();
+  });
+});

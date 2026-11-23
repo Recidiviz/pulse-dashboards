@@ -18,7 +18,7 @@
 import React from "react";
 
 import { SARInsight } from "../../api";
-import { formatOffenseLabel } from "../../utils/utils";
+import { formatDisplayDate, formatOffenseLabel } from "../../utils/utils";
 import { getDescriptionGender } from "../CaseDetails/components/charts/common/utils";
 import { getRiskLevelDescription } from "../CaseDetails/components/charts/DispositionChart/sarUtils";
 import {
@@ -34,6 +34,18 @@ export type InsightDescriptionContext = {
   riskLevel: RiskLevelKey | null;
   offense: NonNullable<SARInsight>["offense"];
 };
+
+/**
+ * Returns the date note shown beside Insights headings, e.g. "Insights reflect
+ * data from 10/13/2026", from getSARInsight's dataAsOf in the viewer's time
+ * zone. getSARInsight sets dataAsOf only for a locked report without an
+ * insight snapshot, so this returns undefined for every other report and
+ * before the insight has loaded.
+ */
+export function buildInsightsDataDateText(dataAsOf: Date | null | undefined) {
+  if (!dataAsOf) return undefined;
+  return `Insights reflect data from ${formatDisplayDate(dataAsOf, { local: true })}`;
+}
 
 /** Returns offense as it reads before "convictions", e.g. "Theft" for "Theft offenses". */
 export function getOffenseDescriptor(offense: string) {

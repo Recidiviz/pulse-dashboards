@@ -79,7 +79,10 @@ import {
   shouldShowInSARReport,
   shouldShowInSARSummary,
 } from "../components/SARDetails/utils";
-import { InsightDescriptionContext } from "../components/Summary/insightsUtils";
+import {
+  buildInsightsDataDateText,
+  InsightDescriptionContext,
+} from "../components/Summary/insightsUtils";
 import { RiskProfileCardData } from "../components/Summary/ReportRiskProfileSummaryCard";
 import { SignatureData } from "../components/Summary/ReportSignature";
 import { ERROR_TOAST_DURATION } from "../datastores/constants";
@@ -274,6 +277,16 @@ export class SARDetailsPresenter implements Hydratable {
   /** When the insight was taken, even if there was no insight. */
   get insightDataAsOf() {
     return this.insightResponse?.dataAsOf;
+  }
+
+  /**
+   * The "Insights reflect data from <date>" note for the Summary panel and the
+   * legacy report, or undefined when there's no date to show. Without an ORAS
+   * assessment there's no insight data to put a date on, so the note is hidden.
+   */
+  get insightDataDateText() {
+    if (!this.offenderAssessment.hasOrasAssessment) return undefined;
+    return buildInsightsDataDateText(this.insightDataAsOf);
   }
 
   get emptyStateDescriptionContext(): InsightDescriptionContext | null {
