@@ -16,6 +16,7 @@
 // =============================================================================
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as Sentry from "@sentry/react-native";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
@@ -81,12 +82,16 @@ const initialState = {
 
 export const useAudioUploadStore = create<AudioUploadStore>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       ...initialState,
 
       setStatus: (status) => set({ status }),
       setDialog: (dialog) => set({ dialog }),
-      setMeetingId: (meetingId) => set({ meetingId }),
+      setMeetingId: (meetingId) => {
+        Sentry.setTag("meetingId", meetingId);
+        Sentry.setAttribute("meetingId", meetingId);
+        set({ meetingId });
+      },
       setMeetingType: (meetingType) => set({ meetingType }),
       setMeetingTypeCategory: (meetingTypeCategory) =>
         set({ meetingTypeCategory }),
@@ -97,7 +102,11 @@ export const useAudioUploadStore = create<AudioUploadStore>()(
       setRecordingDate: (recordingDate) => set({ recordingDate }),
       setRecordingTime: (recordingTime) => set({ recordingTime }),
       setUserNotepadNotes: (userNotepadNotes) => set({ userNotepadNotes }),
-      open: ({ person, personType, meetingType, meetingTypeCategory }) =>
+      open: ({ person, personType, meetingType, meetingTypeCategory }) => {
+        if (get().meetingId) {
+          Sentry.setTag("meetingId", null);
+          Sentry.getIsolationScope().removeAttribute("meetingId");
+        }
         set({
           ...initialState,
           person,
@@ -105,8 +114,15 @@ export const useAudioUploadStore = create<AudioUploadStore>()(
           meetingType,
           meetingTypeCategory,
           status: "selecting",
-        }),
-      reset: () => set(initialState),
+        });
+      },
+      reset: () => {
+        if (get().meetingId) {
+          Sentry.setTag("meetingId", null);
+          Sentry.getIsolationScope().removeAttribute("meetingId");
+        }
+        set(initialState);
+      },
     }),
     {
       name: "audio-upload-info",
@@ -126,6 +142,10 @@ export const useAudioUploadStore = create<AudioUploadStore>()(
       }),
       onRehydrateStorage: () => (state) => {
         if (!state) return;
+        if (state.meetingId) {
+          Sentry.setTag("meetingId", state.meetingId);
+          Sentry.setAttribute("meetingId", state.meetingId);
+        }
         if (state.status === "uploading") {
           state.status = "selecting";
           state.error = "Upload was interrupted. Please try again.";

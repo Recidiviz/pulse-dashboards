@@ -19,9 +19,14 @@ import * as Sentry from "@sentry/react-native";
 
 import { useActiveMeetingStore } from "../activeMeetingStore";
 
-jest.mock("@sentry/react-native", () => ({
-  setTag: jest.fn(),
-}));
+jest.mock("@sentry/react-native", () => {
+  const isolationScope = { removeAttribute: jest.fn() };
+  return {
+    setTag: jest.fn(),
+    setAttribute: jest.fn(),
+    getIsolationScope: () => isolationScope,
+  };
+});
 
 jest.mock("~@meetings/app/entities/person", () => ({
   getPersonType: jest.fn().mockReturnValue("client"),
@@ -71,6 +76,7 @@ describe("activeMeetingStore", () => {
       expect(state.meetingType).toBe("Assessment");
       expect(state.meetingTypeCategory).toBe("supervision");
       expect(Sentry.setTag).toHaveBeenCalledWith("meetingId", "m-1");
+      expect(Sentry.setAttribute).toHaveBeenCalledWith("meetingId", "m-1");
     });
   });
 
@@ -165,6 +171,9 @@ describe("activeMeetingStore", () => {
       expect(state.showDiscardModal).toBe(false);
       expect(state.controlsDisabled).toBe(false);
       expect(Sentry.setTag).toHaveBeenCalledWith("meetingId", null);
+      expect(Sentry.getIsolationScope().removeAttribute).toHaveBeenCalledWith(
+        "meetingId",
+      );
     });
   });
 });

@@ -71,6 +71,7 @@ export const useActiveMeetingStore = create<ActiveMeetingState>()(
 
     openMeeting: (params) => {
       Sentry.setTag("meetingId", params.meetingId);
+      Sentry.setAttribute("meetingId", params.meetingId);
       set({
         meetingId: params.meetingId,
         person: params.person,
@@ -94,6 +95,7 @@ export const useActiveMeetingStore = create<ActiveMeetingState>()(
     markActivity: () => set({ lastActivityAt: Date.now() }),
     cleanup: () => {
       Sentry.setTag("meetingId", null);
+      Sentry.getIsolationScope().removeAttribute("meetingId");
       set(store.getInitialState());
     },
   }),

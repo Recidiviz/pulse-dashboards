@@ -15,6 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import * as Sentry from "@sentry/react-native";
 import { TRPCClientError } from "@trpc/client";
 
 import { useUploadSegment } from "~@meetings/app/shared/api";
@@ -38,6 +39,12 @@ export function useProcessOfflineEvent() {
   const processEvent = async (
     event: OfflineEvent,
   ): Promise<EventProcessResult> => {
+    const logAttributes = {
+      meetingId: event.meetingId,
+      eventType: event.type,
+    };
+    Sentry.logger.info("offline_event.process.start", logAttributes);
+
     try {
       switch (event.type) {
         case MeetingEventType.Created: {
@@ -122,17 +129,21 @@ export function useProcessOfflineEvent() {
         }
       }
 
+      Sentry.logger.info("offline_event.process.done", logAttributes);
       return { status: "success" };
     } catch (error) {
       if (event.type === MeetingEventType.Ended) {
         setUploadStatus(event.meetingId, "error");
       }
-      if (error instanceof TRPCClientError) {
-        const unauthenticated =
-          (error as TRPCClientError<AppRouter>).data?.code === "UNAUTHORIZED";
-        return { status: "error", error, unauthenticated };
-      }
-      return { status: "error", error: error as Error, unauthenticated: false };
+      const unauthenticated =
+        error instanceof TRPCClientError &&
+        (error as TRPCClientError<AppRouter>).data?.code === "UNAUTHORIZED";
+      Sentry.logger.warn("offline_event.process.error", {
+        ...logAttributes,
+        error: String(error),
+        unauthenticated,
+      });
+      return { status: "error", error: error as Error, unauthenticated };
     }
   };
 
