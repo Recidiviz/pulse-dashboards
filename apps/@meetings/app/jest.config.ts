@@ -43,7 +43,7 @@ module.exports = {
     "async-require/(setup|messageSocket)$":
       "<rootDir>/__mocks__/expo-async-require-setup.js",
     "^react-native-worklets$": require.resolve(
-      "react-native-worklets/src/mock",
+      "react-native-worklets/lib/module/mock",
     ),
     // The react-native Jest environment restricts export conditions to
     // ['require', 'react-native'], which yaml's exports map doesn't satisfy,
@@ -56,7 +56,7 @@ module.exports = {
     "^lodash-es$": require.resolve("lodash"),
   },
   transformIgnorePatterns: [
-    "node_modules/(?!(jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/|@expo-google-fonts/|react-navigation|@react-navigation/|@unimodules/|unimodules|sentry-expo|native-base|react-native-svg|@rneui/|@paralleldrive/cuid2|@sentry/react-native|@sentry/core)",
+    "node_modules/(?!(jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/|@expo-google-fonts/|react-navigation|@react-navigation/|@unimodules/|unimodules|sentry-expo|native-base|react-native-svg|@rneui/|@paralleldrive/cuid2|@sentry/)",
   ],
   transform: {
     "\\.[jt]sx?$": [

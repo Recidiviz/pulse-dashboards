@@ -15,9 +15,10 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-const defaultResolver = require("@nx/jest/plugins/resolver");
+const nxResolver = require("@nx/jest/plugins/resolver");
+const reanimatedResolver = require("react-native-reanimated/jest/resolver");
 
-module.exports = (request, options) => {
+const appResolver = (request, options) => {
   // Check if we're resolving from the winter directory and request is for runtime
   if (
     options.basedir &&
@@ -25,8 +26,21 @@ module.exports = (request, options) => {
     request === "./runtime"
   ) {
     // Force resolution to non-native version to avoid runtime.native.ts
-    return defaultResolver("./runtime.ts", options);
+    return nxResolver("./runtime.ts", options);
   }
 
-  return defaultResolver(request, options);
+  return nxResolver(request, options);
+};
+
+// Reanimated's resolver swaps its native-only internals for the web versions,
+// which are the only ones that run under Jest, then falls back to
+// options.defaultResolver. That fallback is appResolver, which gets Jest's own
+// default back so the nx resolver doesn't call into appResolver again.
+module.exports = (request, options) => {
+  const jestDefaultResolver = options.defaultResolver;
+  return reanimatedResolver(request, {
+    ...options,
+    defaultResolver: (req, opts) =>
+      appResolver(req, { ...opts, defaultResolver: jestDefaultResolver }),
+  });
 };

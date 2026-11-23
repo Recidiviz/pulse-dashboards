@@ -137,6 +137,10 @@ const App = () => {
           <Auth0Provider
             domain={env.EXPO_PUBLIC_AUTH0_DOMAIN}
             clientId={env.EXPO_PUBLIC_AUTH0_CLIENT_ID}
+            // Credentials saved before react-native-auth0 6 are DPoP-bound, and
+            // reading them with DPoP off fails with DPOP_NOT_CONFIGURED, which
+            // would strand every logged-in user.
+            useDPoP
             // useRefreshTokens, cacheLocation, and legacySameSiteCookie are web-only props (WebAuth0Options),
             // not in the shared Auth0Options type, but read by WebAuth0Client on web
             // and safely ignored on native.

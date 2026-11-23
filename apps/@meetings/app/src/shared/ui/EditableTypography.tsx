@@ -18,11 +18,10 @@
 import clsx from "clsx";
 import { useEffect, useRef, useState } from "react";
 import {
-  NativeSyntheticEvent,
   Platform,
   Pressable,
   TextInput,
-  TextInputKeyPressEventData,
+  type TextInputKeyPressEvent,
 } from "react-native";
 
 import {
@@ -53,8 +52,8 @@ type EditableTypographyProps = {
 
 // react-native-web's key press event is a real DOM KeyboardEvent under the
 // hood, so `shiftKey`/`preventDefault` are there at runtime even though RN's
-// cross-platform TextInputKeyPressEventData type doesn't declare them.
-type WebKeyPressEvent = TextInputKeyPressEventData & {
+// cross-platform TextInputKeyPressEvent type doesn't declare them.
+type WebKeyPressEvent = TextInputKeyPressEvent["nativeEvent"] & {
   shiftKey?: boolean;
   preventDefault?: () => void;
 };
@@ -148,7 +147,7 @@ export function EditableTypography({
       onBlur={commitEdit}
       onKeyPress={
         Platform.OS === "web"
-          ? (e: NativeSyntheticEvent<TextInputKeyPressEventData>) => {
+          ? (e: TextInputKeyPressEvent) => {
               const event = e.nativeEvent as WebKeyPressEvent;
               if (event.key === "Enter" && !event.shiftKey) {
                 event.preventDefault?.();

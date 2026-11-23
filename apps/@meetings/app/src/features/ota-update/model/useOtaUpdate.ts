@@ -39,7 +39,7 @@ export function useOtaUpdate() {
       "change",
       (next: AppStateStatus) => {
         if (
-          appState.current.match(/inactive|background/) &&
+          appState.current?.match(/inactive|background/) &&
           next === "active"
         ) {
           Updates.checkForUpdateAsync().catch(() => {

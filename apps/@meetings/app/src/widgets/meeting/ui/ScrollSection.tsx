@@ -17,7 +17,12 @@
 
 import { ReactNode, useCallback } from "react";
 import { useInView } from "react-intersection-observer";
-import { Platform, ScrollView, View } from "react-native";
+import {
+  Platform,
+  type ScrollViewInstance,
+  View,
+  type ViewInstance,
+} from "react-native";
 
 import { Tab } from "./MeetingTabs";
 
@@ -25,17 +30,27 @@ const isWeb = Platform.OS === "web";
 
 const sectionId = (tab: Tab) => `meeting-section-${tab.replace(/\s+/g, "-")}`;
 
-export const scrollToSection = (tab: Tab, scrollView: ScrollView | null) => {
+// React Native types getScrollableNode as a native node handle, but
+// react-native-web returns the scroll container's DOM element.
+const getScrollableElement = (
+  scrollView: ScrollViewInstance | null,
+): HTMLElement | null =>
+  (scrollView?.getScrollableNode() as unknown as HTMLElement | undefined) ??
+  null;
+
+export const scrollToSection = (
+  tab: Tab,
+  scrollView: ScrollViewInstance | null,
+) => {
   if (!isWeb) return;
-  scrollView
-    ?.getScrollableNode()
-    .querySelector(`#${sectionId(tab)}`)
+  getScrollableElement(scrollView)
+    ?.querySelector(`#${sectionId(tab)}`)
     ?.scrollIntoView({ behavior: "smooth", block: "start" });
 };
 
 type Props = {
   tab: Tab;
-  scrollView: ScrollView | null;
+  scrollView: ScrollViewInstance | null;
   onVisible: (tab: Tab) => void;
   children: ReactNode;
 };
@@ -46,9 +61,7 @@ export const ScrollSection = ({
   onVisible,
   children,
 }: Props) => {
-  const scrollRoot: Element | null = isWeb
-    ? scrollView?.getScrollableNode() ?? null
-    : null;
+  const scrollRoot = isWeb ? getScrollableElement(scrollView) : null;
 
   const { ref: observeElement } = useInView({
     root: scrollRoot,
@@ -60,7 +73,8 @@ export const ScrollSection = ({
   });
 
   const ref = useCallback(
-    (view: View | null) => observeElement(view as unknown as Element | null),
+    (view: ViewInstance | null) =>
+      observeElement(view as unknown as Element | null),
     [observeElement],
   );
 

@@ -139,6 +139,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
           domain: auth0Domain,
         },
       ],
+      // react-native-auth0 6 is built on Auth0.Android 4, which requires API 26
+      // (Android 8.0); React Native's default minimum of 24 fails the build.
+      ["expo-build-properties", { android: { minSdkVersion: 26 } }],
       [
         "@sentry/react-native/expo",
         {

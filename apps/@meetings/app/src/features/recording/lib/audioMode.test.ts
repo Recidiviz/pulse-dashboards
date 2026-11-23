@@ -25,7 +25,9 @@ jest.mock("expo-audio", () => ({
   setAudioModeAsync: jest.fn(),
 }));
 
-jest.mock("./notifications");
+jest.mock("./notifications", () => ({
+  requestNotificationPermissions: jest.fn(),
+}));
 
 describe("configureAudioMode", () => {
   const originalPlatformOS = Platform.OS;

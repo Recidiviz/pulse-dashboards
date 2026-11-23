@@ -17,7 +17,12 @@
 
 import { StackActions } from "@react-navigation/native";
 import React, { ReactNode, useRef, useState } from "react";
-import { ImageBackground, ScrollView, View } from "react-native";
+import {
+  ImageBackground,
+  ScrollView,
+  type ScrollViewInstance,
+  View,
+} from "react-native";
 import ChevronLeftIcon from "react-native-heroicons/outline/ChevronLeftIcon";
 import ClockIcon from "react-native-heroicons/outline/ClockIcon";
 import PrinterIcon from "react-native-heroicons/solid/PrinterIcon";
@@ -98,7 +103,7 @@ const MeetingDesktop = ({
   // and the approval footer flicker
   const ignoreVisibleUntilRef = useRef(0);
   // State rather than a ref so the sections start observing once it mounts
-  const [scrollView, setScrollView] = useState<ScrollView | null>(null);
+  const [scrollView, setScrollView] = useState<ScrollViewInstance | null>(null);
   const [isPlayerVisible, setIsPlayerVisible] = useState(false);
   // Where the scrollable content starts, so the tip lines up with it
   const [scrollTop, setScrollTop] = useState(0);

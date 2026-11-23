@@ -215,7 +215,7 @@ export const UserContextProvider: React.FC<{
   // yet (e.g. in tests, where AppState is mocked and currentState isn't
   // necessarily a string), so we never spuriously treat the very first
   // "change" event as a background -> active transition.
-  const appStateRef = useRef<AppStateStatus>(
+  const appStateRef = useRef<string>(
     typeof AppState.currentState === "string"
       ? AppState.currentState
       : "active",

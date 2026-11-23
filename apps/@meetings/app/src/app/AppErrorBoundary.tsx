@@ -58,17 +58,22 @@ const AppErrorBoundary: React.FC<AppErrorBoundaryProps> = ({ children }) => {
   const [globalError, setGlobalError] = useState<Error | null>(null);
 
   useEffect(() => {
+    const previousHandler = ErrorUtils.getGlobalHandler();
     const globalHandler = (error: Error, isFatal?: boolean) => {
       Sentry.captureException(error);
+      // Sentry is off in local development, so without this the error would
+      // only show up as the fallback screen. React Native's default handler
+      // logs it and opens the red box with the stack trace.
+      if (__DEV__) {
+        previousHandler(error, isFatal);
+      }
       if (isFatal) {
         setGlobalError(error);
       }
     };
     ErrorUtils.setGlobalHandler(globalHandler);
     return () => {
-      ErrorUtils.setGlobalHandler((error: Error, isFatal?: boolean) => {
-        // No-op: This function intentionally does nothing as a cleanup mechanism.
-      });
+      ErrorUtils.setGlobalHandler(previousHandler);
     };
   }, []);
 

@@ -17,7 +17,7 @@
 
 import clsx from "clsx";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { TouchableOpacity, View } from "react-native";
+import { TouchableOpacity, View, type ViewInstance } from "react-native";
 import CloudUploadIcon from "react-native-heroicons/outline/CloudUploadIcon";
 
 import { Typography } from "~@meetings/app/shared/ui/Typography";
@@ -35,7 +35,7 @@ type Props = {
 
 export function DropZone({ disabled, onAddFile }: Props) {
   const [isDragOver, setIsDragOver] = useState(false);
-  const dropRef = useRef<View>(null);
+  const dropRef = useRef<ViewInstance>(null);
   const { pickFile } = useFilePicker();
 
   useEffect(() => {
