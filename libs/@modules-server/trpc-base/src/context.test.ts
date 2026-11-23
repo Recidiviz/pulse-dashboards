@@ -37,6 +37,7 @@ describe("formatAndVerifyUser", () => {
         {
           stateCode: "recidiviz",
           routes: { workflows: true, insights: false },
+          allowedStates: ["US_MI"],
         },
         "editor@example.com",
       ),
@@ -47,6 +48,7 @@ describe("formatAndVerifyUser", () => {
       isRecidivizUser: true,
       featureVariants: {},
       stateCode: "RECIDIVIZ",
+      allowedTenants: ["RECIDIVIZ", "US_MI"],
       routes: { workflows: true, insights: false },
     });
   });
@@ -61,6 +63,7 @@ describe("formatAndVerifyUser", () => {
       isRecidivizUser: false,
       featureVariants: {},
       stateCode: "US_TN",
+      allowedTenants: ["US_TN"],
       routes: {},
     });
   });

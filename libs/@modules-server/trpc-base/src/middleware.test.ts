@@ -1,0 +1,245 @@
+// Recidiviz - a data platform for criminal justice reform
+// Copyright (C) 2026 Recidiviz, Inc.
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+// =============================================================================
+
+import type { FastifyReply, FastifyRequest } from "fastify";
+
+import { protectedModuleRouteMiddleware } from "~@modules-server/trpc-base/middleware";
+import { baseProcedure } from "~@modules-server/trpc-base/procedures";
+import type {
+  AuthUser,
+  ModuleProcedureContext,
+} from "~@modules-server/trpc-base/types";
+
+import { router } from "./init";
+
+const testRouter = router({
+  miProtected: baseProcedure
+    .use(protectedModuleRouteMiddleware)
+    .meta({
+      moduleName: "TestModuleMi",
+      enabledTenants: ["US_MI"],
+      featureVariants: [],
+    })
+    .query(({ ctx }) => ctx.user),
+  tnProtected: baseProcedure
+    .use(protectedModuleRouteMiddleware)
+    .meta({
+      moduleName: "TestModuleTn",
+      enabledTenants: ["US_TN"],
+      gatingFeatureVariant: "gatingFV_TN",
+      featureVariants: [],
+    })
+    .query(({ ctx }) => ctx.user),
+  coProtected: baseProcedure
+    .use(protectedModuleRouteMiddleware)
+    .meta({
+      moduleName: "TestModuleCo",
+      enabledTenants: ["US_CO"],
+      featureVariants: [],
+    })
+    .query(({ ctx }) => ctx.user),
+  recidivizProtected: baseProcedure
+    .use(protectedModuleRouteMiddleware)
+    .meta({
+      moduleName: "TestModuleRecidiviz",
+      enabledTenants: ["RECIDIVIZ"],
+      featureVariants: [],
+    })
+    .query(({ ctx }) => ctx.user),
+  recidivizProtectedWithFVs: baseProcedure
+    .use(protectedModuleRouteMiddleware)
+    .meta({
+      moduleName: "TestModuleRecidiviz",
+      enabledTenants: ["RECIDIVIZ"],
+      featureVariants: ["FV1", "FV2"],
+    })
+    .query(({ ctx }) => ctx.user.featureVariants),
+});
+
+const tnUser: AuthUser = {
+  email: "TN.Staff@example.com",
+  isRecidivizUser: false,
+  featureVariants: {},
+  stateCode: "US_TN",
+  allowedTenants: ["US_TN"],
+  routes: { workflowsFacilities: true },
+};
+
+const miUser: AuthUser = {
+  email: "MI.Staff@example.com",
+  isRecidivizUser: false,
+  featureVariants: {},
+  stateCode: "US_MI",
+  allowedTenants: ["US_MI"],
+  routes: { workflowsFacilities: true },
+};
+
+const recidivizUser: AuthUser = {
+  email: "recidiviz-user@example.com",
+  isRecidivizUser: true,
+  featureVariants: {},
+  stateCode: "RECIDIVIZ",
+  allowedTenants: ["RECIDIVIZ", "US_MI", "US_TN"],
+  routes: {},
+};
+
+function callerForCtx(
+  ctx: Partial<ModuleProcedureContext> = {},
+  tenantIdHeader?: string,
+) {
+  const headers: Record<string, string> = {};
+  if (tenantIdHeader !== undefined) headers["tenantid"] = tenantIdHeader;
+  const callerCtx: ModuleProcedureContext = {
+    req: { headers } as unknown as FastifyRequest,
+    res: {} as FastifyReply,
+    isAuth0Authorized: false,
+    ...ctx,
+  };
+  return testRouter.createCaller(callerCtx);
+}
+
+function callerForUser(user: AuthUser, tenantIdHeader?: string) {
+  return callerForCtx({ isAuth0Authorized: true, user }, tenantIdHeader);
+}
+
+describe("enforceAuth0Middleware", () => {
+  it("throws when isAuth0Authorized is not true", async () => {
+    await expect(callerForCtx().miProtected()).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+    });
+  });
+
+  it("throws when the user is missing", async () => {
+    await expect(
+      callerForCtx({
+        isAuth0Authorized: true,
+      }).miProtected(),
+    ).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+    });
+  });
+});
+
+describe("enforceTenantIdGatingMiddleware", () => {
+  it("throws when tenantId from header is not in meta.enabledTenants", async () => {
+    await expect(
+      callerForUser(miUser, "US_OZ").miProtected(),
+    ).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+  });
+
+  it("throws when tenantId from header is not in user.allowedTenants", async () => {
+    await expect(
+      callerForUser(tnUser, "US_MI").miProtected(),
+    ).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+  });
+
+  it("allows state uses to call their own routes", async () => {
+    await expect(callerForUser(miUser, "US_MI").miProtected()).resolves.toEqual(
+      miUser,
+    );
+  });
+
+  it("allows recidiviz users to call modules for tenants in user.allowedTenants", async () => {
+    await expect(
+      callerForUser(recidivizUser, "US_MI").miProtected(),
+    ).resolves.toEqual(recidivizUser);
+  });
+
+  it("throws when a recidiviz user tries to access a tenants not in user.allowedTenants", async () => {
+    await expect(
+      callerForUser(miUser, "US_CO").coProtected(),
+    ).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+  });
+
+  it("allows recidiviz users to call recidiviz modules irrespective of header", async () => {
+    await expect(
+      callerForUser(recidivizUser, "US_OZ").recidivizProtected(),
+    ).resolves.toEqual(recidivizUser);
+  });
+});
+
+describe("enforceGatingFeatureVariantMiddleware", () => {
+  it("throws if gatingFeatureVariant is set and user does not have it", async () => {
+    await expect(
+      callerForUser(tnUser, "US_TN").tnProtected(),
+    ).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+  });
+
+  it("throws if gatingFeatureVariant is set and recidiviz user does not have it", async () => {
+    await expect(
+      callerForUser(recidivizUser, "US_TN").tnProtected(),
+    ).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+  });
+
+  it("allows users with the FV in gatingFeatureVariant", async () => {
+    const allowedTnUser = { ...tnUser, featureVariants: { gatingFV_TN: true } };
+    await expect(
+      callerForUser(allowedTnUser, "US_TN").tnProtected(),
+    ).resolves.toEqual(tnUser);
+  });
+});
+
+describe("protectedModuleRouteMiddleware", () => {
+  it("passes along no FVs if none registered", async () => {
+    await expect(
+      callerForUser(
+        {
+          ...recidivizUser,
+          featureVariants: { FV1: true, FV2: true, FV3: true, FV4: true },
+        },
+        "US_TN",
+      ).recidivizProtected(),
+      // @ts-expect-error It's not never, I swear
+    ).resolves.toContainEntry(["featureVariants", {}]);
+  });
+
+  it("only passes along FVs the module registered", async () => {
+    await expect(
+      callerForUser(recidivizUser, "US_TN").recidivizProtectedWithFVs(),
+    ).resolves.toBeEmpty();
+
+    await expect(
+      callerForUser(
+        {
+          ...recidivizUser,
+          featureVariants: { FV1: true, FV2: true, FV3: true },
+        },
+        "US_TN",
+      ).recidivizProtectedWithFVs(),
+    ).resolves.toEqual({ FV1: true, FV2: true });
+
+    await expect(
+      callerForUser(
+        {
+          ...recidivizUser,
+          featureVariants: { FV1: true, FV6: true, FV7: true },
+        },
+        "US_TN",
+      ).recidivizProtectedWithFVs(),
+    ).resolves.toEqual({ FV1: true });
+  });
+});

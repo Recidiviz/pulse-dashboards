@@ -46,3 +46,4 @@ export function registerModuleRouters(
 }
 
 export type RouterByModule = typeof MODULE_ROUTERS;
+export type ModuleWithRouter = keyof RouterByModule;

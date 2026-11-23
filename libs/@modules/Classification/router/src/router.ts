@@ -49,7 +49,7 @@ export const moduleRouter = router({
       });
       logClassificationAccess({
         action: "list",
-        stateCode: ctx.stateCode,
+        stateCode: ctx.tenantId,
         actorEmail: ctx.user.email,
         formIds: rows.map(({ id }) => id),
       });
@@ -72,7 +72,7 @@ export const moduleRouter = router({
       }
       logClassificationAccess({
         action: "get",
-        stateCode: ctx.stateCode,
+        stateCode: ctx.tenantId,
         actorEmail: ctx.user.email,
         formIds: [row.id],
       });
@@ -154,7 +154,7 @@ export const moduleRouter = router({
 
       logClassificationAccess({
         action: "complete",
-        stateCode: ctx.stateCode,
+        stateCode: ctx.tenantId,
         actorEmail: completedByEmail,
         formIds: [id],
       });

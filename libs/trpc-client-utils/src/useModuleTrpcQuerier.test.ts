@@ -101,7 +101,7 @@ describe("useModuleTrpcQuerier", () => {
             return "fake_token";
           },
         },
-        getStateCode: () => stateCode,
+        getCurrentTenantId: () => stateCode,
       });
       querier = fresh.useModuleTrpcQuerier("Classification");
     });
@@ -115,14 +115,14 @@ describe("useModuleTrpcQuerier", () => {
       return { url: String(url), init, headers: new Headers(init?.headers) };
     }
 
-    it("sends the token and the StateCode header", async () => {
+    it("sends the token and the TenantId header", async () => {
       await queryClient.fetchQuery(
         querier.listForResident.queryOptions({ personExternalId: "000001" }),
       );
 
       const { url, headers } = requestAt(0);
       expect(headers.get("Authorization")).toBe("Bearer fake_token");
-      expect(headers.get("StateCode")).toBe("US_MI");
+      expect(headers.get("TenantId")).toBe("US_MI");
       expect(url).toContain("Classification.listForResident");
     });
 
@@ -136,8 +136,8 @@ describe("useModuleTrpcQuerier", () => {
       );
 
       expect(fetchMock).toHaveBeenCalledTimes(2);
-      expect(requestAt(0).headers.get("StateCode")).toBe("US_MI");
-      expect(requestAt(1).headers.get("StateCode")).toBeNull();
+      expect(requestAt(0).headers.get("TenantId")).toBe("US_MI");
+      expect(requestAt(1).headers.get("TenantId")).toBeNull();
     });
 
     it("matches moduleQueryKey to the querier's own key prefix", () => {

@@ -30,7 +30,7 @@ import {
 import { isTestEnv } from "~client-env-utils";
 import { FirebaseAuthClient } from "~firebase-auth";
 import { SentencingStore } from "~sentencing-client";
-import { initModuleTrpcClients, moduleQueryKey } from "~trpc-client-utils";
+import { initModuleTrpcClients } from "~trpc-client-utils";
 
 import OpportunitiesFilterStore from "../FilterStore/OpportunitiesFilterStore";
 import TasksFilterStore from "../FilterStore/TasksFilterStore";
@@ -206,14 +206,11 @@ export class RootStore {
       url: import.meta.env.VITE_MODULE_BACKEND_URL,
       tokenStore: this.userStore,
       queryClient: queryClient,
-      getStateCode: () => this.currentTenantId,
+      getCurrentTenantId: () => this.currentTenantId,
     });
 
-    // Classification query keys do not include the state, so cached results
-    // must not outlive the tenant or user they were fetched for.
-    resetOnTenantOrUserChange(this, () =>
-      queryClient.removeQueries({ queryKey: moduleQueryKey("Classification") }),
-    );
+    // Clear query cache when chaging tenant or user
+    resetOnTenantOrUserChange(this, () => queryClient.removeQueries());
   }
 
   get currentTenantId(): TenantId | undefined {

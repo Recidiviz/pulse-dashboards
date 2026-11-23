@@ -15,7 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { auth0Procedure, router } from "~@modules-server/trpc-base";
+import { router } from "~@modules-server/trpc-base";
 
 import { usCoPublicCalendarRouter } from "./us_co/parole_board";
 
@@ -30,6 +30,5 @@ import { usCoPublicCalendarRouter } from "./us_co/parole_board";
  * the mount with it.
  */
 export const moduleRouter = router({
-  stub: auth0Procedure.query(() => "stubbed"),
   usCo: router({ paroleBoard: usCoPublicCalendarRouter }),
 });

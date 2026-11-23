@@ -17,4 +17,8 @@
 
 // Just grabbing types as TRPC intended
 // eslint-disable-next-line @nx/enforce-module-boundaries
-export type { AppRouter, RouterByModule } from "~@modules-server/trpc-router";
+export type {
+  AppRouter,
+  ModuleWithRouter,
+  RouterByModule,
+} from "~@modules-server/trpc-router";

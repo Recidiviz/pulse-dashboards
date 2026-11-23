@@ -31,6 +31,7 @@ export const miStaff: AuthUser = {
   isRecidivizUser: false,
   featureVariants: {},
   stateCode: "US_MI",
+  allowedTenants: ["US_MI"],
   routes: { workflowsFacilities: true },
 };
 
@@ -50,13 +51,14 @@ export const recidivizStaff: AuthUser = {
   isRecidivizUser: true,
   featureVariants: {},
   stateCode: "RECIDIVIZ",
+  allowedTenants: ["US_MI"],
   routes: {},
 };
 
 /** A tRPC context for a request with the given token and StateCode header. */
 export function contextFor(user: AuthUser | undefined, stateCode?: string) {
   const headers: Record<string, string> = {};
-  if (stateCode !== undefined) headers["statecode"] = stateCode;
+  if (stateCode !== undefined) headers["tenantid"] = stateCode;
   return {
     req: { headers } as unknown as FastifyRequest,
     res: {} as FastifyReply,

@@ -86,7 +86,7 @@ describe("server", () => {
   it("should mount the Calendar module behind auth", async () => {
     const response = await testServer.inject({
       method: "GET",
-      url: "/Calendar.stub",
+      url: "/Calendar.usCo.paroleBoard.admin.months.list",
     });
 
     expect(response.statusCode).toBe(401);

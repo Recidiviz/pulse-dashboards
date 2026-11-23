@@ -7,6 +7,7 @@ libs/atmos/components/terraform/**/*.workflows.yaml @Recidiviz/aurora
 /apps/@modules/ @Recidiviz/cosmos
 /libs/atmos/components/terraform/apps/product-modules/ @Recidiviz/cosmos
 /libs/@modules-server/ @Recidiviz/cosmos
+/libs/trpc-client-utils/ @Recidiviz/cosmos
 
 # Polaris Meetings
 # Require approval for changes to the Meetings review instructions

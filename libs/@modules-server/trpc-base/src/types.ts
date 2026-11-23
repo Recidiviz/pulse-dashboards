@@ -17,18 +17,19 @@
 
 import type { FastifyReply, FastifyRequest } from "fastify";
 
-import { TenantId } from "~module-registry";
+import type { ModuleRegistryRecord, TenantId } from "~module-registry";
 
 export type Auth0User = {
   [`https://dashboard.recidiviz.org/app_metadata`]: {
     stateCode: TenantId | Lowercase<TenantId>;
+    allowedStates?: TenantId[];
     featureVariants?: Record<string, unknown>;
     routes?: Record<string, boolean>;
   };
   "https://dashboard.recidiviz.org/email_address": string | undefined;
 };
 
-export type FeatureVariant = "TEST";
+export type FeatureVariant = string;
 export type FeatureVariantRecord = Partial<Record<FeatureVariant, boolean>>;
 
 export type AuthUser = {
@@ -36,13 +37,19 @@ export type AuthUser = {
   isRecidivizUser: boolean;
   featureVariants: FeatureVariantRecord;
   stateCode: Uppercase<TenantId>;
+  allowedTenants: TenantId[];
   // Which staff routes the user can access
   routes: Record<string, boolean>;
 };
 
-export type Context = {
+export type ModuleProcedureContext = {
   req: FastifyRequest;
   res: FastifyReply;
   isAuth0Authorized: boolean;
   user?: AuthUser;
 };
+
+export type ModuleProcedureMetadata = Pick<
+  ModuleRegistryRecord,
+  "moduleName" | "enabledTenants" | "featureVariants" | "gatingFeatureVariant"
+>;

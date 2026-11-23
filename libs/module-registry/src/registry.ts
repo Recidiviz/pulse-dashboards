@@ -15,9 +15,9 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { ModuleNames, ModuleRegistryRecord } from "./types";
+import type { ModuleNames, ModuleRegistryRecord } from "./types";
 
-export const moduleRegistry = [
+const moduleRegistry = [
   {
     moduleName: "UserSettings",
     description:
@@ -48,3 +48,13 @@ export const moduleRegistry = [
 ] as const satisfies ModuleRegistryRecord[];
 
 export type ModuleName = ModuleNames<typeof moduleRegistry>;
+
+const registryByName = Object.fromEntries(
+  moduleRegistry.map((r) => [r.moduleName, r]),
+);
+
+export function getModuleRegistryRecord(
+  module: ModuleName,
+): ModuleRegistryRecord {
+  return registryByName[module];
+}

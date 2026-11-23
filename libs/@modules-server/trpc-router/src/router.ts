@@ -15,21 +15,13 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { TRPCRouterRecord } from "@trpc/server";
-
-import { auth0Procedure, baseProcedure } from "~@modules-server/trpc-base";
+import { baseServerProcedures } from "~@modules-server/trpc-base";
 
 import { MODULE_ROUTERS, registerModuleRouters } from "./manifestRegistry";
 
-const procedures: TRPCRouterRecord = {
-  hello: baseProcedure.query(async () => {
-    return "hi there";
-  }),
-  howdy: auth0Procedure.query(async () => {
-    return "hey, y'all";
-  }),
-};
-
-export const appRouter = registerModuleRouters(procedures, MODULE_ROUTERS);
+export const appRouter = registerModuleRouters(
+  baseServerProcedures,
+  MODULE_ROUTERS,
+);
 
 export type AppRouter = typeof appRouter;

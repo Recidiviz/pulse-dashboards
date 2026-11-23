@@ -17,4 +17,4 @@
 
 // export public library API here
 export * from "./registry";
-export * from "./types";
+export type * from "./types";

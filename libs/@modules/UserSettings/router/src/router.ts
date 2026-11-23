@@ -18,17 +18,16 @@
 import { z } from "zod";
 
 import { getPrismaClient } from "~@modules/UserSettings/prisma";
-import {
-  auth0Procedure,
-  baseProcedure,
-  router,
-} from "~@modules-server/trpc-base";
+import { getModuleProcedures, router } from "~@modules-server/trpc-base";
 
 const PrismaArgs = z.string();
 
+const { publicProcedure, protectedProcedure } =
+  getModuleProcedures("UserSettings");
+
 export const moduleRouter = router({
-  stub: auth0Procedure.query(() => "stubbed"),
-  prisma: baseProcedure.input(PrismaArgs).query(async (opts) => {
+  stub: publicProcedure.query(() => "stubbed"),
+  prisma: protectedProcedure.input(PrismaArgs).query(async (opts) => {
     const client = getPrismaClient();
     const userEmail = opts.input;
 

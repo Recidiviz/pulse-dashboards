@@ -15,31 +15,17 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { initTRPC, TRPCError } from "@trpc/server";
+import { initTRPC } from "@trpc/server";
 import superjson from "superjson";
 
-import { procedurePlugin } from "~server-setup-plugin";
-
 import { createContext } from "./context";
+import type { ModuleProcedureMetadata } from "./types";
 
 export const t = initTRPC
   .context<typeof createContext>()
+  .meta<ModuleProcedureMetadata>()
   // Required to get Date objects to serialize correctly.
   .create({ transformer: superjson });
 
 export const router = t.router;
 export const mergeRouters = t.mergeRouters;
-
-const plugin = procedurePlugin();
-
-export const baseProcedure = t.procedure.concat(plugin);
-
-export const auth0Procedure = baseProcedure.use(async (opts) => {
-  const { isAuth0Authorized, user } = opts.ctx;
-
-  if (!isAuth0Authorized || !user) {
-    throw new TRPCError({ code: "UNAUTHORIZED" });
-  }
-
-  return opts.next();
-});

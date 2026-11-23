@@ -25,11 +25,8 @@ import type {
   CalendarEntryType,
   CalendarRules,
 } from "~@modules/Calendar/rules";
-import {
-  baseProcedure,
-  resolveHasRouteAccess,
-  stateScopedProcedure,
-} from "~@modules-server/trpc-base";
+import { getModuleProcedures } from "~@modules-server/trpc-base";
+import { resolveHasRouteAccess } from "~@modules-server/trpc-base";
 
 import {
   CalendarNotFoundError,
@@ -37,6 +34,9 @@ import {
   findCalendarByCode,
 } from "./db/calendar";
 import { cacheControl } from "./middleware";
+
+const { publicProcedure: basePublicProcedure, protectedProcedure } =
+  getModuleProcedures("Calendar");
 
 /**
  * A calendar a state's API is fixed to: the state whose Calendar database
@@ -128,7 +128,7 @@ async function resolveCalendar<Code extends string>(
  * header may name a state with no Calendar database; the editor procedure then
  * refuses it as another state's.
  */
-export const calendarAuthedProcedure = stateScopedProcedure;
+export const calendarAuthedProcedure = protectedProcedure;
 
 /**
  * Builds the editor procedure for one fixed calendar. The caller must be in
@@ -145,7 +145,7 @@ export function createCalendarEditorProcedure<Code extends string>(
   return calendarAuthedProcedure.use(async ({ ctx, next }) => {
     // A Recidiviz user passes calendarAuthedProcedure with any state's header,
     // so this check alone keeps them off another state's calendar.
-    if (ctx.stateCode !== fixed.stateCode) {
+    if (ctx.tenantId !== fixed.stateCode) {
       throw new TRPCError({
         code: "FORBIDDEN",
         message: `This calendar belongs to ${fixed.stateCode}`,
@@ -172,7 +172,9 @@ export function createCalendarEditorProcedure<Code extends string>(
  * seconds is short enough that a publish or an Edit month reaches readers
  * within half a minute.
  */
-const publicProcedure = baseProcedure.concat(cacheControl({ maxAgeS: 30 }));
+const publicProcedure = basePublicProcedure.concat(
+  cacheControl({ maxAgeS: 30 }),
+);
 
 /**
  * Builds the anonymous public read procedure for one fixed calendar. It reads

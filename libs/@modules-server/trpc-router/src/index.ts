@@ -15,5 +15,5 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-export type { RouterByModule } from "./manifestRegistry";
+export type { ModuleWithRouter, RouterByModule } from "./manifestRegistry";
 export { type AppRouter, appRouter } from "./router";

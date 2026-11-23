@@ -15,55 +15,58 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { baseProcedure, router } from "~@modules-server/trpc-base";
+import {
+  baseServerProcedures,
+  getModuleProcedures,
+  router,
+} from "~@modules-server/trpc-base";
 
 import { registerModuleRouters } from "./manifestRegistry";
 
-const BASE_PROCEDURES = {
-  hi: baseProcedure.query(async () => "hello"),
-  bye: baseProcedure.query(async () => "goodbye"),
-};
+const { publicProcedure: settingsProcedure } =
+  getModuleProcedures("UserSettings");
+
+const { publicProcedure: classificationProcedure } =
+  getModuleProcedures("Classification");
 
 const ROUTERS = {
   UserSettings: router({
-    somePig: baseProcedure.query(async () => "Bah Ram Ewe"),
+    somePig: settingsProcedure.query(async () => "Bah Ram Ewe"),
   }),
   Classification: router({
-    shouldINap: baseProcedure.query(async () => "yes"),
+    shouldINap: classificationProcedure.query(async () => "yes"),
   }),
 };
 
 describe("registerManifests", () => {
   it("adds all supplied manifests to the base set of procedures under the name of the module", () => {
-    const res = registerModuleRouters(BASE_PROCEDURES, ROUTERS);
+    const res = registerModuleRouters(baseServerProcedures, ROUTERS);
 
-    expect(res["hi"]).toBeDefined();
-    expect(res["bye"]).toBeDefined();
+    expect(res["hello"]).toBeDefined();
+    expect(res["howdy"]).toBeDefined();
     expect(res["UserSettings"]).toBeDefined();
     expect(res["Classification"]).toBeDefined();
   });
   it("does not mutate the supplied base procedures", () => {
-    registerModuleRouters(BASE_PROCEDURES, ROUTERS);
+    registerModuleRouters(baseServerProcedures, ROUTERS);
 
-    expect(BASE_PROCEDURES["hi"]).toBeDefined();
-    expect(BASE_PROCEDURES["bye"]).toBeDefined();
-    // @ts-expect-error We're ensuring the key does not exist
-    expect(BASE_PROCEDURES["UserSettings"]).toBeUndefined();
-    // @ts-expect-error We're ensuring the key does not exist
-    expect(BASE_PROCEDURES["Classification"]).toBeUndefined();
+    expect(baseServerProcedures["hello"]).toBeDefined();
+    expect(baseServerProcedures["howdy"]).toBeDefined();
+    expect(baseServerProcedures["UserSettings"]).toBeUndefined();
+    expect(baseServerProcedures["Classification"]).toBeUndefined();
   });
   it("throws if a module name already exists on the base procedures", () => {
     const repeatedRouters = {
       UserSettings: router({
-        somePig: baseProcedure.query(async () => "Bah Ram Ewe"),
+        somePig: settingsProcedure.query(async () => "Bah Ram Ewe"),
       }),
-      bye: router({
-        shouldINap: baseProcedure.query(async () => "yes"),
+      howdy: router({
+        shouldINap: classificationProcedure.query(async () => "yes"),
       }),
     };
 
     expect(() =>
-      registerModuleRouters(BASE_PROCEDURES, repeatedRouters),
+      registerModuleRouters(baseServerProcedures, repeatedRouters),
     ).toThrowError();
   });
 });

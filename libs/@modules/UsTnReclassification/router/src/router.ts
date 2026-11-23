@@ -18,15 +18,17 @@
 import { z } from "zod";
 
 import { getPrismaClient } from "~@modules/UsTnReclassification/prisma";
-import { auth0Procedure, router } from "~@modules-server/trpc-base";
+import { getModuleProcedures, router } from "~@modules-server/trpc-base";
 
 const saveArgs = z.object({
   editor: z.string(),
   residentId: z.string(),
 });
 
+const { protectedProcedure } = getModuleProcedures("UsTnReclassification");
+
 export const moduleRouter = router({
-  getForm: auth0Procedure.input(String).query(async (opts) => {
+  getForm: protectedProcedure.input(String).query(async (opts) => {
     const client = getPrismaClient();
 
     const res = await client.usTnCafForm.findMany({
@@ -36,7 +38,7 @@ export const moduleRouter = router({
     return res;
   }),
 
-  saveForm: auth0Procedure.input(saveArgs).mutation(async (opts) => {
+  saveForm: protectedProcedure.input(saveArgs).mutation(async (opts) => {
     const client = getPrismaClient();
 
     const res = await client.usTnCafForm.create({

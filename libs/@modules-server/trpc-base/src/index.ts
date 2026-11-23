@@ -15,8 +15,9 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+export { baseServerProcedures } from "./baseServerProcedures";
 export { createContext } from "./context";
-export { auth0Procedure, baseProcedure, mergeRouters, router } from "./init";
+export { mergeRouters, router } from "./init";
+export { getModuleProcedures } from "./procedures";
 export { resolveHasRouteAccess } from "./routeAccess";
-export { stateScopedProcedure } from "./stateScopedProcedure";
 export type * from "./types";

@@ -20,11 +20,14 @@ import type { CreateFastifyContextOptions } from "@trpc/server/adapters/fastify"
 import { TenantId } from "~module-registry";
 import { verifyAuth0Token } from "~server-setup-plugin";
 
-import type { Auth0User, AuthUser, Context } from "./types";
+import type { Auth0User, AuthUser, ModuleProcedureContext } from "./types";
 
 export function formatAndVerifyUser(user: Auth0User): AuthUser | undefined {
-  const { stateCode: userStateLower, routes = {} } =
-    user["https://dashboard.recidiviz.org/app_metadata"];
+  const {
+    stateCode: userStateLower,
+    allowedStates = [],
+    routes = {},
+  } = user["https://dashboard.recidiviz.org/app_metadata"];
   const email = user["https://dashboard.recidiviz.org/email_address"];
   const userState = userStateLower.toUpperCase() as Uppercase<TenantId>;
   const isRecidivizUser = userState === "RECIDIVIZ";
@@ -34,6 +37,9 @@ export function formatAndVerifyUser(user: Auth0User): AuthUser | undefined {
   return {
     email,
     isRecidivizUser,
+    allowedTenants: isRecidivizUser
+      ? ["RECIDIVIZ", ...allowedStates]
+      : [userState],
     featureVariants: {},
     stateCode: userState,
     routes,
@@ -42,7 +48,7 @@ export function formatAndVerifyUser(user: Auth0User): AuthUser | undefined {
 
 export async function createContext(
   opts: CreateFastifyContextOptions,
-): Promise<Context> {
+): Promise<ModuleProcedureContext> {
   const { req, res } = opts;
 
   const auth0User = (await verifyAuth0Token(opts)) as Auth0User | undefined;

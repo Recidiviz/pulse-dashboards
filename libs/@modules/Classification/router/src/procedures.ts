@@ -19,12 +19,13 @@ import { TRPCError } from "@trpc/server";
 
 import { getPrismaClient } from "~@modules/Classification/prisma";
 import {
+  getModuleProcedures,
   resolveHasRouteAccess,
-  stateScopedProcedure,
 } from "~@modules-server/trpc-base";
 
 import { getStateConfig } from "./states";
 
+const { protectedProcedure } = getModuleProcedures("Classification");
 /**
  * Whether Recidiviz users may save forms. Saved forms are exported to ingest,
  * so only staging and local servers set CLASSIFICATION_ALLOW_RECIDIVIZ_WRITES.
@@ -38,9 +39,9 @@ function allowsRecidivizWrites(): boolean {
  * unless they're a Recidiviz user, who may only write where the server allows
  * it. Every check runs before ctx.prisma, that state's database, is opened.
  */
-export const classificationProcedure = stateScopedProcedure.use(
+export const classificationProcedure = protectedProcedure.use(
   async ({ ctx, type, next }) => {
-    const config = getStateConfig(ctx.stateCode);
+    const config = getStateConfig(ctx.tenantId);
     if (!config) {
       throw new TRPCError({
         code: "FORBIDDEN",
@@ -67,7 +68,7 @@ export const classificationProcedure = stateScopedProcedure.use(
       });
     }
     return next({
-      ctx: { config, prisma: getPrismaClient(ctx.stateCode) },
+      ctx: { config, prisma: getPrismaClient(ctx.tenantId) },
     });
   },
 );

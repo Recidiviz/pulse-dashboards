@@ -23,7 +23,8 @@ export type TenantId = "RECIDIVIZ" | "US_CO" | "US_MI" | "US_TN";
 export type ModuleRegistryRecord = {
   moduleName: string;
   description: string;
-  enabledTenants: TenantId[];
+  // Recidiviz-specific modules cannot support external tenants
+  enabledTenants: ["RECIDIVIZ"] | Exclude<TenantId, "RECIDIVIZ">[];
   // If set, only users with this FV enabled can access this tenant
   gatingFeatureVariant?: FeatureVariant;
   // Only FVs listed here are passed on to the module

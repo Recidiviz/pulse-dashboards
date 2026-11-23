@@ -24,7 +24,11 @@ import {
 } from "@trpc/tanstack-react-query";
 import superjson from "superjson";
 
-import type { AppRouter, RouterByModule } from "~@modules-server/trpc-types";
+import type {
+  AppRouter,
+  ModuleWithRouter,
+  RouterByModule,
+} from "~@modules-server/trpc-types";
 
 import { subrouteScopedLink } from "./subrouteScopedLink";
 
@@ -35,8 +39,7 @@ type ModuleTrpcSettings = {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   tokenStore: { getToken?: () => Promise<any> | undefined };
   queryClient: QueryClient;
-  // Read before each request; state-scoped modules reject requests without it
-  getStateCode?: () => string | undefined;
+  getCurrentTenantId?: () => string | undefined;
 };
 
 type ModuleRouter = TRPCBuiltRouter<
@@ -44,7 +47,6 @@ type ModuleRouter = TRPCBuiltRouter<
   Record<never, never> // but the procedures can be anything
 >;
 
-type ModuleWithRouter = keyof RouterByModule;
 type BackendLocation = "local" | "deployed";
 type ModuleTrpcClient<Module extends ModuleWithRouter> = TRPCOptionsProxy<
   RouterByModule[Module],
@@ -84,7 +86,7 @@ export function useModuleTrpcQuerier<Module extends ModuleWithRouter>(
     );
   }
 
-  const { url, tokenStore, queryClient, getStateCode } = SETTINGS;
+  const { url, tokenStore, queryClient, getCurrentTenantId } = SETTINGS;
   const location = useLocalInstance ? "local" : "deployed";
 
   if (MODULE_CLIENTS[moduleName]?.[location])
@@ -99,10 +101,10 @@ export function useModuleTrpcQuerier<Module extends ModuleWithRouter>(
         // POST keeps query input, such as resident ids, out of URLs and logs
         methodOverride: "POST",
         async headers() {
-          const stateCode = getStateCode?.();
+          const currentTenantId = getCurrentTenantId?.();
           return {
             Authorization: `Bearer ${await tokenStore.getToken?.()}`,
-            ...(stateCode ? { StateCode: stateCode } : {}),
+            ...(currentTenantId ? { TenantId: currentTenantId } : {}),
           };
         },
       }),

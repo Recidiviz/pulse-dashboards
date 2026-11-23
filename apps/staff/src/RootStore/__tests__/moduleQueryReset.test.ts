@@ -40,17 +40,17 @@ describe("module query reset", () => {
     expect(queryClient.getQueryData(classificationKey)).toEqual([]);
   });
 
-  it("removes Classification queries when the tenant changes", () => {
+  it("removes all queries when the tenant changes", () => {
     rootStore.tenantStore.currentTenantId = "US_TN";
 
     expect(queryClient.getQueryData(classificationKey)).toBeUndefined();
-    expect(queryClient.getQueryData(otherKey)).toEqual({});
+    expect(queryClient.getQueryData(otherKey)).toBeUndefined();
   });
 
-  it("removes Classification queries when the user changes", () => {
+  it("removes all queries when the user changes", () => {
     rootStore.userStore.user = { email: "user@example.com" };
 
     expect(queryClient.getQueryData(classificationKey)).toBeUndefined();
-    expect(queryClient.getQueryData(otherKey)).toEqual({});
+    expect(queryClient.getQueryData(otherKey)).toBeUndefined();
   });
 });
