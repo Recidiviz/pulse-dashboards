@@ -208,7 +208,7 @@
     "numeral": "^2.0.6",
     "object.hasown": "^1.1.4",
     "openai": "^6.49.0",
-    "openapi-fetch": "^0.12.2",
+    "openapi-fetch": "^0.17.0",
     "openapi-react-query": "^0.2.0",
     "openevals": "^0.1.0",
     "p-retry": "^7.1.1",

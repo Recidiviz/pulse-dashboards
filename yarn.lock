@@ -51081,12 +51081,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"openapi-fetch@npm:^0.12.2":
-  version: 0.12.5
-  resolution: "openapi-fetch@npm:0.12.5"
+"openapi-fetch@npm:^0.17.0":
+  version: 0.17.0
+  resolution: "openapi-fetch@npm:0.17.0"
   dependencies:
-    openapi-typescript-helpers: "npm:^0.0.15"
-  checksum: 10c0/f882c73e8681039a37f1702d08a0ed91e896cc00ee189418febd07b48a8885f6ea6ac7b3850c1f124e34151569d3bf4ce57949f067b36afd0e513e4a31302c15
+    openapi-typescript-helpers: "npm:^0.1.0"
+  checksum: 10c0/7e981d28c7839469662a73d44f3a85e05c1a5842a8afd5d6e36c75cbf085aa7f705862871cc7ce07c04605ddc936af3d5850c2cc66d193ee1fea07e7135da192
   languageName: node
   linkType: hard
 
@@ -51113,6 +51113,13 @@ __metadata:
   version: 0.0.15
   resolution: "openapi-typescript-helpers@npm:0.0.15"
   checksum: 10c0/5eb68d487b787e3e31266470b1a310726549dd45a1079655ab18066ab291b0b3c343fdf629991013706a2329b86964f8798d56ef0272b94b931fe6c19abd7a88
+  languageName: node
+  linkType: hard
+
+"openapi-typescript-helpers@npm:^0.1.0":
+  version: 0.1.0
+  resolution: "openapi-typescript-helpers@npm:0.1.0"
+  checksum: 10c0/3a148cf7d6a7f51124966a0fef64c2fbcf1a5a0a1e6320dd627f0733787ac4259877be43f7a7a2910684e3d5d238c6a9655c6f9e1f3adaa9a2a61477e3b8481f
   languageName: node
   linkType: hard
 
@@ -56704,7 +56711,7 @@ __metadata:
     nx: "npm:22.7.6"
     object.hasown: "npm:^1.1.4"
     openai: "npm:^6.49.0"
-    openapi-fetch: "npm:^0.12.2"
+    openapi-fetch: "npm:^0.17.0"
     openapi-react-query: "npm:^0.2.0"
     openapi-typescript: "npm:^7.4.1"
     openevals: "npm:^0.1.0"
