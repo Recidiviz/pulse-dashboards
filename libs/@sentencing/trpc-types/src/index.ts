@@ -84,6 +84,15 @@ export function compareSeverityRanks(
   return 0;
 }
 
+// Returns a copy of charges sorted most severe first.
+export function sortChargesBySeverity<
+  T extends Parameters<typeof getChargeSeverityRank>[0],
+>(charges: readonly T[]): T[] {
+  return [...charges].sort((a, b) =>
+    compareSeverityRanks(getChargeSeverityRank(a), getChargeSeverityRank(b)),
+  );
+}
+
 // e.g. ("FELONY", "A") → "Felony A", ("MISDEMEANOR", null) → "Misdemeanor"
 function formatOffenseClass(
   type: string | null | undefined,

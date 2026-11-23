@@ -31,9 +31,10 @@ export function getRiskLevelDescription(riskLevel: RiskLevelKey): string {
   return `${RISK_LEVELS[riskLevel].toLowerCase()} risk`;
 }
 
-/** Returns the insight chip label for riskLevel, e.g. "Moderate Risk Score". */
+/** Returns the insight chip label for riskLevel, e.g. "ORAS Moderate Risk
+ * Score". */
 export function getRiskChipLabel(riskLevel: RiskLevelKey): string {
-  return `${RISK_LEVELS[riskLevel]} Risk Score`;
+  return `ORAS ${RISK_LEVELS[riskLevel]} Risk Score`;
 }
 
 /**

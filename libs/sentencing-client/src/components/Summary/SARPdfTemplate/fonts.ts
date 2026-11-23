@@ -55,3 +55,22 @@ export const fonts = {
 // reason a component imports this module). Styles then reference it by family
 // name via the `font.family` token.
 Font.register(fonts.publicSans);
+
+// react-pdf hyphenates long words by default, splitting words like
+// "rep-resents". Keeping words whole means lines only break between words, as
+// the legacy PDF did. A token longer than MAX_UNHYPHENATED_LENGTH, such as an
+// offense name joined by slashes, still gets react-pdf's built-in hyphenation
+// so it can't run past its box.
+//
+// react-pdf calls the callback with the built-in hyphenator as a second
+// argument (wrapWords in @react-pdf/textkit), though its types only declare
+// word. If a version stops passing it, long tokens stay whole like every other
+// word: lines still break between words, and a token wider than its box can
+// overflow.
+const MAX_UNHYPHENATED_LENGTH = 20;
+Font.registerHyphenationCallback(
+  (word: string, builtInHyphenate?: (word: string) => string[]) =>
+    word.length > MAX_UNHYPHENATED_LENGTH && builtInHyphenate
+      ? builtInHyphenate(word)
+      : [word],
+);

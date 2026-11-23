@@ -17,6 +17,22 @@
 
 export const NA = "—";
 
+/**
+ * Props that keep punctuation on the same line as the styled word before it,
+ * as in "with ROBBERY convictions, using". Spread them onto a Text:
+ * <Text {...keepPunctuationWithWord}>.
+ *
+ * react-pdf allows a hyphenated line break wherever one text style ends and the
+ * next begins without a space, so the comma after a bold phrase can wrap onto
+ * its own line. Each such break costs hyphenationPenalty (default 600), and the
+ * line breaker never breaks at a penalty of 10000, its "infinity" (getNodes and
+ * linebreak in @react-pdf/textkit). Text passes hyphenationPenalty through
+ * from its props (getContainer in @react-pdf/layout), but react-pdf's prop
+ * types leave it out, so this is typed as object: a typed literal would fail
+ * the Text prop check.
+ */
+export const keepPunctuationWithWord: object = { hyphenationPenalty: 10000 };
+
 export const valueOrDash = (x: unknown): string =>
   x === null || x === undefined || x === "" ? NA : String(x);
 

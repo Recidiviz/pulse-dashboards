@@ -42,6 +42,7 @@ import { TimeServed } from "../TimeServed/TimeServed";
 import { InfoIconWithTooltip } from "../Tooltip/Tooltip";
 import {
   buildInsightsFootnoteText,
+  hasTimeServedData,
   InsightSubjectSpans,
 } from "./insightsUtils";
 import * as Styled from "./Summary.styles";
@@ -81,25 +82,19 @@ export const InsightsSummaryPanel: React.FC<{
   const hasDispositionData =
     !!insightData && insightData.dispositionNumRecords > 0;
   const avgPctServed = insightData?.avgPctServed ?? null;
-  const hasTimeServedData =
-    !!insightData &&
-    insightData.timeServedNumRecords != null &&
-    insightData.timeServedNumRecords > 0 &&
-    avgPctServed != null;
+  const hasTimeServed = hasTimeServedData(insightData);
 
   if (!insightData && !emptyStateContext) return null;
 
   const slideFootnotes = [
     hasDispositionData
       ? buildInsightsFootnoteText(
-          insightData.dispositionNumRecords,
           insightData.gender,
           insightData.assessmentRiskLevel,
         )
       : null,
-    hasTimeServedData && insightData.timeServedNumRecords != null
+    hasTimeServed
       ? buildInsightsFootnoteText(
-          insightData.timeServedNumRecords,
           insightData.gender,
           insightData.assessmentRiskLevel,
         )

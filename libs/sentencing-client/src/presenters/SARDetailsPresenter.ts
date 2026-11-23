@@ -23,11 +23,10 @@ import toast from "react-hot-toast";
 
 import {
   type AppRouter,
-  compareSeverityRanks,
-  getChargeSeverityRank,
   getMostSevereCharges,
   isSARArchived,
   MostSevereCharge,
+  sortChargesBySeverity,
 } from "~@sentencing/trpc-types";
 import {
   Hydratable,
@@ -81,6 +80,7 @@ import {
 } from "../components/SARDetails/utils";
 import {
   buildInsightsDataDateText,
+  getInsightDescriptionContext,
   InsightDescriptionContext,
 } from "../components/Summary/insightsUtils";
 import { RiskProfileCardData } from "../components/Summary/ReportRiskProfileSummaryCard";
@@ -290,24 +290,11 @@ export class SARDetailsPresenter implements Hydratable {
   }
 
   get emptyStateDescriptionContext(): InsightDescriptionContext | null {
-    if (this.insight) {
-      const { gender, assessmentRiskLevel, offense } = this.insight;
-      return {
-        gender,
-        riskLevel: assessmentRiskLevel,
-        offense,
-      };
-    }
-    // Fallback: build context from sarData when no matching insight exists.
-    const sarData = this.SARData;
-    const gender = sarData?.client?.gender;
-    const offense = this.charges[0]?.offense;
-    if (!gender || !offense) return null;
-    return {
-      gender,
-      riskLevel: sarData?.assessmentRiskLevel ?? null,
-      offense,
-    };
+    return getInsightDescriptionContext(this.insight, {
+      gender: this.SARData?.client?.gender,
+      riskLevel: this.SARData?.assessmentRiskLevel,
+      offense: this.charges[0]?.offense,
+    });
   }
 
   get visibleDispositionData() {
@@ -462,9 +449,7 @@ export class SARDetailsPresenter implements Hydratable {
   /** Get charges array sorted by severity (FELONY A first, null classification last) */
   get charges(): FormCharge[] {
     if (!this.SARData?.charges) return [];
-    return [...this.SARData.charges].sort((a, b) =>
-      compareSeverityRanks(getChargeSeverityRank(a), getChargeSeverityRank(b)),
-    );
+    return sortChargesBySeverity(this.SARData.charges);
   }
 
   /** Most severe charge(s). Length > 1 means a tie requiring user input. */

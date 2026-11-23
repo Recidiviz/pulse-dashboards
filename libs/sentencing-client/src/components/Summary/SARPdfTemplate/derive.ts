@@ -21,7 +21,10 @@
 // functions of `sar`. Everything else the template needs already exists as a
 // standalone exported helper and is imported directly at the call site.
 
+import { sortChargesBySeverity } from "~@sentencing/trpc-types";
+
 import type { SAR, SARInsight } from "../../../api";
+import type { ActiveFeatureVariants } from "../../../datastores/types";
 import {
   calculateAgeAtDate,
   formatClientFullName,
@@ -48,10 +51,13 @@ import {
 } from "../../OffenderAssessment/utils";
 import { SARSection } from "../../SARDetails/constants";
 import {
-  getKeyFindingValues,
   getVisibleSARDispositionData,
   shouldShowInSARReport,
 } from "../../SARDetails/utils";
+import {
+  getInsightDescriptionContext,
+  type InsightDescriptionContext,
+} from "../insightsUtils";
 
 /**
  * Minimal shape of the per-section skip flags the report reads from the raw
@@ -113,17 +119,34 @@ export const shouldShowVictimImpact = (sar: SAR): boolean =>
 
 /**
  * Whether the Historical Outcome (insight) block should render: hidden when
- * the defendant declined (the section requires a risk score), when no
- * matching insight exists, or when this officer isn't assigned the Offender
- * Assessment section this data is derived from.
+ * the defendant declined (the section requires a risk score), when SARBuilder
+ * is off, or when this officer isn't assigned the Offender Assessment section
+ * this data is derived from. It still renders, as an empty state, when no
+ * matching insight exists.
  */
 export const shouldShowHistoricalOutcome = (
   sar: SAR,
-  insight: SARInsight | null,
-): insight is NonNullable<SARInsight> =>
+  activeFeatureVariants: ActiveFeatureVariants,
+): boolean =>
   !sar.defendantDeclinedToParticipate &&
-  !!insight &&
+  !!activeFeatureVariants["SARBuilder"] &&
   shouldShowInSARReport(SARSection.OFFENDER_ASSESSMENT, sar);
+
+/** The SAR's charges, most severe first; the order the report lists them in. */
+export const sortedCharges = (sar: SAR): SAR["charges"] =>
+  sortChargesBySeverity(sar.charges);
+
+/** Returns the Historical Outcome description context, falling back to the
+ * SAR's most severe charge when there's no insight. */
+export const insightDescriptionContext = (
+  sar: SAR,
+  insight: SARInsight | null,
+): InsightDescriptionContext | null =>
+  getInsightDescriptionContext(insight, {
+    gender: sar.client?.gender,
+    riskLevel: sar.assessmentRiskLevel,
+    offense: sortedCharges(sar)[0]?.offense,
+  });
 
 /** Reads a domain's risk-level field off the raw SAR, narrowed to a key. */
 const riskLevelOf = (
@@ -283,25 +306,6 @@ export const sentenceDistributionRows = (
     pct: d.percentage,
     recommendationType: d.recommendationType,
   }));
-
-/**
- * Returns the Key Finding sentence as plain text for react-pdf, which can't
- * render the DOM report's bolded JSX (buildKeyFindingText). Both build from
- * getKeyFindingValues.
- */
-export const keyFindingText = (
-  insight: NonNullable<SARInsight>,
-): string | null => {
-  const values = getKeyFindingValues(
-    insight.dispositionData,
-    insight.avgPctServed,
-  );
-  if (!values) return null;
-  const base = `The most common sentence given for previous, similar cases was ${values.mostCommonLabel}.`;
-  if (!values.incarceration) return base;
-  const { pct, avgPctServed } = values.incarceration;
-  return `${base} Of the ${pct}% of defendants sentenced to incarceration, on average individuals served ${avgPctServed}% of their sentence in custody before being granted parole.`;
-};
 
 // --- Signature derivations ------------------------------------------------
 

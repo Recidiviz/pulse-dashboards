@@ -47,6 +47,46 @@ export function buildInsightsDataDateText(dataAsOf: Date | null | undefined) {
   return `Insights reflect data from ${formatDisplayDate(dataAsOf, { local: true })}`;
 }
 
+/**
+ * Returns the gender, risk level and offense that the Historical Outcome text
+ * describes. Taken from the insight when there is one, otherwise from
+ * fallback, or null when fallback is missing the gender or offense.
+ */
+export function getInsightDescriptionContext(
+  insight: SARInsight | null | undefined,
+  fallback: {
+    gender: NonNullable<SARInsight>["gender"] | null | undefined;
+    riskLevel: RiskLevelKey | null | undefined;
+    offense: string | null | undefined;
+  },
+): InsightDescriptionContext | null {
+  if (insight) {
+    return {
+      gender: insight.gender,
+      riskLevel: insight.assessmentRiskLevel,
+      offense: insight.offense,
+    };
+  }
+  const { gender, riskLevel, offense } = fallback;
+  if (!gender || !offense) return null;
+  return { gender, riskLevel: riskLevel ?? null, offense };
+}
+
+/** Whether the insight has the data the Average Time Served chart needs: an
+ * average and at least one time-served record. */
+export function hasTimeServedData(
+  insight: SARInsight | null | undefined,
+): insight is NonNullable<SARInsight> & {
+  avgPctServed: number;
+  timeServedNumRecords: number;
+} {
+  return (
+    insight?.avgPctServed != null &&
+    insight.timeServedNumRecords != null &&
+    insight.timeServedNumRecords > 0
+  );
+}
+
 /** Returns offense as it reads before "convictions", e.g. "Theft" for "Theft offenses". */
 export function getOffenseDescriptor(offense: string) {
   return formatOffenseLabel(offense).replace(/\s*offenses$/i, "");
@@ -81,17 +121,24 @@ export function InsightSubjectSpans({
 }
 
 /**
- * Builds the footnote string for the Insights panel.
- * e.g. "*These rates are based on 1,234 records of male with moderate scores (0-7 for the ORAS-CST, ...)"
+ * Builds the footnote that defines the risk-score range behind "risk scores*",
+ * e.g. "*These rates are based on records of men with moderate risk scores
+ * (15-23 for the ORAS-CST, ...)". With numRecords it also states the count,
+ * "based on 1,234 records".
  */
 export function buildInsightsFootnoteText(
-  numRecords: number,
   gender: NonNullable<SARInsight>["gender"],
   riskLevel: RiskLevelKey | null,
+  // TODO(MO-13185): Remove numRecords once the legacy report, its only caller
+  // that passes a count, is deleted. The count repeats the chart's record count
+  // and isn't in the Figma design.
+  numRecords?: number,
 ): string {
   const genderString = getDescriptionGender(gender).trim();
+  const records =
+    numRecords == null ? "records" : `${numRecords.toLocaleString()} records`;
   if (riskLevel == null) {
-    return `*These rates are based on ${numRecords.toLocaleString()} records of ${genderString}`;
+    return `*These rates are based on ${records} of ${genderString}`;
   }
   const rangeFragments = ORAS_TOOL_KEYS.map((tool, i) => {
     const range = getOrasRiskLevelScoreRange(riskLevel, tool, gender);
@@ -99,7 +146,7 @@ export function buildInsightsFootnoteText(
     const prefix = i === ORAS_TOOL_KEYS.length - 1 ? "or " : "";
     return `${prefix}${range} for the ${shortName}`;
   });
-  return `*These rates are based on ${numRecords.toLocaleString()} records of ${genderString} with ${getRiskLevelDescription(riskLevel)} scores (${rangeFragments.join(", ")})`;
+  return `*These rates are based on ${records} of ${genderString} with ${getRiskLevelDescription(riskLevel)} scores (${rangeFragments.join(", ")})`;
 }
 
 /**

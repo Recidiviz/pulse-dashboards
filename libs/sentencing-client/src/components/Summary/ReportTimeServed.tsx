@@ -64,9 +64,9 @@ export const ReportTimeServedEmpty: React.FC<ReportTimeServedEmptyProps> = ({
     <Styled.TimeServedFootnoteContainer>
       <Styled.TimeServedFootnoteText>
         {buildInsightsFootnoteText(
-          dispositionNumRecords,
           descriptionContext.gender,
           descriptionContext.riskLevel,
+          dispositionNumRecords,
         )}
       </Styled.TimeServedFootnoteText>
     </Styled.TimeServedFootnoteContainer>
@@ -121,9 +121,9 @@ export const ReportTimeServed: React.FC<ReportTimeServedProps> = ({
       <Styled.TimeServedFootnoteContainer>
         <Styled.TimeServedFootnoteText>
           {buildInsightsFootnoteText(
-            timeServedNumRecords,
             descriptionContext.gender,
             descriptionContext.riskLevel,
+            timeServedNumRecords,
           )}
         </Styled.TimeServedFootnoteText>
         <Styled.TimeServedFootnoteText>

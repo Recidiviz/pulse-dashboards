@@ -18,72 +18,58 @@
 import { Text, View } from "@react-pdf/renderer";
 import React from "react";
 
-import { printFormattedRecordString } from "../../../../utils/utils";
+import {
+  formatTimeServedPct,
+  printFormattedRecordString,
+} from "../../../../utils/utils";
+import {
+  hasTimeServedData,
+  type InsightDescriptionContext,
+} from "../../insightsUtils";
+import { EmptyInsightCard } from "../primitives/EmptyInsightCard";
 import { RecordsChip } from "../primitives/RecordsChip";
 import { useSAR } from "../SARContext";
 import type { PdfStyle } from "../SARPdfTemplate.types";
-import { border, color, font, space } from "../tokens";
+import { keepPunctuationWithWord } from "../utils";
+import { styles } from "./AverageTimeServed.styles";
 import { InsightSubject } from "./InsightSubject";
-
-const BAR_HEIGHT = 20;
-const CAP_WIDTH = 1.5;
 
 /**
  * "Average Time Served" Historical Outcome card — same card chrome as
  * SentenceDistribution; Start/End labels above the bar, a solid fill +
- * continuous dashed continuation, and the filled %/100% labels beneath. A
- * presentational leaf: receives already-derived data.
+ * continuous dashed continuation, and the filled %/100% labels beneath. Shows
+ * an empty-state card when the insight has no time-served data.
  */
 export const AverageTimeServed: React.FC<{
+  descriptionContext: InsightDescriptionContext;
   style?: PdfStyle;
-}> = ({ style = {} }) => {
+}> = ({ descriptionContext, style = {} }) => {
   const { insight } = useSAR();
+  if (!insight) return null;
 
-  if (!insight || !insight?.avgPctServed) {
-    return null;
+  if (!hasTimeServedData(insight)) {
+    return (
+      <EmptyInsightCard
+        title="Average Time Served"
+        subheading="There are not enough historical records of time served to show this data."
+        style={style}
+      >
+        Average Time Served shows the average amount of time served in prison
+        for <InsightSubject context={descriptionContext} /> before being granted
+        parole. There are not enough previous records to show.
+      </EmptyInsightCard>
+    );
   }
 
-  const filledPct = Math.max(0, Math.min(100, insight?.avgPctServed));
+  const pct = formatTimeServedPct(insight.avgPctServed);
+  const filledPct = Math.max(0, Math.min(100, insight.avgPctServed));
   const remainderPct = 100 - filledPct;
-  const numRecords = insight.timeServedNumRecords ?? 0;
-  const descriptionContext = {
-    gender: insight.gender,
-    riskLevel: insight.assessmentRiskLevel,
-    offense: insight.offense,
-  };
+  const numRecords = insight.timeServedNumRecords;
   return (
-    <View
-      style={[
-        {
-          flexDirection: "row",
-          gap: space[16],
-          marginTop: space[10],
-          backgroundColor: color.surface.section,
-          borderWidth: border.width.hairline,
-          borderColor: color.rule,
-          borderRadius: border.radius.md,
-        },
-        style,
-      ]}
-      wrap={false}
-    >
-      <View style={{ flex: 0.8, padding: space[10] }}>
-        <Text
-          style={{
-            fontSize: font.size.xxl,
-            fontWeight: font.weight.bold,
-            marginBottom: space[20],
-          }}
-        >
-          Average Time{"\n"}Served
-        </Text>
-        <Text
-          style={{
-            fontSize: font.size.chartText,
-            lineHeight: font.lineHeight.normal,
-            color: color.text.default,
-          }}
-        >
+    <View style={[styles.card, style]} wrap={false}>
+      <View style={styles.descriptionColumn}>
+        <Text style={styles.title}>Average Time{"\n"}Served</Text>
+        <Text style={styles.description} {...keepPunctuationWithWord}>
           Average Time Served shows the average amount of time{" "}
           <InsightSubject context={descriptionContext} /> were incarcerated
           before being granted parole. Incarceration includes jail time credited
@@ -92,119 +78,36 @@ export const AverageTimeServed: React.FC<{
           of such cases, using MODOC data from 2017 to present.
         </Text>
       </View>
-      <View
-        style={{
-          flex: 2,
-          backgroundColor: color.surface.card,
-          padding: space[10],
-        }}
-      >
-        <RecordsChip
-          style={{
-            position: "absolute",
-            top: 0,
-            right: 0,
-          }}
-          count={insight.timeServedNumRecords || 0}
-        />
-        <Text
-          style={{
-            fontSize: font.size.lg,
-            fontWeight: font.weight.bold,
-            marginTop: space[10],
-            marginBottom: space[16],
-          }}
-        >
-          Average time served:{" "}
-          <Text style={{ fontWeight: font.weight.medium }}>
-            {insight.avgPctServed}%
-          </Text>
+      <View style={styles.chartColumn}>
+        <RecordsChip style={styles.recordsChip} count={numRecords} />
+        <Text style={styles.average}>
+          Average time served: <Text style={styles.averageValue}>{pct}%</Text>
         </Text>
-        <View
-          style={{
-            flexDirection: "row",
-            justifyContent: "space-between",
-            marginTop: space[2],
-            marginBottom: space[2],
-          }}
-        >
-          <Text style={{ fontSize: font.size.base, color: color.text.muted }}>
-            Start
-          </Text>
-          <Text style={{ fontSize: font.size.base, color: color.text.muted }}>
-            End
-          </Text>
+        <View style={styles.endpointRow}>
+          <Text style={styles.endpointLabel}>Start</Text>
+          <Text style={styles.endpointLabel}>End</Text>
         </View>
         {/* Bar mirrors the Figma: a 30%-black fill bracketed by black caps at
             Start (0%) and the fill end, a centered dashed continuation, and a
             black End cap at 100%. Widths are percentages of the column so the
             fill end lands exactly at the average regardless of column width;
             the caps are fixed-width Views so they stay crisp at any width. */}
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            height: BAR_HEIGHT,
-          }}
-        >
-          <View
-            style={{
-              width: `${filledPct}%`,
-              height: BAR_HEIGHT,
-              backgroundColor: color.bar.fillFaint,
-              borderColor: color.text.default,
-              borderLeftWidth: CAP_WIDTH,
-              borderRightWidth: CAP_WIDTH,
-            }}
-          />
+        <View style={styles.bar}>
+          <View style={[styles.barFill, { width: `${filledPct}%` }]} />
           {remainderPct > 0 ? (
-            <View
-              style={{
-                flex: 1,
-                height: BAR_HEIGHT,
-                justifyContent: "center",
-              }}
-            >
-              <View
-                style={{
-                  width: "100%",
-                  borderTopWidth: border.width.regular,
-                  borderTopColor: color.text.muted,
-                  borderStyle: "dashed",
-                }}
-              />
-            </View>
-          ) : null}
-          {remainderPct > 0 ? (
-            <View
-              style={{
-                width: CAP_WIDTH,
-                height: BAR_HEIGHT,
-                backgroundColor: color.text.default,
-              }}
-            />
+            <>
+              <View style={styles.barRemainder}>
+                <View style={styles.barDash} />
+              </View>
+              <View style={styles.barEndCap} />
+            </>
           ) : null}
         </View>
-        <View style={{ flexDirection: "row", marginTop: space[4] }}>
-          <Text
-            style={{
-              fontSize: font.size.base,
-              fontWeight: font.weight.bold,
-              color: color.text.default,
-              textAlign: "right",
-              width: `${filledPct}%`,
-            }}
-          >
-            {insight.avgPctServed}%
+        <View style={styles.barLabels}>
+          <Text style={[styles.filledLabel, { width: `${filledPct}%` }]}>
+            {pct}%
           </Text>
-          <Text
-            style={{
-              fontSize: font.size.base,
-              color: color.text.muted,
-              textAlign: "right",
-              width: `${remainderPct}%`,
-            }}
-          >
+          <Text style={[styles.totalLabel, { width: `${remainderPct}%` }]}>
             100%
           </Text>
         </View>

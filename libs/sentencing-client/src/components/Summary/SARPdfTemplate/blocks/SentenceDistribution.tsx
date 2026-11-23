@@ -32,8 +32,9 @@ import type {
   PdfStyle,
   SentenceDistributionItem,
 } from "../SARPdfTemplate.types";
-import { border, color, font, space } from "../tokens";
+import { keepPunctuationWithWord } from "../utils";
 import { InsightSubject } from "./InsightSubject";
+import { styles } from "./SentenceDistribution.styles";
 
 export interface SentenceDistributionData {
   numRecords: number;
@@ -52,38 +53,10 @@ export const SentenceDistribution: React.FC<{
   data: SentenceDistributionData;
   style?: PdfStyle;
 }> = ({ data, style = {} }) => (
-  <View
-    style={[
-      {
-        flexDirection: "row",
-        gap: space[16],
-        marginTop: space[10],
-        backgroundColor: color.surface.section,
-        borderWidth: border.width.hairline,
-        borderColor: color.rule,
-        borderRadius: border.radius.md,
-      },
-      style,
-    ]}
-    wrap={false}
-  >
-    <View style={{ flex: 0.8, padding: space[10] }}>
-      <Text
-        style={{
-          fontSize: font.size.xxl,
-          fontWeight: font.weight.bold,
-          marginBottom: space[20],
-        }}
-      >
-        Sentence{"\n"}Distribution
-      </Text>
-      <Text
-        style={{
-          fontSize: font.size.chartText,
-          lineHeight: font.lineHeight.normal,
-          color: color.text.default,
-        }}
-      >
+  <View style={[styles.card, style]} wrap={false}>
+    <View style={styles.descriptionColumn}>
+      <Text style={styles.title}>Sentence{"\n"}Distribution</Text>
+      <Text style={styles.description} {...keepPunctuationWithWord}>
         Sentence Distribution represents the percentage of cases sentenced to a
         particular disposition. The rates are based on{" "}
         {data.numRecords.toLocaleString()}{" "}
@@ -92,47 +65,18 @@ export const SentenceDistribution: React.FC<{
         2020-present.
       </Text>
     </View>
-    <View
-      style={{
-        flex: 2,
-        backgroundColor: color.surface.card,
-        padding: space[10],
-      }}
-    >
-      <RecordsChip
-        style={{
-          position: "absolute",
-          top: 0,
-          right: 0,
-        }}
-        count={data.numRecords}
-      />
-      <View
-        style={{ flexDirection: "row", alignItems: "center", gap: space[10] }}
-      >
+    <View style={styles.chartColumn}>
+      <RecordsChip style={styles.recordsChip} count={data.numRecords} />
+      <View style={styles.chartRow}>
         <Donut size={175} items={data.items} />
-        <View style={{ flex: 1 }}>
+        <View style={styles.legend}>
           {data.items.map((it, i) => (
-            <View
-              key={i}
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                marginTop: space[4],
-              }}
-            >
-              <View style={{ width: 11, height: 11, marginRight: space[6] }}>
+            <View key={i} style={styles.legendRow}>
+              <View style={styles.legendGlyph}>
                 <LegendGlyphView glyph={it.glyph} />
               </View>
-              <Text style={{ flex: 1, fontSize: font.size.chartText }}>
-                {it.label}
-              </Text>
-              <Text
-                style={{
-                  fontSize: font.size.chartText,
-                  fontWeight: font.weight.bold,
-                }}
-              >
+              <Text style={styles.legendLabel}>{it.label}</Text>
+              <Text style={styles.legendValue}>
                 {formatSARDispositionPercentage(it.pct)}%
               </Text>
             </View>

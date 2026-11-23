@@ -17,7 +17,23 @@
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { buildInsightsDataDateText } from "./insightsUtils";
+import type { SARInsight } from "../../api";
+import { SARInsightFixture } from "../../api/offlineFixtures/InsightFixtures";
+import {
+  buildInsightsDataDateText,
+  buildInsightsFootnoteText,
+  getInsightDescriptionContext,
+  hasTimeServedData,
+} from "./insightsUtils";
+
+const insight: NonNullable<SARInsight> = {
+  ...SARInsightFixture,
+  gender: "MALE",
+  assessmentRiskLevel: "MODERATE",
+  offense: "Robbery",
+  avgPctServed: 47.4,
+  timeServedNumRecords: 240,
+};
 
 describe("buildInsightsDataDateText", () => {
   // Tests run in UTC by default, which hides the difference between UTC and
@@ -50,4 +66,83 @@ describe("buildInsightsDataDateText", () => {
       expect(buildInsightsDataDateText(dataAsOf)).toBeUndefined();
     },
   );
+});
+
+describe("buildInsightsFootnoteText", () => {
+  it("lists the score range for each ORAS tool, without a record count", () => {
+    expect(buildInsightsFootnoteText("MALE", "LOW")).toBe(
+      "*These rates are based on records of men with low risk scores (0-14 for the ORAS-CST, 0-14 for the ORAS-SRT, 0-8 for the ORAS-PIT, or 0-9 for the ORAS-RT)",
+    );
+    expect(buildInsightsFootnoteText("MALE", "HIGH")).toBe(
+      "*These rates are based on records of men with high risk scores (24+ for the ORAS-CST, 21+ for the ORAS-SRT, 17+ for the ORAS-PIT, or 16+ for the ORAS-RT)",
+    );
+  });
+
+  it("includes the record count when one is passed", () => {
+    expect(buildInsightsFootnoteText("MALE", "LOW", 1234)).toBe(
+      "*These rates are based on 1,234 records of men with low risk scores (0-14 for the ORAS-CST, 0-14 for the ORAS-SRT, 0-8 for the ORAS-PIT, or 0-9 for the ORAS-RT)",
+    );
+  });
+
+  it("leaves out the score range when there's no risk level", () => {
+    expect(buildInsightsFootnoteText("FEMALE", null)).toBe(
+      "*These rates are based on records of women",
+    );
+  });
+});
+
+describe("hasTimeServedData", () => {
+  it("is true when there's an average and at least one time-served record", () => {
+    expect(hasTimeServedData(insight)).toBe(true);
+  });
+
+  it.each([
+    ["no average", { avgPctServed: null }],
+    ["no record count", { timeServedNumRecords: null }],
+    ["zero records", { timeServedNumRecords: 0 }],
+  ])("is false with %s", (_, overrides) => {
+    expect(hasTimeServedData({ ...insight, ...overrides })).toBe(false);
+  });
+
+  it.each([null, undefined])("is false when the insight is %s", (value) => {
+    expect(hasTimeServedData(value)).toBe(false);
+  });
+});
+
+describe("getInsightDescriptionContext", () => {
+  const fallback = {
+    gender: "FEMALE" as const,
+    riskLevel: "HIGH" as const,
+    offense: "Burglary",
+  };
+
+  it("uses the insight when there is one", () => {
+    expect(getInsightDescriptionContext(insight, fallback)).toEqual({
+      gender: "MALE",
+      riskLevel: "MODERATE",
+      offense: "Robbery",
+    });
+  });
+
+  it("uses the fallback when there's no insight", () => {
+    expect(getInsightDescriptionContext(null, fallback)).toEqual(fallback);
+  });
+
+  it("uses a null risk level when the fallback has none", () => {
+    expect(
+      getInsightDescriptionContext(undefined, {
+        ...fallback,
+        riskLevel: undefined,
+      }),
+    ).toEqual({ ...fallback, riskLevel: null });
+  });
+
+  it.each([
+    ["gender", { gender: null }],
+    ["offense", { offense: null }],
+  ])("returns null when the fallback has no %s", (_, overrides) => {
+    expect(
+      getInsightDescriptionContext(null, { ...fallback, ...overrides }),
+    ).toBeNull();
+  });
 });

@@ -19,22 +19,14 @@ import { Text } from "@react-pdf/renderer";
 import React from "react";
 
 import type { PdfStyle } from "../SARPdfTemplate.types";
-import { font, space } from "../tokens";
+import { keepPunctuationWithWord } from "../utils";
+import { styles } from "./Paragraph.styles";
 
 export const Paragraph: React.FC<{
   children: React.ReactNode;
   style?: PdfStyle;
 }> = ({ children, style = {} }) => (
-  <Text
-    style={[
-      {
-        fontSize: font.size.base,
-        lineHeight: font.lineHeight.tight,
-        marginBottom: space[4],
-      },
-      style,
-    ]}
-  >
+  <Text style={[styles.paragraph, style]} {...keepPunctuationWithWord}>
     {children}
   </Text>
 );
