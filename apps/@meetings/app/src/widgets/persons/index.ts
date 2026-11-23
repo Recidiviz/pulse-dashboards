@@ -15,6 +15,10 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+export type {
+  FacilityFilter,
+  FacilitySelection,
+} from "./lib/facilitySelection";
 export { PersonsHeaderContent } from "./ui/PersonsHeaderContent";
 export { PersonsMobileList } from "./ui/PersonsMobileList";
 export { PersonsPlaceholder } from "./ui/PersonsPlaceholder";

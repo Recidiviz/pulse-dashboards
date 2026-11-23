@@ -75,6 +75,7 @@ type Props = {
   type: PersonType;
   caseload?: CaseloadFilter;
   search: string;
+  facilityIds?: string[];
   sort: { sortBy: string; direction: SortDirection };
   setSort: (sort: { sortBy: string; direction: SortDirection }) => void;
   page: number;
@@ -86,6 +87,7 @@ export function PersonsTable({
   type,
   caseload = "all",
   search,
+  facilityIds,
   sort,
   setSort,
   page,
@@ -127,6 +129,7 @@ export function PersonsTable({
       cursor: page,
       filters: {
         search,
+        facilityIds,
       },
       sort: { sortBy: serializedSortBy, sortDirection: sort.direction },
       activeMeetingId: recordingMeetingId,

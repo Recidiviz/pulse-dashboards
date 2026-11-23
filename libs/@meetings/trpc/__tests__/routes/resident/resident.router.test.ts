@@ -303,6 +303,58 @@ describe("resident router", () => {
         });
       });
 
+      describe("facilityIds", () => {
+        beforeEach(async () => {
+          await testPrismaClient.resident.update({
+            where: { personId: fakeResidents[1].personId },
+            data: { facilityId: "facility-3" },
+          });
+        });
+
+        test("returns only residents in the selected facility", async () => {
+          const result = await testTRPCClient.v1.resident.list.query({
+            filters: { facilityIds: ["facility-3"] },
+          });
+          expect(result.total).toBe(1);
+          expect(result.data.map((r) => r.personId)).toEqual([
+            fakeResidents[1].personId,
+          ]);
+        });
+
+        test("returns residents in any of several selected facilities", async () => {
+          const result = await testTRPCClient.v1.resident.list.query({
+            filters: { facilityIds: ["facility-1", "facility-3"] },
+          });
+          expect(result.total).toBe(2);
+        });
+
+        test("an empty selection returns no residents", async () => {
+          const result = await testTRPCClient.v1.resident.list.query({
+            filters: { facilityIds: [] },
+          });
+          expect(result.total).toBe(0);
+          expect(result.data).toEqual([]);
+        });
+
+        test("excludes inactive residents in the selected facility", async () => {
+          const result = await testTRPCClient.v1.resident.list.query({
+            filters: { facilityIds: ["facility-2"] },
+          });
+          expect(result.total).toBe(0);
+          expect(result.data).toEqual([]);
+        });
+
+        test("combines with search", async () => {
+          const result = await testTRPCClient.v1.resident.list.query({
+            filters: {
+              facilityIds: ["facility-1"],
+              search: fakeResidents[1].displayPersonExternalId,
+            },
+          });
+          expect(result.total).toBe(0);
+        });
+      });
+
       describe("sortBy", () => {
         test("sortBy=id orders by displayPersonExternalId ascending", async () => {
           const result = await testTRPCClient.v1.resident.list.query({
@@ -340,6 +392,22 @@ describe("resident router", () => {
             fakeResidents[1].personId,
           ]);
         });
+      });
+    });
+
+    describe("facilities", () => {
+      test("lists facilities with active residents and their counts", async () => {
+        await testPrismaClient.resident.update({
+          where: { personId: fakeResidents[1].personId },
+          data: { facilityId: "facility-3" },
+        });
+
+        const result = await testTRPCClient.v1.resident.facilities.query();
+
+        expect(result).toEqual([
+          { facilityId: "facility-1", count: 1 },
+          { facilityId: "facility-3", count: 1 },
+        ]);
       });
     });
   });

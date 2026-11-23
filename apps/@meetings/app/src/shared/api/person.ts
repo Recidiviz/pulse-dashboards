@@ -41,6 +41,10 @@ export type Resident = RawResident & {
 
 export type Person = Client | Resident;
 
+export type ResidentFacility = Awaited<
+  ReturnType<AppRouter["v1"]["resident"]["facilities"]>
+>[number];
+
 export type PersonType = "client" | "resident";
 
 type ClientListInput = Exclude<

@@ -26,6 +26,10 @@ import {
   listPersonsWithMeetingInfo,
 } from "~@meetings/trpc/routes/meeting.helpers";
 import {
+  facilityFilterSql,
+  listResidentFacilities,
+} from "~@meetings/trpc/routes/resident/resident.helpers";
+import {
   createMeetingInputSchema,
   getMeetingsInputSchema,
   listInputSchema,
@@ -149,12 +153,15 @@ export const residentRouter = router({
         ...(cursor !== undefined ? { page: cursor } : {}),
       };
 
+      const additionalWhere = facilityFilterSql(filters?.facilityIds);
+
       const result = await listPersonsWithMeetingInfo({
         prisma,
         user,
         personType: "resident",
         input: effectiveInput,
         getSecondaryOrderBy,
+        additionalWhere,
         findManyByIds: (personIds) =>
           prisma.resident.findMany({
             select: querySelect,
@@ -169,4 +176,7 @@ export const residentRouter = router({
 
       return { ...result, nextCursor };
     }),
+  facilities: auth0Procedure.query(async ({ ctx: { prisma } }) =>
+    listResidentFacilities(prisma),
+  ),
 });

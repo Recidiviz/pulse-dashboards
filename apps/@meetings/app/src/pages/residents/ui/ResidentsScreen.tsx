@@ -36,6 +36,8 @@ import { ErrorState } from "~@meetings/app/shared/ui/ErrorState";
 import Loading from "~@meetings/app/shared/ui/Loading";
 import { Header } from "~@meetings/app/widgets/header";
 import {
+  FacilityFilter,
+  FacilitySelection,
   PersonsHeaderContent,
   PersonsMobileList,
   PersonsPlaceholder,
@@ -55,12 +57,25 @@ export function ResidentsScreen() {
     direction: SortDirection.Ascending,
   });
   const [page, setPage] = useState(1);
+  const [facilitySelection, setFacilitySelection] =
+    useState<FacilitySelection>(null);
+  const facilityIds = facilitySelection ?? undefined;
 
   useEffect(() => {
     setPage(1);
-  }, [search, sort]);
+  }, [search, sort, facilitySelection]);
 
   const utils = trpc.useUtils();
+
+  const { data: facilities } = trpc.v1.resident.facilities.useQuery(undefined, {
+    enabled: isFocused,
+  });
+
+  const facilityFilter: FacilityFilter = {
+    options: facilities ?? [],
+    selection: facilitySelection,
+    onChange: setFacilitySelection,
+  };
 
   // Drives screen-level loading / empty states. PersonsTable / PersonsMobileList
   // run their own paginated queries for the actual rows.
@@ -71,7 +86,7 @@ export function ResidentsScreen() {
     error,
     refetch,
   } = trpc.v1.resident.list.useQuery(
-    { size: 1, filters: { search } },
+    { size: 1, filters: { search, facilityIds } },
     { enabled: isFocused, placeholderData: keepPreviousData },
   );
 
@@ -122,6 +137,7 @@ export function ResidentsScreen() {
               searchQuery={search}
               setSearchQuery={setSearch}
               setSort={setSort}
+              facilityFilter={facilityFilter}
             />
           ),
           web: (
@@ -135,6 +151,7 @@ export function ResidentsScreen() {
                     recordingState={recordingState}
                     searchQuery={search}
                     setSearchQuery={setSearch}
+                    facilityFilter={facilityFilter}
                   />
                 </View>
               )}
@@ -148,18 +165,27 @@ export function ResidentsScreen() {
                       searchQuery={search}
                       setSearchQuery={setSearch}
                       isFetching={isFetching}
+                      facilityFilter={facilityFilter}
                     />
                     {total === 0 ? (
                       <View className="flex h-[560px] w-full items-center justify-center">
                         <PersonsPlaceholder
                           personType="resident"
-                          isSearchResultEmpty={!!search}
+                          isSearchResultEmpty={
+                            !!search || facilitySelection !== null
+                          }
+                          onSelectAllFacilities={
+                            facilitySelection?.length === 0
+                              ? () => setFacilitySelection(null)
+                              : undefined
+                          }
                         />
                       </View>
                     ) : (
                       <PersonsTable
                         type="resident"
                         search={search}
+                        facilityIds={facilityIds}
                         sort={sort}
                         setSort={setSort}
                         page={page}

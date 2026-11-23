@@ -29,6 +29,10 @@ import Dropdown, {
 import SearchBar from "~@meetings/app/shared/ui/SearchBar";
 import { Typography } from "~@meetings/app/shared/ui/Typography";
 
+import { FacilityFilter } from "../lib/facilitySelection";
+import { FacilityFilterDropdown } from "./FacilityFilterDropdown";
+import { ResidentsFilterSortMenu } from "./ResidentsFilterSortMenu";
+
 const CASELOAD_OPTIONS = [
   { id: "mine", label: "My Caseload" },
   { id: "all", label: "All Caseloads" },
@@ -45,6 +49,7 @@ type Props = {
   isFetching?: boolean;
   caseloadSort?: CaseloadScope;
   setCaseloadSort?: (caseload: CaseloadScope) => void;
+  facilityFilter?: FacilityFilter;
 };
 
 export function PersonsHeaderContent({
@@ -58,6 +63,7 @@ export function PersonsHeaderContent({
   isFetching,
   caseloadSort,
   setCaseloadSort,
+  facilityFilter,
 }: Props) {
   const [inputValue, setInputValue] = useState(searchQuery);
 
@@ -96,7 +102,11 @@ export function PersonsHeaderContent({
   const personsCountString =
     personsCount === 1 ? `1 ${personType}` : `${personsCount} ${personType}s`;
 
-  const hasNoPersons = !searchQuery && personsCount === 0;
+  const showFacilityFilter =
+    !!facilityFilter && facilityFilter.options.length > 1;
+  const isFacilityFiltered = (facilityFilter?.selection ?? null) !== null;
+  const hasNoPersons =
+    !searchQuery && !isFacilityFiltered && personsCount === 0;
 
   if (hasNoPersons) {
     return (
@@ -107,6 +117,35 @@ export function PersonsHeaderContent({
           </Typography>
         </View>
       </View>
+    );
+  }
+
+  let sortControl: ReactNode = null;
+  if (setSortBy && showFacilityFilter) {
+    sortControl = (
+      <ResidentsFilterSortMenu
+        facilityFilter={facilityFilter}
+        sortOptions={options}
+        sortBy={sortBy ?? options[0]}
+        setSortBy={setSortBy}
+        searchQuery={searchQuery}
+      />
+    );
+  } else if (setSortBy && caseloadSort && setCaseloadSort) {
+    sortControl = (
+      <PersonsSortMenu
+        sortOptions={options}
+        sortBy={sortBy ?? options[0]}
+        caseloadSort={caseloadSort}
+        onApply={(next) => {
+          setSortBy(next.sortBy, next.caseloadSort);
+          setCaseloadSort(next.caseloadSort);
+        }}
+      />
+    );
+  } else if (setSortBy) {
+    sortControl = (
+      <Dropdown label="Sort by" options={options} onSelect={setSortBy} />
     );
   }
 
@@ -145,20 +184,11 @@ export function PersonsHeaderContent({
             {isFetching && <ActivityIndicator size="small" />}
           </View>
         )}
-        {setSortBy &&
-          (caseloadSort && setCaseloadSort ? (
-            <PersonsSortMenu
-              sortOptions={options}
-              sortBy={sortBy ?? options[0]}
-              caseloadSort={caseloadSort}
-              onApply={(next) => {
-                setSortBy(next.sortBy, next.caseloadSort);
-                setCaseloadSort(next.caseloadSort);
-              }}
-            />
-          ) : (
-            <Dropdown label="Sort by" options={options} onSelect={setSortBy} />
-          ))}
+        {/* Desktop sorts from the table headers */}
+        {!setSortBy && showFacilityFilter && (
+          <FacilityFilterDropdown filter={facilityFilter} />
+        )}
+        {sortControl}
       </View>
     </>
   );

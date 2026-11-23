@@ -38,6 +38,7 @@ import {
   trpc,
 } from "~@meetings/app/shared/api";
 
+import { FacilityFilter } from "../lib/facilitySelection";
 import { PersonCardItem } from "./PersonCardItem";
 import { PersonsHeaderContent } from "./PersonsHeaderContent";
 import { PersonsPlaceholder } from "./PersonsPlaceholder";
@@ -51,6 +52,7 @@ type Props = {
   searchQuery: string;
   setSearchQuery: (query: string) => void;
   setSort: (sort: { sortBy: string; direction: SortDirection }) => void;
+  facilityFilter?: FacilityFilter;
 };
 
 export function PersonsMobileList({
@@ -60,7 +62,9 @@ export function PersonsMobileList({
   searchQuery,
   setSearchQuery,
   setSort,
+  facilityFilter,
 }: Props) {
+  const facilitySelection = facilityFilter?.selection ?? null;
   const isFocused = useIsFocused();
   const { track } = useAnalytics();
   const serializedSortBy = serializeSort(sort.sortBy as SortOption);
@@ -101,6 +105,7 @@ export function PersonsMobileList({
       size: PAGE_SIZE,
       filters: {
         search: searchQuery,
+        facilityIds: facilitySelection ?? undefined,
       },
       sort: { sortBy: serializedSortBy, sortDirection: sort.direction },
       activeMeetingId: recordingMeetingId,
@@ -158,7 +163,14 @@ export function PersonsMobileList({
       ListEmptyComponent={
         <PersonsPlaceholder
           personType={personType}
-          isSearchResultEmpty={searchQuery.trim().length > 0}
+          isSearchResultEmpty={
+            searchQuery.trim().length > 0 || facilitySelection !== null
+          }
+          onSelectAllFacilities={
+            facilitySelection?.length === 0
+              ? () => facilityFilter?.onChange(null)
+              : undefined
+          }
         />
       }
       ListHeaderComponentStyle={{ zIndex: 50, flex: 1 }}
@@ -185,6 +197,7 @@ export function PersonsMobileList({
               setSort({ sortBy: value, direction });
             }}
             {...caseloadSortProps}
+            facilityFilter={facilityFilter}
             isFetching={activeQuery.isFetching}
           />
         </View>

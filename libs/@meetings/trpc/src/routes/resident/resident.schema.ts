@@ -38,6 +38,8 @@ export const getMeetingsInputSchema = z.object({
 export const listFiltersSchema = z
   .object({
     search: z.string().trim().optional(),
+    // Omitted means all facilities; an empty array matches no residents.
+    facilityIds: z.array(z.string().min(1)).optional(),
   })
   .optional();
 

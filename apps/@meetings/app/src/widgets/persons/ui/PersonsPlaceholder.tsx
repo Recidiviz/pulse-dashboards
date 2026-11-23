@@ -20,14 +20,36 @@ import { View } from "react-native";
 import SearchIcon from "react-native-heroicons/solid/SearchIcon";
 
 import { PersonType } from "~@meetings/app/shared/api";
+import { Button } from "~@meetings/app/shared/ui/Button";
 import { Typography } from "~@meetings/app/shared/ui/Typography";
 
 type Props = {
   personType: PersonType;
   isSearchResultEmpty: boolean;
+  onSelectAllFacilities?: () => void;
 };
 
-export function PersonsPlaceholder({ personType, isSearchResultEmpty }: Props) {
+export function PersonsPlaceholder({
+  personType,
+  isSearchResultEmpty,
+  onSelectAllFacilities,
+}: Props) {
+  if (onSelectAllFacilities) {
+    return (
+      <View className="min-h-full flex-1 items-center justify-center pt-16">
+        <Typography className="text-center font-libre-baskerville text-2xl font-extrabold leading-[30px] tracking-[-0.56px] text-primary">
+          No facilities selected
+        </Typography>
+        <Typography variant="body-s-regular" className="mb-6 text-center">
+          Pick at least one facility to see its residents.
+        </Typography>
+        <Button variant="primary" onPress={onSelectAllFacilities}>
+          Clear all filters
+        </Button>
+      </View>
+    );
+  }
+
   const emptyListPlaceholderTitle = `No ${personType}s yet`;
   const emptySearchPlaceholderTitle =
     personType === "client" ? "No clients on caseload" : "No residents found";
