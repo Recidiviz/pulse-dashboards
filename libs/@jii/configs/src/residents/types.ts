@@ -25,25 +25,14 @@ export type TranslationConfig = {
 // defined in the prisma schema.
 type ResidentFlag =
   | "programCatalogV2"
-  | "usNeGoodTimeAlerts"
-  | "usNeChecklistDocuments"
   | "usAzClassification"
-  | "usAzFslImprovements"
   | "usAzIonReferral"
   | "usAzTprEligibility"
-  | "usCoV1Experience"
-  | "usCoEdovoV1"
-  | "usCoMrdOverride"
-  | "usCoMrdOverrideFullState"
-  | "usCoEdovoCredits"
-  | "usArFslImprovements"
-  | "usArEdovoCredits"
   | "usArMaxCpus"
   | "usArReBanner"
   | "usArEdovoHistory"
   | "usNcRNAAutoEnablement"
   | "usMaReentry"
-  | "usMaSentenceDatesV1"
   | "usNeCheckInTool"
   | "usNycSentenceDatesV1"
   | "usTnMaintenanceBanner"
@@ -52,7 +41,7 @@ type ResidentFlag =
 
 // this type must stay in sync with the UserFlagId enum
 // defined in the prisma schema.
-type UserFlag = "useNewResidentData" | "intercom";
+type UserFlag = "intercom";
 
 export type ResidentsConfig = {
   home: {

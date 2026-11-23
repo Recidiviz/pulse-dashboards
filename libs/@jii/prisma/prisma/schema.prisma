@@ -47,27 +47,16 @@ model IncarcerationFacility {
 // There is a compile-time check in libs/@jii/trpc/src/router/routes/resident/router.ts
 // to ensure that the two remain in sync.
 enum ResidentFlagId {
-    usNeGoodTimeAlerts
-    usNeChecklistDocuments
     usNeCheckInTool
     usNeSuccessPlan
     usAzClassification
-    usAzFslImprovements
     usAzIonReferral
     usAzTprEligibility
-    usCoV1Experience
-    usCoEdovoV1
-    usCoMrdOverride
-    usCoMrdOverrideFullState
-    usCoEdovoCredits
-    usArFslImprovements
-    usArEdovoCredits
     usArMaxCpus
     usArReBanner
     usArEdovoHistory
     usNcRNAAutoEnablement
     usMaReentry
-    usMaSentenceDatesV1
     usNycSentenceDatesV1
     usTnMaintenanceBanner
     usTnMaintenanceDowntime
@@ -87,7 +76,6 @@ model ResidentFlagInstance {
 // set a User Flag instead. (Flags are ADMIN-GENERATED data on users; for user-generated data
 // properties see the UserProperties model.)
 enum UserFlagId {
-    useNewResidentData
     intercom
 }
 
