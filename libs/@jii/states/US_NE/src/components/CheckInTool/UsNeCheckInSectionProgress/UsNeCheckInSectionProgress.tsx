@@ -15,6 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import { ProgressBar } from "~@jii/common-ui";
 import { CheckInSectionId } from "~@jii/configs";
 import { useUsNeTranslations } from "~@jii/translation";
 
@@ -22,8 +23,6 @@ import {
   HeaderRow,
   Inner,
   NextSection,
-  ProgressFill,
-  ProgressTrack,
   SectionLabel,
   Wrapper,
 } from "./UsNeCheckInSectionProgress.styles";
@@ -67,9 +66,7 @@ export const UsNeCheckInSectionProgress = ({
           )}
         </HeaderRow>
 
-        <ProgressTrack>
-          <ProgressFill $percent={percent} />
-        </ProgressTrack>
+        <ProgressBar percentDone={percent} variant="slim" />
       </Inner>
     </Wrapper>
   );

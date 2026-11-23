@@ -17,11 +17,11 @@
 
 import { useId } from "react";
 
+import { ProgressBar } from "~@jii/common-ui";
 import { useUsMaTranslations } from "~@jii/translation";
 import { Icon } from "~design-system";
 
 import { getSectionedProgressPercent } from "../../ProgressBar/helpers";
-import { ProgressBar } from "../../ProgressBar/ProgressBar";
 import { QuestionnaireSectionDisplay } from "../types";
 import { SectionListItem } from "./SectionListItem";
 import {
@@ -116,7 +116,7 @@ export const SectionProgress = ({
           </SectionCount>
         </HeaderRow>
 
-        <ProgressBar percent={percent} />
+        <ProgressBar percentDone={percent} variant="slim" />
 
         {isOpen && (
           <SectionListPanel id={panelId}>

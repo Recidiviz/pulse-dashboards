@@ -46,6 +46,7 @@ export * from "./HomepageSectionHeading";
 export * from "./IllustratedCard/IllustratedCard";
 export * from "./NotFound/NotFound";
 export * from "./PageLinksFooter/PageLinksFooter";
+export * from "./ProgressBar/ProgressBar";
 export * from "./Redirect/Redirect";
 export * from "./RowDivider";
 export * from "./Selector/Selector";

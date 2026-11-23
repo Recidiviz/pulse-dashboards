@@ -28,20 +28,6 @@ export const ProgressLabel = styled.div`
   color: ${palette.slate85};
 `;
 
-export const Track = styled.div`
-  height: ${rem(12)};
-  border-radius: ${rem(8)};
-  overflow: hidden;
-  background-color: ${palette.marble5};
-`;
-
-export const Fill = styled.div<{ $width: number }>`
-  width: ${({ $width }) => $width}%;
-  height: 100%;
-  border-radius: ${rem(8)};
-  background-color: ${palette.pine4};
-`;
-
 export const ProgressFooter = styled.div`
   margin-top: ${rem(spacing.sm)};
   color: ${palette.slate85};

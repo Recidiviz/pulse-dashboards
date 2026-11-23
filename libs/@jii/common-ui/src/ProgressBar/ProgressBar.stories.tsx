@@ -15,23 +15,26 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { rem } from "polished";
-import styled from "styled-components";
+import type { Meta, StoryObj } from "@storybook/react";
 
-import { palette } from "~design-system";
+import { ProgressBar } from "./ProgressBar";
 
-export const ProgressTrack = styled.div`
-  height: ${rem(8)};
-  width: 100%;
-  background: ${palette.slate10};
-  border-radius: ${rem(8)};
-  overflow: hidden;
-`;
+/**
+ * A bar filled to a percent, from 0 to 100.
+ */
+const meta = {
+  title: "Common UI/ProgressBar",
+  component: ProgressBar,
+  args: { percentDone: 50 },
+} satisfies Meta<typeof ProgressBar>;
 
-export const ProgressFill = styled.div<{ $percent: number }>`
-  height: 100%;
-  width: ${({ $percent }) => $percent}%;
-  background: ${palette.signal.highlight};
-  border-radius: ${rem(8)};
-  transition: width 0.2s ease-in-out;
-`;
+export default meta;
+
+export const Default: StoryObj<typeof meta> = {};
+
+/**
+ * Thinner, with a brighter fill and a quicker transition.
+ */
+export const Slim: StoryObj<typeof meta> = {
+  args: { variant: "slim" },
+};

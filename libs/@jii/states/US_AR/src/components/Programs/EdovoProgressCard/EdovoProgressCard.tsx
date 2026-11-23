@@ -26,6 +26,7 @@ import {
   HomepageSectionHeading,
   OverlayBody,
   OverlayHeading,
+  ProgressBar,
 } from "~@jii/common-ui";
 import { useResidentMetadata } from "~@jii/data";
 import { State } from "~@jii/paths";
@@ -34,11 +35,9 @@ import { withPresenterManager } from "~hydration-utils";
 
 import { CompletedHoursBanner } from "./CompletedHoursBanner";
 import {
-  Fill,
   LearnMoreButton,
   ProgressFooter,
   ProgressLabel,
-  Track,
 } from "./EdovoProgressCard.styles";
 import { EdovoProgressCardPresenter } from "./EdovoProgressCardPresenter";
 
@@ -67,9 +66,7 @@ const ManagedComponent: FC<{ presenter: EdovoProgressCardPresenter }> =
             </div>
             <div>{t(($) => $.programs.onMyTablet.progressBar.scale)}</div>
           </ProgressLabel>
-          <Track>
-            <Fill $width={progressWidth} />
-          </Track>
+          <ProgressBar percentDone={progressWidth} />
           <ProgressFooter>
             {hasCarryInHours &&
               t(($) => $.programs.onMyTablet.progressBar.carriedIn, {

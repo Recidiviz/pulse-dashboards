@@ -23,9 +23,10 @@ import styled from "styled-components";
 import {
   HIDDEN_HEADER_OFFSET,
   PageContainer,
+  ProgressBar,
   STICKY_HEADER_ZINDEX,
+  stickyHeader,
 } from "~@jii/common-ui";
-import { stickyHeader } from "~@jii/common-ui";
 import { useRootStore } from "~@jii/data";
 import { useUsNcTranslations } from "~@jii/translation";
 import { palette } from "~design-system";
@@ -46,36 +47,8 @@ const ProgressContainer = styled.div<{
 const ProgressLabel = styled.div`
   display: flex;
   justify-content: space-between;
+  margin-top: ${rem(spacing.sm)};
 `;
-
-const ProgressBackground = styled.div`
-  width: 100%;
-  height: ${rem(12)};
-  border-radius: ${rem(8)};
-  overflow: hidden;
-  background-color: ${palette.marble5};
-  margin-bottom: ${rem(spacing.sm)};
-`;
-
-const ProgressValue = styled.div<{ $width: number }>`
-  width: ${({ $width }) => $width}%;
-  transition: width 0.3s ease;
-  border-top-left-radius: ${rem(8)};
-  border-bottom-left-radius: ${rem(8)};
-  height: 100%;
-  background-color: ${palette.pine4};
-`;
-
-/**
- * renders a progress bar based on a percentage amount out of 100
- */
-function ProgressBar({ percentDone }: { percentDone: number }) {
-  return (
-    <ProgressBackground>
-      <ProgressValue $width={percentDone} />
-    </ProgressBackground>
-  );
-}
 
 export const ProgressHeader = observer(function ProgressHeader({
   section,
