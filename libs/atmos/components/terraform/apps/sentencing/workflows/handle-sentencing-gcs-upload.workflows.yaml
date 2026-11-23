@@ -29,6 +29,8 @@ main:
                   env:
                     - name: STATE_CODE
                       value: ${state_code}
+                    # case_insights_record.json must come before us_mo_sentencing_time_served.json;
+                    # the time served import logs SAR insight changes from both (see sarInsights.ts).
                     - name: FILES
                       value: sentencing_counties_and_districts.json,sentencing_staff_record.json,sentencing_client_record.json,sentencing_case_record.json,sentencing_offense_record.json,sentencing_charge_record.json,sentencing_community_opportunity_record.json,case_insights_record.json,us_mo_sentencing_client_metadata.json,us_mo_sentencing_time_served.json
           result: job_execution

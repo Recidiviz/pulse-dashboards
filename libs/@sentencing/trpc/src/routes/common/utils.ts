@@ -370,6 +370,55 @@ const RISK_LEVEL_TO_BUCKET: Record<DomainRiskLevel, number> = {
 };
 
 /**
+ * Returns the Insight fields that identify the SAR insight for offenseName,
+ * gender, and assessmentRiskLevel. The import uses it too, to find the SARs an
+ * insight change affects.
+ */
+export function sarInsightKeyFields({
+  offenseName,
+  gender,
+  assessmentRiskLevel,
+}: {
+  offenseName: string;
+  gender: Gender;
+  assessmentRiskLevel: DomainRiskLevel;
+}) {
+  const assessmentScoreBucket = RISK_LEVEL_TO_BUCKET[assessmentRiskLevel];
+  return {
+    offenseName,
+    gender,
+    assessmentScoreBucketStart: assessmentScoreBucket,
+    assessmentScoreBucketEnd: assessmentScoreBucket,
+  };
+}
+
+// SAR insights don't use the rollup recidivism data, so it isn't loaded
+export const SAR_INSIGHT_INCLUDE = {
+  dispositionData: { omit: { id: true, insightId: true } },
+} satisfies Prisma.InsightInclude;
+
+// The Insight fields a SAR shows. The import compares them to tell when a
+// SAR's insight changes.
+const SAR_INSIGHT_FIELDS = [
+  "gender",
+  "dispositionData",
+  "dispositionNumRecords",
+  "avgSentenceLengthYears",
+  "avgPctServed",
+  "timeServedNumRecords",
+] as const;
+
+/**
+ * Returns the fields of insight that a SAR shows. The import uses it too, to
+ * compare a SAR's insight before and after it runs.
+ */
+export function pickSARInsightFields(
+  insight: Prisma.InsightGetPayload<{ include: typeof SAR_INSIGHT_INCLUDE }>,
+) {
+  return _.pick(insight, SAR_INSIGHT_FIELDS);
+}
+
+/**
  * Returns the SAR insight for offenseName, gender, and assessmentRiskLevel, or
  * undefined if none matches. Insights are keyed on an assessment score bucket,
  * so the risk level is converted to one here and returned in its place.
@@ -380,18 +429,9 @@ export async function getSARInsight(
   assessmentRiskLevel: DomainRiskLevel,
   prisma: Prisma.TransactionClient,
 ) {
-  const assessmentScoreBucket = RISK_LEVEL_TO_BUCKET[assessmentRiskLevel];
   const insight = await prisma.insight.findFirst({
-    where: {
-      assessmentScoreBucketStart: assessmentScoreBucket,
-      assessmentScoreBucketEnd: assessmentScoreBucket,
-      offenseName,
-      gender: gender,
-    },
-    // SAR insights don't use the rollup recidivism data, so it isn't loaded.
-    include: {
-      dispositionData: { omit: { id: true, insightId: true } },
-    },
+    where: sarInsightKeyFields({ offenseName, gender, assessmentRiskLevel }),
+    include: SAR_INSIGHT_INCLUDE,
   });
 
   if (!insight) {
@@ -404,14 +444,7 @@ export async function getSARInsight(
   }
 
   return {
-    ..._.pick(insight, [
-      "gender",
-      "dispositionData",
-      "dispositionNumRecords",
-      "avgSentenceLengthYears",
-      "avgPctServed",
-      "timeServedNumRecords",
-    ]),
+    ...pickSARInsightFields(insight),
     assessmentRiskLevel,
     offense: insight.offenseName,
   };

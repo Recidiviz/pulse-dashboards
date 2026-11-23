@@ -100,7 +100,7 @@ type InsightData = {
 };
 
 // Matches the Insight @@unique constraint.
-const insightKey = (insight: {
+export const insightKey = (insight: {
   gender: string;
   offenseName: string;
   assessmentScoreBucketStart: number;
@@ -324,15 +324,4 @@ export async function transformAndLoadInsightData(
   data: AsyncGenerator<InsightImportRow>,
 ) {
   await loadInsightsInBatches(prismaClient, data, { linkToOffense: true });
-}
-
-/**
- * Loads SAR insights. SAR doesn't import offenses, so these insights aren't
- * linked to an Offense and are looked up by offense name instead.
- */
-export async function transformAndLoadSARInsightData(
-  prismaClient: PrismaClient,
-  data: AsyncGenerator<InsightImportRow>,
-) {
-  await loadInsightsInBatches(prismaClient, data, { linkToOffense: false });
 }

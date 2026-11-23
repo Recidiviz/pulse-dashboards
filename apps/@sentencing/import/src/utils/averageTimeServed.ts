@@ -18,6 +18,10 @@
 import z from "zod";
 
 import { timeServedImportSchema } from "~@sentencing/import/models";
+import {
+  logSARInsightEvents,
+  recordSARInsightsBeforeImport,
+} from "~@sentencing/import/utils/sarInsights";
 import { PrismaClient } from "~@sentencing/prisma/client";
 
 // Only import rows where the 95% confidence interval is within this threshold.
@@ -35,7 +39,7 @@ const ASSESSMENT_LEVEL_TO_BUCKET: Record<string, number> = {
   null: -1,
 };
 
-export async function transformAndLoadTimeServedData(
+async function loadTimeServedData(
   prismaClient: PrismaClient,
   data: AsyncGenerator<z.infer<typeof timeServedImportSchema>>,
 ) {
@@ -83,4 +87,26 @@ export async function transformAndLoadTimeServedData(
       },
     });
   }
+}
+
+export async function transformAndLoadTimeServedData(
+  prismaClient: PrismaClient,
+  data: AsyncGenerator<z.infer<typeof timeServedImportSchema>>,
+) {
+  await recordSARInsightsBeforeImport(prismaClient);
+  try {
+    await loadTimeServedData(prismaClient, data);
+  } catch (error) {
+    // Logs events for the insights already changed, then raises the error that
+    // ended the load. A failure to log can't replace that error.
+    await logSARInsightEvents(prismaClient).catch((logError) =>
+      console.error(
+        "Failed to log data update events for SAR insights",
+        logError,
+      ),
+    );
+    throw error;
+  }
+
+  await logSARInsightEvents(prismaClient);
 }

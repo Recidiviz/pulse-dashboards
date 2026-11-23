@@ -20,14 +20,20 @@ import { getSARInsight } from "~@sentencing/trpc/routes/common/utils";
 
 type SARInsight = NonNullable<Awaited<ReturnType<typeof getSARInsight>>>;
 
-// The SAR fields needed to look up its insight or read its snapshot.
-export const SAR_INSIGHT_SELECT = {
-  id: true,
-  lockedAt: true,
+// The SAR fields needed to look up its insight. The import reads them too, to
+// find each SAR's insight.
+export const SAR_INSIGHT_LOOKUP_SELECT = {
   assessmentDate: true,
   assessmentRiskLevel: true,
   mostSevereOffenseName: true,
   client: { select: { gender: true } },
+} satisfies Prisma.SentencingAssessmentReportSelect;
+
+// The SAR fields needed to look up its insight or read its snapshot.
+export const SAR_INSIGHT_SELECT = {
+  id: true,
+  lockedAt: true,
+  ...SAR_INSIGHT_LOOKUP_SELECT,
   insightSnapshot: {
     include: {
       dispositionData: {
@@ -74,26 +80,42 @@ export function snapshotToInsight(
   };
 }
 
+type SARInsightLookupInputs = Prisma.SentencingAssessmentReportGetPayload<{
+  select: typeof SAR_INSIGHT_LOOKUP_SELECT;
+}>;
+
+/**
+ * Returns the offense, gender, and assessment risk level the SAR's insight is
+ * looked up by, or undefined if the SAR is missing any of them or hasn't been
+ * assessed. The import uses it too, to find the SARs an insight change affects.
+ */
+export function sarInsightLookup(sar: SARInsightLookupInputs) {
+  const offenseName = sar.mostSevereOffenseName;
+  const assessmentRiskLevel = sar.assessmentRiskLevel;
+  if (!sar.assessmentDate || !offenseName || !assessmentRiskLevel) {
+    return undefined;
+  }
+  return { offenseName, gender: sar.client.gender, assessmentRiskLevel };
+}
+
 /**
  * Returns the current Insight for the SAR's offense, gender, and assessment
  * risk level, or undefined if the SAR is missing any of them or no insight
  * matches.
  */
 export async function lookUpSARInsight(
-  sar: Pick<
-    SARWithInsightInputs,
-    | "assessmentDate"
-    | "assessmentRiskLevel"
-    | "mostSevereOffenseName"
-    | "client"
-  >,
+  sar: SARInsightLookupInputs,
   prisma: Prisma.TransactionClient,
 ): Promise<SARInsight | undefined> {
-  const offenseName = sar.mostSevereOffenseName;
-  const riskLevel = sar.assessmentRiskLevel;
-  if (!sar.assessmentDate || !offenseName || !riskLevel) return undefined;
+  const lookup = sarInsightLookup(sar);
+  if (!lookup) return undefined;
 
-  return getSARInsight(offenseName, sar.client.gender, riskLevel, prisma);
+  return getSARInsight(
+    lookup.offenseName,
+    lookup.gender,
+    lookup.assessmentRiskLevel,
+    prisma,
+  );
 }
 
 /**

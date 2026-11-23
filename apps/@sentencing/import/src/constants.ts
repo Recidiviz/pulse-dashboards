@@ -34,13 +34,11 @@ import { transformAndLoadChargeData } from "~@sentencing/import/utils/charges";
 import { transformAndLoadClientHistoryData } from "~@sentencing/import/utils/clientHistory";
 import { transformAndLoadClientData } from "~@sentencing/import/utils/clients";
 import { transformAndLoadCountyAndDistrictData } from "~@sentencing/import/utils/countiesAndDistricts";
-import {
-  transformAndLoadInsightData,
-  transformAndLoadSARInsightData,
-} from "~@sentencing/import/utils/insights";
+import { transformAndLoadInsightData } from "~@sentencing/import/utils/insights";
 import { transformAndLoadOffenseData } from "~@sentencing/import/utils/offenses";
 import { transformAndLoadOpportunityData } from "~@sentencing/import/utils/opportunities";
 import { transformAndLoadSARData } from "~@sentencing/import/utils/sar";
+import { transformAndLoadSARInsightData } from "~@sentencing/import/utils/sarInsights";
 import { transformAndLoadStaffData } from "~@sentencing/import/utils/staff";
 
 // See view_id from https://github.com/Recidiviz/recidiviz-data/blob/main/recidiviz/calculator/query/state/views/sentencing/case_record.py
