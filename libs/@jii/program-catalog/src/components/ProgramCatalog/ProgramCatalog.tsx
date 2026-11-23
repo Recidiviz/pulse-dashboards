@@ -29,6 +29,7 @@ import {
   CopyWrapper,
   HomepageSectionHeading,
   PageContainer,
+  usePageTitle,
 } from "~@jii/common-ui";
 import { useRootStore, useSingleResidentContext } from "~@jii/data";
 import {
@@ -88,6 +89,7 @@ function getCategoryBadgeLabel(
 const ManagedComponent: FC<{ presenter: ProgramCatalogPresenter }> = observer(
   function ProgramCatalogManaged({ presenter }) {
     const { t } = useTranslation([presenter.config.stateCode, "common"]);
+    usePageTitle(t(($) => $.programs.pageTitle));
 
     const {
       showCredits,

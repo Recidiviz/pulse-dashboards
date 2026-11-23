@@ -18,16 +18,24 @@
 import { Route, Routes } from "react-router-dom";
 
 import { NotFound } from "~@jii/common-ui";
-import { UsNdMoreInformation } from "~@jii/paths";
+import { useSingleResidentContext } from "~@jii/data";
+import { ProgramCatalog, UsNdMoreInformation } from "~@jii/paths";
 
 import { DrilldownPage } from "./DrilldownPage/DrilldownPage";
+import { ProgramCatalogPage } from "./ProgramCatalog/ProgramCatalogPage";
 import { ResidentHomepage } from "./ResidentHomepage/ResidentHomepage";
 
 export function UsNdRouter() {
+  const {
+    residentFlags: { programCatalogV2 },
+  } = useSingleResidentContext();
   return (
     <Routes>
       <Route index element={<ResidentHomepage />} />
       <Route path={UsNdMoreInformation.path} element={<DrilldownPage />} />
+      {programCatalogV2 && (
+        <Route path={ProgramCatalog.path} element={<ProgramCatalogPage />} />
+      )}
       <Route path="*" element={<NotFound />} />
     </Routes>
   );

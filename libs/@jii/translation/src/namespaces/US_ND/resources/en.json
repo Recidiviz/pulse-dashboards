@@ -36,5 +36,10 @@
   },
   "onboardingVideo": {
     "confirmClose": "Move to “Learn More” page"
+  },
+  "programs": {
+    "pageDescription": "TK",
+    "learnMoreLink": "TK",
+    "modalCallToAction": "TK"
   }
 }

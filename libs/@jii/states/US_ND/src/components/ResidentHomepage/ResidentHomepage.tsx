@@ -22,6 +22,7 @@ import { BottomPaddedContainer, usePageTitle } from "~@jii/common-ui";
 import { useResidentMetadata, useSingleResidentContext } from "~@jii/data";
 import { LastUpdatedBanner } from "~@jii/layout";
 import { AboutVideoCta } from "~@jii/onboarding-video";
+import { ProgramsCtaSection } from "~@jii/program-catalog";
 import { SentenceDates } from "~@jii/sentence-dates";
 import { useUsNdTranslations } from "~@jii/translation";
 import { withPresenterManager } from "~hydration-utils";
@@ -34,6 +35,9 @@ const ManagedComponent: FC<{ presenter: ResidentHomepagePresenter }> = observer(
   function ResidentHomepage({ presenter }) {
     const { t } = useUsNdTranslations();
     usePageTitle(t(($) => $.sentenceDates.general.heading));
+    const {
+      residentFlags: { programCatalogV2 },
+    } = useSingleResidentContext();
 
     return (
       <BottomPaddedContainer>
@@ -45,6 +49,7 @@ const ManagedComponent: FC<{ presenter: ResidentHomepagePresenter }> = observer(
           stateCode="US_ND"
           componentOverrides={{ SectionWrapper: SectionWrapperOverride }}
         />
+        {programCatalogV2 && <ProgramsCtaSection stateCode="US_ND" />}
       </BottomPaddedContainer>
     );
   },

@@ -36,5 +36,10 @@
   },
   "onboardingVideo": {
     "confirmClose": "[US_ND]onboardingVideo.confirmClose"
+  },
+  "programs": {
+    "pageDescription": "[US_ND]programs.pageDescription",
+    "learnMoreLink": "[US_ND]programs.learnMoreLink",
+    "modalCallToAction": "[US_ND]programs.modalCallToAction"
   }
 }
