@@ -1,12 +1,13 @@
 # Dependabot version updates. Options reference:
 # https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference
 #
-# Minor and patch bumps are grouped into one weekly PR per ecosystem, which
-# .github/workflows/dependency-bump-automerge.yml approves and merges once CI
-# passes, if the PR passes .github/scripts/dependency_bump_gate.js. A group
-# PR that changes more than 400 lines, or whose lockfile diff GitHub does not
-# show, needs a human review. Major bumps open as individual PRs and need a
-# human review.
+# npm bumps open as one PR per package. uv and Docker minor and patch bumps
+# are grouped into one weekly PR per ecosystem.
+# .github/workflows/dependency-bump-automerge.yml approves and merges a PR once
+# CI passes, if the PR passes .github/scripts/dependency_bump_gate.js. A PR
+# that changes more than 400 lines, or whose lockfile diff GitHub does not
+# show, needs a human review. npm version updates never propose a major bump;
+# uv and Docker major bumps open as individual PRs and need a human review.
 #
 # Security updates are configured separately in the repository's
 # Code security settings.
@@ -20,12 +21,16 @@ updates:
     open-pull-requests-limit: 10
     cooldown:
       default-days: 7
-    groups:
-      npm-minor-and-patch:
-        applies-to: version-updates
-        update-types:
-          - "minor"
-          - "patch"
+    # No group: a grouped update of the root workspace (about 250 packages)
+    # stalls with no output until the job is cancelled, while single-package
+    # updates of the same workspace finish.
+    #
+    # A major bump is a migration that a person plans, and the gate never
+    # merges one, so major PRs would only hold open-pull-requests-limit slots.
+    # This rule does not stop a security update whose only fix is a new major.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     labels:
       - "Type: Dependency Upgrade"
       - "dependencies"
