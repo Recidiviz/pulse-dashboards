@@ -51057,20 +51057,27 @@ __metadata:
   languageName: node
   linkType: hard
 
-"openai@npm:^6.10.0":
-  version: 6.15.0
-  resolution: "openai@npm:6.15.0"
+"openai@npm:^6.49.0":
+  version: 6.49.0
+  resolution: "openai@npm:6.49.0"
   peerDependencies:
+    "@aws-sdk/credential-provider-node": ">=3.972.0 <4"
+    "@smithy/hash-node": ">=4.3.0 <5"
+    "@smithy/signature-v4": ">=5.4.0 <6"
     ws: ^8.18.0
     zod: ^3.25 || ^4.0
   peerDependenciesMeta:
+    "@aws-sdk/credential-provider-node":
+      optional: true
+    "@smithy/hash-node":
+      optional: true
+    "@smithy/signature-v4":
+      optional: true
     ws:
       optional: true
     zod:
       optional: true
-  bin:
-    openai: bin/cli
-  checksum: 10c0/08400449dac9be2629f051045fb46b0384a1e9ba9738b72c23853a443857e3a81f237c2d306fbd287689b9c15c18790203893fc31611976617a6be474489df8e
+  checksum: 10c0/c9e748e8a813f948ed925949e857d758505d246d7ec7e939f79cc2ab3383083ccdefff953479afb9dcb0f634cfddb0d442fcf02b6203cc9d6b7c95d3ddbc20ef
   languageName: node
   linkType: hard
 
@@ -56696,7 +56703,7 @@ __metadata:
     numeral: "npm:^2.0.6"
     nx: "npm:22.7.6"
     object.hasown: "npm:^1.1.4"
-    openai: "npm:^6.10.0"
+    openai: "npm:^6.49.0"
     openapi-fetch: "npm:^0.12.2"
     openapi-react-query: "npm:^0.2.0"
     openapi-typescript: "npm:^7.4.1"
