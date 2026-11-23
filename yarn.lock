@@ -10839,12 +10839,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@linear/sdk@npm:^88.0.0":
-  version: 88.0.0
-  resolution: "@linear/sdk@npm:88.0.0"
+"@linear/sdk@npm:^88.3.0":
+  version: 88.3.0
+  resolution: "@linear/sdk@npm:88.3.0"
   dependencies:
     "@graphql-typed-document-node/core": "npm:^3.2.0"
-  checksum: 10c0/424c18ab61b4df5c6137831a5a50b852eed13382e65a99ee3f750f4a554055e34b1641c4ec4b52a37226f0fe086b7093b6f518451d0b3808d2d873a81b13ebcb
+  checksum: 10c0/79cb5efae6bd56dddf35a5bfe9ea96037b8a5146701834733390c447fa02948658efc8d12485c90fe8fe632789ee91d0929c5140599c33ffff65de0d137fcd26
   languageName: node
   linkType: hard
 
@@ -56418,7 +56418,7 @@ __metadata:
     "@langchain/langgraph": "npm:^0.4.9"
     "@langchain/langgraph-checkpoint-postgres": "npm:^0.1.2"
     "@langchain/openai": "npm:^0.6.13"
-    "@linear/sdk": "npm:^88.0.0"
+    "@linear/sdk": "npm:^88.3.0"
     "@looker/embed-sdk": "npm:^2.0.8"
     "@looker/sdk-node": "npm:^26.6.1"
     "@material/select": "npm:^14.0.0"
