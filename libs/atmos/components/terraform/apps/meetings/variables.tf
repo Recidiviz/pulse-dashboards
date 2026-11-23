@@ -87,6 +87,11 @@ variable "service_account_id" {
   default     = "meetings"
 }
 
+variable "firebase_admin_service_account_email" {
+  type        = string
+  description = "Email of the Firebase Admin SDK service account in this project that the server signs Firebase custom tokens as (FIREBASE_ADMIN_SERVICE_ACCOUNT_EMAIL)"
+}
+
 variable "environment" {
   type        = string
   description = "The environment name to load its corresponding environment file from ./secrets/ from"

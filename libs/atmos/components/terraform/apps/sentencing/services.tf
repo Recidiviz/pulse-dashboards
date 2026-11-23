@@ -51,6 +51,15 @@ resource "google_project_iam_member" "iamserviceaccountuser" {
   member  = "serviceAccount:${google_service_account.default.email}"
 }
 
+# Lets the service account act as itself. Every Cloud Run service, job and
+# workflow in this component runs as this account, so the grant is scoped to it
+# rather than to every account in the project.
+resource "google_service_account_iam_member" "self_service_account_user" {
+  service_account_id = google_service_account.default.name
+  role               = "roles/iam.serviceAccountUser"
+  member             = "serviceAccount:${google_service_account.default.email}"
+}
+
 # Grant Cloud SQL client so the service account can connect to Cloud SQL
 resource "google_project_iam_member" "cloudsqlclient" {
   project = var.project_id

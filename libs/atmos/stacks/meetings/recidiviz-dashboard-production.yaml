@@ -37,6 +37,7 @@ components:
         environment: production
         domain_name: meet-api.recidiviz.org
         private_network: projects/recidiviz-dashboard-production/global/networks/default
+        firebase_admin_service_account_email: firebase-adminsdk-6xd0h@recidiviz-dashboard-production.iam.gserviceaccount.com
         waf_id: !terraform.state apps/shared-infra recidiviz-dashboard-production--shared-infra shared_waf_id
         meetings_bucket_cors_origins:
           - "https://recidiviz-meetings.web.app"

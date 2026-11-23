@@ -51,6 +51,16 @@ resource "google_project_iam_member" "iamserviceaccountuser" {
   member  = "serviceAccount:${google_service_account.default.email}"
 }
 
+# Lets the service account act as itself, which Cloud Tasks requires when the
+# server creates tasks with an OIDC token for this account. Every Cloud Run
+# service, job, workflow and scheduler in this component runs as this account,
+# so the grant is scoped to it rather than to every account in the project.
+resource "google_service_account_iam_member" "self_service_account_user" {
+  service_account_id = google_service_account.default.name
+  role               = "roles/iam.serviceAccountUser"
+  member             = "serviceAccount:${google_service_account.default.email}"
+}
+
 # Grant Cloud SQL client so the service account can connect to Cloud SQL
 resource "google_project_iam_member" "cloudsqlclient" {
   project = var.project_id
@@ -77,6 +87,23 @@ resource "google_project_iam_member" "serviceaccounttokencreator" {
   project = var.project_id
   role    = "roles/iam.serviceAccountTokenCreator"
   member  = "serviceAccount:${google_service_account.default.email}"
+}
+
+# V4 signed URLs for the audio bucket call signBlob as this account, which needs
+# serviceAccountTokenCreator on itself. Scoped to the account it signs as.
+resource "google_service_account_iam_member" "self_token_creator" {
+  service_account_id = google_service_account.default.name
+  role               = "roles/iam.serviceAccountTokenCreator"
+  member             = "serviceAccount:${google_service_account.default.email}"
+}
+
+# The server mints Firebase custom tokens by signing as the Firebase Admin SDK
+# account (firebaseAdmin serviceAccountId), so it needs serviceAccountTokenCreator
+# on that one account.
+resource "google_service_account_iam_member" "firebase_admin_token_creator" {
+  service_account_id = "projects/${var.project_id}/serviceAccounts/${var.firebase_admin_service_account_email}"
+  role               = "roles/iam.serviceAccountTokenCreator"
+  member             = "serviceAccount:${google_service_account.default.email}"
 }
 
 # Grant object viewer role so the service account can read objects in the GCS bucket

@@ -44,6 +44,7 @@ components:
         private_network: projects/recidiviz-dashboard-staging/global/networks/default
         # Stage 1 of #17339: validate Direct VPC egress (PRIVATE_RANGES_ONLY) here before production.
         private_vpc_egress: true
+        firebase_admin_service_account_email: firebase-adminsdk-tmdj6@recidiviz-dashboard-staging.iam.gserviceaccount.com
         waf_id: !terraform.state apps/shared-infra recidiviz-dashboard-staging--shared-infra shared_waf_id
         meetings_bucket_cors_origins:
           - "*"
