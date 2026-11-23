@@ -249,7 +249,7 @@ export const FormJurisdictionBlock = observer(function FormJurisdictionBlock({
                 <th scope="col">Charge</th>
                 <th scope="col">Count</th>
                 <th scope="col">Class</th>
-                <th scope="col">TDD</th>
+                <th scope="col">TDD/SDD</th>
               </tr>
             </thead>
             <tbody>
@@ -260,7 +260,9 @@ export const FormJurisdictionBlock = observer(function FormJurisdictionBlock({
                   <td>{charge.description}</td>
                   <td>{charge.counts}</td>
                   <td>{charge.classificationTypeRawText}</td>
-                  <td>{formatWorkflowsDateString(charge.tdd, BLANK)}</td>
+                  <td>
+                    {formatWorkflowsDateString(charge.tdd || charge.sdd, BLANK)}
+                  </td>
                 </tr>
               ))}
             </tbody>

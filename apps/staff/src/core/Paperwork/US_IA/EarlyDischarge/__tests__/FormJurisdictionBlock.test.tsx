@@ -120,6 +120,35 @@ describe("FormJurisdictionBlock", () => {
     expect(scroller).toHaveAttribute("tabindex", "0");
   });
 
+  describe("TDD/SDD column", () => {
+    function tddSddCell() {
+      const headers = screen.getAllByRole("columnheader");
+      const column = headers.findIndex((h) => h.textContent === "TDD/SDD");
+      expect(column).not.toBe(-1);
+      return screen.getAllByRole("cell")[column];
+    }
+
+    it("shows the charge's TDD when it has one", () => {
+      renderBlock([
+        { ...charge("FECR002891"), tdd: "2026-05-05", sdd: "2026-08-08" },
+      ]);
+
+      expect(tddSddCell()).toHaveTextContent("May 5, 2026");
+    });
+
+    it("falls back to the SDD when the TDD is empty", () => {
+      renderBlock([{ ...charge("FECR002891"), sdd: "2026-08-08" }]);
+
+      expect(tddSddCell()).toHaveTextContent("Aug 8, 2026");
+    });
+
+    it("shows a dash when both are empty", () => {
+      renderBlock([charge("FECR002891")]);
+
+      expect(tddSddCell()).toHaveTextContent("—");
+    });
+  });
+
   it("prints the narrative as plain text, so none of it is cut off", () => {
     renderBlock([charge("FECR002891")], {
       "narrative-BLACK HAWK": "Paid restitution in full.",
