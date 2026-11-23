@@ -200,7 +200,7 @@
     "multer": "^2.3.0",
     "mupdf": "1.28.1",
     "nativewind": "^4.2.6",
-    "next": "15.5.28",
+    "next": "15.5.29",
     "next-remove-imports": "^1.0.12",
     "node-cache": "^5.1.0",
     "nosleep.js": "^0.12.0",
