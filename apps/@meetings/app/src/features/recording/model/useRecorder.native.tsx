@@ -15,98 +15,118 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import * as Sentry from "@sentry/react-native";
 import {
-  AudioModule,
-  RecordingPresets,
+  AudioStudioModule,
+  RecordingConfig,
   useAudioRecorder,
-  useAudioRecorderState,
-} from "expo-audio";
+} from "@siteed/audio-studio";
 import * as FileSystem from "expo-file-system/legacy";
-import { useEffect, useRef, useState } from "react";
-import { Alert, Linking } from "react-native";
+import { useRef, useState } from "react";
+import { Alert, Linking, Platform } from "react-native";
 
 import { useSnackbar } from "~@meetings/app/shared/ui/Snackbar";
 
-import {
-  AUDIO_LEVEL_INTERVAL_MS,
-  MAX_RECORDING_MS,
-  MAX_RECORDING_SEC,
-} from "../config";
+import { AUDIO_LEVEL_INTERVAL_MS, MAX_RECORDING_MS } from "../config";
 import { dbToAudioLevel } from "../lib/audioLevel";
 import { configureAudioMode } from "../lib/audioMode";
 import { RecorderState } from "./recorderStates";
 import { AudioRecorder, AudioRecorderProps } from "./types";
 
-type RecorderFinish = null | "user" | "timeExpired";
+// Reference: https://deeeed.github.io/audiolab/docs/api-reference/recording-config/
+const RECORDING_CONFIG: RecordingConfig = {
+  sampleRate: 44100,
+  channels: 1,
+  encoding: "pcm_16bit",
+  // Disabling primary means we don't save the massive .wav file, only the
+  // compressed m4a.
+  output: {
+    primary: { enabled: false },
+    compressed: { enabled: true, format: "aac", bitrate: 128000 },
+  },
+  ios: {
+    audioSession: {
+      category: "PlayAndRecord",
+      mode: "Default",
+      categoryOptions: ["MixWithOthers", "DefaultToSpeaker", "AllowBluetooth"],
+    },
+  },
+  enableProcessing: true,
+  intervalAnalysis: AUDIO_LEVEL_INTERVAL_MS,
+  // Only the latest level is needed, so a long meeting doesn't keep every
+  // analysis point in memory.
+  keepFullAnalysis: false,
+  maxDurationMs: MAX_RECORDING_MS,
+};
 
 export function useRecorder(props: AudioRecorderProps = {}): AudioRecorder {
-  const [recorderState, setRecorderState] = useState<RecorderState>("idle");
+  const recorder = useAudioRecorder();
+  const [audioLevel, setAudioLevel] = useState(0);
+  const recordingUriRef = useRef<string | null>(null);
   const allowsBackgroundRecordingRef = useRef(false);
   const hasWarnedBackgroundRef = useRef(false);
   const { showSnackbar } = useSnackbar();
-  const config = props?.config;
-  // Used to track when the recording has been killed by "forDuration",
-  // useful for catching in-background stops
-  const finishTypeRef = useRef<RecorderFinish>(null);
 
-  const audioRecorder = useAudioRecorder(
-    {
-      ...RecordingPresets.HIGH_QUALITY,
-      // force mono so we don't lose DB squashing down to mono later
-      numberOfChannels: 1,
-      isMeteringEnabled: true,
-      // we do MP4 here just to have parity with the web's MediaBunny recorder implementation
-      extension: ".mp4",
-    },
-    function onRecordingTerminated(status) {
-      // This checks to see if this happened because "forDuration" reached its limit
-      if (status.isFinished && !finishTypeRef.current) {
-        config?.onDurationLimitReached?.();
-        finishTypeRef.current = "timeExpired";
-      }
-    },
-  );
+  // The native recorder keeps isRecording true while paused, so isPaused has
+  // to be checked first.
+  let state: RecorderState = "idle";
+  if (recorder.isPaused) {
+    state = "paused";
+  } else if (recorder.isRecording) {
+    state = "recording";
+  }
 
-  const audioRecorderState = useAudioRecorderState(
-    audioRecorder,
-    AUDIO_LEVEL_INTERVAL_MS,
-  );
+  const pause = () => {
+    recorder.pauseRecording().catch((error) => {
+      Sentry.logger.warn("recording.pause.failed", { error: String(error) });
+    });
+  };
 
-  const audioLevel = audioRecorderState.isRecording
-    ? dbToAudioLevel(audioRecorderState.metering ?? -Infinity)
-    : 0;
-
-  useEffect(
-    function onRecStateChange() {
-      if (audioRecorderState.isRecording) {
-        setRecorderState("recording");
-        return;
-      }
-
-      if (audioRecorderState.canRecord) {
-        setRecorderState("paused");
-        return;
-      }
-
-      setRecorderState("idle");
-    },
-    [audioRecorderState],
-  );
+  const resume = () => {
+    recorder.resumeRecording().catch((error) => {
+      Sentry.logger.warn("recording.resume.failed", { error: String(error) });
+    });
+  };
 
   const start = async (): Promise<void> => {
-    finishTypeRef.current = null;
     await handleRecordingPermissions();
+    recordingUriRef.current = null;
 
-    await audioRecorder.prepareToRecordAsync();
-    // Leveraging "forDuration" allows us to adhere to the maximum recording
-    // timer even when the app is backgrounded
-    audioRecorder.record({ forDuration: MAX_RECORDING_SEC });
+    await recorder.startRecording({
+      ...RECORDING_CONFIG,
+      // AKA Record in background:
+      keepAwake: allowsBackgroundRecordingRef.current,
+      // Android must show a notification while recording in the background.
+      // Without this, the library's service shows one with no text.
+      showNotification:
+        Platform.OS === "android" && allowsBackgroundRecordingRef.current,
+      notification: {
+        title: "Recording your meeting",
+        text: "Return to the app to pause or finish.",
+        // We disable notification-level actions so react can handle
+        // state properly during meeting state changes
+        android: { showPauseResumeActions: false },
+      },
+      onAudioAnalysis: async ({ dataPoints }) => {
+        const latest = dataPoints[dataPoints.length - 1];
+
+        if (latest) {
+          setAudioLevel(dbToAudioLevel(latest.dB));
+        }
+      },
+      onMaxDurationReached: () => {
+        pause();
+        props.config?.onDurationLimitReached();
+      },
+    });
   };
 
   const handleRecordingPermissions = async (): Promise<void> => {
-    const permission = await AudioModule.requestRecordingPermissionsAsync();
+    const permission = await AudioStudioModule.requestPermissionsAsync();
+
     if (!permission.granted) {
-      if (!permission.canAskAgain) {
+      const { canAskAgain } = await AudioStudioModule.getPermissionsAsync();
+      if (!canAskAgain) {
         Alert.alert(
           "Permission to access microphone was denied",
           "Please enable microphone access in Settings.",
@@ -116,6 +136,7 @@ export function useRecorder(props: AudioRecorderProps = {}): AudioRecorder {
           ],
         );
       }
+
       throw new Error("Microphone permission not granted");
     }
 
@@ -134,53 +155,29 @@ export function useRecorder(props: AudioRecorderProps = {}): AudioRecorder {
   };
 
   const stop = async (): Promise<void> => {
-    finishTypeRef.current = "user";
-    await audioRecorder.stop();
+    const recording = await recorder.stopRecording();
+    // We only have access to the compressed file's URI at stop time,
+    // which is why we have this ref.
+    recordingUriRef.current =
+      recording.compression?.compressedFileUri ?? recording.fileUri;
   };
 
   const getUrl = (): string | null => {
-    return audioRecorder?.uri ?? null;
-  };
-
-  const resume = () => {
-    // Calculate how much time till the max duration is reached
-    // FROM the already-recorded audio
-    const timeRemainingSec =
-      MAX_RECORDING_SEC - audioRecorderState?.durationMillis / 1000;
-    audioRecorder.record({ forDuration: timeRemainingSec });
-  };
-
-  const pause = () => {
-    /*
-     * AVild - This makes me feel nothing but pain.
-     * Basically, expo-audio doesn't cancel its duration timer
-     * on pause but briefly calling record w/ no params circumvents that
-     *
-     * Without this hack, a paused meeting can still hit the max-duration
-     * even though It's not recording.
-     */
-    audioRecorder.pause();
-    audioRecorder.record();
-    audioRecorder.pause();
+    return recordingUriRef.current;
   };
 
   const discard = async () => {
-    finishTypeRef.current = "user";
-    await audioRecorder.stop();
+    if (state !== "idle") {
+      await stop();
+    }
 
-    const uri = audioRecorder.uri;
+    const uri = recordingUriRef.current;
+    recordingUriRef.current = null;
+
     if (uri) {
-      const info = await FileSystem.getInfoAsync(uri);
-      if (info.exists) {
-        await FileSystem.deleteAsync(uri, { idempotent: true });
-      }
+      await FileSystem.deleteAsync(uri, { idempotent: true });
     }
   };
-
-  const durationMs =
-    finishTypeRef.current === "timeExpired"
-      ? MAX_RECORDING_MS
-      : audioRecorderState?.durationMillis;
 
   return {
     start,
@@ -189,8 +186,8 @@ export function useRecorder(props: AudioRecorderProps = {}): AudioRecorder {
     discard,
     pause,
     resume,
-    state: recorderState,
-    audioLevel,
-    durationMs,
+    state,
+    audioLevel: state === "recording" ? audioLevel : 0,
+    durationMs: recorder.durationMs,
   };
 }

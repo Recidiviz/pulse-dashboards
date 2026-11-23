@@ -15,7 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { AudioModule } from "expo-audio";
+import { AudioStudioModule } from "@siteed/audio-studio";
 import { useCallback, useState } from "react";
 
 export function useMicPermissionRequest() {
@@ -24,7 +24,7 @@ export function useMicPermissionRequest() {
   const requestPermission = useCallback(async (): Promise<boolean> => {
     setIsRequesting(true);
     try {
-      const status = await AudioModule.requestRecordingPermissionsAsync();
+      const status = await AudioStudioModule.requestPermissionsAsync();
       return status.granted;
     } catch {
       return false;

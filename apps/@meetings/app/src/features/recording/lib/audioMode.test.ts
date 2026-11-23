@@ -50,7 +50,6 @@ describe("configureAudioMode", () => {
       playsInSilentMode: true,
       allowsRecording: true,
       shouldPlayInBackground: true,
-      allowsBackgroundRecording: true,
     });
   });
 
@@ -61,9 +60,6 @@ describe("configureAudioMode", () => {
     const { allowsBackgroundRecording } = await configureAudioMode();
 
     expect(allowsBackgroundRecording).toBe(false);
-    expect(setAudioModeAsync).toHaveBeenCalledWith(
-      expect.objectContaining({ allowsBackgroundRecording: false }),
-    );
   });
 
   it("keeps background recording on iOS regardless of notification permissions", async () => {

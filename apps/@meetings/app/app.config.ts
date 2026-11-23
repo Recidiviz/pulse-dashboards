@@ -151,15 +151,34 @@ export default ({ config }: ConfigContext): ExpoConfig => {
           organization: "recidiviz-inc",
         },
       ],
+      // expo-audio only plays sounds now; @siteed/audio-studio records.
       [
         "expo-audio",
         {
           microphonePermission:
             "The app uses the microphone to record your meeting.",
-          enableBackgroundRecording: true,
+          enableBackgroundRecording: false,
           enableBackgroundPlayback: false,
         },
       ],
+      [
+        "@siteed/audio-studio",
+        {
+          // Phone-call handling and input-device selection would add
+          // READ_PHONE_STATE and Bluetooth/USB permissions we don't need.
+          // These would make google play grumpy and its not worth rn
+          enablePhoneStateHandling: false,
+          enableDeviceDetection: false,
+          enableNotifications: true,
+          enableBackgroundAudio: true,
+          iosBackgroundModes: { useAudio: true },
+          iosConfig: {
+            microphoneUsageDescription:
+              "The app uses the microphone to record your meeting.",
+          },
+        },
+      ],
+      "./plugins/audio-studio-notification/withAudioStudioNotificationLayout",
       "@react-native-community/datetimepicker",
       [
         "expo-font",

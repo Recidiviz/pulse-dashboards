@@ -15,92 +15,60 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import {
-  AudioModule,
-  RecordingPresets,
-  setAudioModeAsync,
-  useAudioRecorder,
-  useAudioRecorderState,
-} from "expo-audio";
-import * as FileSystem from "expo-file-system/legacy";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Platform } from "react-native";
+import { AudioStudioModule, useAudioRecorder } from "@siteed/audio-studio";
+import { useCallback, useEffect, useState } from "react";
 
 import {
   AUDIO_LEVEL_INTERVAL_MS,
   dbToAudioLevel,
   MicErrorType,
 } from "~@meetings/app/features/recording";
-import { useSnackbar } from "~@meetings/app/shared/ui/Snackbar";
 
+// TODO: MM-741 Should replace this hook entirely.
 export function useMicLevelMonitor() {
-  const audioRecorder = useAudioRecorder({
-    ...RecordingPresets["HIGH_QUALITY"],
-    isMeteringEnabled: true,
-  });
-  const recorderState = useAudioRecorderState(
-    audioRecorder,
-    AUDIO_LEVEL_INTERVAL_MS,
-  );
+  const recorder = useAudioRecorder();
+  const [level, setLevel] = useState(0);
   const [errorType, setErrorType] = useState<MicErrorType | null>(null);
-  const hasRecordedRef = useRef(false);
-  const { showSnackbar } = useSnackbar();
 
-  const audioLevel = recorderState.isRecording
-    ? dbToAudioLevel(recorderState.metering ?? -Infinity)
-    : 0;
-
-  const cleanupTempFile = useCallback(async () => {
-    if (!hasRecordedRef.current) return;
-    try {
-      const uri = audioRecorder.uri;
-      if (uri) {
-        const info = await FileSystem.getInfoAsync(uri);
-        if (info.exists) {
-          await FileSystem.deleteAsync(uri, { idempotent: true });
-        }
-      }
-    } catch {
-      // Android exposes a real fix (Settings > Apps > [app] > Storage >
-      // Clear Cache removes exactly this kind of leftover file), so it's
-      // worth telling the user. iOS has no equivalent per-app "clear cache"
-      // action, so there's nothing actionable to surface there — the OS
-      // will reclaim the cache space on its own regardless.
-      if (Platform.OS === "android") {
-        showSnackbar(
-          "Couldn't clean up a temporary file. You can clear it anytime from your device's app storage settings.",
-        );
-      }
-    }
-  }, [audioRecorder, showSnackbar]);
-
+  // Unmounting runs the first render's stop, before isRecording was true, so
+  // this stops unconditionally instead of checking it.
   const stop = useCallback(async () => {
-    if (audioRecorder.isRecording) {
-      await audioRecorder.stop();
+    try {
+      await recorder.stopRecording();
+    } catch {
+      // Nothing was recording.
     }
-    await cleanupTempFile();
-  }, [audioRecorder, cleanupTempFile]);
+  }, [recorder]);
 
   const start = useCallback(async () => {
-    const permission = await AudioModule.requestRecordingPermissionsAsync();
+    const permission = await AudioStudioModule.requestPermissionsAsync();
     if (!permission.granted) {
       setErrorType("permission-denied");
       return;
     }
 
     try {
-      await setAudioModeAsync({
-        allowsRecording: true,
-        playsInSilentMode: true,
+      // Only the levels are needed, so nothing is written to disk.
+      await recorder.startRecording({
+        sampleRate: 44100,
+        channels: 1,
+        output: { primary: { enabled: false } },
+        enableProcessing: true,
+        intervalAnalysis: AUDIO_LEVEL_INTERVAL_MS,
+        keepFullAnalysis: false,
+        onAudioAnalysis: async ({ dataPoints }) => {
+          const latest = dataPoints[dataPoints.length - 1];
+
+          if (latest) {
+            setLevel(dbToAudioLevel(latest.dB));
+          }
+        },
       });
-      await audioRecorder.prepareToRecordAsync();
-      audioRecorder.record();
-      hasRecordedRef.current = true;
       setErrorType(null);
     } catch {
       setErrorType("in-use");
     }
-  }, [audioRecorder]);
+  }, [recorder]);
 
   useEffect(() => {
     start();
@@ -116,7 +84,7 @@ export function useMicLevelMonitor() {
   }, [start]);
 
   return {
-    audioLevel,
+    audioLevel: recorder.isRecording ? level : 0,
     errorType,
     retry,
   };

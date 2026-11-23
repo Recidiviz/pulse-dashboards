@@ -15,47 +15,39 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import * as Sentry from "@sentry/react-native";
+import { AudioStudioModule, RecordingConfig } from "@siteed/audio-studio";
 import { act, renderHook } from "@testing-library/react-native";
-import { AudioModule } from "expo-audio";
 import * as FileSystem from "expo-file-system/legacy";
 import { Alert, Platform } from "react-native";
 
-import { MAX_RECORDING_SEC } from "../../config";
+import { MAX_RECORDING_MS } from "../../config";
 import { configureAudioMode } from "../../lib/audioMode";
 import { useRecorder } from "../useRecorder.native";
 
 const mockRecorder = {
-  prepareToRecordAsync: jest.fn().mockResolvedValue(undefined),
-  record: jest.fn(),
-  pause: jest.fn(),
-  stop: jest.fn().mockResolvedValue(undefined),
-  uri: "file://recording.mp4" as string | null,
-};
-
-let mockRecorderState = {
+  startRecording: jest.fn(),
+  stopRecording: jest.fn(),
+  pauseRecording: jest.fn(),
+  resumeRecording: jest.fn(),
   isRecording: false,
-  canRecord: false,
-  durationMillis: 0,
-  metering: undefined as number | undefined,
+  isPaused: false,
+  durationMs: 0,
 };
 
-let mockStatusListener: (status: { isFinished: boolean }) => void = jest.fn();
-
-jest.mock("expo-audio", () => ({
-  AudioModule: { requestRecordingPermissionsAsync: jest.fn() },
-  RecordingPresets: { HIGH_QUALITY: {} },
-  useAudioRecorder: (
-    _options: unknown,
-    listener: (status: { isFinished: boolean }) => void,
-  ) => {
-    mockStatusListener = listener;
-    return mockRecorder;
+jest.mock("@siteed/audio-studio", () => ({
+  AudioStudioModule: {
+    requestPermissionsAsync: jest.fn(),
+    getPermissionsAsync: jest.fn(),
   },
-  useAudioRecorderState: () => mockRecorderState,
+  useAudioRecorder: () => mockRecorder,
+}));
+
+jest.mock("@sentry/react-native", () => ({
+  logger: { warn: jest.fn() },
 }));
 
 jest.mock("expo-file-system/legacy", () => ({
-  getInfoAsync: jest.fn(),
   deleteAsync: jest.fn().mockResolvedValue(undefined),
 }));
 
@@ -69,47 +61,48 @@ jest.mock("~@meetings/app/shared/ui/Snackbar", () => ({
 }));
 
 const requestPermissions = jest.mocked(
-  AudioModule.requestRecordingPermissionsAsync,
+  AudioStudioModule.requestPermissionsAsync,
 );
+const getPermissions = jest.mocked(AudioStudioModule.getPermissionsAsync);
 
-// expo-audio drives the recorder state through useAudioRecorderState, so
-// tests simulate native updates by swapping the polled state and rerendering.
-function setNativeState(
+// The hook reads recording state from useAudioRecorder on each render, so
+// tests simulate native updates by changing it and rerendering.
+function setRecorderState(
   hook: { rerender: (props: unknown) => void },
-  state: Partial<typeof mockRecorderState>,
+  state: Partial<
+    Pick<typeof mockRecorder, "isRecording" | "isPaused" | "durationMs">
+  >,
 ) {
-  mockRecorderState = { ...mockRecorderState, ...state };
+  Object.assign(mockRecorder, state);
   hook.rerender({});
 }
 
-// Simulates the event expo-audio emits whenever the recorder stops, whether
-// from stop() or from the forDuration limit.
-function emitFinished() {
-  act(() => mockStatusListener({ isFinished: true }));
+function startConfig(): RecordingConfig {
+  return mockRecorder.startRecording.mock.calls[0][0];
 }
 
 describe("useRecorder (native)", () => {
   beforeEach(() => {
-    jest.useFakeTimers();
     jest.clearAllMocks();
-    mockRecorder.uri = "file://recording.mp4";
-    mockRecorderState = {
+    Object.assign(mockRecorder, {
       isRecording: false,
-      canRecord: false,
-      durationMillis: 0,
-      metering: -Infinity,
-    };
-    requestPermissions.mockResolvedValue({
-      granted: true,
-      canAskAgain: true,
-    } as Awaited<ReturnType<typeof requestPermissions>>);
+      isPaused: false,
+      durationMs: 0,
+    });
+    mockRecorder.startRecording.mockResolvedValue({});
+    mockRecorder.pauseRecording.mockResolvedValue(undefined);
+    mockRecorder.resumeRecording.mockResolvedValue(undefined);
+    mockRecorder.stopRecording.mockResolvedValue({
+      fileUri: "file://recording.wav",
+      compression: { compressedFileUri: "file://recording.m4a" },
+    });
+    requestPermissions.mockResolvedValue({ granted: true, canAskAgain: true });
     jest.mocked(configureAudioMode).mockResolvedValue({
       allowsBackgroundRecording: true,
-    } as Awaited<ReturnType<typeof configureAudioMode>>);
+    });
   });
 
   afterEach(() => {
-    jest.useRealTimers();
     jest.restoreAllMocks();
   });
 
@@ -122,29 +115,60 @@ describe("useRecorder (native)", () => {
   });
 
   describe("start", () => {
-    it("prepares and records up to the max duration", async () => {
+    it("records compressed AAC only, capped at the max duration", async () => {
       const { result } = renderHook(() => useRecorder());
 
       await act(() => result.current.start());
 
-      expect(mockRecorder.prepareToRecordAsync).toHaveBeenCalled();
-      expect(mockRecorder.record).toHaveBeenCalledWith({
-        forDuration: MAX_RECORDING_SEC,
+      expect(startConfig()).toMatchObject({
+        channels: 1,
+        output: {
+          primary: { enabled: false },
+          compressed: { enabled: true, format: "aac" },
+        },
+        maxDurationMs: MAX_RECORDING_MS,
       });
+    });
+
+    it("keeps recording in the background only when it's allowed", async () => {
+      jest.replaceProperty(Platform, "OS", "android");
+      jest.mocked(configureAudioMode).mockResolvedValue({
+        allowsBackgroundRecording: false,
+      });
+      const { result } = renderHook(() => useRecorder());
+
+      await act(() => result.current.start());
+
+      expect(startConfig().keepAwake).toBe(false);
+      expect(startConfig().showNotification).toBe(false);
+    });
+
+    it("shows a recording notification on Android only", async () => {
+      jest.replaceProperty(Platform, "OS", "android");
+      const android = renderHook(() => useRecorder());
+      await act(() => android.result.current.start());
+      expect(startConfig().showNotification).toBe(true);
+
+      mockRecorder.startRecording.mockClear();
+      jest.replaceProperty(Platform, "OS", "ios");
+      const ios = renderHook(() => useRecorder());
+      await act(() => ios.result.current.start());
+      expect(startConfig().showNotification).toBe(false);
     });
 
     it("throws without recording when permission is denied", async () => {
       requestPermissions.mockResolvedValue({
         granted: false,
         canAskAgain: true,
-      } as Awaited<ReturnType<typeof requestPermissions>>);
+      });
+      getPermissions.mockResolvedValue({ granted: false, canAskAgain: true });
       const alertSpy = jest.spyOn(Alert, "alert");
       const { result } = renderHook(() => useRecorder());
 
       await expect(result.current.start()).rejects.toThrow(
         "Microphone permission not granted",
       );
-      expect(mockRecorder.record).not.toHaveBeenCalled();
+      expect(mockRecorder.startRecording).not.toHaveBeenCalled();
       expect(alertSpy).not.toHaveBeenCalled();
     });
 
@@ -152,7 +176,25 @@ describe("useRecorder (native)", () => {
       requestPermissions.mockResolvedValue({
         granted: false,
         canAskAgain: false,
-      } as Awaited<ReturnType<typeof requestPermissions>>);
+      });
+      getPermissions.mockResolvedValue({ granted: false, canAskAgain: false });
+      const alertSpy = jest.spyOn(Alert, "alert");
+      const { result } = renderHook(() => useRecorder());
+
+      await expect(result.current.start()).rejects.toThrow();
+      expect(alertSpy).toHaveBeenCalledWith(
+        "Permission to access microphone was denied",
+        expect.any(String),
+        expect.any(Array),
+      );
+    });
+
+    it("points the user to Settings on iOS, where the request always says it can ask again", async () => {
+      requestPermissions.mockResolvedValue({
+        granted: false,
+        canAskAgain: true,
+      });
+      getPermissions.mockResolvedValue({ granted: false, canAskAgain: false });
       const alertSpy = jest.spyOn(Alert, "alert");
       const { result } = renderHook(() => useRecorder());
 
@@ -168,7 +210,7 @@ describe("useRecorder (native)", () => {
       jest.replaceProperty(Platform, "OS", "android");
       jest.mocked(configureAudioMode).mockResolvedValue({
         allowsBackgroundRecording: false,
-      } as Awaited<ReturnType<typeof configureAudioMode>>);
+      });
       const { result } = renderHook(() => useRecorder());
 
       await act(() => result.current.start());
@@ -177,10 +219,11 @@ describe("useRecorder (native)", () => {
       expect(mockShowSnackbar).toHaveBeenCalledTimes(1);
     });
 
-    it("configures the audio mode for background recording on iOS", async () => {
+    it("configures the audio mode once on iOS", async () => {
       jest.replaceProperty(Platform, "OS", "ios");
       const { result } = renderHook(() => useRecorder());
 
+      await act(() => result.current.start());
       await act(() => result.current.start());
 
       expect(configureAudioMode).toHaveBeenCalledTimes(1);
@@ -188,135 +231,127 @@ describe("useRecorder (native)", () => {
     });
   });
 
-  describe("state from the native recorder", () => {
-    it("maps isRecording and canRecord to recording, paused, and idle", () => {
+  describe("state from the recorder", () => {
+    it("maps isRecording and isPaused to recording, paused, and idle", () => {
       const hook = renderHook(() => useRecorder());
 
-      setNativeState(hook, { isRecording: true, canRecord: true });
+      setRecorderState(hook, { isRecording: true });
       expect(hook.result.current.state).toBe("recording");
 
-      setNativeState(hook, { isRecording: false, canRecord: true });
+      // The native recorder keeps isRecording true while paused.
+      setRecorderState(hook, { isRecording: true, isPaused: true });
       expect(hook.result.current.state).toBe("paused");
 
-      setNativeState(hook, { isRecording: false, canRecord: false });
+      setRecorderState(hook, { isRecording: false, isPaused: false });
       expect(hook.result.current.state).toBe("idle");
     });
 
-    it("reports audio level only while recording", () => {
+    it("reports audio level from the analysis, only while recording", async () => {
       const hook = renderHook(() => useRecorder());
+      await act(() => hook.result.current.start());
+      setRecorderState(hook, { isRecording: true });
 
-      setNativeState(hook, { isRecording: true, metering: -25 });
+      await act(() =>
+        startConfig().onAudioAnalysis?.({
+          dataPoints: [{ dB: -50 }, { dB: -25 }],
+        } as Parameters<NonNullable<RecordingConfig["onAudioAnalysis"]>>[0]),
+      );
       expect(hook.result.current.audioLevel).toBe(1);
 
-      setNativeState(hook, { isRecording: false, canRecord: true });
+      setRecorderState(hook, { isRecording: false, isPaused: true });
       expect(hook.result.current.audioLevel).toBe(0);
     });
 
-    it("reports durationMs from the native recorder", () => {
+    it("reports durationMs from the recorder", () => {
       const hook = renderHook(() => useRecorder());
 
-      setNativeState(hook, { isRecording: true, durationMillis: 1500 });
+      setRecorderState(hook, { isRecording: true, durationMs: 1500 });
       expect(hook.result.current.durationMs).toBe(1500);
     });
   });
 
-  it("pause cancels the native duration timer by briefly re-recording", () => {
+  it("pauses and reports the limit when the max duration is reached", async () => {
+    const onDurationLimitReached = jest.fn();
+    const { result } = renderHook(() =>
+      useRecorder({ config: { onDurationLimitReached } }),
+    );
+    await act(() => result.current.start());
+
+    act(() =>
+      startConfig().onMaxDurationReached?.({
+        durationMs: MAX_RECORDING_MS,
+        maxDurationMs: MAX_RECORDING_MS,
+        overrunMs: 0,
+        autoStopped: false,
+      }),
+    );
+
+    expect(mockRecorder.pauseRecording).toHaveBeenCalledTimes(1);
+    expect(onDurationLimitReached).toHaveBeenCalledTimes(1);
+  });
+
+  it("pause and resume pause and resume the recorder", () => {
     const { result } = renderHook(() => useRecorder());
 
     act(() => result.current.pause());
+    act(() => result.current.resume());
 
-    expect(mockRecorder.pause).toHaveBeenCalledTimes(2);
-    expect(mockRecorder.record).toHaveBeenCalledWith();
+    expect(mockRecorder.pauseRecording).toHaveBeenCalledTimes(1);
+    expect(mockRecorder.resumeRecording).toHaveBeenCalledTimes(1);
   });
 
-  it("resume records only for the time left under the max duration", () => {
-    const hook = renderHook(() => useRecorder());
-    setNativeState(hook, { canRecord: true, durationMillis: 1000 });
-
-    act(() => hook.result.current.resume());
-
-    expect(mockRecorder.record).toHaveBeenCalledWith({
-      forDuration: MAX_RECORDING_SEC - 1,
-    });
-  });
-
-  it("stop stops the native recorder", async () => {
+  it("logs instead of throwing when the recorder refuses to pause", async () => {
+    mockRecorder.pauseRecording.mockRejectedValue(
+      new Error("Recording is either not active or already paused"),
+    );
     const { result } = renderHook(() => useRecorder());
 
-    await act(() => result.current.stop());
+    await act(async () => result.current.pause());
 
-    expect(mockRecorder.stop).toHaveBeenCalled();
+    expect(Sentry.logger.warn).toHaveBeenCalledWith("recording.pause.failed", {
+      error: "Error: Recording is either not active or already paused",
+    });
   });
 
-  describe("when the recorder finishes", () => {
-    it("reports the duration limit when forDuration ends the recording", async () => {
-      const onDurationLimitReached = jest.fn();
-      const { result } = renderHook(() =>
-        useRecorder({ config: { onDurationLimitReached } }),
-      );
-      await act(() => result.current.start());
+  describe("stop and getUrl", () => {
+    it("has no URL before the recording stops", () => {
+      const { result } = renderHook(() => useRecorder());
 
-      emitFinished();
-
-      expect(onDurationLimitReached).toHaveBeenCalledTimes(1);
+      expect(result.current.getUrl()).toBeNull();
     });
 
-    it("does not report the duration limit after a user stop", async () => {
-      const onDurationLimitReached = jest.fn();
-      const { result } = renderHook(() =>
-        useRecorder({ config: { onDurationLimitReached } }),
-      );
-      await act(() => result.current.start());
+    it("returns the compressed file once stopped", async () => {
+      const { result } = renderHook(() => useRecorder());
 
       await act(() => result.current.stop());
-      emitFinished();
 
-      expect(onDurationLimitReached).not.toHaveBeenCalled();
+      expect(mockRecorder.stopRecording).toHaveBeenCalled();
+      expect(result.current.getUrl()).toBe("file://recording.m4a");
     });
-  });
-
-  it("getUrl returns the recorder's file URI", () => {
-    const { result } = renderHook(() => useRecorder());
-    expect(result.current.getUrl()).toBe("file://recording.mp4");
-
-    mockRecorder.uri = null;
-    expect(result.current.getUrl()).toBeNull();
   });
 
   describe("discard", () => {
     it("stops the recorder and deletes the recorded file", async () => {
-      jest.mocked(FileSystem.getInfoAsync).mockResolvedValue({
-        exists: true,
-      } as Awaited<ReturnType<typeof FileSystem.getInfoAsync>>);
-      const { result } = renderHook(() => useRecorder());
+      const hook = renderHook(() => useRecorder());
+      setRecorderState(hook, { isRecording: true });
 
-      await act(() => result.current.discard());
+      await act(() => hook.result.current.discard());
 
-      expect(mockRecorder.stop).toHaveBeenCalled();
+      expect(mockRecorder.stopRecording).toHaveBeenCalled();
       expect(FileSystem.deleteAsync).toHaveBeenCalledWith(
-        "file://recording.mp4",
+        "file://recording.m4a",
         { idempotent: true },
       );
+      expect(hook.result.current.getUrl()).toBeNull();
     });
 
-    it("skips deletion when the file does not exist", async () => {
-      jest.mocked(FileSystem.getInfoAsync).mockResolvedValue({
-        exists: false,
-      } as Awaited<ReturnType<typeof FileSystem.getInfoAsync>>);
+    it("does nothing when there's no recording", async () => {
       const { result } = renderHook(() => useRecorder());
 
       await act(() => result.current.discard());
 
+      expect(mockRecorder.stopRecording).not.toHaveBeenCalled();
       expect(FileSystem.deleteAsync).not.toHaveBeenCalled();
-    });
-
-    it("skips the file check when there is no URI", async () => {
-      mockRecorder.uri = null;
-      const { result } = renderHook(() => useRecorder());
-
-      await act(() => result.current.discard());
-
-      expect(FileSystem.getInfoAsync).not.toHaveBeenCalled();
     });
   });
 });

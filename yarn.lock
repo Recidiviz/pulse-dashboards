@@ -11368,6 +11368,7 @@ __metadata:
     "@sentry/browser": "npm:10.75.2"
     "@sentry/react-native": "npm:~8.28.0"
     "@shopify/flash-list": "npm:^2.3.1"
+    "@siteed/audio-studio": "npm:3.2.1"
     babel-preset-expo: "npm:~58.0.0"
     clsx: "npm:^2.1.1"
     date-fns: "npm:^4.1.0"
@@ -20421,6 +20422,18 @@ __metadata:
   dependencies:
     "@sinonjs/commons": "npm:^3.0.1"
   checksum: 10c0/de4522afe0699fa8d3ae9d1715cbaa4b47e518c707bb7988a9ec6c7c67557d9f6df451f6be0338598b984a86f65aab9fab38dd9ce75a3c0ffb801a9500d5b10d
+  languageName: node
+  linkType: hard
+
+"@siteed/audio-studio@npm:3.2.1":
+  version: 3.2.1
+  resolution: "@siteed/audio-studio@npm:3.2.1"
+  peerDependencies:
+    "@expo/config-plugins": ">=7.0.0"
+    expo: ">=52.0.0"
+    react: "*"
+    react-native: "*"
+  checksum: 10c0/623b6e5cded3c66239aa9c5d932e6de49dbe96bbf68244e061d97dac49ec8eab0cfcac164b4e9c61aed98e0efed86ce2c89183d21ce1ace8b5f9204c1e4d5be6
   languageName: node
   linkType: hard
 

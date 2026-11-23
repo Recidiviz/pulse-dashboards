@@ -28,11 +28,12 @@ export const configureAudioMode = async (): Promise<{
   const allowsBackgroundRecording =
     Platform.OS !== "android" || notificationStatus === "granted";
 
+  // expo-audio only plays sounds now, but it shares the iOS audio session with
+  // the recorder, so its sounds must not switch the session out of recording.
   await setAudioModeAsync({
     playsInSilentMode: true,
     allowsRecording: true,
     shouldPlayInBackground: true,
-    allowsBackgroundRecording,
   });
 
   if (!allowsBackgroundRecording) {
