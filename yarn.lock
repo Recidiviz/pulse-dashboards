@@ -23893,10 +23893,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/luxon@npm:^3.7.1":
-  version: 3.7.1
-  resolution: "@types/luxon@npm:3.7.1"
-  checksum: 10c0/2db30c13b58adcd86daa447faa3ba59515fe907ead8ee3e6bb716d662812af0619d712f6c1eb190cdd7f9d2c00444c3ecd80af0f36e8143eb0c5e7339d6b2aca
+"@types/luxon@npm:^3.7.6":
+  version: 3.7.6
+  resolution: "@types/luxon@npm:3.7.6"
+  checksum: 10c0/135c55910d8f4fb615cbfaa93b173e57e3eed9731da683005acdb84dba5ece5dbbf56cc82330015ccf5247a6e84fefbb2e2ebe255c957636f604f79efacb4214
   languageName: node
   linkType: hard
 
@@ -56521,7 +56521,7 @@ __metadata:
     "@types/language-tags": "npm:^1.0.4"
     "@types/lodash": "npm:^4.14.168"
     "@types/lodash-es": "npm:^4.14.168"
-    "@types/luxon": "npm:^3.7.1"
+    "@types/luxon": "npm:^3.7.6"
     "@types/node": "npm:^20.12.11"
     "@types/numeral": "npm:^2.0.1"
     "@types/pizzip": "npm:^3.0.2"
