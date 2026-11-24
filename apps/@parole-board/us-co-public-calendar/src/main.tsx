@@ -21,17 +21,28 @@ import "@fontsource/public-sans/600.css";
 import "@fontsource/public-sans/700.css";
 import "@fontsource/libre-baskerville/index.css";
 
+import { ErrorBoundary } from "@sentry/react";
 import { lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 
-import { PublicCalendarSkeleton } from "~@parole-board/common";
+import {
+  PublicCalendarLoadError,
+  PublicCalendarSkeleton,
+} from "~@parole-board/common";
+import { GlobalStyle } from "~design-system";
 
 import { createPageCounts } from "./analytics/pageCounts";
 import { createPublicCalendarTrpc } from "./api/client";
 import { App } from "./App";
 import { AUTH_GATE_ENABLED, getAuthSettings } from "./auth/authConfig";
+import { initializeErrorReports } from "./monitoring/errorReports";
 import { ROUTER_FUTURE } from "./routerFuture";
+
+initializeErrorReports(
+  import.meta.env.VITE_US_CO_PUBLIC_CALENDAR_SENTRY_DSN,
+  import.meta.env.MODE,
+);
 
 // Loaded only when the gate is on, so a production build leaves out the gate
 // and the Auth0 SDK.
@@ -60,12 +71,23 @@ const app = (
   </BrowserRouter>
 );
 
+// Reports and shows the load error for anything the routes' own
+// SuspenseBoundary doesn't catch, such as the gate failing to load.
 createRoot(container).render(
-  AuthGate ? (
-    <Suspense fallback={<PublicCalendarSkeleton />}>
-      <AuthGate settings={getAuthSettings()}>{app}</AuthGate>
-    </Suspense>
-  ) : (
-    app
-  ),
+  <ErrorBoundary
+    fallback={
+      <>
+        <GlobalStyle />
+        <PublicCalendarLoadError />
+      </>
+    }
+  >
+    {AuthGate ? (
+      <Suspense fallback={<PublicCalendarSkeleton />}>
+        <AuthGate settings={getAuthSettings()}>{app}</AuthGate>
+      </Suspense>
+    ) : (
+      app
+    )}
+  </ErrorBoundary>,
 );

@@ -35,6 +35,9 @@
           "env": "VITE_US_CO_PUBLIC_CALENDAR_SEGMENT_WRITE_KEY"
         },
         {
+          "env": "VITE_US_CO_PUBLIC_CALENDAR_SENTRY_DSN"
+        },
+        {
           "env": "VITE_US_CO_PUBLIC_CALENDAR_AUTH0_DOMAIN"
         },
         {

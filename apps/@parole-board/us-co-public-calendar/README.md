@@ -21,6 +21,7 @@ its load error.
 | ----------------------------------------------------- | ---------------------------------------------------------------------------- |
 | `VITE_MODULE_BACKEND_URL`                             | The Modules server's base URL, as in the staff app.                          |
 | `VITE_US_CO_PUBLIC_CALENDAR_SEGMENT_WRITE_KEY`        | Segment's write key. Without it no page counts are sent.                     |
+| `VITE_US_CO_PUBLIC_CALENDAR_SENTRY_DSN`               | Sentry's DSN. Without it no error reports are sent.                          |
 | `VITE_US_CO_PUBLIC_CALENDAR_AUTH0_DOMAIN`             | The Auth0 tenant for the sign-in gate (staging builds only).                 |
 | `VITE_US_CO_PUBLIC_CALENDAR_AUTH0_CLIENT_ID`          | The gate's Auth0 application. Without it the gate says sign-in isn't set up. |
 | `VITE_US_CO_PUBLIC_CALENDAR_AUTH0_METADATA_NAMESPACE` | The prefix of the Auth0 claim holding the user's state code.                 |
@@ -40,6 +41,7 @@ runs without the values: every request fails and the gate says sign-in isn't set
 | `VITE_US_CO_PUBLIC_CALENDAR_AUTH0_CLIENT_ID`          | The staging Auth0 application's client id |
 | `VITE_US_CO_PUBLIC_CALENDAR_AUTH0_METADATA_NAMESPACE` | `https://dashboard.recidiviz.org/`        |
 | `VITE_US_CO_PUBLIC_CALENDAR_SEGMENT_WRITE_KEY`        | The staging Segment source's write key    |
+| `VITE_US_CO_PUBLIC_CALENDAR_SENTRY_DSN`               | The site's Sentry project DSN             |
 
 ## Sign-in gate
 
@@ -87,9 +89,12 @@ still loads. Staging sends no `noindex` header.
   Hosting turned on.
 - **SOPS env files.** Create `env.staging.enc.yaml` (the keys in the table above) and `env.production.enc.yaml`
   in this folder with `sops`. They use the repo's default key and feed only the Vite build. The production file
-  holds `VITE_MODULE_BACKEND_URL` (`https://modules.recidiviz.org`) and
-  `VITE_US_CO_PUBLIC_CALENDAR_SEGMENT_WRITE_KEY` (the production Segment source's write key), and no Auth0 keys,
-  since the gate is off in production.
+  holds `VITE_MODULE_BACKEND_URL` (`https://modules.recidiviz.org`),
+  `VITE_US_CO_PUBLIC_CALENDAR_SEGMENT_WRITE_KEY` (the production Segment source's write key) and
+  `VITE_US_CO_PUBLIC_CALENDAR_SENTRY_DSN`, and no Auth0 keys, since the gate is off in production.
+- **Sentry project.** Create a Sentry project for the site and turn on "Prevent Storing of IP Addresses" in its
+  security settings. Its DSN goes in both SOPS files as `VITE_US_CO_PUBLIC_CALENDAR_SENTRY_DSN`. Staging and
+  production share the project and differ by environment.
 - **PR previews.** A service account with Firebase Hosting Admin on `us-co-pb-public-calendar-stg`, which lets
   this repo's principal in the `github` Workload Identity pool impersonate it. Put its email in the repo
   variable `US_CO_PUBLIC_CALENDAR_HOSTING_SERVICE_ACCOUNT`.
@@ -112,6 +117,10 @@ still loads. Staging sends no `noindex` header.
 - **Page counts.** One Segment page event per month shown, named after the page's path and carrying the month
   (`null` on the landing page's empty state). Setup matches Public Pathways: default analytics.js persistence and
   context, and events are sent only in the `staging` and `production` modes (`src/analytics/pageCounts.ts`).
+- **Error reports.** Uncaught errors, the app shell's render errors and failed Modules requests other than
+  NOT_FOUND go to Sentry, tagged with the build mode as the environment. Each report keeps the error and its stack
+  trace and drops the page URL, referrer, user agent, user and the breadcrumbs that hold a URL. There's no tracing,
+  session replay or session tracking (`src/monitoring/errorReports.ts`).
 
 ## Checks
 

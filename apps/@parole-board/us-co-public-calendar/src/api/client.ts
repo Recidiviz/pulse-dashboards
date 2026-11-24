@@ -15,7 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { QueryClient } from "@tanstack/react-query";
+import { QueryCache, QueryClient } from "@tanstack/react-query";
 import {
   createTRPCClient,
   httpLink,
@@ -28,6 +28,8 @@ import superjson from "superjson";
 
 import type { CalendarBranchRouter } from "~@parole-board/common";
 import { subrouteScopedLink } from "~trpc-client-utils";
+
+import { reportRequestError } from "../monitoring/errorReports";
 
 /** The tRPC client for Colorado's public calendar and its QueryClient. */
 export interface PublicCalendarTrpc {
@@ -49,6 +51,7 @@ function failingLink(message: string): TRPCLink<CalendarBranchRouter> {
  * token and no StateCode header, so requests carry neither, and each query
  * is its own GET (httpLink, not a batch) so a cache in front of the server
  * can key on its URL. Without a url every request fails before it's sent.
+ * Each query that fails for good goes to the error reports.
  */
 export function createPublicCalendarTrpc(
   url: string | undefined,
@@ -61,5 +64,10 @@ export function createPublicCalendarTrpc(
         ]
       : [failingLink("VITE_MODULE_BACKEND_URL isn't set")],
   });
-  return { client, queryClient: new QueryClient() };
+  return {
+    client,
+    queryClient: new QueryClient({
+      queryCache: new QueryCache({ onError: reportRequestError }),
+    }),
+  };
 }
