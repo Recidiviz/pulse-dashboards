@@ -27,6 +27,7 @@ import {
 import { TrashIcon } from "react-native-heroicons/outline";
 import CheckIcon from "react-native-heroicons/solid/CheckIcon";
 import PencilIcon from "react-native-heroicons/solid/PencilIcon";
+import { SvgProps } from "react-native-svg";
 
 import {
   assigneeToConfigLabel,
@@ -58,6 +59,10 @@ import { Typography } from "~@meetings/app/shared/ui/Typography";
 
 import { AiGeneratedIndicator } from "./AiGeneratedIndicator";
 import { FlaggedOutputBanner } from "./FlaggedOutputBanner";
+
+const DeleteIcon = ({ className }: SvgProps) => (
+  <TrashIcon className={clsx("size-5 !fill-none", className)} />
+);
 
 function actionItemErrorMessage(fallback: string, error: unknown): string {
   const message = extractError(error);
@@ -491,13 +496,18 @@ function ActionItemRow({
               )}
           </View>
           {!isMobileReviewMode && (
-            <TouchableOpacity
-              className="mt-0.5"
+            <Button
+              variant="ghost"
+              shape="circle"
+              className="-mx-2 -mb-2 -mt-1.5"
+              icon={{
+                icon: DeleteIcon,
+                className: "!stroke-attention",
+                hoverClassName: "!stroke-attention-icon-hover",
+              }}
               onPress={() => setShowDeletionModal(true)}
               disabled={!isOnline}
-            >
-              <TrashIcon className="stroke-attention" size={20} />
-            </TouchableOpacity>
+            />
           )}
         </TouchableOpacity>
       </View>

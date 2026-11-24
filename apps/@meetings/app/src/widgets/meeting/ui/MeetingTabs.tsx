@@ -15,6 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import clsx from "clsx";
 import { Pressable, ScrollView } from "react-native";
 import LockClosedIcon from "react-native-heroicons/solid/LockClosedIcon";
 
@@ -85,15 +86,20 @@ const MeetingTabs = ({
     >
       {visibleTabs.map((tab) => {
         const review = getReviewForTab(tab);
+        const isActive = tab === activeTab;
+        const isDisabled = tab === Tab.Transcript && isTranscriptionUnavailable;
 
         return (
           <Pressable
             key={tab}
-            className={`shrink-0 flex-row items-center justify-center gap-2 rounded-full px-4 py-1.5 ${tab === activeTab ? "bg-primary" : "bg-transparent"}`}
+            className={clsx(
+              "group shrink-0 flex-row items-center justify-center gap-2 rounded-full px-4 py-1.5",
+              isActive ? "bg-primary" : "bg-transparent",
+            )}
             onPress={() => setActiveTab(tab)}
-            disabled={tab === Tab.Transcript && isTranscriptionUnavailable}
+            disabled={isDisabled}
             style={
-              tab === activeTab
+              isActive
                 ? {
                     shadowColor: "#000000",
                     shadowOffset: { width: 3, height: 5 },
@@ -106,13 +112,15 @@ const MeetingTabs = ({
           >
             {review && <ReviewIndicator {...review} />}
             <Typography
-              className={`text-base ${tab === activeTab ? "text-primary" : "text-secondary"}`}
+              className={clsx(
+                "text-base web:transition-colors",
+                isActive ? "text-primary" : "text-secondary",
+                !isActive && !isDisabled && "group-hover:text-primary",
+              )}
             >
               {tab}
             </Typography>
-            {tab === Tab.Transcript && isTranscriptionUnavailable && (
-              <LockClosedIcon className="size-3 fill-disabled" />
-            )}
+            {isDisabled && <LockClosedIcon className="size-3 fill-disabled" />}
           </Pressable>
         );
       })}

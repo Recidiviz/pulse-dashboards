@@ -121,7 +121,11 @@ export function EditableTypography({
       <Pressable
         onPress={beginEditing}
         disabled={disabled}
-        className={className}
+        className={clsx(
+          "-mx-1 rounded px-1",
+          !disabled && "hover:bg-hover web:transition-colors",
+          className,
+        )}
       >
         <Typography
           variant={variant}

@@ -15,18 +15,28 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { ActivityIndicator, TouchableOpacity, View } from "react-native";
+import clsx from "clsx";
+import { ActivityIndicator, View } from "react-native";
 import TrashIcon from "react-native-heroicons/outline/TrashIcon";
 import XIcon from "react-native-heroicons/outline/XIcon";
 import CheckCircleIcon from "react-native-heroicons/solid/CheckCircleIcon";
 import ExclamationCircleIcon from "react-native-heroicons/solid/ExclamationCircleIcon";
+import { SvgProps } from "react-native-svg";
 
 import { theme } from "~@meetings/app/shared/config";
+import { Button } from "~@meetings/app/shared/ui/Button";
 import { Typography } from "~@meetings/app/shared/ui/Typography";
 
 import { formatBytes } from "../lib/formatBytes";
 import { AudioUploadStatus, FileInfo } from "../model/types";
 import { FileIcon } from "./FileIcon";
+
+const RemoveUploadedIcon = ({ className }: SvgProps) => (
+  <TrashIcon className={clsx("size-5 !fill-none", className)} />
+);
+const CancelUploadIcon = ({ className }: SvgProps) => (
+  <XIcon className={clsx("size-5 !fill-none", className)} />
+);
 
 type FileCardProps = {
   file: FileInfo;
@@ -117,13 +127,16 @@ export function FileCard({
           </View>
         </View>
 
-        <TouchableOpacity onPress={onRemove} className="p-1">
-          {isCompleted ? (
-            <TrashIcon className="size-5 stroke-primary" />
-          ) : (
-            <XIcon className="size-5 stroke-primary" />
-          )}
-        </TouchableOpacity>
+        <Button
+          variant="ghost"
+          shape="circle"
+          icon={{
+            icon: isCompleted ? RemoveUploadedIcon : CancelUploadIcon,
+            className: "!stroke-primary",
+            hoverClassName: "!stroke-secondary",
+          }}
+          onPress={onRemove}
+        />
       </View>
 
       {isUploading && (

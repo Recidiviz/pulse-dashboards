@@ -29,8 +29,12 @@ import Animated, {
 
 // bg-brand / border-brand
 const CHECKED_COLOR = "#006C67";
+// brand-hover
+const CHECKED_HOVER_COLOR = "#00524F";
 // border-subtle
 const UNCHECKED_BORDER_COLOR = "#E1E5E7";
+// tertiary
+const UNCHECKED_BORDER_HOVER_COLOR = "#9AA9B1";
 // bg-secondary
 const UNCHECKED_BACKGROUND_COLOR = "#F7F8F8";
 
@@ -48,7 +52,12 @@ export function Checkbox({
   className,
 }: CheckboxProps) {
   const progress = useSharedValue(checked ? 1 : 0);
+  const hover = useSharedValue(0);
   const didMountRef = useRef(false);
+
+  const setHovered = (isHovered: boolean) => {
+    hover.value = withTiming(isHovered ? 1 : 0, { duration: 150 });
+  };
 
   useEffect(() => {
     if (!didMountRef.current) {
@@ -65,7 +74,18 @@ export function Checkbox({
     borderColor: interpolateColor(
       progress.value,
       [0, 1],
-      [UNCHECKED_BORDER_COLOR, CHECKED_COLOR],
+      [
+        interpolateColor(
+          hover.value,
+          [0, 1],
+          [UNCHECKED_BORDER_COLOR, UNCHECKED_BORDER_HOVER_COLOR],
+        ),
+        interpolateColor(
+          hover.value,
+          [0, 1],
+          [CHECKED_COLOR, CHECKED_HOVER_COLOR],
+        ),
+      ],
     ),
   }));
 
@@ -75,12 +95,22 @@ export function Checkbox({
     transform: [{ scale: Math.max(progress.value, 0) }],
   }));
 
+  const fillColorStyle = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(
+      hover.value,
+      [0, 1],
+      [CHECKED_COLOR, CHECKED_HOVER_COLOR],
+    ),
+  }));
+
   return (
     <CheckboxPrimitive.Root
       checked={checked}
       // eslint-disable-next-line @typescript-eslint/no-empty-function
       onCheckedChange={onCheckedChange ? onCheckedChange : () => {}}
       disabled={disabled}
+      onHoverIn={disabled ? undefined : () => setHovered(true)}
+      onHoverOut={() => setHovered(false)}
       className={clsx(disabled && "opacity-50", className)}
     >
       <Animated.View
@@ -105,8 +135,8 @@ export function Checkbox({
               width: 14,
               height: 14,
               borderRadius: 4,
-              backgroundColor: CHECKED_COLOR,
             },
+            fillColorStyle,
             growFromCenterStyle,
           ]}
         />
