@@ -31,6 +31,7 @@ import { createPageCounts } from "./analytics/pageCounts";
 import { createPublicCalendarTrpc } from "./api/client";
 import { App } from "./App";
 import { AUTH_GATE_ENABLED, getAuthSettings } from "./auth/authConfig";
+import { ROUTER_FUTURE } from "./routerFuture";
 
 // Loaded only when the gate is on, so a production build leaves out the gate
 // and the Auth0 SDK.
@@ -53,10 +54,8 @@ const services = {
 // Safe to assert that this exists; see index.html.
 const container = document.getElementById("root") as HTMLElement;
 
-// Navigation runs in a transition, so the month on screen stays while the
-// next one loads instead of falling back to the skeleton.
 const app = (
-  <BrowserRouter future={{ v7_startTransition: true }}>
+  <BrowserRouter future={ROUTER_FUTURE}>
     <App services={services} />
   </BrowserRouter>
 );

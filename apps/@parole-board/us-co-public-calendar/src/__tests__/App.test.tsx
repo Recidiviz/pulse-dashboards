@@ -34,6 +34,7 @@ import {
 
 import { PUBLIC_MONTH_REFETCH_INTERVAL } from "../api/usePublicMonth";
 import { App } from "../App";
+import { ROUTER_FUTURE } from "../routerFuture";
 import { createTestServices } from "./testUtils";
 
 const notFound = () => calendarApiError("NOT_FOUND", "Month not found");
@@ -63,8 +64,7 @@ function renderApp(
 ) {
   const services = createTestServices(getMonth);
   const view = render(
-    // The same router flag as main.tsx, so route changes run in a transition.
-    <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true }}>
+    <MemoryRouter initialEntries={[path]} future={ROUTER_FUTURE}>
       <App services={services} />
       <LocationProbe />
     </MemoryRouter>,

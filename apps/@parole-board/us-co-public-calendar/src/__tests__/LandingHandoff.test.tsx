@@ -22,6 +22,7 @@ import { publicNovember2026 } from "~@parole-board/common/fixtures";
 
 import { publicMonthQueryKey } from "../api/usePublicMonth";
 import { App } from "../App";
+import { ROUTER_FUTURE } from "../routerFuture";
 import { createTestServices } from "./testUtils";
 
 // Holds the month page's code back until a test lets it load, the way a slow
@@ -50,7 +51,7 @@ function LocationProbe() {
 test("shows the skeleton, not an empty page, while the landing page hands off to a month page that's still loading", async () => {
   const services = createTestServices(() => publicNovember2026);
   render(
-    <MemoryRouter initialEntries={["/"]} future={{ v7_startTransition: true }}>
+    <MemoryRouter initialEntries={["/"]} future={ROUTER_FUTURE}>
       <App services={services} />
       <LocationProbe />
     </MemoryRouter>,
