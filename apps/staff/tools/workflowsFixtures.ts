@@ -45,6 +45,7 @@ import {
 import { mockOpportunityConfigs } from "../src/core/__tests__/testUtils";
 import { MilestonesMessage } from "../src/FirestoreStore/types";
 import { PartialRecord } from "../src/utils/typeUtils";
+import { UsIaEarlyDischargeChargeEntry } from "../src/WorkflowsStore/Opportunity/UsIa/UsIaEarlyDischargeOpportunity/types";
 import { getMonthYearFromDate } from "../src/WorkflowsStore/utils";
 import { deleteCollection } from "./firestoreUtils";
 import { clientsData } from "./fixtures/clients";
@@ -572,12 +573,145 @@ function writeUsTxArsErsReviewUpdates(bulkWriter: BulkWriter): void {
   }
 }
 
+// The app's charge entry with admin SDK timestamps, which the fixture writer uses.
+type UsIaEarlyDischargeFixtureCharge = Omit<
+  UsIaEarlyDischargeChargeEntry,
+  "submitted" | "revisionsRequested" | "__loadedAt"
+> & {
+  submitted?: { by: string; date: Timestamp };
+  revisionsRequested?: { by: string; date: Timestamp };
+  __loadedAt?: Timestamp;
+};
+
+/**
+ * Puts Iowa early discharge clients at each submission status. Jennifer Dough
+ * has one SCOTT charge accepted beside an eligible one and LINN failed; Harry
+ * Ford is sent back; Molly Henderson is with the supervisor; Dana Whitfield has
+ * WOODBURY in ICON and POLK accepted. Each sent jurisdiction gets the
+ * narrative it was sent with.
+ */
+function writeUsIaEarlyDischargeUpdates(bulkWriter: BulkWriter): void {
+  const daysAgo = (days: number) =>
+    Timestamp.fromDate(subDays(new Date(), days));
+  const officerLog = (days: number) => ({
+    by: "officer@recidiviz.org",
+    date: daysAgo(days),
+  });
+  const supervisorLog = (days: number) => ({
+    by: "supervisor@recidiviz.org",
+    date: daysAgo(days),
+  });
+
+  const clients: Array<{
+    recordId: string;
+    charges: Record<string, UsIaEarlyDischargeFixtureCharge>;
+    narratives: Record<string, string>;
+  }> = [
+    {
+      recordId: "us_ia_002",
+      charges: {
+        "CHARGE-003": {
+          iconSubmissionStatus: "SUCCESS",
+          submitted: officerLog(10),
+          __loadedAt: daysAgo(8),
+        },
+        "CHARGE-006": {
+          iconSubmissionStatus: "FAILURE",
+          submitted: officerLog(10),
+          errorMessage: "ATG: offender record locked",
+          __loadedAt: daysAgo(9),
+        },
+      },
+      narratives: {
+        "narrative-SCOTT":
+          "Completed all court-ordered programming and has no outstanding obligations in Scott County. Recommend discharge.",
+        "narrative-LINN":
+          "Restitution paid in full. No violations during the supervision period. Recommend discharge.",
+      },
+    },
+    {
+      recordId: "us_ia_003",
+      charges: {
+        "CHARGE-004": {
+          iconSubmissionStatus: "REVISIONS_REQUESTED",
+          submitted: officerLog(6),
+          revisionsRequested: supervisorLog(4),
+        },
+        "CHARGE-007": {
+          iconSubmissionStatus: "REVISIONS_REQUESTED",
+          submitted: officerLog(6),
+          revisionsRequested: supervisorLog(4),
+        },
+      },
+      narratives: {
+        "narrative-BLACK HAWK":
+          "Has complied with all reporting requirements and completed treatment. Restitution is being paid.",
+      },
+    },
+    {
+      recordId: "us_ia_004",
+      charges: {
+        "CHARGE-001": {
+          iconSubmissionStatus: "SUPERVISOR_REVIEW",
+          submitted: officerLog(2),
+        },
+      },
+      narratives: {
+        "narrative-DALLAS":
+          "Has complied with all conditions and completed the required interventions in Dallas County. Recommend discharge.",
+      },
+    },
+    {
+      recordId: "us_ia_006",
+      charges: {
+        "CHARGE-001": {
+          iconSubmissionStatus: "IN_PROGRESS",
+          submitted: officerLog(3),
+          __loadedAt: daysAgo(1),
+        },
+        "CHARGE-002": {
+          iconSubmissionStatus: "SUCCESS",
+          submitted: officerLog(3),
+          __loadedAt: daysAgo(2),
+        },
+      },
+      narratives: {
+        "narrative-WOODBURY":
+          "Fees paid and no violations in the past year. Recommend discharge.",
+        "narrative-POLK":
+          "Restitution on the Polk County case was paid in full. Recommend discharge.",
+      },
+    },
+  ];
+
+  for (const { recordId, charges, narratives } of clients) {
+    bulkWriter.set(
+      opportunityUpdateDocRef({
+        recordId,
+        opportunityType: "usIaEarlyDischarge",
+      }),
+      { charges, stateCode: "US_IA" },
+    );
+    // The early discharge form has no formType, so its drafts live under
+    // "-usIaEarlyDischarge" (see FormBase.formId).
+    bulkWriter.set(
+      db
+        .collection(generateCollectionName({ key: "clientUpdatesV2" }))
+        .doc(recordId)
+        .collection(FIRESTORE_GENERAL_COLLECTION_MAP.clientFormUpdates)
+        .doc("-usIaEarlyDischarge"),
+      { data: narratives, updated: officerLog(10), stateCode: "US_IA" },
+    );
+  }
+}
+
 async function loadOpportunityUpdates(logger: Logger): Promise<void> {
   logger(`loading opportunity update fixtures...`);
   const bulkWriter = db.bulkWriter();
 
   writeUsNeGoodTimeRestorationUpdates(bulkWriter);
   writeUsTxArsErsReviewUpdates(bulkWriter);
+  writeUsIaEarlyDischargeUpdates(bulkWriter);
 
   bulkWriter
     .close()

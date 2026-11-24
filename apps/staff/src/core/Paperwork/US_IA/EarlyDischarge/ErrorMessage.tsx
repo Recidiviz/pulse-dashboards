@@ -35,18 +35,28 @@ const ErrorRow = styled.p`
   }
 `;
 
-/** An error announced to screen readers, shown in red after the Error icon. */
+/**
+ * An error shown in red after the Error icon. Screen readers announce it when
+ * it appears, unless announce is false, for an error that's part of the page
+ * as it loads rather than a response to something the user did.
+ */
 export function ErrorMessage({
   children,
   className,
   id,
+  announce = true,
 }: {
   children: ReactNode;
   className?: string;
   id?: string;
+  announce?: boolean;
 }) {
   return (
-    <ErrorRow role="alert" className={className} id={id}>
+    <ErrorRow
+      role={announce ? "alert" : undefined}
+      className={className}
+      id={id}
+    >
       <Icon
         kind={IconSVG.Error}
         size={16}

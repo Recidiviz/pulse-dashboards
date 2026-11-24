@@ -15,6 +15,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import { Timestamp } from "firebase/firestore";
+
 import { OpportunityUpdate, UpdateLog } from "../../../../FirestoreStore";
 
 export type UsIaEarlyDischargeClientStatus =
@@ -38,25 +40,51 @@ export type UsIaSupervisionLevelDowngradeClientStatus =
  * frontend writes SUPERVISOR_REVIEW and REVISIONS_REQUESTED; the backend
  * writes the ICON statuses.
  */
+export const US_IA_EARLY_DISCHARGE_CHARGE_STATUSES = [
+  "SUPERVISOR_REVIEW",
+  "REVISIONS_REQUESTED",
+  "IN_PROGRESS",
+  "SUCCESS",
+  "FAILURE",
+] as const;
+
 export type UsIaEarlyDischargeChargeStatus =
-  | "SUPERVISOR_REVIEW"
-  | "REVISIONS_REQUESTED"
-  | "IN_PROGRESS"
-  | "SUCCESS"
-  | "FAILURE";
+  (typeof US_IA_EARLY_DISCHARGE_CHARGE_STATUSES)[number];
+
+/**
+ * A charge's status as the page reads it: ELIGIBLE when it has no entry yet,
+ * UNKNOWN when its stored status isn't one this app recognizes.
+ */
+export type UsIaEarlyDischargeStatus =
+  | UsIaEarlyDischargeChargeStatus
+  | "ELIGIBLE"
+  | "UNKNOWN";
+
+/** A jurisdiction's status, from the charges that decide it. */
+export type UsIaEarlyDischargeJurisdictionStatus = {
+  status: UsIaEarlyDischargeStatus;
+  date?: Date;
+  errorMessage?: string;
+};
+
+/** One charge's entry in the charges map. */
+export type UsIaEarlyDischargeChargeEntry = {
+  iconSubmissionStatus: UsIaEarlyDischargeChargeStatus;
+  /**
+   * Who sent the charge to their supervisor, and when. Set each time the
+   * PO sends it, including a resubmit after revisions; later statuses
+   * leave it alone.
+   */
+  submitted?: UpdateLog;
+  /** Which supervisor sent the charge back for revisions, and when. */
+  revisionsRequested?: UpdateLog;
+  /** ICON's error for a FAILURE, as the backend recorded it. */
+  errorMessage?: string;
+  /** When the backend last wrote this charge's ICON status. */
+  __loadedAt?: Timestamp;
+};
 
 export type UsIaEarlyDischargeOpportunityUpdate = OpportunityUpdate & {
   /** Keyed by chargeExternalId. A charge with no entry hasn't been submitted. */
-  charges?: Record<
-    string,
-    {
-      iconSubmissionStatus: UsIaEarlyDischargeChargeStatus;
-      /**
-       * Who sent the charge to their supervisor, and when. Set each time the
-       * PO sends it, including a resubmit after revisions; later statuses
-       * leave it alone.
-       */
-      submitted?: UpdateLog;
-    }
-  >;
+  charges?: Record<string, UsIaEarlyDischargeChargeEntry>;
 };

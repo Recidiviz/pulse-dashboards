@@ -130,4 +130,23 @@ export const US_IA_CLIENTS: ClientFixture[] = [
       "usIaCompleteSupervisionLevelDowngrade",
     ],
   },
+  {
+    personName: {
+      givenNames: "Dana",
+      surname: "Whitfield",
+    },
+    personExternalId: "006",
+    displayId: "12351",
+    pseudonymizedId: "p006",
+    stateCode: "US_IA",
+    officerId: "OFFICER1",
+    supervisionType: "PROBATION",
+    supervisionLevel: "LEVEL 2",
+    supervisionLevelStart: relativeFixtureDate({ months: -11 }),
+    supervisionStartDate: relativeFixtureDate({ months: -13 }),
+    address: "104 Bedrock Lane",
+    phoneNumber: "5555555681",
+    expirationDate: relativeFixtureDate({ months: 8 }),
+    allEligibleOpportunities: ["usIaEarlyDischarge"],
+  },
 ];

@@ -24,6 +24,7 @@ import { palette } from "~design-system";
 
 import { useRootStore } from "../../../../../components/StoreProvider";
 import { UsIaEarlyDischargeForm } from "../../../../../WorkflowsStore/Opportunity/Forms/UsIaEarlyDischargeForm";
+import { UsIaEarlyDischargeJurisdictionStatus } from "../../../../../WorkflowsStore/Opportunity/UsIa/UsIaEarlyDischargeOpportunity/types";
 import { OpportunityFormProvider } from "../../../OpportunityFormContext";
 import { REACTIVE_INPUT_UPDATE_DELAY } from "../../../utils";
 import { FormJurisdictionBlock } from "../FormJurisdictionBlock";
@@ -49,7 +50,13 @@ function charge(causeNumber: string): UsIaEarlyDischargeCharge {
 function renderBlock(
   charges: UsIaEarlyDischargeCharge[],
   formData: Record<string, string> = {},
-  { submitAttempted }: { submitAttempted?: boolean } = {},
+  {
+    submitAttempted,
+    jurisdictionStatus = { status: "ELIGIBLE" },
+  }: {
+    submitAttempted?: boolean;
+    jurisdictionStatus?: UsIaEarlyDischargeJurisdictionStatus;
+  } = {},
 ) {
   (useRootStore as Mock).mockReturnValue({
     userStore: { userFullName: undefined, userFullNameFromAdminPanel: "" },
@@ -61,6 +68,9 @@ function renderBlock(
     formIsReverting: false,
     updateDraftData: vi.fn(),
     getCurrentUserFromFormRecord: () => undefined,
+    opportunity: {
+      jurisdictionStatus: vi.fn().mockReturnValue(jurisdictionStatus),
+    },
   } as unknown as UsIaEarlyDischargeForm;
 
   render(
@@ -78,6 +88,144 @@ function renderBlock(
 describe("FormJurisdictionBlock", () => {
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  describe("submission status", () => {
+    const AUG_31 = new Date(2026, 7, 31);
+
+    function renderWithStatus(status: UsIaEarlyDischargeJurisdictionStatus) {
+      renderBlock([charge("FECR002891")], {}, { jurisdictionStatus: status });
+    }
+
+    it("reads the status of its own jurisdiction", () => {
+      const form = renderBlock([charge("FECR002891")]);
+
+      expect(form.opportunity.jurisdictionStatus).toHaveBeenCalledWith(
+        "BLACK HAWK",
+      );
+    });
+
+    it.each([
+      ["ELIGIBLE", palette.pine4],
+      ["FAILURE", palette.signal.error],
+      ["IN_PROGRESS", palette.signal.notification],
+    ] as const)("colors the header dot for %s", (status, color) => {
+      renderWithStatus({ status });
+
+      const heading = screen.getByRole("heading", { level: 3 });
+      expect(heading.previousElementSibling).toHaveStyle({
+        backgroundColor: color,
+      });
+    });
+
+    it("shows no status for an eligible jurisdiction", () => {
+      renderWithStatus({ status: "ELIGIBLE" });
+
+      expect(screen.queryByTestId("jurisdiction-status")).toBeNull();
+    });
+
+    it.each([
+      [
+        "SUPERVISOR_REVIEW",
+        "Supervisor approval in progress",
+        "Sent to your supervisor on Aug 31, 2026",
+      ],
+      [
+        "REVISIONS_REQUESTED",
+        "Revisions requested",
+        "Sent back by your supervisor on Aug 31, 2026",
+      ],
+      [
+        "IN_PROGRESS",
+        "Submitted to ICON — pending",
+        "Sent to ICON Aug 31, 2026",
+      ],
+      ["SUCCESS", "Submitted to ICON", "Accepted by ICON Aug 31, 2026"],
+      ["FAILURE", "Submission failed", "Failed Aug 31, 2026"],
+    ] as const)(
+      "shows %s with its pill and dated line",
+      (status, pill, line) => {
+        renderWithStatus({ status, date: AUG_31 });
+
+        const statusArea = screen.getByTestId("jurisdiction-status");
+        expect(within(statusArea).getByText(pill)).toBeInTheDocument();
+        expect(within(statusArea).getByText(line)).toBeInTheDocument();
+      },
+    );
+
+    it("a failed block shows the ICON warning and error", () => {
+      renderWithStatus({
+        status: "FAILURE",
+        date: AUG_31,
+        errorMessage: "ATG: offender record locked",
+      });
+
+      expect(
+        screen.getByText(
+          "ICON didn't accept this report. Enter it in ICON by hand.",
+        ),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText("ATG: offender record locked"),
+      ).toBeInTheDocument();
+      expect(screen.getByText("ICON error:")).toBeInTheDocument();
+    });
+
+    it("keeps ICON's error out of FullStory and passes axe", async () => {
+      renderWithStatus({
+        status: "FAILURE",
+        date: AUG_31,
+        errorMessage: "ATG: offender record locked",
+      });
+
+      expect(
+        screen.getByText("ATG: offender record locked").closest(".fs-exclude"),
+      ).not.toBeNull();
+      expect(await axe(document.body)).toHaveNoViolations();
+    });
+
+    it("a failure with no message leaves out the ICON error line", () => {
+      renderWithStatus({ status: "FAILURE", date: AUG_31 });
+
+      expect(
+        screen.getByText(
+          "ICON didn't accept this report. Enter it in ICON by hand.",
+        ),
+      ).toBeInTheDocument();
+      expect(screen.queryByText("ICON error:")).toBeNull();
+    });
+
+    it("a sent-back block with no date leaves out the date", () => {
+      renderWithStatus({ status: "REVISIONS_REQUESTED" });
+
+      expect(
+        screen.getByText("Sent back by your supervisor"),
+      ).toBeInTheDocument();
+    });
+
+    it("an unknown status shows Unknown status", () => {
+      renderWithStatus({ status: "UNKNOWN" });
+
+      expect(
+        within(screen.getByTestId("jurisdiction-status")).getByText(
+          "Unknown status",
+        ),
+      ).toBeInTheDocument();
+    });
+
+    it("status details don't print", () => {
+      renderWithStatus({
+        status: "FAILURE",
+        date: AUG_31,
+        errorMessage: "ATG: offender record locked",
+      });
+
+      expect(screen.getByTestId("jurisdiction-status")).toHaveStyleRule(
+        "display",
+        "none",
+        { media: "print" },
+      );
+    });
   });
 
   it("labels a one-charge jurisdiction with the charge's meta line", () => {

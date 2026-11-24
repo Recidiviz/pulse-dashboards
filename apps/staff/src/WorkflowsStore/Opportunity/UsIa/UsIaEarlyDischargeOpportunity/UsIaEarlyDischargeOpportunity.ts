@@ -16,6 +16,7 @@
 // =============================================================================
 
 import { DocumentData } from "@google-cloud/firestore";
+import { captureMessage } from "@sentry/react";
 import { Timestamp } from "firebase/firestore";
 
 import {
@@ -45,12 +46,56 @@ import {
 import { RELEVANT_ED_DENIAL_REASONS } from "..";
 import { UsIaSupervisionLevelDowngradeOpportunity } from "../UsIaSupervisionLevelDowngradeOpportunity";
 import {
+  US_IA_EARLY_DISCHARGE_CHARGE_STATUSES,
+  UsIaEarlyDischargeChargeEntry,
   UsIaEarlyDischargeChargeStatus,
   UsIaEarlyDischargeClientStatus,
+  UsIaEarlyDischargeJurisdictionStatus,
   UsIaEarlyDischargeOpportunityUpdate,
+  UsIaEarlyDischargeStatus,
 } from "./types";
 
 export const PUBLIC_SAFETY_KEY = "PUBLIC SAFETY";
+
+// A jurisdiction takes the first of these that any of its charges has.
+// UNKNOWN leads so a bad value is never hidden behind a known one.
+const JURISDICTION_STATUS_PRECEDENCE: UsIaEarlyDischargeStatus[] = [
+  "UNKNOWN",
+  "SUPERVISOR_REVIEW",
+  "REVISIONS_REQUESTED",
+  "ELIGIBLE",
+  "FAILURE",
+  "IN_PROGRESS",
+  "SUCCESS",
+];
+
+// Returns when the charge reached the given status: the officer's submit, the
+// supervisor's send-back, or the backend's last ICON write.
+function statusTimestamp(
+  status: UsIaEarlyDischargeStatus,
+  entry: UsIaEarlyDischargeChargeEntry | undefined,
+): Timestamp | undefined {
+  switch (status) {
+    case "SUPERVISOR_REVIEW":
+      return entry?.submitted?.date;
+    case "REVISIONS_REQUESTED":
+      return entry?.revisionsRequested?.date;
+    default:
+      return entry?.__loadedAt;
+  }
+}
+
+// Keyed by charge and raw status, so a bad value reaches Sentry once per page
+// load instead of on every render that reads it.
+const reportedUnknownChargeStatuses = new Set<string>();
+
+function isKnownChargeStatus(
+  status: string,
+): status is UsIaEarlyDischargeChargeStatus {
+  return (US_IA_EARLY_DISCHARGE_CHARGE_STATUSES as readonly string[]).includes(
+    status,
+  );
+}
 
 export class UsIaEarlyDischargeOpportunity extends OpportunityBase<
   Client,
@@ -524,13 +569,64 @@ export class UsIaEarlyDischargeOpportunity extends OpportunityBase<
     return super.denialViewPrompt;
   }
 
-  chargeStatus(
-    chargeExternalId: string,
-  ): UsIaEarlyDischargeChargeStatus | "ELIGIBLE" {
-    return (
-      this.updates?.charges?.[chargeExternalId]?.iconSubmissionStatus ??
-      "ELIGIBLE"
+  /**
+   * Returns the charge's status, ELIGIBLE when it has none, or UNKNOWN when
+   * Firestore holds a value this app doesn't recognize. An UNKNOWN charge is
+   * treated as already sent, so it can't go to ICON twice, and is reported to
+   * Sentry once per charge and value.
+   */
+  chargeStatus(chargeExternalId: string): UsIaEarlyDischargeStatus {
+    const status =
+      this.updates?.charges?.[chargeExternalId]?.iconSubmissionStatus;
+    if (status === undefined) return "ELIGIBLE";
+    if (isKnownChargeStatus(status)) return status;
+
+    const reportKey = `${chargeExternalId}:${status}`;
+    if (!reportedUnknownChargeStatuses.has(reportKey)) {
+      reportedUnknownChargeStatuses.add(reportKey);
+      captureMessage("Unrecognized US_IA early discharge charge status", {
+        extra: { status, opportunityId: this.sentryTrackingId },
+      });
+    }
+    return "UNKNOWN";
+  }
+
+  /**
+   * Returns the jurisdiction's status from its charges, with the date and ICON
+   * error of the latest charge that has that status.
+   */
+  jurisdictionStatus(
+    jurisdiction: string,
+  ): UsIaEarlyDischargeJurisdictionStatus {
+    const charges = (this.chargesByJurisdiction.get(jurisdiction) ?? []).map(
+      ({ chargeExternalId }) => ({
+        status: this.chargeStatus(chargeExternalId),
+        entry: this.updates?.charges?.[chargeExternalId],
+      }),
     );
+    const status =
+      JURISDICTION_STATUS_PRECEDENCE.find((s) =>
+        charges.some((charge) => charge.status === s),
+      ) ?? "ELIGIBLE";
+
+    const winningCharges = charges
+      .filter((charge) => charge.status === status)
+      .map(({ entry }) => ({
+        date: statusTimestamp(status, entry)?.toDate(),
+        errorMessage: entry?.errorMessage,
+      }))
+      .sort((a, b) => (b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0));
+    const latest =
+      status === "ELIGIBLE" || status === "UNKNOWN"
+        ? undefined
+        : winningCharges[0];
+
+    return {
+      status,
+      ...(latest?.date && { date: latest.date }),
+      ...(status === "FAILURE" &&
+        latest?.errorMessage && { errorMessage: latest.errorMessage }),
+    };
   }
 
   get hasChargesInSupervisorReview(): boolean {

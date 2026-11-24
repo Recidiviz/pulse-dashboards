@@ -22,7 +22,7 @@ import styled from "styled-components";
 
 import { UsIaEarlyDischargeCharge } from "~datatypes";
 import { palette } from "~design-system";
-import { pluralize } from "~utils";
+import { formatDate, pluralize } from "~utils";
 
 import { CharacterCountTextField } from "../../../../components/CharacterCountTextField/CharacterCountTextField";
 import { useRootStore } from "../../../../components/StoreProvider";
@@ -32,13 +32,14 @@ import {
   UsIaEarlyDischargeForm,
 } from "../../../../WorkflowsStore/Opportunity/Forms/UsIaEarlyDischargeForm";
 import { resolveCurrentUserName } from "../../../../WorkflowsStore/Opportunity/Forms/utils";
-import { WorkflowsBadgePill } from "../../../BadgePill/BadgePill";
+import { statusStyles, WorkflowsBadgePill } from "../../../BadgePill/BadgePill";
 import { DEFAULT_MAX_CHAR_LENGTH } from "../../../constants";
 import { hideWhenPrintingStyle } from "../../../sharedComponents";
 import { SecureDetailsContent } from "../../../WorkflowsJusticeInvolvedPersonProfile/styles";
 import { useOpportunityFormContext } from "../../OpportunityFormContext";
 import { useReactiveInput } from "../../utils";
 import { ErrorMessage } from "./ErrorMessage";
+import { JURISDICTION_STATUS_DISPLAY } from "./jurisdictionStatusDisplay";
 import {
   FieldLabel,
   FieldRow,
@@ -71,14 +72,48 @@ const BlockHeader = styled.div`
   border-bottom: 1px solid ${palette.slate10};
 `;
 
-// TODO(IA-397): color the dot by the jurisdiction's submission status.
-const StatusDot = styled.span`
+const StatusDot = styled.span<{ $color: string }>`
   width: ${rem(10)};
   height: ${rem(10)};
   border-radius: 50%;
   flex: none;
-  background-color: ${palette.pine4};
+  background-color: ${({ $color }) => $color};
   ${hideWhenPrintingStyle}
+`;
+
+const StatusArea = styled.div<{ $failed: boolean }>`
+  display: flex;
+  flex-direction: column;
+  gap: ${rem(spacing.xs)};
+  padding: ${rem(spacing.sm)} ${rem(spacing.md)};
+  border-bottom: 1px solid ${palette.slate10};
+  background-color: ${({ $failed }) =>
+    $failed ? statusStyles.RED.backgroundColor : "transparent"};
+  ${hideWhenPrintingStyle}
+`;
+
+const StatusRow = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: ${rem(spacing.sm)};
+`;
+
+const StatusLine = styled.span<{ $isError?: boolean }>`
+  ${typography.Sans14}
+  color: ${({ $isError }) =>
+    $isError ? palette.signal.error : palette.slate80};
+`;
+
+// ICON's error text may name the client, so FullStory excludes it.
+const IconError = styled.p.attrs({ className: "fs-exclude" })`
+  ${typography.Sans14}
+  margin: 0 0 0 ${rem(spacing.lg)};
+  color: ${palette.slate80};
+
+  code {
+    color: ${palette.pine1};
+  }
 `;
 
 const BlockBody = styled.div`
@@ -226,15 +261,52 @@ export const FormJurisdictionBlock = observer(function FormJurisdictionBlock({
   const showNarrativeError = submitAttempted && !narrativeText.trim();
   const narrativeErrorId = `${narrativeFieldId(jurisdiction)}-error`;
 
+  const { status, date, errorMessage } =
+    form.opportunity.jurisdictionStatus(jurisdiction);
+  const display = JURISDICTION_STATUS_DISPLAY[status];
+  const statusLine = display.line(date && formatDate(date, "MMM d, yyyy"));
+
   return (
     <Block
       id={`jurisdiction-${slug}`}
       aria-labelledby={`jurisdiction-${slug}-label`}
     >
       <BlockHeader>
-        <StatusDot />
+        <StatusDot $color={display.dotColor} />
         <BlockTitle id={`jurisdiction-${slug}-label`}>{headerLabel}</BlockTitle>
       </BlockHeader>
+      {status !== "ELIGIBLE" && (
+        <StatusArea
+          data-testid="jurisdiction-status"
+          $failed={status === "FAILURE"}
+        >
+          <StatusRow>
+            {display.pill && (
+              <WorkflowsBadgePill
+                text={display.pill.text}
+                palette={display.pill.palette}
+              />
+            )}
+            {statusLine && (
+              <StatusLine $isError={display.lineIsError}>
+                {statusLine}
+              </StatusLine>
+            )}
+          </StatusRow>
+          {status === "FAILURE" && (
+            <>
+              <ErrorMessage announce={false}>
+                ICON didn&apos;t accept this report. Enter it in ICON by hand.
+              </ErrorMessage>
+              {errorMessage && (
+                <IconError>
+                  <span>ICON error:</span> <code>{errorMessage}</code>
+                </IconError>
+              )}
+            </>
+          )}
+        </StatusArea>
+      )}
       <BlockBody>
         <ChargeTableScroller
           role="group"

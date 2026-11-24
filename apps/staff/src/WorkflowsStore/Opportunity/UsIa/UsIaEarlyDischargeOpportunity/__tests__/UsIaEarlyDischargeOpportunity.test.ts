@@ -17,8 +17,9 @@
 
 /* eslint-disable @typescript-eslint/no-non-null-assertion */
 
+import { captureMessage } from "@sentry/react";
 import { Timestamp } from "firebase/firestore";
-import { configure } from "mobx";
+import { configure, getObserverTree } from "mobx";
 import timekeeper from "timekeeper";
 
 import { RootStore } from "../../../../../RootStore";
@@ -30,11 +31,16 @@ import {
   usIaEdAndSldEligibleClientRecord,
   usIaSupervisionLevelDowngradeRecordFixture,
 } from "../../UsIaSupervisionLevelDowngradeOpportunity/__fixtures__";
-import { UsIaEarlyDischargeOpportunityUpdate } from "../types";
+import {
+  UsIaEarlyDischargeChargeStatus,
+  UsIaEarlyDischargeOpportunityUpdate,
+} from "../types";
 import {
   PUBLIC_SAFETY_KEY,
   UsIaEarlyDischargeOpportunity,
 } from "../UsIaEarlyDischargeOpportunity";
+
+vi.mock("@sentry/react");
 
 let rootStore: RootStore;
 
@@ -534,6 +540,9 @@ describe("charge statuses", () => {
       hydrate: vi.fn(),
       hydrationState: { status: "hydrated" },
     };
+    Object.defineProperty(opportunity, "sentryTrackingId", {
+      value: "pseudo-123",
+    });
   }
 
   it("reads a charge with no status as eligible", () => {
@@ -546,6 +555,269 @@ describe("charge statuses", () => {
     withCharges({ C1: { iconSubmissionStatus: "SUPERVISOR_REVIEW" } });
 
     expect(opportunity.chargeStatus("C1")).toBe("SUPERVISOR_REVIEW");
+  });
+
+  it("chargeStatus returns UNKNOWN for an unrecognized status", () => {
+    withCharges({
+      C1: {
+        iconSubmissionStatus:
+          "QUEUED" as unknown as UsIaEarlyDischargeChargeStatus,
+      },
+    });
+
+    expect(opportunity.chargeStatus("C1")).toBe("UNKNOWN");
+  });
+
+  describe("reporting unrecognized statuses", () => {
+    const bad = (value: string) =>
+      value as unknown as UsIaEarlyDischargeChargeStatus;
+
+    afterEach(() => {
+      vi.mocked(captureMessage).mockClear();
+    });
+
+    it("reports an unrecognized status when it's read", () => {
+      withCharges({ READ: { iconSubmissionStatus: bad("PENDING_ICON") } });
+
+      opportunity.chargeStatus("READ");
+
+      expect(captureMessage).toHaveBeenCalledOnce();
+      expect(captureMessage).toHaveBeenCalledWith(
+        "Unrecognized US_IA early discharge charge status",
+        { extra: { status: "PENDING_ICON", opportunityId: "pseudo-123" } },
+      );
+    });
+
+    it("doesn't report known statuses", () => {
+      withCharges({ SENT: { iconSubmissionStatus: "SUCCESS" } });
+
+      opportunity.chargeStatus("SENT");
+
+      expect(captureMessage).not.toHaveBeenCalled();
+    });
+
+    it("reports each charge and each unrecognized value once, however often it's read", () => {
+      withCharges({
+        FIRST: { iconSubmissionStatus: bad("ON_HOLD") },
+        SECOND: { iconSubmissionStatus: bad("ON_HOLD") },
+      });
+      opportunity.chargeStatus("FIRST");
+      opportunity.chargeStatus("FIRST");
+      opportunity.chargeStatus("SECOND");
+      expect(captureMessage).toHaveBeenCalledTimes(2);
+
+      withCharges({ FIRST: { iconSubmissionStatus: bad("PAUSED") } });
+      opportunity.chargeStatus("FIRST");
+      expect(captureMessage).toHaveBeenCalledTimes(3);
+    });
+  });
+
+  describe("jurisdictionStatus picks by precedence and dates from the winning charges", () => {
+    const AUG_31 = new Date(2026, 7, 31);
+    const SEP_1 = new Date(2026, 8, 1);
+    const SEP_2 = new Date(2026, 8, 2);
+    const log = (date: Date) => ({
+      by: "officer@example.com",
+      date: Timestamp.fromDate(date),
+    });
+
+    // Puts each charge in POLK, plus an unsent charge NEW when withEligible.
+    function inPolk(
+      charges: NonNullable<UsIaEarlyDischargeOpportunityUpdate["charges"]>,
+      { withEligible = false } = {},
+    ) {
+      withCharges(charges);
+      const baseCharge =
+        usIaEarlyDischargeRecordFixture.formInformation.charges![0];
+      opportunity.record = {
+        ...usIaEarlyDischargeRecordFixture,
+        formInformation: {
+          ...usIaEarlyDischargeRecordFixture.formInformation,
+          charges: [
+            ...Object.keys(charges),
+            ...(withEligible ? ["NEW"] : []),
+          ].map((id) => ({
+            ...baseCharge,
+            jurisdiction: "POLK",
+            chargeExternalId: id,
+          })),
+        },
+      } as UsIaEarlyDischargeOpportunity["record"];
+    }
+
+    it.each([
+      ["UNKNOWN", "SUPERVISOR_REVIEW"],
+      ["SUPERVISOR_REVIEW", "REVISIONS_REQUESTED"],
+      ["REVISIONS_REQUESTED", "ELIGIBLE"],
+      ["ELIGIBLE", "FAILURE"],
+      ["FAILURE", "IN_PROGRESS"],
+      ["IN_PROGRESS", "SUCCESS"],
+    ] as const)("puts %s ahead of %s", (higher, lower) => {
+      const entries = [higher, lower]
+        .filter((status) => status !== "ELIGIBLE")
+        .map((status, i) => [
+          `C${i}`,
+          {
+            iconSubmissionStatus: (status === "UNKNOWN"
+              ? "ON_HOLD"
+              : status) as UsIaEarlyDischargeChargeStatus,
+          },
+        ]);
+      inPolk(Object.fromEntries(entries), {
+        withEligible: higher === "ELIGIBLE" || lower === "ELIGIBLE",
+      });
+
+      expect(opportunity.jurisdictionStatus("POLK").status).toBe(higher);
+    });
+
+    it("shows a lone failed charge with its date and error", () => {
+      inPolk({
+        C1: {
+          iconSubmissionStatus: "FAILURE",
+          errorMessage: "ICON timed out",
+          __loadedAt: Timestamp.fromDate(SEP_2),
+        },
+      });
+
+      expect(opportunity.jurisdictionStatus("POLK")).toEqual({
+        status: "FAILURE",
+        date: SEP_2,
+        errorMessage: "ICON timed out",
+      });
+    });
+
+    it("drops a stale ICON error once a charge is back with the supervisor", () => {
+      inPolk({
+        C1: {
+          iconSubmissionStatus: "SUPERVISOR_REVIEW",
+          submitted: log(AUG_31),
+          errorMessage: "ICON timed out",
+        },
+      });
+
+      expect(opportunity.jurisdictionStatus("POLK")).toEqual({
+        status: "SUPERVISOR_REVIEW",
+        date: AUG_31,
+      });
+    });
+
+    it("gives an unknown status no date, even when the charge has one", () => {
+      inPolk({
+        C1: {
+          iconSubmissionStatus:
+            "ON_HOLD" as unknown as UsIaEarlyDischargeChargeStatus,
+          submitted: log(AUG_31),
+          __loadedAt: Timestamp.fromDate(SEP_2),
+        },
+      });
+
+      expect(opportunity.jurisdictionStatus("POLK")).toEqual({
+        status: "UNKNOWN",
+      });
+    });
+
+    it("reads a jurisdiction with no sent charges as eligible", () => {
+      inPolk({}, { withEligible: true });
+
+      expect(opportunity.jurisdictionStatus("POLK")).toEqual({
+        status: "ELIGIBLE",
+      });
+    });
+
+    it("dates supervisor review from when the charge was submitted", () => {
+      inPolk({
+        C1: {
+          iconSubmissionStatus: "SUPERVISOR_REVIEW",
+          submitted: log(AUG_31),
+        },
+      });
+
+      expect(opportunity.jurisdictionStatus("POLK")).toEqual({
+        status: "SUPERVISOR_REVIEW",
+        date: AUG_31,
+      });
+    });
+
+    it("dates a sent-back jurisdiction from the revisions request, even beside an eligible charge", () => {
+      inPolk(
+        {
+          C1: {
+            iconSubmissionStatus: "REVISIONS_REQUESTED",
+            submitted: log(AUG_31),
+            revisionsRequested: log(SEP_1),
+          },
+        },
+        { withEligible: true },
+      );
+
+      expect(opportunity.jurisdictionStatus("POLK")).toEqual({
+        status: "REVISIONS_REQUESTED",
+        date: SEP_1,
+      });
+    });
+
+    it("leaves out the date when a sent-back charge has none", () => {
+      inPolk({ C1: { iconSubmissionStatus: "REVISIONS_REQUESTED" } });
+
+      expect(opportunity.jurisdictionStatus("POLK")).toEqual({
+        status: "REVISIONS_REQUESTED",
+      });
+    });
+
+    it.each(["IN_PROGRESS", "SUCCESS"] as const)(
+      "dates %s from when the backend loaded it",
+      (iconSubmissionStatus) => {
+        inPolk({
+          C1: { iconSubmissionStatus, __loadedAt: Timestamp.fromDate(SEP_2) },
+        });
+
+        expect(opportunity.jurisdictionStatus("POLK")).toEqual({
+          status: iconSubmissionStatus,
+          date: SEP_2,
+        });
+      },
+    );
+
+    it("dates a failure from the failed charge, even beside a later acceptance", () => {
+      inPolk({
+        C1: {
+          iconSubmissionStatus: "SUCCESS",
+          __loadedAt: Timestamp.fromDate(SEP_2),
+        },
+        C2: {
+          iconSubmissionStatus: "FAILURE",
+          errorMessage: "Invalid court case number",
+          __loadedAt: Timestamp.fromDate(SEP_1),
+        },
+      });
+
+      expect(opportunity.jurisdictionStatus("POLK")).toEqual({
+        status: "FAILURE",
+        date: SEP_1,
+        errorMessage: "Invalid court case number",
+      });
+    });
+
+    it("takes the date and error from the latest of two failed charges", () => {
+      inPolk({
+        C1: {
+          iconSubmissionStatus: "FAILURE",
+          errorMessage: "Invalid court case number",
+          __loadedAt: Timestamp.fromDate(SEP_2),
+        },
+        C2: {
+          iconSubmissionStatus: "FAILURE",
+          errorMessage: "ICON timed out",
+          __loadedAt: Timestamp.fromDate(SEP_1),
+        },
+      });
+
+      expect(opportunity.jurisdictionStatus("POLK")).toEqual({
+        status: "FAILURE",
+        date: SEP_2,
+        errorMessage: "Invalid court case number",
+      });
+    });
   });
 
   it("puts the report in review when any charge is with the supervisor", () => {
@@ -605,5 +877,26 @@ describe("charge statuses", () => {
       "SENT_BACK",
       "NEW",
     ]);
+  });
+});
+
+describe("creating an opportunity", () => {
+  beforeEach(() => {
+    rootStore = new RootStore();
+    rootStore.workflowsRootStore.opportunityConfigurationStore.mockHydrated();
+  });
+
+  // The updates subscription keeps its Firestore listener open while its data
+  // has an observer, so nothing should observe it until a view does.
+  it("leaves its updates subscription unobserved", () => {
+    const client = new Client(usIaEdAndSldEligibleClientRecord, rootStore);
+    const opportunity = new UsIaEarlyDischargeOpportunity(
+      client,
+      usIaEarlyDischargeRecordFixture,
+    );
+
+    expect(
+      getObserverTree(opportunity.updatesSubscription, "data").observers,
+    ).toBeUndefined();
   });
 });
