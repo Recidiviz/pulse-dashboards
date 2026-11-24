@@ -28,7 +28,7 @@ import {
 import { SignatureField } from "../primitives/SignatureField";
 import { useSAR } from "../SARContext";
 import type { PdfStyle } from "../SARPdfTemplate.types";
-import { border, color, font, space } from "../tokens";
+import { styles } from "./SignatureBlock.styles";
 
 /**
  * One signatory column. When the signature is in place it renders the typed
@@ -43,38 +43,13 @@ const SignatoryColumn: React.FC<{
 }> = ({ data, defaultTitle }) => {
   if (isSignatureComplete(data)) {
     return (
-      <View style={{ flex: 1 }}>
-        <View
-          style={{
-            height: 20,
-            justifyContent: "flex-end",
-            paddingBottom: space[2],
-            borderBottomWidth: border.width.thin,
-            borderBottomColor: color.text.default,
-            marginBottom: space[4],
-          }}
-        />
+      <View style={styles.column}>
+        <View style={[styles.signatureLine, styles.signedLine]} />
         {data.signature ? (
-          <Text
-            style={{
-              fontSize: font.size.md,
-              lineHeight: font.lineHeight.normal,
-            }}
-          >
-            /s/ {data.signature}
-          </Text>
+          <Text style={styles.signedText}>/s/ {data.signature}</Text>
         ) : null}
-        <Text
-          style={{
-            fontSize: font.size.md,
-            lineHeight: font.lineHeight.normal,
-          }}
-        >
-          {data.title}
-        </Text>
-        <Text
-          style={{ fontSize: font.size.md, lineHeight: font.lineHeight.normal }}
-        >
+        <Text style={styles.signedText}>{data.title}</Text>
+        <Text style={styles.signedText}>
           Date: {formatDisplayDate(data.lastSignedAt, { local: true })}
         </Text>
       </View>
@@ -82,25 +57,9 @@ const SignatoryColumn: React.FC<{
   }
 
   return (
-    <View style={{ flex: 1 }}>
-      <View
-        style={{
-          height: 20,
-          paddingBottom: space[2],
-          borderBottomWidth: border.width.thin,
-          borderBottomColor: color.text.default,
-        }}
-      />
-      <Text
-        style={{
-          fontSize: font.size.md,
-          fontWeight: font.weight.bold,
-          marginTop: space[4],
-          marginBottom: space[10],
-        }}
-      >
-        {defaultTitle}
-      </Text>
+    <View style={styles.column}>
+      <View style={styles.signatureLine} />
+      <Text style={styles.defaultTitle}>{defaultTitle}</Text>
       <SignatureField label="Printed Name:" />
       <SignatureField label="Date:" />
     </View>
@@ -117,12 +76,8 @@ export const SignatureBlock: React.FC<{ style?: PdfStyle }> = ({
   const { sar } = useSAR();
   return (
     <View style={style} wrap={false}>
-      <Text style={{ fontSize: font.size.xl, fontWeight: font.weight.medium }}>
-        Respectfully submitted,
-      </Text>
-      <View
-        style={{ flexDirection: "row", gap: space[24], marginTop: space[10] }}
-      >
+      <Text style={styles.submitted}>Respectfully submitted,</Text>
+      <View style={styles.signatories}>
         <SignatoryColumn
           data={officerSignatureData(sar)}
           defaultTitle="Probation & Parole Officer"
@@ -132,13 +87,7 @@ export const SignatureBlock: React.FC<{ style?: PdfStyle }> = ({
           defaultTitle="Unit Supervisor"
         />
       </View>
-      <Text
-        style={{
-          marginTop: space[4],
-          fontSize: font.size.md,
-          fontWeight: font.weight.bold,
-        }}
-      >
+      <Text style={styles.dateCreated}>
         Date Created: {formatDisplayDate(new Date(), { local: true })}
       </Text>
     </View>

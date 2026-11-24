@@ -20,31 +20,20 @@ import React from "react";
 
 import { formatJudgeName, formatPersonName } from "../../../../utils/utils";
 import { isPSRVictimImpactOnly } from "../../../SARDetails/utils";
+import { docNumber } from "../derive";
 import { useSAR } from "../SARContext";
 import type { PdfStyle } from "../SARPdfTemplate.types";
-import { border, color, font, space } from "../tokens";
+import { styles } from "./TopHeaderRow.styles";
 
+/** One labeled cell of the header row. divided draws the rule on its right. */
 const HeaderCell: React.FC<{
   label: string;
   value: string;
-  style?: PdfStyle;
-}> = ({ label, value, style = {} }) => (
-  <View
-    style={[
-      {
-        paddingTop: space[4],
-        paddingBottom: space[4],
-        paddingHorizontal: space[10],
-      },
-      style,
-    ]}
-  >
-    <Text style={{ fontSize: font.size.base, color: color.text.default }}>
-      {label}
-    </Text>
-    <Text style={{ fontSize: font.size.xxl, fontWeight: font.weight.medium }}>
-      {value}
-    </Text>
+  divided?: boolean;
+}> = ({ label, value, divided = false }) => (
+  <View style={divided ? [styles.cell, styles.dividedCell] : styles.cell}>
+    <Text style={styles.label}>{label}</Text>
+    <Text style={styles.value}>{value}</Text>
   </View>
 );
 
@@ -52,6 +41,7 @@ export const TopHeaderRow: React.FC<{ style?: PdfStyle }> = ({
   style = {},
 }) => {
   const { sar } = useSAR();
+  const docNum = docNumber(sar.externalId);
   const judge = sar.requestingJudgeName
     ? `Honorable ${formatJudgeName(sar.requestingJudgeName)}`
     : "—";
@@ -64,17 +54,7 @@ export const TopHeaderRow: React.FC<{ style?: PdfStyle }> = ({
     sar.reportType,
   );
   return (
-    <View
-      style={[
-        {
-          flexDirection: "row",
-          borderWidth: border.width.thin,
-          borderColor: color.border.strong,
-          borderRadius: border.radius.md,
-        },
-        style,
-      ]}
-    >
+    <View style={[styles.row, style]}>
       <HeaderCell
         label="Defendant"
         value={
@@ -82,28 +62,16 @@ export const TopHeaderRow: React.FC<{ style?: PdfStyle }> = ({
             ? formatPersonName(sar.client?.fullName)
             : "Unknown"
         }
-        style={{
-          borderRightWidth: border.width.thin,
-          borderRightColor: color.border.strong,
-          flex: 1,
-        }}
+        divided
       />
       {!victimImpactOnly && (
         <HeaderCell
           label="To"
           value={`${judge} / ${sar.division ? sar.division : "—"}`}
-          style={{
-            borderRightWidth: border.width.thin,
-            borderRightColor: color.border.strong,
-            flex: 1,
-          }}
+          divided
         />
       )}
-      <HeaderCell
-        label="Case Number"
-        value={`#${sar.externalId}`}
-        style={{ flex: 1 }}
-      />
+      <HeaderCell label="DOC Number" value={docNum ? `#${docNum}` : "—"} />
     </View>
   );
 };

@@ -150,6 +150,15 @@ export const insightDescriptionContext = (
     offense: sortedCharges(sar)[0]?.offense,
   });
 
+/**
+ * Returns the client's DOC number, the part of the SAR's external ID before
+ * the first "-". For example, an external ID of "1234567-20240115-2" gives
+ * "1234567". The rest of the ID is the DOC cycle start date and the report's
+ * index within that cycle.
+ */
+export const docNumber = (externalId?: string | null): string | null =>
+  externalId?.split("-")[0] || null;
+
 /** Whether the Risk Profile Summary card and the ORAS paragraph above it
  * render. Unlike the web view, the PDF also needs an assessment type to put in
  * the card's title, as the legacy report did. */

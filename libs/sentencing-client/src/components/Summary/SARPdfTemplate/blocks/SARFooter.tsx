@@ -18,10 +18,12 @@
 import { Text, View } from "@react-pdf/renderer";
 import React from "react";
 
-import { formattedClientName } from "../derive";
+import { formattedClientName, sortedCharges } from "../derive";
 import { useSAR } from "../SARContext";
 import type { PdfStyle } from "../SARPdfTemplate.types";
-import { border, color, font, space } from "../tokens";
+import { styles } from "./SARFooter.styles";
+
+const MAX_FOOTER_CAUSES = 3;
 
 /**
  * Fixed footer, declared once as a direct child of `<Page>` — react-pdf repeats
@@ -30,56 +32,29 @@ import { border, color, font, space } from "../tokens";
  */
 export const SARFooter: React.FC<{ style?: PdfStyle }> = ({ style = {} }) => {
   const { sar } = useSAR();
-  const causes = sar.charges
-    .map((c) => c.causeNum)
-    .filter(Boolean)
-    .map((n) => `#${n}`)
-    .join(", ");
+  // Several charges often share one cause number, so list each number once.
+  const causeNums = [
+    ...new Set(
+      sortedCharges(sar)
+        .map((c) => c.causeNum)
+        .filter(Boolean),
+    ),
+  ];
+  const causes =
+    causeNums
+      .slice(0, MAX_FOOTER_CAUSES)
+      .map((n) => `#${n}`)
+      .join(", ") + (causeNums.length > MAX_FOOTER_CAUSES ? ", ..." : "");
 
   const footerText = `Defendant: ${formattedClientName(sar)} | Cause: ${causes}`;
   return (
-    <View
-      style={[
-        {
-          flexDirection: "row",
-          justifyContent: "space-between",
-          position: "absolute",
-          fontSize: font.size.md,
-          bottom: 9,
-          left: 0,
-          right: 0,
-          textAlign: "center",
-          color: color.text.default,
-          borderTopWidth: border.width.regular,
-          borderTopColor: color.border.faint,
-          paddingTop: space[8],
-          paddingLeft: space.pageMargin.x,
-          paddingRight: space.pageMargin.x,
-        },
-        style,
-      ]}
-      fixed
-    >
+    <View style={[styles.footer, style]} fixed>
+      <Text style={styles.caseText}>{footerText}</Text>
       <Text
-        style={{
-          width: "90%",
-          textOverflow: "ellipsis",
-          textAlign: "left",
-          overflow: "hidden",
-          flexWrap: "nowrap",
-        }}
-      >
-        {footerText.length > 90 ? `${footerText.slice(0, 90)}...` : footerText}
-      </Text>
-      <Text
-        style={{
-          // Dynamic (render-callback) nodes don't inherit the Page font during
-          // their per-page relayout — without an explicit family this falls
-          // back to Helvetica.
-          fontFamily: font.family,
-          fontSize: font.size.md,
-        }}
-        render={({ pageNumber }) => `Page ${pageNumber}`}
+        style={styles.pageNumber}
+        render={({ pageNumber, totalPages }) =>
+          `Page ${pageNumber} of ${totalPages}`
+        }
       />
     </View>
   );
