@@ -53,12 +53,10 @@ export function UsAzRouter() {
           path={UsAzMoreInformation.ION.path}
           element={<PageMoreInfoION />}
         />
-        {residentFlags.usAzTprEligibility && (
-          <Route
-            path={UsAzMoreInformation.TPREligibility.path}
-            element={<PageMoreInfoTPREligibility />}
-          />
-        )}
+        <Route
+          path={UsAzMoreInformation.TPREligibility.path}
+          element={<PageMoreInfoTPREligibility />}
+        />
         {residentFlags.usAzClassification && (
           <Route path={UsAzClassificationPoints.path}>
             <Route index element={<PageClassification />} />

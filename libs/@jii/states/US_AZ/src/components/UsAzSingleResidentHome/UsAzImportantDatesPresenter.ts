@@ -58,6 +58,7 @@ export class UsAzImportantDatesPresenter {
     private displayedDates: UsAzDisplayedDates,
     private t: UsAzTFunction,
     private readonly residentFlags: ResidentFlags,
+    private readonly showTPREligibility = false,
   ) {
     makeAutoObservable(this, undefined, { autoBind: true });
   }
@@ -176,8 +177,12 @@ export class UsAzImportantDatesPresenter {
     }
 
     let goLink: string;
+    // If it's a TPR date and the person sees the TPR eligibility feature, use the new copy
+    if (approvalDateKey && this.showTPREligibility) {
+      goLink = this.t(($) => $.importantDates.goLinkEligibility);
+    }
     //all tentative cards use the same goLink copy
-    if (isTentative && approvalDateKey) {
+    else if (isTentative && approvalDateKey) {
       goLink = this.t(
         ($) => $.importantDates.dates[approvalDateKey].tentative.goLink,
       );
@@ -217,7 +222,7 @@ export class UsAzImportantDatesPresenter {
           ? entry.dateKey
           : undefined;
       const linkUrl =
-        this.residentFlags.usAzTprEligibility && approvalDateKey
+        this.showTPREligibility && approvalDateKey
           ? State.Resident.$.UsAzMoreInformation.TPREligibility.buildRelativePath(
               {},
             )
@@ -250,7 +255,7 @@ export class UsAzImportantDatesPresenter {
 
       // Only show the overlay for people without the TPR eligibility flag
       const overlay =
-        !this.residentFlags.usAzTprEligibility && approvalDateKey
+        !this.showTPREligibility && approvalDateKey
           ? this.buildOverlayCopy({
               approvalDateKey,
               isTentative,

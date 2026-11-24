@@ -34,6 +34,7 @@ import { useCommonTranslations, useUsAzTranslations } from "~@jii/translation";
 import { withPresenterManager } from "~hydration-utils";
 
 import { useUsAzInfoPageFooterContents } from "../../hooks/useUsAzInfoPageFooterContents";
+import { useUsAzSingleResidentContext } from "../UsAzSingleResidentContext/UsAzSingleResidentContext";
 import { TPREligibilityPresenter } from "./TPREligibilityPresenter";
 
 const LearnMoreButton = styled(GoButton)`
@@ -67,8 +68,19 @@ function usePresenter() {
   const metadata = useResidentMetadata("US_AZ");
   const { t } = useUsAzTranslations();
   const commonT = useCommonTranslations().t;
+  const { tprInfo } = useUsAzSingleResidentContext();
 
-  return new TPREligibilityPresenter(metadata, t, commonT);
+  if (!tprInfo) {
+    throw new Error("Missing expected release program type or date");
+  }
+
+  return new TPREligibilityPresenter(
+    metadata,
+    t,
+    commonT,
+    tprInfo.date,
+    tprInfo.releaseType,
+  );
 }
 
 export const TPREligibilityInfoPage = withPresenterManager({

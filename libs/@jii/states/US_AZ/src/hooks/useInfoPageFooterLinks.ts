@@ -27,11 +27,12 @@ import { useShowIONBanner } from "../components/IONReferral/useShowIONBanner";
 import { useUsAzSingleResidentContext } from "../components/UsAzSingleResidentContext/UsAzSingleResidentContext";
 
 export function useInfoPageFooterLinks(): Array<SimpleLinkProps> {
-  const { isDprQualified } = useUsAzSingleResidentContext();
+  const { isDprQualified, tprInfo } = useUsAzSingleResidentContext();
   const { t } = useUsAzTranslations();
   const { pathname } = useLocation();
   const pathParams = useTypedParams(State.Resident.UsAzMoreInformation);
   const showION = useShowIONBanner();
+
   const {
     residentFlags: { usAzClassification },
   } = useSingleResidentContext();
@@ -67,6 +68,17 @@ export function useInfoPageFooterLinks(): Array<SimpleLinkProps> {
         pathParams,
       ),
       children: t(($) => $.importantDates.moreInfo.heading),
+    });
+  }
+  if (
+    !!tprInfo &&
+    !matchPath(State.Resident.UsAzMoreInformation.TPREligibility.path, pathname)
+  ) {
+    links.push({
+      to: State.Resident.UsAzMoreInformation.TPREligibility.buildPath(
+        pathParams,
+      ),
+      children: t(($) => $.tprEligibility.footerLink),
     });
   }
   if (usAzClassification) {

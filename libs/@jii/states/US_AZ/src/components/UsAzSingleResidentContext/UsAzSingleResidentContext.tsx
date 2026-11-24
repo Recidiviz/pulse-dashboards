@@ -19,12 +19,15 @@ import { observer } from "mobx-react-lite";
 import { createContext, FC } from "react";
 import { Outlet } from "react-router-dom";
 
-import { useResidentMetadata } from "~@jii/data";
+import { useResidentMetadata, useSingleResidentContext } from "~@jii/data";
 import { UsAzResidentJiiData } from "~@jii/schemas";
 import { withPresenterManager } from "~hydration-utils";
 import { useRequiredContext } from "~utils";
 
-import { SingleResidentContextPresenter } from "./SingleResidentContextPresenter";
+import {
+  SingleResidentContextPresenter,
+  UsAzTprInfo,
+} from "./SingleResidentContextPresenter";
 
 export type UsAzResidentContext = {
   isDprQualified: boolean;
@@ -32,13 +35,15 @@ export type UsAzResidentContext = {
   isDtpApproved: boolean;
   displayedDates: SingleResidentContextPresenter["displayedDates"];
   metadata: UsAzResidentJiiData;
+  tprInfo: UsAzTprInfo | undefined;
 };
 
 const context = createContext<UsAzResidentContext | undefined>(undefined);
 
 function usePresenter() {
   const metadata = useResidentMetadata("US_AZ");
-  return new SingleResidentContextPresenter(metadata);
+  const { residentFlags } = useSingleResidentContext();
+  return new SingleResidentContextPresenter(metadata, residentFlags);
 }
 
 const ManagedComponent: FC<{ presenter: SingleResidentContextPresenter }> =
@@ -51,6 +56,7 @@ const ManagedComponent: FC<{ presenter: SingleResidentContextPresenter }> =
           isDtpApproved: presenter.isDtpApproved,
           metadata: presenter.metadata,
           displayedDates: presenter.displayedDates,
+          tprInfo: presenter.tprInfo,
         }}
       >
         <Outlet />

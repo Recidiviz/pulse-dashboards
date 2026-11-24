@@ -76,11 +76,27 @@ const expectedDprDates = {
   trToAddDate: new Date(2027, 2, 8),
 };
 
+const deniedStpDates: UsAzResidentJiiData = {
+  stateCode: "US_AZ",
+  acisTprDate: new Date(2026, 2, 2),
+  releaseProgramOpportunityType: "TPR",
+  tprApprovalStatus: "DENIED",
+  ...additionalFields,
+};
+
+const deniedDtpDates: UsAzResidentJiiData = {
+  stateCode: "US_AZ",
+  acisDtpDate: new Date(2026, 2, 2),
+  releaseProgramOpportunityType: "DTP",
+  dtpApprovalStatus: "DENIED",
+  ...additionalFields,
+};
+
 let presenter: SingleResidentContextPresenter;
 
 describe("DPR ineligible", () => {
   beforeEach(() => {
-    presenter = new SingleResidentContextPresenter(testData);
+    presenter = new SingleResidentContextPresenter(testData, {});
   });
 
   test("DPR qualified", () => {
@@ -98,10 +114,13 @@ describe("DPR ineligible", () => {
 
 describe("DPR qualified", () => {
   beforeEach(() => {
-    presenter = new SingleResidentContextPresenter({
-      ...testData,
-      isDprEligible: true,
-    });
+    presenter = new SingleResidentContextPresenter(
+      {
+        ...testData,
+        isDprEligible: true,
+      },
+      {},
+    );
   });
 
   test("DPR qualified", () => {
@@ -119,11 +138,14 @@ describe("DPR qualified", () => {
 
 describe("DPR active", () => {
   beforeEach(() => {
-    presenter = new SingleResidentContextPresenter({
-      ...testData,
-      isDprEligible: true,
-      hasAnyDprProgramCompleted: true,
-    });
+    presenter = new SingleResidentContextPresenter(
+      {
+        ...testData,
+        isDprEligible: true,
+        hasAnyDprProgramCompleted: true,
+      },
+      {},
+    );
   });
 
   test("DPR qualified", () => {
@@ -143,25 +165,31 @@ describe("approval status", () => {
   describe("isTprApproved", () => {
     it("is true only when tprApprovalStatus is APPROVED", () => {
       expect(
-        new SingleResidentContextPresenter({
-          ...testData,
-          tprApprovalStatus: "APPROVED",
-        }).isTprApproved,
+        new SingleResidentContextPresenter(
+          {
+            ...testData,
+            tprApprovalStatus: "APPROVED",
+          },
+          {},
+        ).isTprApproved,
       ).toBeTrue();
     });
 
     it("is false for any other tprApprovalStatus", () => {
       expect(
-        new SingleResidentContextPresenter({
-          ...testData,
-          tprApprovalStatus: "PENDING",
-        }).isTprApproved,
+        new SingleResidentContextPresenter(
+          {
+            ...testData,
+            tprApprovalStatus: "PENDING",
+          },
+          {},
+        ).isTprApproved,
       ).toBeFalse();
     });
 
     it("is false when tprApprovalStatus is missing", () => {
       expect(
-        new SingleResidentContextPresenter(testData).isTprApproved,
+        new SingleResidentContextPresenter(testData, {}).isTprApproved,
       ).toBeFalse();
     });
   });
@@ -169,35 +197,44 @@ describe("approval status", () => {
   describe("isDtpApproved", () => {
     it("is true only when dtpApprovalStatus is APPROVED", () => {
       expect(
-        new SingleResidentContextPresenter({
-          ...testData,
-          dtpApprovalStatus: "APPROVED",
-        }).isDtpApproved,
+        new SingleResidentContextPresenter(
+          {
+            ...testData,
+            dtpApprovalStatus: "APPROVED",
+          },
+          {},
+        ).isDtpApproved,
       ).toBeTrue();
     });
 
     it("is false for any other dtpApprovalStatus", () => {
       expect(
-        new SingleResidentContextPresenter({
-          ...testData,
-          dtpApprovalStatus: "DENIED",
-        }).isDtpApproved,
+        new SingleResidentContextPresenter(
+          {
+            ...testData,
+            dtpApprovalStatus: "DENIED",
+          },
+          {},
+        ).isDtpApproved,
       ).toBeFalse();
     });
 
     it("is false when dtpApprovalStatus is missing", () => {
       expect(
-        new SingleResidentContextPresenter(testData).isDtpApproved,
+        new SingleResidentContextPresenter(testData, {}).isDtpApproved,
       ).toBeFalse();
     });
   });
 
   it("tracks isTprApproved and isDtpApproved independently", () => {
-    const presenter = new SingleResidentContextPresenter({
-      ...testData,
-      tprApprovalStatus: "APPROVED",
-      dtpApprovalStatus: "PENDING",
-    });
+    const presenter = new SingleResidentContextPresenter(
+      {
+        ...testData,
+        tprApprovalStatus: "APPROVED",
+        dtpApprovalStatus: "PENDING",
+      },
+      {},
+    );
     expect(presenter.isTprApproved).toBeTrue();
     expect(presenter.isDtpApproved).toBeFalse();
   });
@@ -211,7 +248,7 @@ describe("displayedDates", () => {
       hasAnyDprProgramCompleted: false,
       ...additionalFields,
     };
-    presenter = new SingleResidentContextPresenter(allMissingDates);
+    presenter = new SingleResidentContextPresenter(allMissingDates, {});
     expect(presenter.displayedDates).toBeEmpty();
   });
 
@@ -223,7 +260,7 @@ describe("displayedDates", () => {
       acisTprDate: new Date(2026, 2, 2),
       ...additionalFields,
     };
-    presenter = new SingleResidentContextPresenter(allMissingDates);
+    presenter = new SingleResidentContextPresenter(allMissingDates, {});
     expect(presenter.displayedDates).toHaveLength(1);
     expect(presenter.displayedDates[0].dateKey).toEqual("tprDate");
   });
@@ -237,7 +274,7 @@ describe("displayedDates", () => {
       acisDtpDate: new Date(2026, 2, 3),
       ...additionalFields,
     };
-    presenter = new SingleResidentContextPresenter(allMissingDates);
+    presenter = new SingleResidentContextPresenter(allMissingDates, {});
     expect(presenter.displayedDates).toHaveLength(1);
     expect(presenter.displayedDates[0].dateKey).toEqual("dtpDate");
   });
@@ -251,20 +288,23 @@ describe("displayedDates", () => {
       dprDtpDate: new Date(2027, 2, 3),
       ...additionalFields,
     };
-    presenter = new SingleResidentContextPresenter(allMissingDates);
+    presenter = new SingleResidentContextPresenter(allMissingDates, {});
     expect(presenter.displayedDates).toHaveLength(1);
     expect(presenter.displayedDates[0].dateKey).toEqual("dtpDate");
   });
 
   describe("isTentative", () => {
     it("is true for an unapproved TPR date", () => {
-      presenter = new SingleResidentContextPresenter({
-        stateCode: "US_AZ",
-        isDprEligible: false,
-        hasAnyDprProgramCompleted: false,
-        acisTprDate: new Date(2026, 2, 2),
-        ...additionalFields,
-      });
+      presenter = new SingleResidentContextPresenter(
+        {
+          stateCode: "US_AZ",
+          isDprEligible: false,
+          hasAnyDprProgramCompleted: false,
+          acisTprDate: new Date(2026, 2, 2),
+          ...additionalFields,
+        },
+        {},
+      );
       expect(presenter.displayedDates[0]).toMatchObject({
         dateKey: "tprDate",
         isTentative: true,
@@ -272,14 +312,17 @@ describe("displayedDates", () => {
     });
 
     it("is false for an approved TPR date", () => {
-      presenter = new SingleResidentContextPresenter({
-        stateCode: "US_AZ",
-        isDprEligible: false,
-        hasAnyDprProgramCompleted: false,
-        acisTprDate: new Date(2026, 2, 2),
-        tprApprovalStatus: "APPROVED",
-        ...additionalFields,
-      });
+      presenter = new SingleResidentContextPresenter(
+        {
+          stateCode: "US_AZ",
+          isDprEligible: false,
+          hasAnyDprProgramCompleted: false,
+          acisTprDate: new Date(2026, 2, 2),
+          tprApprovalStatus: "APPROVED",
+          ...additionalFields,
+        },
+        {},
+      );
       expect(presenter.displayedDates[0]).toMatchObject({
         dateKey: "tprDate",
         isTentative: false,
@@ -287,13 +330,16 @@ describe("displayedDates", () => {
     });
 
     it("is true for an unapproved DTP date", () => {
-      presenter = new SingleResidentContextPresenter({
-        stateCode: "US_AZ",
-        isDprEligible: false,
-        hasAnyDprProgramCompleted: false,
-        acisDtpDate: new Date(2026, 2, 3),
-        ...additionalFields,
-      });
+      presenter = new SingleResidentContextPresenter(
+        {
+          stateCode: "US_AZ",
+          isDprEligible: false,
+          hasAnyDprProgramCompleted: false,
+          acisDtpDate: new Date(2026, 2, 3),
+          ...additionalFields,
+        },
+        {},
+      );
       expect(presenter.displayedDates[0]).toMatchObject({
         dateKey: "dtpDate",
         isTentative: true,
@@ -301,14 +347,17 @@ describe("displayedDates", () => {
     });
 
     it("is false for an approved DTP date", () => {
-      presenter = new SingleResidentContextPresenter({
-        stateCode: "US_AZ",
-        isDprEligible: false,
-        hasAnyDprProgramCompleted: false,
-        acisDtpDate: new Date(2026, 2, 3),
-        dtpApprovalStatus: "APPROVED",
-        ...additionalFields,
-      });
+      presenter = new SingleResidentContextPresenter(
+        {
+          stateCode: "US_AZ",
+          isDprEligible: false,
+          hasAnyDprProgramCompleted: false,
+          acisDtpDate: new Date(2026, 2, 3),
+          dtpApprovalStatus: "APPROVED",
+          ...additionalFields,
+        },
+        {},
+      );
       expect(presenter.displayedDates[0]).toMatchObject({
         dateKey: "dtpDate",
         isTentative: false,
@@ -316,17 +365,164 @@ describe("displayedDates", () => {
     });
 
     it("is false for non-approvable dates regardless of approval status", () => {
-      presenter = new SingleResidentContextPresenter({
-        stateCode: "US_AZ",
-        isDprEligible: false,
-        hasAnyDprProgramCompleted: false,
-        ercdDateV2: new Date(2026, 2, 5),
-        ...additionalFields,
-      });
+      presenter = new SingleResidentContextPresenter(
+        {
+          stateCode: "US_AZ",
+          isDprEligible: false,
+          hasAnyDprProgramCompleted: false,
+          ercdDateV2: new Date(2026, 2, 5),
+          ...additionalFields,
+        },
+        {},
+      );
       expect(presenter.displayedDates[0]).toMatchObject({
         dateKey: "ercdDate",
         isTentative: false,
       });
     });
+  });
+});
+
+describe("tprReleaseType", () => {
+  it("is the same as releaseProgramOpportunityType from metadata when it exists", () => {
+    presenter = new SingleResidentContextPresenter(
+      {
+        stateCode: "US_AZ",
+        releaseProgramOpportunityType: "TPR",
+        ...additionalFields,
+      },
+      {},
+    );
+    expect(presenter.tprReleaseType).toBe("TPR");
+
+    presenter = new SingleResidentContextPresenter(
+      {
+        stateCode: "US_AZ",
+        releaseProgramOpportunityType: "DTP",
+        ...additionalFields,
+      },
+      {},
+    );
+    expect(presenter.tprReleaseType).toBe("DTP");
+  });
+
+  it("infers release type from dates when releaseProgramOpportunityType is missing", () => {
+    presenter = new SingleResidentContextPresenter(
+      {
+        ...testData,
+        ...additionalFields,
+      },
+      {},
+    );
+    expect(presenter.tprReleaseType).toBe("DTP");
+
+    presenter = new SingleResidentContextPresenter(
+      {
+        stateCode: "US_AZ",
+        acisTprDate: new Date(2026, 2, 3),
+        ...additionalFields,
+      },
+      {},
+    );
+    expect(presenter.tprReleaseType).toBe("TPR");
+  });
+
+  it("returns undefined when there are no TPR dates and releaseProgramOpportunityType is missing", () => {
+    presenter = new SingleResidentContextPresenter(
+      {
+        stateCode: "US_AZ",
+        ...additionalFields,
+      },
+      {},
+    );
+    expect(presenter.tprReleaseType).toBeUndefined();
+  });
+});
+
+describe("tprIsDenied", () => {
+  test("true for DENIED TPR dates", () => {
+    presenter = new SingleResidentContextPresenter(deniedStpDates, {});
+    expect(presenter.tprIsDenied).toBeTrue();
+  });
+
+  test.each(["APPROVED", "NONE", "TENTATIVE"])(
+    "false for %s TPR dates",
+    (s) => {
+      presenter = new SingleResidentContextPresenter(
+        { ...deniedStpDates, tprApprovalStatus: s },
+        {},
+      );
+      expect(presenter.tprIsDenied).toBeFalse();
+    },
+  );
+
+  test("true for DENIED DTP dates", () => {
+    presenter = new SingleResidentContextPresenter(deniedDtpDates, {});
+    expect(presenter.tprIsDenied).toBeTrue();
+  });
+
+  test.each(["APPROVED", "NONE", "TENTATIVE"])(
+    "false for %s DTP dates",
+    (s) => {
+      presenter = new SingleResidentContextPresenter(
+        { ...deniedDtpDates, dtpApprovalStatus: s },
+        {},
+      );
+      expect(presenter.tprIsDenied).toBeFalse();
+    },
+  );
+});
+
+describe("tprInfo", () => {
+  test("returns TPR date when person has resident flag and non-denied TPR date", () => {
+    presenter = new SingleResidentContextPresenter(
+      { ...testData, acisDtpDate: undefined },
+      {
+        usAzTprEligibility: true,
+      },
+    );
+    expect(presenter.tprInfo?.releaseType).toBe("TPR");
+  });
+
+  test("returns DTP date when person has resident flag and non-denied DTP date", () => {
+    presenter = new SingleResidentContextPresenter(
+      { ...testData, acisTprDate: undefined },
+      {
+        usAzTprEligibility: true,
+      },
+    );
+    expect(presenter.tprInfo?.releaseType).toBe("DTP");
+  });
+
+  test("returns DTP date when person has resident flag and both dates", () => {
+    presenter = new SingleResidentContextPresenter(testData, {
+      usAzTprEligibility: true,
+    });
+    expect(presenter.tprInfo?.releaseType).toBe("DTP");
+  });
+
+  test("undefined when person doesn't have resident flag", () => {
+    presenter = new SingleResidentContextPresenter(testData, {});
+    expect(presenter.tprInfo).toBeUndefined();
+  });
+
+  test("undefined when person has no date", () => {
+    presenter = new SingleResidentContextPresenter(
+      { stateCode: "US_AZ", ...additionalFields },
+      { usAzTprEligibility: true },
+    );
+    expect(presenter.tprInfo).toBeUndefined();
+  });
+
+  test("undefined when person's date is denied", () => {
+    presenter = new SingleResidentContextPresenter(deniedStpDates, {
+      usAzTprEligibility: true,
+    });
+    expect(presenter.tprInfo).toBeUndefined();
+
+    presenter = new SingleResidentContextPresenter(deniedDtpDates, {
+      usAzTprEligibility: true,
+    });
+    expect(presenter.tprInfo).toBeUndefined();
   });
 });

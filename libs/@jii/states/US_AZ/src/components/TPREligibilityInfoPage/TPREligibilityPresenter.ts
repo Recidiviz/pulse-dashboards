@@ -45,26 +45,14 @@ type TprEligibilityReason =
  * and assembles the copy displayed on that page.
  */
 export class TPREligibilityPresenter {
-  private releaseType: "TPR" | "DTP";
-  private releaseDate: Date;
-
   constructor(
     private readonly metadata: UsAzResidentJiiData,
     private readonly t: UsAzTFunction,
     private readonly commonT: TFunction<"common">,
+    private readonly releaseDate: Date,
+    private readonly releaseType: "TPR" | "DTP",
   ) {
     makeAutoObservable(this);
-
-    const { releaseProgramOpportunityType, acisTprDate, acisDtpDate } =
-      metadata;
-    const date =
-      releaseProgramOpportunityType === "TPR" ? acisTprDate : acisDtpDate;
-    if (!releaseProgramOpportunityType || !date) {
-      throw new Error("Missing expected release program type or date");
-    }
-
-    this.releaseType = releaseProgramOpportunityType;
-    this.releaseDate = date;
   }
 
   /**

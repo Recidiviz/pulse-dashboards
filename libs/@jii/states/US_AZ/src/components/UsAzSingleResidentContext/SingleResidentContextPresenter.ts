@@ -17,6 +17,7 @@
 
 import { makeAutoObservable } from "mobx";
 
+import { ResidentFlags } from "~@jii/data";
 import { UsAzResidentJiiData } from "~@jii/schemas";
 import { dateStringSchema } from "~datatypes";
 
@@ -50,6 +51,8 @@ export interface UsAzDisplayedDate {
 }
 export type UsAzDisplayedDates = UsAzDisplayedDate[];
 
+export type UsAzTprInfo = { releaseType: "TPR" | "DTP"; date: Date };
+
 /**
  * Maps each normalized date ID to the resident_metadata field that holds
  * the corresponding non-DPR (TIS) date.
@@ -82,7 +85,10 @@ function capitalize<S extends string>(input: S) {
 }
 
 export class SingleResidentContextPresenter {
-  constructor(public metadata: UsAzResidentJiiData) {
+  constructor(
+    public metadata: UsAzResidentJiiData,
+    private residentFlags: ResidentFlags,
+  ) {
     makeAutoObservable(this);
   }
 
@@ -168,6 +174,7 @@ export class SingleResidentContextPresenter {
       const [field, date] = entry as [UsAzDateField, Date | undefined];
       if (!date) return [];
       if (field === "tprDate" && hasDtpDate) return [];
+      if (["tprDate", "dtpDate"].includes(field) && this.tprIsDenied) return [];
 
       // mark approval status for applicable dates
       let isTentative = false;
@@ -179,5 +186,73 @@ export class SingleResidentContextPresenter {
 
       return [{ dateKey: field, date, isTentative }];
     });
+  }
+
+  /**
+   * Return "TPR" or "DTP" depending on which transition program release type
+   * applies to this person, or undefined if this person doesn't have an applicable
+   * release type.
+   */
+  get tprReleaseType(): "TPR" | "DTP" | undefined {
+    // In certain rare cases, we may be missing releaseProgramOpportunityType.
+    // We use the presence of a DTP or TPR date to infer which release program the
+    // person should see.
+    if (this.metadata.releaseProgramOpportunityType) {
+      return this.metadata.releaseProgramOpportunityType;
+    } else if (this.activeDates.dtpDate) {
+      return "DTP";
+    } else if (this.activeDates.tprDate) {
+      return "TPR";
+    }
+    return;
+  }
+
+  /**
+   * Return true if the person has a transition program release (STP or DTP) date
+   * but the status of that date is DENIED.
+   */
+  get tprIsDenied(): boolean {
+    const hasTprReleaseType = !!this.tprReleaseType;
+    const isDtp = this.tprReleaseType === "DTP";
+    const activeDatesField = isDtp ? "dtpDate" : "tprDate";
+    const approvalStatusField = isDtp
+      ? "dtpApprovalStatus"
+      : "tprApprovalStatus";
+
+    return (
+      hasTprReleaseType &&
+      !!this.activeDates[activeDatesField] &&
+      this.metadata[approvalStatusField] === "DENIED"
+    );
+  }
+
+  /**
+   * Return the current resident's TPR release type and date if they are
+   * eligible for TPR and should see the TPR eligibility page.
+   * Otherwise, return undefined.
+   */
+  get tprInfo(): UsAzTprInfo | undefined {
+    const { tprReleaseType, displayedDates, tprIsDenied } = this;
+
+    const releaseProgramDateKey =
+      tprReleaseType === "TPR" ? "tprDate" : "dtpDate";
+
+    const date = displayedDates.find(
+      ({ dateKey }) => dateKey === releaseProgramDateKey,
+    )?.date;
+
+    if (
+      !this.residentFlags.usAzTprEligibility ||
+      !tprReleaseType ||
+      !date ||
+      tprIsDenied
+    ) {
+      return;
+    }
+
+    return {
+      releaseType: tprReleaseType,
+      date,
+    };
   }
 }

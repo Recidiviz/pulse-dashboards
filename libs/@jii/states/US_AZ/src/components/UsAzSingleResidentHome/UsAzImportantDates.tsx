@@ -54,11 +54,16 @@ const ManagedComponent: React.FC<{ presenter: UsAzImportantDatesPresenter }> =
   });
 
 function usePresenter() {
-  const { displayedDates } = useUsAzSingleResidentContext();
+  const { displayedDates, tprInfo } = useUsAzSingleResidentContext();
   const { t } = useUsAzTranslations();
   const { residentFlags } = useSingleResidentContext();
 
-  return new UsAzImportantDatesPresenter(displayedDates, t, residentFlags);
+  return new UsAzImportantDatesPresenter(
+    displayedDates,
+    t,
+    residentFlags,
+    !!tprInfo,
+  );
 }
 
 export const UsAzImportantDates = withPresenterManager({

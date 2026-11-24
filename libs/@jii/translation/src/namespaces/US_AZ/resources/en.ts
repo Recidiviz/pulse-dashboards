@@ -64,6 +64,7 @@ export default {
     missingDateMessage: "No date on record",
     upcomingDateMessage: `Your date is coming up soon! Remaining compliant with
     the criteria is the best way to keep your date from changing.`,
+    goLinkEligibility: "See which criteria you’ve met and what’s left to do",
     dates: {
       tprDate: {
         title: "Standard Transition Program (STP)",
@@ -1025,6 +1026,7 @@ This app cannot change your points, start a review, or send a message to staff.
     },
   },
   tprEligibility: {
+    footerLink: "My Transition Program release date",
     page: {
       backLink: "Back to my dates",
       learnMoreLink: {
