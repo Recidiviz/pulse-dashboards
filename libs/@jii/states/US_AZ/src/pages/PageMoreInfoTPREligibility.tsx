@@ -15,19 +15,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { useTypedParams } from "react-router-typesafe-routes/dom";
-
-import { BackLink } from "~@jii/common-ui";
-import { State } from "~@jii/paths";
+import { TPREligibilityInfoPage } from "../components/TPREligibilityInfoPage/TPREligibilityInfoPage";
 
 export function PageMoreInfoTPREligibility() {
-  const params = useTypedParams(State.Resident.UsAzMoreInformation);
-
-  return (
-    <div>
-      <BackLink to={State.Resident.buildPath(params)}>
-        Back to your dates
-      </BackLink>
-    </div>
-  );
+  return <TPREligibilityInfoPage />;
 }

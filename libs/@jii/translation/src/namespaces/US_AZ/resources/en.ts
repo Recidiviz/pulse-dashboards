@@ -1024,4 +1024,193 @@ This app cannot change your points, start a review, or send a message to staff.
       },
     },
   },
+  tprEligibility: {
+    page: {
+      backLink: "Back to my dates",
+      learnMoreLink: {
+        TPR: "Learn more about STP",
+        DTP: "Learn more about DTP",
+      },
+      programName: {
+        TPR: "Standard Transition Program",
+        DTP: "Drug Transition Program",
+      },
+      programAbbreviated: {
+        TPR: "STP",
+        DTP: "DTP",
+      },
+      approved: {
+        preface: {
+          TPR: `# What to focus on before your Standard Transition Program release date of {{releaseDate, formatFullDate}}**
+
+**Great work!** Time Comp confirmed you've met the criteria for earlier release through the Standard Transition Program. **Your date is approved.** One step left: your home plan.
+`,
+          DTP: `# What to focus on before your Drug Transition Program release date of {{releaseDate, formatFullDate}}**
+
+**Great work!** Time Comp confirmed you've met the criteria for earlier release through the Drug Transition Program. **Your date is approved.** One step left: your home plan.
+`,
+          nextStep: `Here’s what to keep in mind between now and then:
+
+## Be careful: these things can still affect your date
+
+- Disciplinary incidents between now and your release date can put the date at risk.
+- Being removed from a major program can affect your eligibility.
+- You must stay at Medium or Minimum custody.
+
+## Your next step
+
+- **Get your home plan approved — you won’t be released until it is.**
+    - The sooner, the better! Starting to work on this ASAP is essential to receiving up to 90 days.
+    - **Already approved?** This app can’t show updates about your home plan approval. If your COIII told you it’s approved, you’re set. If you’re not sure, check with your COIII.`,
+        },
+        metCriteriaHeader:
+          "## Criteria Time Comp confirmed ({{numMetCriteria}})",
+        postscript: `## Something look wrong? 
+
+The information on this page came from the ADCRR computer system on {{lastUpdatedDate, formatFullDate}}. It can take a few days to update here. If somthing looks wrong, wait a few days first. If it still doesn't change, ask your COIII. They can check your record.`,
+      },
+      tentative: {
+        whereYouStand: {
+          TPR: {
+            heading:
+              "# Where you stand for the Standard Transition Program criteria",
+            someCriteriaUnmet:
+              "The lists below show what you still need to do and what criteria you’ve already met to qualify for release through the Standard Transition Program. If you meet all the criteria, the earliest you could go home is {{releaseDate, formatFullDate}} ({{distanceFromToday}}). This date is **tentative**, not approved yet.",
+            allCriteriaMet:
+              "**Great work! You meet all the criteria to qualify.** The earliest you could go home through the Standard Transition Program is {{releaseDate, formatFullDate}} ({{distanceFromToday}}). But be careful: this date is still **tentative**, not guaranteed. Keep meeting every criterion below until Time Comp reviews your case. For example, a new major disciplinary could cost you this date.",
+          },
+          DTP: {
+            heading:
+              "# Where you stand for the Drug Transition Program criteria",
+            someCriteriaUnmet:
+              "The lists below show what you still need to do and what criteria you’ve already met to qualify for release through the Drug Transition Program. If you meet all the criteria, the earliest you could go home is {{releaseDate, formatFullDate}} ({{distanceFromToday}}). This date is **tentative**, not approved yet.",
+            allCriteriaMet:
+              "**Great work! You meet all the criteria to qualify.** The earliest you could go home through the Drug Transition Program is {{releaseDate, formatFullDate}} ({{distanceFromToday}}). But be careful: this date is still **tentative**, not guaranteed. Keep meeting every criterion below until Time Comp reviews your case. For example, a new major disciplinary could cost you this date.",
+          },
+        },
+        whatHappensNext: `## What happens next
+      
+Your date is **tentative**. That means it is not approved yet. Time Comp will review your case around 6 months before your date. If you meet all the criteria then, your date becomes **approved**. If not, this date will be removed.`,
+        unmetCriteriaHeader: "## Still to do",
+        metCriteriaHeader:
+          "## Criteria you've already met ({{numMetCriteria}})",
+        postscript: `## Later: your home plan
+
+- **Get an approved home plan**
+    - You can’t finish this yet. A home plan can only be approved in the last 6 months before release. Time Comp doesn’t need it to approve your date.
+    - After your date is approved, your home plan is the main thing between you and the gate. Start thinking about where you’ll live now. Starting early helps you get your full 90 days.
+
+## Something look wrong? 
+
+The information on this page came from the ADCRR computer system on {{lastUpdatedDate, formatFullDate}}. It can take a few days to update here. If something looks wrong, wait a few days first. If it still doesn't change, ask your COIII. They can check your record.`,
+      },
+    },
+
+    unmetCriteria: {
+      SIGNED_RELEASE_PROGRAM_AGREEMENT_FORM: {
+        label: "Sign the Transition Program agreement form",
+        description: `Talk to your COIII to sign it.
+
+    - **Already signed?** Our records sometimes miss signed forms. Tell your COIII so they can fix your record.`,
+      },
+      US_AZ_ENROLLED_IN_OR_MEETS_MANDATORY_LITERACY_TPR: {
+        label: "Complete the Mandatory Literacy requirement",
+        description:
+          "Unless you have an exemption. Ask your COIII or Education staff how to sign up.",
+      },
+      US_AZ_ENROLLED_IN_OR_MEETS_MANDATORY_LITERACY_DTP: {
+        label: "Enroll in Mandatory Literacy",
+        description:
+          "You need to be enrolled to qualify. To be released on your earliest possible date, you’ll also need to complete it. Ask your COIII or Education staff how to sign up.",
+      },
+      CUSTODY_LEVEL_IS_MINIMUM_OR_MEDIUM: {
+        label: "Get classified as Medium or Minimum custody",
+        description: `See [this page]({{classificationLink}}) to view your current points, levels, and learn how Classification works.`,
+      },
+      US_AZ_NO_MAJOR_NONVIOLENT_INCARCERATION_VIOLATION_WITHIN_6_MONTHS_OF_CSBD:
+        {
+          label: "No Major Class A or B violations for 6 months",
+          description: "Stay disciplinary-free in order to qualify.",
+        },
+      US_AZ_NO_ACTIVE_FELONY_DETAINERS: {
+        label: "Resolve your felony hold, detainer, or warrant",
+        description:
+          "Our records show at least one. Ask your COIII what it is and what you can do about it.",
+      },
+      US_AZ_TPR_DATE_AT_LEAST_24_MONTHS_SINCE_LAST_CSED: {
+        label: "Wait until it has been 24 months since your last CSED",
+        description:
+          "You cannot qualify for Transition Release until it has been that long.",
+      },
+      US_AZ_NO_UNSATISFACTORY_PROGRAM_RATINGS_WITHIN_3_MONTHS: {
+        label:
+          "You can’t have any unsatisfactory work or program ratings within 3 months of your CSBD / TR to ADD",
+      },
+      NO_PROGRAM_REFUSALS_REMOVALS: {
+        label:
+          "You cannot have refused or been removed from a major program for poor behavior within the last 18 months, unless you later successfully reenrolled and completed it",
+      },
+      NO_DISQUALIFYING_SEX_OFFENSES: {
+        label:
+          "You can’t have any past arrests, convictions, or requirements to register for sex offenses",
+      },
+      NO_DISQUALIFYING_DCAC: {
+        label:
+          "You can’t have a history of Dangerous Crimes Against Children (A.R.S. §13-705)",
+      },
+      NO_ICE_DETAINER: {
+        label:
+          "You must be a US Citizen or a legal permanent resident without an ICE detainer.",
+      },
+    },
+    genericUnmetCriteriaDescription:
+      "Our records show you may not meet this. Talk to your COIII.",
+    metCriteria: {
+      SIGNED_RELEASE_PROGRAM_AGREEMENT_FORM: {
+        label: "Transition Program agreement form signed",
+      },
+      US_AZ_ENROLLED_IN_OR_MEETS_MANDATORY_LITERACY_TPR: {
+        label: "Mandatory Literacy requirement met, or you have an exemption",
+      },
+      US_AZ_ENROLLED_IN_OR_MEETS_MANDATORY_LITERACY_DTP: {
+        label:
+          "Enrolled in, completed, or have an exemption from Mandatory Literacy",
+      },
+      CUSTODY_LEVEL_IS_MINIMUM_OR_MEDIUM: {
+        label:
+          "Classified as Medium or Minimum custody. Stay at Medium or Minimum to keep your date.",
+      },
+      US_AZ_NO_UNSATISFACTORY_PROGRAM_RATINGS_WITHIN_3_MONTHS: {
+        label:
+          "No unsatisfactory work or program ratings within 3 months of your CSBD / TR to ADD",
+      },
+      US_AZ_NO_MAJOR_NONVIOLENT_INCARCERATION_VIOLATION_WITHIN_6_MONTHS_OF_CSBD:
+        {
+          label:
+            "No Major Class A or B violations in the last 6 months, and no ineligible Major disciplinary violations during this incarceration. Be careful! A new ticket could cost you your date.",
+        },
+      NO_PROGRAM_REFUSALS_REMOVALS: {
+        label:
+          "No refusals or removals from a major program for poor behavior in the last 18 months",
+      },
+      US_AZ_NO_ACTIVE_FELONY_DETAINERS: {
+        label: "No felony holds, detainers, or warrants",
+      },
+      US_AZ_TPR_DATE_AT_LEAST_24_MONTHS_SINCE_LAST_CSED: {
+        label:
+          "If you have participated in the Transition Program before, your Transition Program release date is at least 24 months after your last CSED",
+      },
+      NO_DISQUALIFYING_SEX_OFFENSES: {
+        label:
+          "No past arrests, convictions, or registration requirements for sex offenses",
+      },
+      NO_DISQUALIFYING_DCAC: {
+        label:
+          "No history of Dangerous Crimes Against Children (A.R.S. §13-705)",
+      },
+      NO_ICE_DETAINER: {
+        label: "US Citizen or legal permanent resident, with no ICE detainer",
+      },
+    },
+  },
 };

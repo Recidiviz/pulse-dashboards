@@ -24,6 +24,31 @@ import {
   usAzResidentCommonSchema,
 } from "~datatypes";
 
+export const usAzTprEligibilityReasons = [
+  "CUSTODY_LEVEL_IS_MINIMUM_OR_MEDIUM",
+  "US_AZ_ENROLLED_IN_OR_MEETS_MANDATORY_LITERACY_DTP",
+  "US_AZ_ENROLLED_IN_OR_MEETS_MANDATORY_LITERACY_TPR",
+  "US_AZ_NO_ACTIVE_FELONY_DETAINERS",
+  "US_AZ_NO_MAJOR_NONVIOLENT_INCARCERATION_VIOLATION_WITHIN_6_MONTHS_OF_CSBD",
+  "US_AZ_NO_UNSATISFACTORY_PROGRAM_RATINGS_WITHIN_3_MONTHS",
+  "US_AZ_TPR_DATE_AT_LEAST_24_MONTHS_SINCE_LAST_CSED",
+] as const;
+export type UsAzTprEligibilityReason =
+  (typeof usAzTprEligibilityReasons)[number];
+
+const eligibilityReasonSchema = z
+  .array(z.object({ criteriaName: z.string() }))
+  .nullish()
+  // Turn null or undefined into an empty array;
+  // discard criteria names not in the enum
+  .transform((arr) =>
+    (arr ?? [])
+      .map(({ criteriaName }) => criteriaName)
+      .filter((c): c is UsAzTprEligibilityReason =>
+        usAzTprEligibilityReasons.includes(c as UsAzTprEligibilityReason),
+      ),
+  );
+
 export const usAzStateDataSchema = usAzResidentCommonSchema.extend({
   lastUpdatedDate: nullishAsUndefined(dateStringSchema),
   tprApprovalStatus: nullishAsUndefined(z.string()),
@@ -55,6 +80,17 @@ export const usAzStateDataSchema = usAzResidentCommonSchema.extend({
   irAssignedRiskLevelNumeric: nullishAsUndefined(z.string()),
   mostRecentClassificationType: nullishAsUndefined(
     z.enum(["INITIAL", "RECLASSIFICATION"]),
+  ),
+
+  releaseProgramOpportunityType: nullishAsUndefined(z.enum(["DTP", "TPR"])),
+  isReleaseProgramEligible: nullishAsUndefined(z.boolean()),
+  isReleaseProgramAlmostEligible: nullishAsUndefined(z.boolean()),
+  // Lists of criteria used for TPR Eligibility
+  ineligibleReleaseProgramReasons: eligibilityReasonSchema,
+  eligibleReleaseProgramReasons: eligibilityReasonSchema,
+  hasApprovedHomePlan: nullishAsUndefined(z.boolean()).default(false),
+  signedReleaseProgramAgreementForm: nullishAsUndefined(z.boolean()).default(
+    false,
   ),
 });
 export type UsAzResidentJiiData = z.output<typeof usAzStateDataSchema>;

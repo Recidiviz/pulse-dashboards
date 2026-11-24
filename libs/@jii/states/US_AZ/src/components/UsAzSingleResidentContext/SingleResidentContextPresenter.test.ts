@@ -19,6 +19,14 @@ import { UsAzResidentJiiData } from "~@jii/schemas";
 
 import { SingleResidentContextPresenter } from "./SingleResidentContextPresenter";
 
+// These are not relevant to the data under test but are required for typechecking
+const additionalFields = {
+  ineligibleReleaseProgramReasons: [],
+  eligibleReleaseProgramReasons: [],
+  hasApprovedHomePlan: false,
+  signedReleaseProgramAgreementForm: false,
+};
+
 const testData: UsAzResidentJiiData = {
   stateCode: "US_AZ",
   isDprEligible: false,
@@ -40,6 +48,7 @@ const testData: UsAzResidentJiiData = {
   dprCsedDate: new Date(2027, 2, 6),
   dprAddDate: new Date(2027, 2, 7),
   dprTrToAddDate: new Date(2027, 2, 8),
+  ...additionalFields,
 };
 
 // these are parsed versions of the raw strings
@@ -200,6 +209,7 @@ describe("displayedDates", () => {
       stateCode: "US_AZ",
       isDprEligible: false,
       hasAnyDprProgramCompleted: false,
+      ...additionalFields,
     };
     presenter = new SingleResidentContextPresenter(allMissingDates);
     expect(presenter.displayedDates).toBeEmpty();
@@ -211,6 +221,7 @@ describe("displayedDates", () => {
       isDprEligible: false,
       hasAnyDprProgramCompleted: false,
       acisTprDate: new Date(2026, 2, 2),
+      ...additionalFields,
     };
     presenter = new SingleResidentContextPresenter(allMissingDates);
     expect(presenter.displayedDates).toHaveLength(1);
@@ -224,6 +235,7 @@ describe("displayedDates", () => {
       hasAnyDprProgramCompleted: false,
       acisTprDate: new Date(2026, 2, 2),
       acisDtpDate: new Date(2026, 2, 3),
+      ...additionalFields,
     };
     presenter = new SingleResidentContextPresenter(allMissingDates);
     expect(presenter.displayedDates).toHaveLength(1);
@@ -237,6 +249,7 @@ describe("displayedDates", () => {
       hasAnyDprProgramCompleted: true,
       dprTprDate: new Date(2027, 2, 2),
       dprDtpDate: new Date(2027, 2, 3),
+      ...additionalFields,
     };
     presenter = new SingleResidentContextPresenter(allMissingDates);
     expect(presenter.displayedDates).toHaveLength(1);
@@ -250,6 +263,7 @@ describe("displayedDates", () => {
         isDprEligible: false,
         hasAnyDprProgramCompleted: false,
         acisTprDate: new Date(2026, 2, 2),
+        ...additionalFields,
       });
       expect(presenter.displayedDates[0]).toMatchObject({
         dateKey: "tprDate",
@@ -264,6 +278,7 @@ describe("displayedDates", () => {
         hasAnyDprProgramCompleted: false,
         acisTprDate: new Date(2026, 2, 2),
         tprApprovalStatus: "APPROVED",
+        ...additionalFields,
       });
       expect(presenter.displayedDates[0]).toMatchObject({
         dateKey: "tprDate",
@@ -277,6 +292,7 @@ describe("displayedDates", () => {
         isDprEligible: false,
         hasAnyDprProgramCompleted: false,
         acisDtpDate: new Date(2026, 2, 3),
+        ...additionalFields,
       });
       expect(presenter.displayedDates[0]).toMatchObject({
         dateKey: "dtpDate",
@@ -291,6 +307,7 @@ describe("displayedDates", () => {
         hasAnyDprProgramCompleted: false,
         acisDtpDate: new Date(2026, 2, 3),
         dtpApprovalStatus: "APPROVED",
+        ...additionalFields,
       });
       expect(presenter.displayedDates[0]).toMatchObject({
         dateKey: "dtpDate",
@@ -304,6 +321,7 @@ describe("displayedDates", () => {
         isDprEligible: false,
         hasAnyDprProgramCompleted: false,
         ercdDateV2: new Date(2026, 2, 5),
+        ...additionalFields,
       });
       expect(presenter.displayedDates[0]).toMatchObject({
         dateKey: "ercdDate",
