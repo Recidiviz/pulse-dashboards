@@ -19,28 +19,14 @@ import { spacing, typography } from "@recidiviz/design-system";
 import { rem } from "polished";
 import styled from "styled-components";
 
+import { ProgressBar } from "~@jii/common-ui";
 import { useUsNeTranslations } from "~@jii/translation";
 import { palette } from "~design-system";
 
 const Container = styled.div``;
 
-const Wrapper = styled.div`
-  width: 100%;
-  height: ${rem(40)};
-  background-color: ${palette.slate20};
-  border-radius: ${rem(4)};
-  overflow: hidden;
-  margin: ${rem(spacing.sm)} 0 ${rem(spacing.xs)} 0;
-`;
-
-const Fill = styled.div<{ $percentage: number }>`
-  width: ${(props) => props.$percentage}%;
-  height: 100%;
-  background-color: ${palette.signal.links};
-  transition: width 0.3s ease;
-`;
-
 const Footer = styled.div`
+  margin-top: ${rem(spacing.xs)};
   display: flex;
   justify-content: space-between;
   ${typography.Sans14};
@@ -68,9 +54,7 @@ export function ChecklistProgressBar({
 
   return (
     <Container>
-      <Wrapper>
-        <Fill $percentage={progressPercentage} />
-      </Wrapper>
+      <ProgressBar percentDone={progressPercentage} />
       <Footer>
         <span>
           {t(($) => $.reentryChecklist.progressBar.sectionsComplete, {
