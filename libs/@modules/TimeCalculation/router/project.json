@@ -1,0 +1,33 @@
+{
+  "name": "@modules/TimeCalculation/router",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/@modules/TimeCalculation/router/src",
+  "projectType": "library",
+  "tags": ["scope:server"],
+  "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "commands": [
+          "tsc -p ./tsconfig.lib.json",
+          "tsc -p ./tsconfig.spec.json"
+        ],
+        "cwd": "{projectRoot}"
+      },
+      "dependsOn": [
+        {
+          "projects": ["@modules/TimeCalculation/prisma"],
+          "target": "prisma-generate"
+        }
+      ]
+    },
+    "test": {
+      "dependsOn": [
+        {
+          "projects": ["@modules/TimeCalculation/prisma"],
+          "target": "prisma-generate"
+        }
+      ]
+    }
+  }
+}

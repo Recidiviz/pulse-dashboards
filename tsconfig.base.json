@@ -102,6 +102,12 @@
       "~@modules/Classification/router": [
         "./libs/@modules/Classification/router/src/index.ts"
       ],
+      "~@modules/TimeCalculation/prisma": [
+        "./libs/@modules/TimeCalculation/prisma/src/index.ts"
+      ],
+      "~@modules/TimeCalculation/router": [
+        "./libs/@modules/TimeCalculation/router/src/index.ts"
+      ],
       "~@modules/UserSettings/prisma": [
         "./libs/@modules/UserSettings/prisma/src/index.ts"
       ],

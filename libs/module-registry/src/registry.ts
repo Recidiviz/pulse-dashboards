@@ -39,6 +39,13 @@ const moduleRegistry = [
     featureVariants: [],
   },
   {
+    moduleName: "TimeCalculation",
+    description:
+      "Serves each state's sentence time calculations to its Time Calc pages",
+    enabledTenants: ["US_AZ", "US_NV"],
+    featureVariants: [],
+  },
+  {
     moduleName: "Classification",
     description:
       "A general-purpose module for tracking classification outcomes",

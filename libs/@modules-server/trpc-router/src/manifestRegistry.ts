@@ -23,6 +23,7 @@ import {
 
 import { moduleRouter as calendarRouter } from "~@modules/Calendar/router";
 import { moduleRouter as classificationRouter } from "~@modules/Classification/router";
+import { moduleRouter as timeCalculationRouter } from "~@modules/TimeCalculation/router";
 import { moduleRouter as userSettingsRouter } from "~@modules/UserSettings/router";
 import { moduleRouter as usTnReclassificationRouter } from "~@modules/UsTnReclassification/router";
 import { mergeRouters, router } from "~@modules-server/trpc-base";
@@ -34,6 +35,7 @@ type ModuleRouters = Partial<Record<ModuleName, ModuleRouter>>;
 export const MODULE_ROUTERS = {
   Calendar: calendarRouter,
   Classification: classificationRouter,
+  TimeCalculation: timeCalculationRouter,
   UserSettings: userSettingsRouter,
   UsTnReclassification: usTnReclassificationRouter,
 } as const satisfies ModuleRouters;

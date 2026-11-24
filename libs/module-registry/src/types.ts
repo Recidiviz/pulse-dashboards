@@ -18,7 +18,13 @@
 // TODO: hoist FV types out of staff app
 type FeatureVariant = string;
 // TODO: hoist TenantIds out of staff app
-export type TenantId = "RECIDIVIZ" | "US_CO" | "US_MI" | "US_TN";
+export type TenantId =
+  | "RECIDIVIZ"
+  | "US_AZ"
+  | "US_CO"
+  | "US_MI"
+  | "US_NV"
+  | "US_TN";
 
 export type ModuleRegistryRecord = {
   moduleName: string;
