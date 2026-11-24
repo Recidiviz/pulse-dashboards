@@ -18,7 +18,7 @@
 import React from "react";
 import { View } from "react-native";
 
-import PrimaryButton from "~@meetings/app/shared/ui/PrimaryButton";
+import { Button } from "~@meetings/app/shared/ui/Button";
 import { Typography } from "~@meetings/app/shared/ui/Typography";
 
 type NoAccessErrorProps = {
@@ -45,7 +45,14 @@ export function NoAccessError({
           {errorMessage ??
             "You do not have permission to access the Meetings app. Please contact your administrator to request access."}
         </Typography>
-        <PrimaryButton onPress={nextAction} label={nextActionButtonLabel} />
+        <Button
+          variant="primary"
+          className="mb-3 w-80 self-center"
+          size="lg"
+          onPress={nextAction}
+        >
+          {nextActionButtonLabel}
+        </Button>
       </View>
     </View>
   );

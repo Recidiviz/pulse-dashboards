@@ -71,6 +71,7 @@ export function SetupMicrophone() {
         <View className="mb-4 mt-auto flex flex-col-reverse gap-2 md:mt-0 md:flex-row">
           <Button
             variant="primary"
+            size="md"
             className="w-full md:w-fit"
             onPress={() => setNextStep(OnboardingStep.HowItWorks)}
           >
@@ -78,6 +79,7 @@ export function SetupMicrophone() {
           </Button>
           <Button
             variant="secondary"
+            size="md"
             className="w-full md:w-fit"
             onPress={() => {
               track("onboarding_mic_not_working_clicked", {

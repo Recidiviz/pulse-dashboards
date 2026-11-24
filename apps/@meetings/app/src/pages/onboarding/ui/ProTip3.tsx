@@ -62,6 +62,7 @@ export function ProTip3() {
         </DescriptionContainer>
         <Button
           variant="primary"
+          size="md"
           className="mt-auto w-full md:mt-0 md:w-fit"
           onPress={() => setNextStep(OnboardingStep.ProTip4)}
         >

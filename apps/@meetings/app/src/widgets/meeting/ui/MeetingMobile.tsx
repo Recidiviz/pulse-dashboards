@@ -583,6 +583,7 @@ const MeetingMobile = ({
           <Button
             variant="primary"
             icon={{ icon: PlaySvg }}
+            size="md"
             onPress={() => {
               trackMeetingEvent("audio_player_opened");
               setIsPlayerVisible(true);

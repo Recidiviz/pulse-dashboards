@@ -61,6 +61,7 @@ const MeetingsPlaceholder = ({
           <Button
             variant="primary"
             icon={{ icon: PlusIcon, className: "!size-4" }}
+            size="md"
             onPress={handleCreateMeeting}
           >
             Meeting

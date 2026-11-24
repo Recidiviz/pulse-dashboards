@@ -23,7 +23,6 @@ import {
   type ScrollViewInstance,
   View,
 } from "react-native";
-import ChevronLeftIcon from "react-native-heroicons/outline/ChevronLeftIcon";
 import ClockIcon from "react-native-heroicons/outline/ClockIcon";
 import PrinterIcon from "react-native-heroicons/solid/PrinterIcon";
 
@@ -47,7 +46,7 @@ import {
   getInitials,
   humanReadableTitleCase,
 } from "~@meetings/app/shared/lib/format";
-import { BlockLink } from "~@meetings/app/shared/ui/BlockLink";
+import { BackLink } from "~@meetings/app/shared/ui/BackLink";
 import { Button } from "~@meetings/app/shared/ui/Button";
 import { FadeContainer } from "~@meetings/app/shared/ui/FadeContainer";
 import { useSnackbarBottomOffset } from "~@meetings/app/shared/ui/Snackbar";
@@ -191,15 +190,11 @@ const MeetingDesktop = ({
       {header}
       <View className="flex-1 grow flex-row border-t border-subtle">
         <View className="w-52 shrink-0 pl-6 pt-12">
-          <BlockLink
-            className="flex flex-row items-center gap-2"
+          <BackLink
             screen={profileScreen}
             params={profileParams}
             action={StackActions.popTo(profileScreen, profileParams)}
-          >
-            <ChevronLeftIcon className="size-3 stroke-tertiary stroke-[3px]" />
-            <Typography variant="body-s-medium">Back</Typography>
-          </BlockLink>
+          />
           <FadeContainer
             isVisible={scrollTip.isVisible}
             duration={400}
@@ -268,6 +263,7 @@ const MeetingDesktop = ({
                 <Button
                   variant="primary"
                   icon={{ icon: PlaySvg }}
+                  size="md"
                   onPress={() => {
                     trackMeetingEvent("audio_player_opened");
                     setIsPlayerVisible(true);

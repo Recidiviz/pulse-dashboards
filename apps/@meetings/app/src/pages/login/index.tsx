@@ -29,7 +29,7 @@ import LogoSvg from "~@meetings/app/shared/assets/icons/logo.svg";
 import { env } from "~@meetings/app/shared/config";
 import { isAccessDeniedError } from "~@meetings/app/shared/lib/auth";
 import { useSetDocumentTitle } from "~@meetings/app/shared/lib/platform";
-import PrimaryButton from "~@meetings/app/shared/ui/PrimaryButton";
+import { Button } from "~@meetings/app/shared/ui/Button";
 import { Typography } from "~@meetings/app/shared/ui/Typography";
 import { NoAccessError } from "~@meetings/app/widgets/no-access";
 
@@ -123,7 +123,14 @@ export function LoginScreen({ onSkipAuth }: { onSkipAuth?: () => void }) {
             Sign In to Recidiviz
           </Typography>
 
-          <PrimaryButton label="Continue" onPress={handleContinue} />
+          <Button
+            variant="primary"
+            className="mb-3 w-80 self-center"
+            size="lg"
+            onPress={handleContinue}
+          >
+            Continue
+          </Button>
 
           {/* Skip Auth Link for Local Mode */}
           {env.EXPO_PUBLIC_LOCAL_MODE && (
@@ -143,11 +150,9 @@ export function LoginScreen({ onSkipAuth }: { onSkipAuth?: () => void }) {
         <Typography variant="body-s-regular" className="!text-gray-400">
           Restricted to authorized users
         </Typography>
-        <TouchableOpacity onPress={openSheet}>
-          <Typography variant="body-s-medium" className="ml-1 text-[#4D5255]">
-            Learn more
-          </Typography>
-        </TouchableOpacity>
+        <Button onPress={openSheet} variant="ghost">
+          Learn more
+        </Button>
       </View>
       <LearnMoreModal
         visible={learnMoreModalVisible}

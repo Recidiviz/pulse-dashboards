@@ -43,7 +43,8 @@ const MyErrorFallback: React.FC<FallbackProps> = ({ resetError }) => (
     <Button
       variant="primary"
       onPress={resetError}
-      className="mb-3 w-80 self-center py-4"
+      className="mb-3 w-80 self-center"
+      size="lg"
     >
       Back to Home
     </Button>

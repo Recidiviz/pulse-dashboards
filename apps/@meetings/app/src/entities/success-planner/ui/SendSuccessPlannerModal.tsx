@@ -79,10 +79,15 @@ export function SendSuccessPlannerModal({
           </View>
         )}
         <Modal.Actions className="mt-2">
-          <Button variant="secondary" onPress={onCancel}>
+          <Button variant="secondary" onPress={onCancel} size="md">
             Cancel
           </Button>
-          <Button variant="primary" loading={isSending} onPress={onSend}>
+          <Button
+            variant="primary"
+            loading={isSending}
+            onPress={onSend}
+            size="md"
+          >
             {copy.action}
           </Button>
         </Modal.Actions>

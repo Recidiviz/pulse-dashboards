@@ -55,7 +55,7 @@ export function MicErrorModal({ onClose, errorType, visible }: Props) {
         {message}
       </Typography>
       <View className="flex w-full flex-row justify-end">
-        <Button variant="primary" className="w-fit" onPress={onClose}>
+        <Button variant="primary" size="md" className="w-fit" onPress={onClose}>
           Try Again
         </Button>
       </View>

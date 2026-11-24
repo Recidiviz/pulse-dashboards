@@ -149,7 +149,7 @@ function CaseNoteEditor({
             onPress={handleSave}
             loading={updateNotesMutation.isPending}
             disabled={!isDirty}
-            className="my-4 py-3"
+            size="md"
           >
             Save
           </Button>

@@ -35,11 +35,14 @@ module.exports = {
     extend: {
       colors: {
         brand: "#006C67",
+        "brand-hover": "#00524F",
         "on-brand": "#FFFFFF",
         primary: "#0D2B3A",
         secondary: "#526C78",
         tertiary: "#9AA9B1",
         attention: "#B42D2D",
+        "attention-hover": "#A02828",
+        "attention-icon-hover": "#DB6B6B",
         "attention-light": "#FFEAE5",
         "on-attention": "#FFFFFF",
         warning: "#A18100",
@@ -57,6 +60,7 @@ module.exports = {
         screen: "#F2F2F2",
         primary: "#FFFFFF",
         secondary: "#F7F8F8",
+        "secondary-hover": "#E9ECEC",
         brand: "#006C67",
         "brand-light": "#EEF8F4",
         "brand-light-secondary": "#EEF8F4",

@@ -16,18 +16,32 @@
 // =============================================================================
 
 import clsx from "clsx";
-import { ComponentType, ReactNode } from "react";
-import { ActivityIndicator, TouchableOpacity, View } from "react-native";
+import { ComponentType, ReactNode, useState } from "react";
+import {
+  ActivityIndicator,
+  Platform,
+  Pressable,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { SvgProps } from "react-native-svg";
 
 import { Typography } from "./Typography";
 
-type ButtonVariant = "primary" | "secondary" | "tertiary" | "destructive";
+type ButtonVariant =
+  | "primary"
+  | "secondary"
+  | "tertiary"
+  | "destructive"
+  | "ghost";
+
+type ButtonSize = "sm" | "md" | "lg";
 
 type ButtonIconProps = {
   icon: ComponentType<SvgProps>;
   position?: "before" | "after";
   className?: string;
+  hoverClassName?: string;
 };
 
 type ButtonProps = {
@@ -36,10 +50,24 @@ type ButtonProps = {
   icon?: ButtonIconProps;
   // "circle" is for icon-only buttons (e.g. thumbs up/down) - children is ignored
   shape?: "pill" | "circle";
+  size?: ButtonSize;
   loading?: boolean;
   disabled?: boolean;
   onPress: () => void;
   className?: string;
+};
+
+const PILL_SIZE_CLASSES: Record<ButtonSize, string> = {
+  sm: "px-3 py-2",
+  md: "px-5 py-3",
+  lg: "px-8 py-4",
+};
+
+// The circle's diameter is the icon size plus this padding on each side
+const CIRCLE_SIZE_CLASSES: Record<ButtonSize, string> = {
+  sm: "p-2",
+  md: "p-3",
+  lg: "p-4",
 };
 
 const VARIANT_CONTAINER_CLASSES: Record<ButtonVariant, string> = {
@@ -47,6 +75,15 @@ const VARIANT_CONTAINER_CLASSES: Record<ButtonVariant, string> = {
   secondary: "bg-secondary",
   tertiary: "border border-subtle bg-transparent",
   destructive: "bg-attention",
+  ghost: "bg-transparent",
+};
+
+const VARIANT_HOVER_CLASSES: Record<ButtonVariant, string> = {
+  primary: "hover:bg-brand-hover",
+  secondary: "hover:bg-secondary-hover",
+  tertiary: "hover:bg-secondary",
+  destructive: "hover:bg-attention-hover",
+  ghost: "",
 };
 
 const VARIANT_TEXT_CLASSES: Record<ButtonVariant, string> = {
@@ -54,6 +91,7 @@ const VARIANT_TEXT_CLASSES: Record<ButtonVariant, string> = {
   secondary: "font-medium text-primary",
   tertiary: "font-medium text-primary",
   destructive: "font-semibold text-on-attention",
+  ghost: "font-medium text-primary",
 };
 
 const VARIANT_ICON_CLASSES: Record<ButtonVariant, string> = {
@@ -61,6 +99,7 @@ const VARIANT_ICON_CLASSES: Record<ButtonVariant, string> = {
   secondary: "fill-tertiary stroke-tertiary",
   tertiary: "fill-tertiary stroke-tertiary",
   destructive: "fill-on-attention stroke-on-attention",
+  ghost: "fill-tertiary stroke-tertiary",
 };
 
 // Matches the actual hex behind each variant's text/icon color, since
@@ -70,13 +109,29 @@ const VARIANT_SPINNER_COLOR: Record<ButtonVariant, string> = {
   secondary: "#0D2B3A",
   tertiary: "#0D2B3A",
   destructive: "#FFFFFF",
+  ghost: "#0D2B3A",
 };
+
+type TouchableProps = {
+  onPress: () => void;
+  disabled: boolean;
+  className: string;
+  children: ReactNode;
+  onHoverIn?: () => void;
+  onHoverOut?: () => void;
+};
+
+// On web, RNW's TouchableOpacity pins transition-duration inline and breaks
+// the hover transition; on native it's the press feedback we want
+const Touchable: ComponentType<TouchableProps> =
+  Platform.OS === "web" ? Pressable : TouchableOpacity;
 
 export function Button({
   variant,
   children,
   icon,
   shape = "pill",
+  size = "sm",
   loading = false,
   disabled = false,
   onPress,
@@ -85,15 +140,33 @@ export function Button({
   const Icon = icon?.icon;
   const iconPosition = icon?.position ?? "before";
   const isCircle = shape === "circle";
+  const isInactive = disabled || loading;
+  const [isHovered, setIsHovered] = useState(false);
+
+  const showIconHover = isHovered && !isInactive && !!icon?.hoverClassName;
+  const iconClassName = clsx(
+    "web:transition-colors",
+    VARIANT_ICON_CLASSES[variant],
+    showIconHover ? icon?.hoverClassName : icon?.className,
+  );
 
   return (
-    <TouchableOpacity
+    <Touchable
       onPress={onPress}
-      disabled={disabled || loading}
+      disabled={isInactive}
+      onHoverIn={() => setIsHovered(true)}
+      onHoverOut={() => setIsHovered(false)}
       className={clsx(
         "cursor-pointer flex-row items-center justify-center rounded-full aria-disabled:cursor-not-allowed aria-disabled:opacity-40",
-        isCircle ? "size-10" : "gap-1.5 p-4",
+        "web:select-none web:transition",
+        isCircle
+          ? CIRCLE_SIZE_CLASSES[size]
+          : ["gap-1.5", PILL_SIZE_CLASSES[size]],
         VARIANT_CONTAINER_CLASSES[variant],
+        !isInactive && [
+          "web:active:opacity-20",
+          VARIANT_HOVER_CLASSES[variant],
+        ],
         className,
       )}
     >
@@ -105,9 +178,7 @@ export function Button({
       ) : (
         <View pointerEvents="none" className="flex-row items-center gap-1.5">
           {Icon && iconPosition === "before" && (
-            <Icon
-              className={clsx(VARIANT_ICON_CLASSES[variant], icon?.className)}
-            />
+            <Icon className={iconClassName} />
           )}
           {children && !isCircle && (
             <Typography
@@ -117,12 +188,10 @@ export function Button({
             </Typography>
           )}
           {Icon && iconPosition === "after" && (
-            <Icon
-              className={clsx(VARIANT_ICON_CLASSES[variant], icon?.className)}
-            />
+            <Icon className={iconClassName} />
           )}
         </View>
       )}
-    </TouchableOpacity>
+    </Touchable>
   );
 }

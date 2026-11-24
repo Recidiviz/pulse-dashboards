@@ -56,7 +56,8 @@ export function UploadSuccessModal({ onClose }: Props) {
       <View className="w-full items-center sm:items-end">
         <Button
           variant="primary"
-          className="w-full px-6 py-3 sm:w-auto"
+          className="w-full sm:w-auto"
+          size="md"
           onPress={onClose}
         >
           Close

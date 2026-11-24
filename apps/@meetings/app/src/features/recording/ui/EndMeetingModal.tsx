@@ -171,6 +171,7 @@ export function EndMeetingModal() {
         <Button
           variant="tertiary"
           className="flex-1"
+          size="md"
           onPress={onContinue}
           disabled={controlsDisabled}
         >
@@ -179,6 +180,7 @@ export function EndMeetingModal() {
         <Button
           variant="primary"
           className="flex-1"
+          size="md"
           onPress={onFinishAndSave}
           disabled={controlsDisabled}
         >

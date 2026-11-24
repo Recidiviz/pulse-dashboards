@@ -38,10 +38,10 @@ export function LeaveEditingModal({ onLeave, onStay }: Props) {
         You haven’t saved your changes yet. Leaving now will discard them.
       </Modal.Body>
       <View className="mt-6 gap-2">
-        <Button variant="primary" onPress={onLeave} className="py-3">
+        <Button variant="primary" onPress={onLeave} size="md">
           Leave without saving
         </Button>
-        <Button variant="secondary" onPress={onStay} className="py-3">
+        <Button variant="secondary" onPress={onStay} size="md">
           Stay
         </Button>
       </View>

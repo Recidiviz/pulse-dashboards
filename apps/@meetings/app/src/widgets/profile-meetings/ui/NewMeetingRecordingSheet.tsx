@@ -235,7 +235,8 @@ export function NewMeetingRecordingSheet({
             )}
             <Button
               variant="primary"
-              className="mb-3 h-14 w-full"
+              size="lg"
+              className="mb-3 w-full"
               icon={{ icon: PlaySvg, className: "size-4" }}
               loading={isMeetingCreating}
               onPress={
@@ -249,7 +250,8 @@ export function NewMeetingRecordingSheet({
 
             <Button
               variant="secondary"
-              className="h-14 w-full"
+              size="lg"
+              className="w-full"
               onPress={onUploadFile}
             >
               Upload file

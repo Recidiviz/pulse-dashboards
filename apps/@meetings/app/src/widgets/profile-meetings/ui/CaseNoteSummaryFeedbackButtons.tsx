@@ -35,7 +35,7 @@ export function CaseNoteSummaryFeedbackButtons({ feedback }: Props) {
         <Button
           onPress={feedback.openMessageForm}
           variant="secondary"
-          className="px-5 py-2.5"
+          size="sm"
         >
           Give feedback
         </Button>

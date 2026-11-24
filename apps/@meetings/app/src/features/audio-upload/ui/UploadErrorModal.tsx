@@ -60,7 +60,8 @@ export function UploadErrorModal({ onClose, onRetry }: Props) {
       <View className="w-full flex-row items-center justify-end gap-3">
         <Button
           variant="secondary"
-          className="basis-1/2 px-6 py-3 sm:basis-auto"
+          className="basis-1/2 sm:basis-auto"
+          size="md"
           onPress={onClose}
         >
           Close
@@ -68,7 +69,8 @@ export function UploadErrorModal({ onClose, onRetry }: Props) {
 
         <Button
           variant="primary"
-          className="basis-1/2 px-6 py-3 sm:basis-auto"
+          className="basis-1/2 sm:basis-auto"
+          size="md"
           onPress={onRetry}
         >
           Retry

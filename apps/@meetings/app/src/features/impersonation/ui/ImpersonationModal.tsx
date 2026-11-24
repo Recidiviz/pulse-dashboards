@@ -116,7 +116,7 @@ export function ImpersonationModal({
                 {impersonatedEmail}
               </Typography>
             </Typography>
-            <Button onPress={handleStop} variant="primary" className="py-4">
+            <Button onPress={handleStop} variant="primary" size="lg">
               Stop Impersonating
             </Button>
           </>
@@ -140,7 +140,7 @@ export function ImpersonationModal({
               variant="primary"
               loading={isLoading}
               disabled={!email.trim()}
-              className="py-4"
+              size="lg"
             >
               Impersonate
             </Button>

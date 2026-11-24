@@ -65,9 +65,8 @@ export function FeedbackMessageModal({
         </View>
         <Button
           onPress={onClose}
-          variant="secondary"
+          variant={Platform.OS === "web" ? "ghost" : "secondary"}
           shape="circle"
-          className={`${Platform.OS === "web" ? "bg-transparent" : ""}`}
           icon={{ icon: () => <XIcon className="size-5 stroke-tertiary" /> }}
         />
       </View>
@@ -83,15 +82,15 @@ export function FeedbackMessageModal({
 
       {Platform.OS === "web" ? (
         <View className="flex-row justify-end gap-3">
-          <Button onPress={onClose} variant="secondary" className="px-6 py-3">
+          <Button onPress={onClose} variant="secondary" size="md">
             Cancel
           </Button>
           <Button
             onPress={handleSubmit}
             variant="primary"
             disabled={!hasText}
-            className="px-6 py-3"
             loading={isSubmitting}
+            size="md"
           >
             Submit
           </Button>
@@ -101,7 +100,7 @@ export function FeedbackMessageModal({
           onPress={handleSubmit}
           variant="primary"
           disabled={!hasText}
-          className="py-4"
+          size="md"
           loading={isSubmitting}
         >
           Submit

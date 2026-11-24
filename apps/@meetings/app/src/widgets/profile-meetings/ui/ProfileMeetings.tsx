@@ -25,7 +25,6 @@ import React, {
   useState,
 } from "react";
 import { Platform, ScrollView, View } from "react-native";
-import ChevronLeftIcon from "react-native-heroicons/outline/ChevronLeftIcon";
 import {
   SafeAreaView,
   useSafeAreaInsets,
@@ -56,7 +55,7 @@ import { useAnalytics } from "~@meetings/app/shared/analytics";
 import { Person, PersonType } from "~@meetings/app/shared/api";
 import { useErrorCapture } from "~@meetings/app/shared/lib/errors";
 import { useIsMobileWidth } from "~@meetings/app/shared/lib/platform";
-import { BlockLink } from "~@meetings/app/shared/ui/BlockLink";
+import { BackLink } from "~@meetings/app/shared/ui/BackLink";
 import { ErrorState } from "~@meetings/app/shared/ui/ErrorState";
 import { Typography } from "~@meetings/app/shared/ui/Typography";
 
@@ -407,19 +406,14 @@ export const ProfileMeetings = ({
                 <ScrollView className="flex-1">
                   <View className="mx-auto w-full max-w-[960px] flex-1">
                     <View className="flex flex-1 flex-row pt-10">
-                      <BlockLink
-                        className="flex flex-row items-center gap-2"
+                      <BackLink
                         screen={
                           personType === "client" ? "Clients" : "Residents"
                         }
-                        params={{}}
                         action={StackActions.popTo(
                           personType === "client" ? "Clients" : "Residents",
                         )}
-                      >
-                        <ChevronLeftIcon className="size-3 stroke-primary stroke-[3px]" />
-                        <Typography variant="body-s-medium">Back</Typography>
-                      </BlockLink>
+                      />
                     </View>
                     <MeetingsHeaderContent
                       person={person}

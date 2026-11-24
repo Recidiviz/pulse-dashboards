@@ -1,5 +1,5 @@
 // Recidiviz - a data platform for criminal justice reform
-// Copyright (C) 2025 Recidiviz, Inc.
+// Copyright (C) 2026 Recidiviz, Inc.
 //
 // This program is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -15,35 +15,28 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import React from "react";
-import { TouchableOpacity } from "react-native";
+import { type LinkProps } from "@react-navigation/native";
+import ChevronLeftIcon from "react-native-heroicons/outline/ChevronLeftIcon";
 
+import {
+  ClientsStackParamList,
+  ResidentsStackParamList,
+} from "../config/routes";
+import { BlockLink } from "./BlockLink";
 import { Typography } from "./Typography";
 
-interface PrimaryButtonProps {
-  label: string;
-  onPress: () => void;
-  disabled?: boolean;
-}
+type PersonStackParamList = ClientsStackParamList & ResidentsStackParamList;
 
-const PrimaryButton: React.FC<PrimaryButtonProps> = ({
-  label,
-  onPress,
-  disabled = false,
-}) => {
+export function BackLink(props: LinkProps<PersonStackParamList>) {
   return (
-    <TouchableOpacity
-      onPress={onPress}
-      disabled={disabled}
-      className={`mb-3 w-80 items-center self-center rounded-full py-4 ${
-        disabled ? "bg-disabled" : "bg-brand"
-      }`}
+    <BlockLink
+      {...props}
+      className="group flex-row items-center gap-2 self-start"
     >
-      <Typography className="text-center font-semibold text-on-brand">
-        {label}
+      <ChevronLeftIcon className="size-3 stroke-tertiary stroke-[3px] group-hover:stroke-primary web:transition-colors" />
+      <Typography variant="body-s-medium" className="group-hover:underline">
+        Back
       </Typography>
-    </TouchableOpacity>
+    </BlockLink>
   );
-};
-
-export default PrimaryButton;
+}

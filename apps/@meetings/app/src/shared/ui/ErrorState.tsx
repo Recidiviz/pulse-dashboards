@@ -17,7 +17,7 @@
 
 import { View } from "react-native";
 
-import PrimaryButton from "./PrimaryButton";
+import { Button } from "./Button";
 import { Typography } from "./Typography";
 
 type Props = {
@@ -38,7 +38,14 @@ export const ErrorState = ({ message, onRetry }: Props) => {
         >
           {message}
         </Typography>
-        <PrimaryButton onPress={onRetry} label="Try Again" />
+        <Button
+          variant="primary"
+          className="mb-3 w-80 self-center"
+          onPress={onRetry}
+          size="md"
+        >
+          Try Again
+        </Button>
       </View>
     </View>
   );

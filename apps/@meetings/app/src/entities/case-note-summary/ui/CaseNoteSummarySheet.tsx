@@ -65,6 +65,7 @@ export function CaseNoteSummarySheet({
                 onPress={onClose}
                 variant="secondary"
                 shape="circle"
+                size="md"
                 icon={{
                   icon: () => <XIcon className="size-4 text-secondary" />,
                 }}

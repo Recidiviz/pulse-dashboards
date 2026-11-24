@@ -136,11 +136,7 @@ export function NotesSheet({ visible, onClose, onDismissed }: Props) {
           </View>
           {inputValue !== userNotepadNotes && (
             <View className="w-full pt-4">
-              <Button
-                variant="primary"
-                className="px-5 py-3"
-                onPress={handleSave}
-              >
+              <Button variant="primary" size="md" onPress={handleSave}>
                 Save
               </Button>
             </View>
@@ -187,14 +183,10 @@ function ConfirmationModal({
           </Typography>
         </View>
         <View className="flex w-full flex-col gap-3">
-          <Button
-            variant="primary"
-            className="px-5 py-3"
-            onPress={onDiscardAndExit}
-          >
+          <Button variant="primary" size="md" onPress={onDiscardAndExit}>
             Leave without saving
           </Button>
-          <Button variant="secondary" className="px-5 py-3" onPress={onStay}>
+          <Button variant="secondary" size="md" onPress={onStay}>
             Keep editing
           </Button>
         </View>

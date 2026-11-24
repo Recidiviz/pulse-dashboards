@@ -39,7 +39,7 @@ export function UseMobileAppModal({ onClose }: Props) {
         instead.
       </Modal.Body>
       <View className="mt-6">
-        <Button variant="primary" onPress={onClose} className="py-3">
+        <Button variant="primary" onPress={onClose} size="md">
           Got it
         </Button>
       </View>

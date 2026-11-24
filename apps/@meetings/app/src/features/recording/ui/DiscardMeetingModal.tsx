@@ -118,12 +118,18 @@ export function DiscardMeetingModal() {
         Notes and transcript won't be saved.
       </Typography>
       <View className="flex-row gap-2">
-        <Button variant="tertiary" className="flex-1" onPress={onContinue}>
+        <Button
+          variant="tertiary"
+          className="flex-1"
+          size="md"
+          onPress={onContinue}
+        >
           Cancel
         </Button>
         <Button
           variant="destructive"
           className="flex-1"
+          size="md"
           onPress={onDiscard}
           disabled={discardCountdown > 0 || controlsDisabled}
         >

@@ -241,7 +241,8 @@ const DraftCaseNoteTab = ({
             icon={{ icon: DocumentDuplicateIcon }}
             disabled={isSnackbarShowing}
             onPress={onCopy}
-            className="mt-6 self-start px-6"
+            size="lg"
+            className="mt-6 self-start"
           >
             Copy to Clipboard
           </Button>

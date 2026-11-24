@@ -45,6 +45,7 @@ export function DiscardUploadModal({ onContinue, onDiscard }: Props) {
         <Button
           variant="secondary"
           className="w-full sm:w-auto"
+          size="md"
           onPress={onDiscard}
         >
           Discard and close
@@ -53,6 +54,7 @@ export function DiscardUploadModal({ onContinue, onDiscard }: Props) {
         <Button
           variant="primary"
           className="w-full sm:w-auto"
+          size="md"
           onPress={onContinue}
         >
           Continue uploading

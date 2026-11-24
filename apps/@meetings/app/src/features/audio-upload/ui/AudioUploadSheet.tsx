@@ -185,7 +185,7 @@ export function AudioUploadSheet({
                 </View>
                 <Button
                   variant="secondary"
-                  className="ml-auto px-3 py-2"
+                  className="ml-auto"
                   onPress={() => setNotesSheet("open")}
                 >
                   Add
@@ -195,8 +195,9 @@ export function AudioUploadSheet({
 
             <Button
               variant="primary"
-              className="mt-6 py-4 disabled:bg-disabled aria-disabled:bg-disabled"
+              className="mt-6 disabled:bg-disabled aria-disabled:bg-disabled"
               onPress={handleConfirm}
+              size="md"
               disabled={!canConfirm}
             >
               Confirm

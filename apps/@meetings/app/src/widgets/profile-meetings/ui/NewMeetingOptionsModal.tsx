@@ -144,7 +144,8 @@ export function NewMeetingOptionsModal({
         <View className="flex-row gap-6">
           <Button
             variant="secondary"
-            className="h-14 min-w-[200px]"
+            size="lg"
+            className="min-w-[200px]"
             icon={{ icon: UploadIcon, className: "size-5" }}
             onPress={onUploadFile}
           >
@@ -152,7 +153,8 @@ export function NewMeetingOptionsModal({
           </Button>
           <Button
             variant="primary"
-            className="h-14 min-w-[200px]"
+            size="lg"
+            className="min-w-[200px]"
             icon={{ icon: PlaySvg, className: "size-4" }}
             loading={isMeetingCreating}
             onPress={

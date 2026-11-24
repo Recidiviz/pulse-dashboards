@@ -60,6 +60,7 @@ export function EnableMicrophone() {
         <View className="mt-auto flex flex-col-reverse gap-3 md:mt-0 md:flex-col">
           <Button
             variant="primary"
+            size="md"
             className="w-full md:w-fit"
             onPress={handleEnableMicrophone}
           >
