@@ -15,11 +15,11 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Tab, TabList, TabPanel } from "@recidiviz/design-system";
 import { rem } from "polished";
+import { Tab, TabList, TabPanel } from "react-tabs";
 import styled from "styled-components";
 
-import { palette, spacing, typography } from "~design-system";
+import { animation, palette, spacing, typography } from "~design-system";
 
 const CORNER_RADIUS = 8;
 
@@ -31,7 +31,15 @@ export const DocumentTabList = styled(TabList)`
   padding: 0;
 `;
 
-export const DocumentTab = styled(Tab)`
+export const DocumentTab = styled(Tab).attrs<{ selected?: boolean }>(
+  ({ selected }) => ({
+    selectedClassName: "Tab--selected",
+    // react-tabs doesn't set a tabindex on unselected tabs, which impedes
+    // native focus behavior and deviates from ARIA recommendations. Setting
+    // it ourselves restores the expected behavior of :focus-visible styles.
+    tabIndex: selected ? "0" : "-1",
+  }),
+)`
   ${typography.Sans16}
 
   background-color: ${palette.white};
@@ -39,11 +47,20 @@ export const DocumentTab = styled(Tab)`
   border-bottom: none;
   border-radius: ${rem(CORNER_RADIUS)} ${rem(CORNER_RADIUS)} 0 0;
   color: ${palette.pine2};
+  cursor: pointer;
   flex: 1 1 0;
   font-weight: 500;
+  list-style: none;
   margin: 0;
   min-width: 0;
   padding: ${rem(12)} ${rem(spacing.md)};
+  transition-duration: ${animation.defaultDurationMs}ms;
+  transition-property: border-bottom-color, color;
+
+  // this is overriding a global :focus style that we don't want here
+  &:focus:not(:focus-visible) {
+    outline: none;
+  }
 
   & + & {
     margin-left: -1px;
@@ -58,10 +75,13 @@ export const DocumentTab = styled(Tab)`
   }
 `;
 
-export const DocumentTabPanel = styled(TabPanel)`
+export const DocumentTabPanel = styled(TabPanel).attrs({
+  selectedClassName: "TabPanel--selected",
+})`
   background-color: ${palette.white};
   border: 1px solid ${palette.slate20};
   border-radius: 0 0 ${rem(CORNER_RADIUS)} ${rem(CORNER_RADIUS)};
+  display: none;
   padding: ${rem(spacing.lg)};
 
   &.TabPanel--selected {

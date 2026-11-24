@@ -55936,6 +55936,18 @@ __metadata:
   languageName: node
   linkType: hard
 
+"react-tabs@npm:6.1.1":
+  version: 6.1.1
+  resolution: "react-tabs@npm:6.1.1"
+  dependencies:
+    clsx: "npm:^2.0.0"
+    prop-types: "npm:^15.5.0"
+  peerDependencies:
+    react: ^18.0.0 || ^19.0.0
+  checksum: 10c0/9bc58cc68686c04113f6efd1cb8930acef247b561b23155d0d62e3b404f9f2a5c19b13ce443cc48e9015099678bcbc7285294a45eb1e8e5bda504f1ac0b9eee8
+  languageName: node
+  linkType: hard
+
 "react-tabs@npm:^3.2.2":
   version: 3.2.3
   resolution: "react-tabs@npm:3.2.3"
@@ -56775,6 +56787,7 @@ __metadata:
     react-spinners: "npm:^0.8.1"
     react-sticky-fill: "npm:^0.8.4"
     react-table: "npm:^7.6.3"
+    react-tabs: "npm:6.1.1"
     react-test-renderer: "npm:19.3.0"
     react-textarea-autosize: "npm:^8.3.4"
     react-to-pdf: "npm:^1.0.1"

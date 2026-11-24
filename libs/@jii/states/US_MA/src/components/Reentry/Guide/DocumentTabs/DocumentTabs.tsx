@@ -15,7 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Tabs } from "@recidiviz/design-system";
+import { Tabs } from "react-tabs";
 
 import { GuideCopy } from "../Guide.styles";
 import { GuideCallout, GuideCalloutCopy } from "../GuideCallout/GuideCallout";
