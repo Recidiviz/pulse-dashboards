@@ -18,10 +18,10 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-import { SentenceCalculationHost } from "../../types";
-import { SentenceCalculationPage } from "./SentenceCalculationPage";
+import { TimeCalculationHost } from "../../types";
+import { TimeCalculationPage } from "./TimeCalculationPage";
 
-const host: SentenceCalculationHost = {
+const host: TimeCalculationHost = {
   currentTenantId: "US_NV",
   userStore: { getToken: () => Promise.resolve("token") },
 };
@@ -36,7 +36,7 @@ async function clickSend() {
   );
 }
 
-describe("SentenceCalculationPage", () => {
+describe("TimeCalculationPage", () => {
   it("keeps what the user types and renders the echoed response", async () => {
     vi.stubGlobal(
       "fetch",
@@ -46,7 +46,7 @@ describe("SentenceCalculationPage", () => {
       }),
     );
 
-    render(<SentenceCalculationPage host={host} />);
+    render(<TimeCalculationPage host={host} />);
 
     await typeIntoField("hello");
 
@@ -66,7 +66,7 @@ describe("SentenceCalculationPage", () => {
       vi.fn().mockResolvedValue({ ok: false, status: 401 }),
     );
 
-    render(<SentenceCalculationPage host={host} />);
+    render(<TimeCalculationPage host={host} />);
 
     await typeIntoField("hello");
     await clickSend();

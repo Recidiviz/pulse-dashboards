@@ -181,7 +181,6 @@
       "~hydration-utils": ["./libs/hydration-utils/src/index.ts"],
       "~module-registry": ["./libs/module-registry/src/index.ts"],
       "~repo": ["./plugins/repo/src/index.ts"],
-      "~sentence-calculation": ["./libs/sentence-calculation/src/index.ts"],
       "~sentencing-client": ["./libs/sentencing-client/src/index.ts"],
       "~sentencing-client/*": ["./libs/sentencing-client/src/*"],
       "~server-setup-plugin": [
@@ -192,6 +191,7 @@
       "~shared-pathways": ["./libs/shared-pathways/src/index.ts"],
       "~shared-pathways/*": ["./libs/shared-pathways/src/*"],
       "~staff-shared-filters": ["./libs/staff-shared-filters/src/index.ts"],
+      "~time-calculation": ["./libs/time-calculation/src/index.ts"],
       "~trpc-client-utils": ["./libs/trpc-client-utils/src/index.ts"],
       "~twilio-api": ["./libs/twilio-api/src/index.ts"],
       "~ui": ["./libs/ui/src/index.ts"],

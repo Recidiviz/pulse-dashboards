@@ -21,7 +21,7 @@ import tsconfigPaths from "vite-tsconfig-paths";
 
 export default defineConfig(() => ({
   root: __dirname,
-  cacheDir: "../../node_modules/.vite/libs/sentence-calculation",
+  cacheDir: "../../node_modules/.vite/libs/time-calculation",
 
   plugins: [
     react({
@@ -49,7 +49,7 @@ export default defineConfig(() => ({
     include: ["src/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}"],
     reporters: ["default"],
     coverage: {
-      reportsDirectory: "../../coverage/libs/sentence-calculation",
+      reportsDirectory: "../../coverage/libs/time-calculation",
       provider: "v8",
     },
   },

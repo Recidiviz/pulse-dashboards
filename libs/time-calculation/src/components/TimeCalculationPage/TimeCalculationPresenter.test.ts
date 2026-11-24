@@ -15,10 +15,10 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { SentenceCalculationHost } from "../../types";
-import { SentenceCalculationPresenter } from "./SentenceCalculationPresenter";
+import { TimeCalculationHost } from "../../types";
+import { TimeCalculationPresenter } from "./TimeCalculationPresenter";
 
-const host: SentenceCalculationHost = {
+const host: TimeCalculationHost = {
   currentTenantId: "US_NV",
   userStore: { getToken: () => Promise.resolve("token") },
 };
@@ -29,9 +29,9 @@ function mockFetch(response: Partial<Response>) {
   return fetchMock;
 }
 
-describe("SentenceCalculationPresenter", () => {
+describe("TimeCalculationPresenter", () => {
   it("cannot submit an empty or whitespace-only value", () => {
-    const presenter = new SentenceCalculationPresenter(host);
+    const presenter = new TimeCalculationPresenter(host);
 
     expect(presenter.canSubmit).toBe(false);
 
@@ -47,7 +47,7 @@ describe("SentenceCalculationPresenter", () => {
       ok: true,
       json: () => Promise.resolve({ echo: "hello", stateCode: "US_NV" }),
     });
-    const presenter = new SentenceCalculationPresenter(host);
+    const presenter = new TimeCalculationPresenter(host);
     presenter.setInputValue("hello");
 
     await presenter.submit();
@@ -65,7 +65,7 @@ describe("SentenceCalculationPresenter", () => {
 
   it("captures a failed request as an error rather than throwing", async () => {
     mockFetch({ ok: false, status: 401 });
-    const presenter = new SentenceCalculationPresenter(host);
+    const presenter = new TimeCalculationPresenter(host);
     presenter.setInputValue("hello");
 
     await presenter.submit();
@@ -77,7 +77,7 @@ describe("SentenceCalculationPresenter", () => {
 
   it("errors rather than calling the API when no tenant is selected", async () => {
     const fetchMock = mockFetch({ ok: true });
-    const presenter = new SentenceCalculationPresenter({
+    const presenter = new TimeCalculationPresenter({
       ...host,
       currentTenantId: undefined,
     });

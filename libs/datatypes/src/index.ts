@@ -315,7 +315,7 @@ export * from "./metrics/utils/constants";
 // Modules
 // =============================================================================
 
-// Calculation: Types related to the Sentence Calculation module
+// Calculation: Types related to the Time Calculation module
 // -----------------------------------------------------------------------------
 export * from "./modules/calculation/schema";
 

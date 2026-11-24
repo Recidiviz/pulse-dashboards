@@ -1,7 +1,7 @@
 {
-  "name": "sentence-calculation",
+  "name": "time-calculation",
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
-  "sourceRoot": "libs/sentence-calculation/src",
+  "sourceRoot": "libs/time-calculation/src",
   "projectType": "library",
   "tags": ["scope:client", "type:feature"],
   "targets": {

@@ -25,7 +25,7 @@ const US_NV_CONFIG = {
   availableStateCodes: [dashboard.US_NV],
   enableUserRestrictions: false,
   navigation: {
-    sentenceCalculation: [],
+    timeCalculation: [],
   },
 } satisfies TenantConfig<"US_NV">;
 

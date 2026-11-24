@@ -29,8 +29,8 @@ import PageComingSoon from "../PageComingSoon";
 import PageInsights from "../PageInsights";
 import PageMethodology from "../PageMethodology";
 import PageParole from "../PageParole";
-import PageSentenceCalculation from "../PageSentenceCalculation";
 import PageSystem from "../PageSystem";
+import PageTimeCalculation from "../PageTimeCalculation";
 import PageVitals from "../PageVitals";
 import PageWorkflows from "../PageWorkflows";
 import { DASHBOARD_PATHS, DASHBOARD_VIEWS, PAROLE_PATHS } from "../views";
@@ -62,7 +62,7 @@ vi.mock("../PageParole", () => {
   };
 });
 vi.mock("../PageComingSoon");
-vi.mock("../PageSentenceCalculation");
+vi.mock("../PageTimeCalculation");
 vi.mock("../../components/NotFound");
 
 const mockUseRootStore = useRootStore as Mock;
@@ -84,8 +84,8 @@ describe("DashboardLayout", () => {
     (PageComingSoon as Mock).mockReturnValue(
       mockWithTestId("page-coming-soon-id"),
     );
-    (PageSentenceCalculation as Mock).mockReturnValue(
-      mockWithTestId("page-sentence-calculation-id"),
+    (PageTimeCalculation as Mock).mockReturnValue(
+      mockWithTestId("page-time-calculation-id"),
     );
     (NotFound as Mock).mockReturnValue(mockWithTestId("not-found-id"));
   });
@@ -395,17 +395,17 @@ describe("DashboardLayout", () => {
     });
   });
 
-  describe("PageSentenceCalculation", () => {
+  describe("PageTimeCalculation", () => {
     it("renders if the tenant and user allow it", () => {
       mockUseRootStore.mockReturnValue({
-        userStore: { userAllowedNavigation: { sentenceCalculation: [] } },
+        userStore: { userAllowedNavigation: { timeCalculation: [] } },
         currentTenantId: "US_NV",
       });
 
-      renderLayout(DASHBOARD_PATHS.sentenceCalculation);
+      renderLayout(DASHBOARD_PATHS.timeCalculation);
 
       expect(
-        screen.getByTestId("page-sentence-calculation-id"),
+        screen.getByTestId("page-time-calculation-id"),
       ).toBeInTheDocument();
     });
 
@@ -415,7 +415,7 @@ describe("DashboardLayout", () => {
         currentTenantId: "US_NV",
       });
 
-      renderLayout(DASHBOARD_PATHS.sentenceCalculation);
+      renderLayout(DASHBOARD_PATHS.timeCalculation);
 
       expect(screen.getByTestId("not-found-id")).toBeInTheDocument();
     });

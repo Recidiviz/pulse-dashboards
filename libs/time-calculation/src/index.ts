@@ -15,17 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-/**
- * The services this feature needs from whatever application is hosting it.
- *
- * This is deliberately structural rather than an import of the staff app's
- * `RootStore`: the staff root store satisfies it by duck typing, so the feature
- * can be hosted elsewhere (and this library never depends on `apps/staff`).
- * Keep it as small as the feature actually requires.
- */
-export interface SentenceCalculationHost {
-  currentTenantId?: string;
-  userStore: {
-    getToken?: () => Promise<string> | undefined;
-  };
-}
+export * from "./api/TimeCalculationAPIClient";
+export * from "./components/TimeCalculationPage";
+export * from "./routing";
+export type * from "./types";

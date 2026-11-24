@@ -15,25 +15,4 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { observer } from "mobx-react-lite";
-import React from "react";
-
-import { SentenceCalculationPage } from "~sentence-calculation";
-
-import { useRootStore } from "../../components/StoreProvider";
-import { NavigationLayout } from "../NavigationLayout";
-
-const PageSentenceCalculation: React.FC = observer(
-  function PageSentenceCalculation() {
-    const rootStore = useRootStore();
-
-    return (
-      <>
-        <NavigationLayout />
-        <SentenceCalculationPage host={rootStore} />
-      </>
-    );
-  },
-);
-
-export default PageSentenceCalculation;
+export { default } from "./PageTimeCalculation";

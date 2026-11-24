@@ -1,6 +1,6 @@
-# sentence-calculation
+# time-calculation
 
-Frontend for the sentence calculation module.
+Frontend for the Time Calculation module.
 
 This currently has no production users; the initial page is geared toward `US_NV`.
 

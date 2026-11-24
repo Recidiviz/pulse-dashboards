@@ -19,10 +19,10 @@ import { makeAutoObservable, runInAction } from "mobx";
 
 import { CalculatorResponse } from "~datatypes";
 
-import { SentenceCalculationAPIClient } from "../../api/SentenceCalculationAPIClient";
-import { SentenceCalculationHost } from "../../types";
+import { TimeCalculationAPIClient } from "../../api/TimeCalculationAPIClient";
+import { TimeCalculationHost } from "../../types";
 
-export class SentenceCalculationPresenter {
+export class TimeCalculationPresenter {
   inputValue = "";
 
   response?: CalculatorResponse;
@@ -31,10 +31,10 @@ export class SentenceCalculationPresenter {
 
   isSubmitting = false;
 
-  private readonly apiClient: SentenceCalculationAPIClient;
+  private readonly apiClient: TimeCalculationAPIClient;
 
-  constructor(host: SentenceCalculationHost) {
-    this.apiClient = new SentenceCalculationAPIClient(host);
+  constructor(host: TimeCalculationHost) {
+    this.apiClient = new TimeCalculationAPIClient(host);
     makeAutoObservable(this, undefined, { autoBind: true });
   }
 

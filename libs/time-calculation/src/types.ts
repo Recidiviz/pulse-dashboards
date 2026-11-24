@@ -16,13 +16,16 @@
 // =============================================================================
 
 /**
- * The root URL segment for the Sentence Calculation feature. Owned here rather
- * than in the staff app's `views.ts` so that the feature's routes travel with
- * the feature; `views.ts` imports this the same way it imports `psiRootPath`
- * from `~sentencing-client`.
+ * The services this feature needs from whatever application is hosting it.
+ *
+ * This is deliberately structural rather than an import of the staff app's
+ * `RootStore`: the staff root store satisfies it by duck typing, so the feature
+ * can be hosted elsewhere (and this library never depends on `apps/staff`).
+ * Keep it as small as the feature actually requires.
  */
-export const sentenceCalculationRootPath = "sentenceCalculation";
-
-export const SENTENCE_CALCULATION_PATHS = {
-  sentenceCalculation: `/${sentenceCalculationRootPath}`,
-} as const;
+export interface TimeCalculationHost {
+  currentTenantId?: string;
+  userStore: {
+    getToken?: () => Promise<string> | undefined;
+  };
+}

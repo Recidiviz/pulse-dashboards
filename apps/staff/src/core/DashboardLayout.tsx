@@ -49,8 +49,8 @@ import PageMethodology from "./PageMethodology";
 import PageParole from "./PageParole";
 import PagePSI from "./PagePSI";
 import PageSAR from "./PageSAR";
-import PageSentenceCalculation from "./PageSentenceCalculation";
 import PageSystem from "./PageSystem";
+import PageTimeCalculation from "./PageTimeCalculation";
 import PageVitals from "./PageVitals";
 import PageWorkflows from "./PageWorkflows";
 import PathwaysNavigation from "./PathwaysNavigation";
@@ -157,8 +157,8 @@ const DashboardLayout: React.FC = () => {
                 element={<PageComingSoon />}
               />
               <Route
-                path={DASHBOARD_PATHS.sentenceCalculation}
-                element={<PageSentenceCalculation />}
+                path={DASHBOARD_PATHS.timeCalculation}
+                element={<PageTimeCalculation />}
               />
               <Route
                 path={`${DASHBOARD_PATHS.parole}/*`}

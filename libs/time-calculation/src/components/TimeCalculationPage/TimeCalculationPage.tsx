@@ -23,8 +23,8 @@ import styled from "styled-components";
 import { Button, palette, spacing, typography } from "~design-system";
 import { withPresenterManager } from "~hydration-utils";
 
-import { SentenceCalculationHost } from "../../types";
-import { SentenceCalculationPresenter } from "./SentenceCalculationPresenter";
+import { TimeCalculationHost } from "../../types";
+import { TimeCalculationPresenter } from "./TimeCalculationPresenter";
 
 const Wrapper = styled.div`
   display: flex;
@@ -91,18 +91,18 @@ const SubmitButton = styled(Button)<{ $waiting: boolean }>`
 `;
 
 type Props = {
-  host: SentenceCalculationHost;
+  host: TimeCalculationHost;
 };
 
 function usePresenter({ host }: Props) {
   // the presenter holds this view's local state (the field contents and the
   // last response), so it must survive re-renders
-  return useMemo(() => new SentenceCalculationPresenter(host), [host]);
+  return useMemo(() => new TimeCalculationPresenter(host), [host]);
 }
 
-const ManagedComponent = observer(function SentenceCalculationPage({
+const ManagedComponent = observer(function TimeCalculationPage({
   presenter,
-}: Props & { presenter: SentenceCalculationPresenter }) {
+}: Props & { presenter: TimeCalculationPresenter }) {
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
     presenter.submit();
@@ -110,14 +110,14 @@ const ManagedComponent = observer(function SentenceCalculationPage({
 
   return (
     <Wrapper>
-      <Title>Sentence Calculation</Title>
+      <Title>Time Calculation</Title>
       <Subtitle>
         This dashboard is under construction. Check back soon.
       </Subtitle>
       <Form onSubmit={onSubmit}>
-        <Label htmlFor="sentence-calculation-echo">Text to send</Label>
+        <Label htmlFor="time-calculation-echo">Text to send</Label>
         <TextInput
-          id="sentence-calculation-echo"
+          id="time-calculation-echo"
           value={presenter.inputValue}
           onChange={(e) => presenter.setInputValue(e.target.value)}
         />
@@ -141,7 +141,7 @@ const ManagedComponent = observer(function SentenceCalculationPage({
   );
 });
 
-export const SentenceCalculationPage = withPresenterManager({
+export const TimeCalculationPage = withPresenterManager({
   usePresenter,
   ManagedComponent,
   managerIsObserver: true,

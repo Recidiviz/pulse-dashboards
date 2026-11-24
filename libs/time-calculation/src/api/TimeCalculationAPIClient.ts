@@ -17,21 +17,21 @@
 
 import { CalculatorResponse, calculatorResponseSchema } from "~datatypes";
 
-import { SentenceCalculationHost } from "../types";
+import { TimeCalculationHost } from "../types";
 
 /**
- * Minimal client for the Sentence Calculation endpoints on the Case Triage
+ * Minimal client for the Time Calculation endpoints on the Case Triage
  * backend. Builds its own requests from the host's auth token rather than
  * borrowing the staff app's `APIStore`, which lives outside this library.
  */
-export class SentenceCalculationAPIClient {
-  constructor(private readonly host: SentenceCalculationHost) {}
+export class TimeCalculationAPIClient {
+  constructor(private readonly host: TimeCalculationHost) {}
 
   private get baseUrl(): string {
     const { currentTenantId } = this.host;
     if (!currentTenantId) {
       throw new Error(
-        "Attempted to call the Sentence Calculation API with no tenant selected",
+        "Attempted to call the Time Calculation API with no tenant selected",
       );
     }
     return `${import.meta.env["VITE_NEW_BACKEND_API_URL"]}/sentence_calculation/${currentTenantId}`;
@@ -62,7 +62,7 @@ export class SentenceCalculationAPIClient {
 
     if (!response.ok) {
       throw new Error(
-        `Sentence Calculation echo request failed with status ${response.status}`,
+        `Time Calculation echo request failed with status ${response.status}`,
       );
     }
 

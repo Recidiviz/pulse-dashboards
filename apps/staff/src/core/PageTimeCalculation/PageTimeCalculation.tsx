@@ -15,7 +15,23 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-export * from "./api/SentenceCalculationAPIClient";
-export * from "./components/SentenceCalculationPage";
-export * from "./routing";
-export type * from "./types";
+import { observer } from "mobx-react-lite";
+import React from "react";
+
+import { TimeCalculationPage } from "~time-calculation";
+
+import { useRootStore } from "../../components/StoreProvider";
+import { NavigationLayout } from "../NavigationLayout";
+
+const PageTimeCalculation: React.FC = observer(function PageTimeCalculation() {
+  const rootStore = useRootStore();
+
+  return (
+    <>
+      <NavigationLayout />
+      <TimeCalculationPage host={rootStore} />
+    </>
+  );
+});
+
+export default PageTimeCalculation;

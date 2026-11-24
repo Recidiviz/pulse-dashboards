@@ -19,7 +19,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import tsconfigPaths from "vite-tsconfig-paths";
 
-// Mirrors the `nx g ~repo:lib` React output (as in libs/sentence-calculation).
+// Mirrors the `nx g ~repo:lib` React output (as in libs/time-calculation).
 // The generator fails with "unable to validate typescript 6", so this library
 // was set up by hand.
 export default defineConfig(() => ({
