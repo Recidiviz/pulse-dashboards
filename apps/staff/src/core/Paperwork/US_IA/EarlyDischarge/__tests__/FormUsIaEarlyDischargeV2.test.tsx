@@ -93,6 +93,10 @@ function renderForm({
       form: Object.defineProperties(
         {
           selectedChargeCount: 1,
+          hasSendableCharges: true,
+          get hasJurisdictionBlocks() {
+            return this.selectedChargeCount > 0;
+          },
           jurisdictionsMissingNarrative: [],
           flushPendingInputs: vi.fn().mockResolvedValue(undefined),
         },
@@ -226,5 +230,39 @@ describe("FormUsIaEarlyDischargeV2", () => {
     expect(
       screen.queryByRole("button", { name: SUBMIT }),
     ).not.toBeInTheDocument();
+  });
+
+  it("Submit is hidden when no charge can be sent", () => {
+    renderForm({ form: { selectedChargeCount: 0, hasSendableCharges: false } });
+
+    expect(
+      screen.queryByRole("button", { name: SUBMIT }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("Submit with sendable charges but none selected still shows the error", async () => {
+    renderForm({ form: { selectedChargeCount: 0, hasSendableCharges: true } });
+
+    await pressSubmit();
+
+    expect(
+      screen.getByText("Charges step: submit pressed"),
+    ).toBeInTheDocument();
+  });
+
+  it("Print works when only submitted blocks exist", () => {
+    const print = vi.spyOn(window, "print").mockImplementation(() => undefined);
+    renderForm({
+      form: {
+        selectedChargeCount: 0,
+        hasSendableCharges: false,
+        hasJurisdictionBlocks: true,
+      },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Print" }));
+
+    expect(print).toHaveBeenCalledOnce();
+    expect(screen.queryByText("Charges step: print pressed")).toBeNull();
   });
 });

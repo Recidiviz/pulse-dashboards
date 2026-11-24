@@ -94,3 +94,12 @@ export const FieldValue = styled(SecureDetailsContent).attrs({ as: "div" })`
 export const ScreenOnly = styled.span`
   ${hideWhenPrintingStyle}
 `;
+
+export const StatusDot = styled.span<{ $color: string }>`
+  width: ${rem(10)};
+  height: ${rem(10)};
+  border-radius: 50%;
+  flex: none;
+  background-color: ${({ $color }) => $color};
+  ${hideWhenPrintingStyle}
+`;

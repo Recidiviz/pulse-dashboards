@@ -53,7 +53,8 @@ export const FormUsIaEarlyDischargeV2 = observer(
         : "Early Discharge from Probation";
 
     // Submit and Print stay enabled so officers aren't left stuck on a
-    // disabled button; with no charge selected, Step 1 says what's missing.
+    // disabled button. With nothing to submit or print, Step 1 says what's
+    // missing. Print prints whatever Step 2 shows, submitted blocks included.
     // Focus then moves to the first problem, which scrolls it into view in
     // case its error is off screen, and lets a screen reader read the error.
     const showEmptySelection = (action: "submit" | "print") => {
@@ -82,14 +83,18 @@ export const FormUsIaEarlyDischargeV2 = observer(
       }
     };
     const handlePrintClick = () => {
-      if (form?.selectedChargeCount) window.print();
+      if (form?.hasJurisdictionBlocks) window.print();
       else showEmptySelection("print");
     };
-    const submitButton = form && !opportunity.hasChargesInSupervisorReview && (
-      <SubmitButton onClick={handleSubmitClick}>
-        <SubmitButtonText>Submit for supervisor approval</SubmitButtonText>
-      </SubmitButton>
-    );
+    // Submit hides when it has nothing to do: the report is with the
+    // supervisor, or every charge has already gone to ICON.
+    const submitButton = form &&
+      !opportunity.hasChargesInSupervisorReview &&
+      form.hasSendableCharges && (
+        <SubmitButton onClick={handleSubmitClick}>
+          <SubmitButtonText>Submit for supervisor approval</SubmitButtonText>
+        </SubmitButton>
+      );
 
     return (
       <FormContainer

@@ -60,8 +60,11 @@ export type UsIaEarlyDischargeStatus =
   | "ELIGIBLE"
   | "UNKNOWN";
 
-/** A jurisdiction's status, from the charges that decide it. */
-export type UsIaEarlyDischargeJurisdictionStatus = {
+/**
+ * A charge's or jurisdiction's status, with the date it got there and any
+ * ICON error.
+ */
+export type UsIaEarlyDischargeStatusDetails = {
   status: UsIaEarlyDischargeStatus;
   date?: Date;
   errorMessage?: string;

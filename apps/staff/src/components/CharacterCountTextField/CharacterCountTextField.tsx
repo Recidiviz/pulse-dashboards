@@ -84,6 +84,7 @@ type CharacterCountTextFieldProps = {
   showRequired?: boolean;
   ariaInvalid?: boolean;
   ariaDescribedBy?: string;
+  readOnly?: boolean;
 };
 
 export const CharacterCountTextField: React.FC<
@@ -105,10 +106,13 @@ export const CharacterCountTextField: React.FC<
   showRequired = false,
   ariaInvalid,
   ariaDescribedBy,
+  readOnly = false,
 }) => {
-  const invalid = isOptional
+  const tooShort = isOptional
     ? value.length > 0 && value.length < minLength // If it's an optional field, and the user has entered something, enforce minLength requirement
     : value.length < minLength;
+  // A read-only value can't be fixed here, so it never shows as invalid.
+  const invalid = !readOnly && tooShort;
 
   const inputProps = {
     id,
@@ -119,6 +123,7 @@ export const CharacterCountTextField: React.FC<
     value,
     "aria-invalid": ariaInvalid,
     "aria-describedby": ariaDescribedBy,
+    readOnly,
     onChange: (e: React.ChangeEvent<HTMLTextAreaElement | HTMLInputElement>) =>
       onChange(e.target.value),
   };

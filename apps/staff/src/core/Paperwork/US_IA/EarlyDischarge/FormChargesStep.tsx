@@ -30,7 +30,7 @@ import { hideWhenPrintingStyle } from "../../../sharedComponents";
 import { SecureSmallDetailsCopy } from "../../../WorkflowsJusticeInvolvedPersonProfile/styles";
 import { useOpportunityFormContext } from "../../OpportunityFormContext";
 import { ErrorMessage } from "./ErrorMessage";
-import { FormChargeRow } from "./FormChargeRow";
+import { FormChargeRow, LockedChargeRow } from "./FormChargeRow";
 import {
   SelectedCount,
   StepCard,
@@ -94,7 +94,9 @@ const JurisdictionCharges = observer(function JurisdictionCharges({
 }: JurisdictionChargesProps) {
   const form = useOpportunityFormContext() as UsIaEarlyDischargeForm;
 
-  const chargeIds = charges.map((charge) => charge.chargeExternalId);
+  const chargeIds = charges
+    .map((charge) => charge.chargeExternalId)
+    .filter((id) => !form.isChargeLocked(id));
   const selectedIds = chargeIds.filter((id) => form.isChargeSelected(id));
 
   const handleChange = (nextSelectedIds: string[]) => {
@@ -108,8 +110,8 @@ const JurisdictionCharges = observer(function JurisdictionCharges({
     }
   };
 
-  const showSelectAll = charges.length > 1;
-  const allSelected = selectedIds.length === charges.length;
+  const showSelectAll = chargeIds.length > 1;
+  const allSelected = selectedIds.length === chargeIds.length;
   const partlySelected = !allSelected && selectedIds.length > 0;
 
   const handleSelectAll = () => {
@@ -147,9 +149,19 @@ const JurisdictionCharges = observer(function JurisdictionCharges({
           )}
         </JurisdictionLabelRow>
       )}
-      {charges.map((charge) => (
-        <FormChargeRow key={charge.chargeExternalId} charge={charge} />
-      ))}
+      {charges.map((charge) =>
+        form.isChargeLocked(charge.chargeExternalId) ? (
+          <LockedChargeRow
+            key={charge.chargeExternalId}
+            charge={charge}
+            statusDetails={form.opportunity.chargeStatusDetails(
+              charge.chargeExternalId,
+            )}
+          />
+        ) : (
+          <FormChargeRow key={charge.chargeExternalId} charge={charge} />
+        ),
+      )}
     </ChargeGroup>
   );
 });

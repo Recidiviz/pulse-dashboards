@@ -26,6 +26,7 @@ import { ActiveFeatureVariantRecord } from "../../../../RootStore/types";
 import UserStore from "../../../../RootStore/UserStore";
 import { Client } from "../../../Client";
 import { UsIaEarlyDischargeOpportunity } from "../../UsIa/UsIaEarlyDischargeOpportunity";
+import { UsIaEarlyDischargeStatus } from "../../UsIa/UsIaEarlyDischargeOpportunity/types";
 import {
   usIaEarlyDischargeRecordFixture,
   usIaEdAndSldEligibleClientRecord,
@@ -328,6 +329,127 @@ describe("selected charges", () => {
         ]),
       );
       expect(form.selectedChargesByJurisdiction.has("LINN")).toBe(false);
+    });
+  });
+
+  function withStatuses(statuses: Record<string, UsIaEarlyDischargeStatus>) {
+    vi.spyOn(form.opportunity, "chargeStatus").mockImplementation(
+      (id) => statuses[id] ?? "ELIGIBLE",
+    );
+  }
+
+  describe("by submission status", () => {
+    test.each(["IN_PROGRESS", "SUCCESS", "FAILURE", "UNKNOWN"] as const)(
+      "charges with ICON or an unknown status are never selected (%s)",
+      (status) => {
+        withStatuses({ "CHARGE-001": status });
+        expect(form.isChargeSelected("CHARGE-001")).toBe(false);
+        expect([...form.selectedChargesByJurisdiction]).toEqual([
+          ["POLK", [polk2]],
+          ["LINN", [linn1]],
+        ]);
+      },
+    );
+
+    test("a sent-back charge can be selected and deselected", () => {
+      withStatuses({ "CHARGE-001": "REVISIONS_REQUESTED" });
+      expect(form.isChargeSelected("CHARGE-001")).toBe(true);
+      deselect("CHARGE-001");
+      expect(form.isChargeSelected("CHARGE-001")).toBe(false);
+    });
+
+    test("a charge in review stays selected even if the draft deselects it", () => {
+      withStatuses({ "CHARGE-001": "SUPERVISOR_REVIEW" });
+      deselect("CHARGE-001");
+      expect(form.isChargeSelected("CHARGE-001")).toBe(true);
+    });
+
+    test("submittedJurisdictions lists jurisdictions where every charge is ICON or unknown, and never one in review", () => {
+      withStatuses({
+        "CHARGE-001": "SUCCESS",
+        "CHARGE-002": "UNKNOWN",
+        "CHARGE-003": "FAILURE",
+      });
+      expect([...form.submittedJurisdictions]).toEqual([
+        ["POLK", [polk1, polk2]],
+        ["LINN", [linn1]],
+      ]);
+
+      withStatuses({
+        "CHARGE-001": "SUCCESS",
+        "CHARGE-002": "SUPERVISOR_REVIEW",
+        "CHARGE-003": "IN_PROGRESS",
+      });
+      expect([...form.submittedJurisdictions]).toEqual([["LINN", [linn1]]]);
+
+      withStatuses({ "CHARGE-001": "FAILURE" });
+      expect([...form.submittedJurisdictions]).toEqual([]);
+    });
+
+    test("submittedJurisdictions shows only the latest ICON submission's charges", () => {
+      withStatuses({
+        "CHARGE-001": "FAILURE",
+        "CHARGE-002": "SUCCESS",
+        "CHARGE-003": "SUCCESS",
+      });
+      vi.spyOn(
+        form.opportunity,
+        "latestIconSubmissionChargeIds",
+      ).mockImplementation((jurisdiction) =>
+        jurisdiction === "POLK" ? ["CHARGE-002"] : ["CHARGE-003"],
+      );
+
+      expect([...form.submittedJurisdictions]).toEqual([
+        ["POLK", [polk2]],
+        ["LINN", [linn1]],
+      ]);
+    });
+
+    test("submittedJurisdictions shows every charge when one has an unknown status", () => {
+      withStatuses({ "CHARGE-001": "SUCCESS", "CHARGE-002": "UNKNOWN" });
+      vi.spyOn(
+        form.opportunity,
+        "latestIconSubmissionChargeIds",
+      ).mockReturnValue(["CHARGE-001"]);
+
+      expect(form.submittedJurisdictions.get("POLK")).toEqual([polk1, polk2]);
+    });
+
+    test("a sent-back charge keeps its jurisdiction out of submittedJurisdictions", () => {
+      withStatuses({ "CHARGE-003": "REVISIONS_REQUESTED" });
+      expect(form.isChargeLocked("CHARGE-003")).toBe(false);
+      expect(form.submittedJurisdictions.has("LINN")).toBe(false);
+    });
+
+    test("hasSendableCharges is false only when no charge is eligible or sent back", () => {
+      withStatuses({
+        "CHARGE-001": "SUCCESS",
+        "CHARGE-002": "SUPERVISOR_REVIEW",
+        "CHARGE-003": "IN_PROGRESS",
+      });
+      expect(form.hasSendableCharges).toBe(false);
+
+      withStatuses({
+        "CHARGE-001": "SUCCESS",
+        "CHARGE-002": "SUCCESS",
+        "CHARGE-003": "REVISIONS_REQUESTED",
+      });
+      expect(form.hasSendableCharges).toBe(true);
+    });
+
+    test("hasJurisdictionBlocks is true with a selection or a submitted jurisdiction, false with neither", () => {
+      expect(form.hasJurisdictionBlocks).toBe(true);
+
+      deselect("CHARGE-001", "CHARGE-002", "CHARGE-003");
+      expect(form.hasJurisdictionBlocks).toBe(false);
+
+      withStatuses({ "CHARGE-003": "SUCCESS" });
+      expect(form.hasJurisdictionBlocks).toBe(true);
+    });
+
+    test("selectedChargeCount leaves out charges already sent to ICON", () => {
+      withStatuses({ "CHARGE-001": "SUCCESS", "CHARGE-003": "FAILURE" });
+      expect(form.selectedChargeCount).toBe(1);
     });
   });
 

@@ -20,7 +20,7 @@ import { palette } from "~design-system";
 import { UsIaEarlyDischargeStatus } from "../../../../WorkflowsStore/Opportunity/UsIa/UsIaEarlyDischargeOpportunity/types";
 import { PaletteKey } from "../../../BadgePill/BadgePill";
 
-type JurisdictionStatusDisplay = {
+type StatusDisplay = {
   dotColor: string;
   pill?: { text: string; palette: PaletteKey };
   /**
@@ -39,10 +39,7 @@ const withOptionalDate =
     date ? `${text}${joiner}${date}` : text;
 
 // TODO(IA-449): name the supervisor instead of "your supervisor".
-export const JURISDICTION_STATUS_DISPLAY: Record<
-  UsIaEarlyDischargeStatus,
-  JurisdictionStatusDisplay
-> = {
+export const STATUS_DISPLAY: Record<UsIaEarlyDischargeStatus, StatusDisplay> = {
   ELIGIBLE: {
     dotColor: palette.pine4,
     line: () => undefined,

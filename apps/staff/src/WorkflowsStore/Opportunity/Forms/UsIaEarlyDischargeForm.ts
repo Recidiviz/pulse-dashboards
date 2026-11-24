@@ -251,8 +251,83 @@ export class UsIaEarlyDischargeForm extends FormBase<
     return staff;
   }
 
+  /**
+   * Returns whether the charge is chosen to go out with the next submission. A
+   * charge in supervisor review is always selected, since the report under
+   * review includes it. A charge already sent to ICON, or with an unknown
+   * status, never is.
+   */
   isChargeSelected(chargeExternalId: string): boolean {
+    if (this.opportunity.chargeStatus(chargeExternalId) === "SUPERVISOR_REVIEW")
+      return true;
+    if (!this.opportunity.isChargeSendable(chargeExternalId)) return false;
     return this.draftData[deselectedChargeKey(chargeExternalId)] !== true;
+  }
+
+  /**
+   * Returns whether the charge is with ICON or has an unknown status, so the
+   * officer can't choose it again. A charge in supervisor review isn't
+   * locked here; locking the page during review is separate.
+   */
+  isChargeLocked(chargeExternalId: string): boolean {
+    return (
+      this.opportunity.chargeStatus(chargeExternalId) !== "SUPERVISOR_REVIEW" &&
+      !this.opportunity.isChargeSendable(chargeExternalId)
+    );
+  }
+
+  /**
+   * Returns the jurisdictions with nothing left to send, where every charge
+   * is with ICON or has an unknown status, keeping record order. Each maps to
+   * the charges in its most recent ICON submission, which shows read-only.
+   */
+  get submittedJurisdictions(): Map<string, UsIaEarlyDischargeCharge[]> {
+    const submitted = new Map<string, UsIaEarlyDischargeCharge[]>();
+    this.opportunity.chargesByJurisdiction.forEach((charges, jurisdiction) => {
+      const allLocked = charges.every(({ chargeExternalId }) =>
+        this.isChargeLocked(chargeExternalId),
+      );
+      if (!allLocked) return;
+      // Unknown statuses can't be placed in a submission, so they all show and
+      // the block's status reads unknown. Otherwise the block shows the most
+      // recent submission's charges.
+      const hasUnknown = charges.some(
+        ({ chargeExternalId }) =>
+          this.opportunity.chargeStatus(chargeExternalId) === "UNKNOWN",
+      );
+      const submissionIds = new Set(
+        this.opportunity.latestIconSubmissionChargeIds(jurisdiction),
+      );
+      submitted.set(
+        jurisdiction,
+        hasUnknown
+          ? charges
+          : charges.filter(({ chargeExternalId }) =>
+              submissionIds.has(chargeExternalId),
+            ),
+      );
+    });
+    return submitted;
+  }
+
+  /**
+   * Returns whether Step 2 shows any jurisdiction block: a jurisdiction with
+   * selected charges, or one already submitted.
+   */
+  get hasJurisdictionBlocks(): boolean {
+    return (
+      this.selectedChargesByJurisdiction.size > 0 ||
+      this.submittedJurisdictions.size > 0
+    );
+  }
+
+  /** Returns whether any charge is eligible or sent back. */
+  get hasSendableCharges(): boolean {
+    return [...this.opportunity.chargesByJurisdiction.values()]
+      .flat()
+      .some(({ chargeExternalId }) =>
+        this.opportunity.isChargeSendable(chargeExternalId),
+      );
   }
 
   async setChargesSelected(chargeExternalIds: string[], selected: boolean) {

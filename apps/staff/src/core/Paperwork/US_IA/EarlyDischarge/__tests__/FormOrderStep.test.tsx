@@ -20,6 +20,8 @@ import { render, screen } from "@testing-library/react";
 import { UsIaEarlyDischargeCharge } from "~datatypes";
 
 import { UsIaEarlyDischargeForm } from "../../../../../WorkflowsStore/Opportunity/Forms/UsIaEarlyDischargeForm";
+import { UsIaEarlyDischargeOpportunity } from "../../../../../WorkflowsStore/Opportunity/UsIa/UsIaEarlyDischargeOpportunity";
+import { UsIaEarlyDischargeOpportunityUpdate } from "../../../../../WorkflowsStore/Opportunity/UsIa/UsIaEarlyDischargeOpportunity/types";
 import { OpportunityFormProvider } from "../../../OpportunityFormContext";
 import { FormOrderStep } from "../FormOrderStep";
 
@@ -28,12 +30,16 @@ vi.mock("../FormJurisdictionBlock", () => ({
     jurisdiction,
     charges,
     submitAttempted,
+    readOnly,
   }: {
     jurisdiction: string;
     charges: UsIaEarlyDischargeCharge[];
     submitAttempted: boolean;
+    readOnly?: boolean;
   }) => (
-    <section aria-label={`${jurisdiction} block`}>
+    <section
+      aria-label={`${jurisdiction} ${readOnly ? "submitted" : "draft"} block`}
+    >
       {charges.map((c) => (
         <div key={c.chargeExternalId}>{c.description}</div>
       ))}
@@ -68,6 +74,7 @@ function renderStep(
       },
     },
     selectedChargesByJurisdiction,
+    submittedJurisdictions: new Map(),
     selectedChargeCount: [...selectedChargesByJurisdiction.values()].flat()
       .length,
   } as unknown as UsIaEarlyDischargeForm;
@@ -88,7 +95,7 @@ describe("FormOrderStep", () => {
       new Map([["POLK", [theft, burglary]]]),
     );
 
-    expect(screen.getByLabelText("POLK block")).toBeInTheDocument();
+    expect(screen.getByLabelText("POLK draft block")).toBeInTheDocument();
     expect(screen.getByText("BURGLARY")).toBeInTheDocument();
     expect(screen.queryByText("THEFT")).not.toBeInTheDocument();
     expect(screen.getByText("Shared header")).toBeInTheDocument();
@@ -102,8 +109,8 @@ describe("FormOrderStep", () => {
       ]),
     );
 
-    expect(screen.getByLabelText("POLK block")).toBeInTheDocument();
-    expect(screen.getByLabelText("LINN block")).toBeInTheDocument();
+    expect(screen.getByLabelText("POLK draft block")).toBeInTheDocument();
+    expect(screen.getByLabelText("LINN draft block")).toBeInTheDocument();
   });
 
   it("counts the selected charges and the forms they make", () => {
@@ -178,5 +185,105 @@ describe("FormOrderStep", () => {
 
     expect(screen.getByText("POLK block: Submit pressed")).toBeInTheDocument();
     expect(screen.getByText("LINN block: Submit pressed")).toBeInTheDocument();
+  });
+});
+
+// Renders the step over a real form and opportunity with the given charge
+// statuses, so which blocks show comes from the real selection logic.
+function renderWithStatuses(
+  charges: UsIaEarlyDischargeCharge[],
+  statuses: UsIaEarlyDischargeOpportunityUpdate["charges"],
+) {
+  const opportunity = Object.assign(
+    Object.create(UsIaEarlyDischargeOpportunity.prototype),
+    {
+      person: {
+        displayId: "DOC-001",
+        fullName: { givenNames: "Jordan", surname: "Example" },
+      },
+      record: { formInformation: { charges } },
+      updatesSubscription: { data: { charges: statuses } },
+    },
+  );
+  const form = Object.assign(Object.create(UsIaEarlyDischargeForm.prototype), {
+    opportunity,
+    updatesSubscription: { data: {} },
+  }) as UsIaEarlyDischargeForm;
+
+  render(
+    <OpportunityFormProvider value={form}>
+      <FormOrderStep />
+    </OpportunityFormProvider>,
+  );
+}
+
+describe("submitted jurisdictions", () => {
+  const polkTheft = charge("POLK", "CHARGE-001", "THEFT");
+  const polkBurglary = charge("POLK", "CHARGE-002", "BURGLARY");
+  const linnForgery = charge("LINN", "CHARGE-003", "FORGERY");
+  const scottMischief = charge("SCOTT", "CHARGE-004", "MISCHIEF");
+
+  it("a jurisdiction with no eligible charges gets a read-only block", () => {
+    renderWithStatuses([polkTheft, linnForgery], {
+      "CHARGE-003": { iconSubmissionStatus: "SUCCESS" },
+    });
+
+    expect(screen.getByLabelText("POLK draft block")).toBeInTheDocument();
+    expect(screen.getByLabelText("LINN submitted block")).toBeInTheDocument();
+    expect(screen.getByText("FORGERY")).toBeInTheDocument();
+  });
+
+  it("the header counts selected charges and their forms only", () => {
+    renderWithStatuses([polkTheft, polkBurglary, linnForgery], {
+      "CHARGE-001": { iconSubmissionStatus: "IN_PROGRESS" },
+      "CHARGE-003": { iconSubmissionStatus: "FAILURE" },
+    });
+
+    expect(screen.getByText("1 charge selected / 1 form")).toBeInTheDocument();
+  });
+
+  it("Molly's in-review jurisdiction shows once, as a draft block", () => {
+    renderWithStatuses([scottMischief], {
+      "CHARGE-004": { iconSubmissionStatus: "SUPERVISOR_REVIEW" },
+    });
+
+    expect(screen.getAllByLabelText(/ block$/)).toHaveLength(1);
+    expect(screen.getByLabelText("SCOTT draft block")).toBeInTheDocument();
+  });
+
+  it("shows submitted blocks instead of the empty state when nothing is selected", () => {
+    renderWithStatuses([linnForgery], {
+      "CHARGE-003": { iconSubmissionStatus: "FAILURE" },
+    });
+
+    expect(screen.getByLabelText("LINN submitted block")).toBeInTheDocument();
+    expect(screen.getByText("Shared header")).toBeInTheDocument();
+    expect(screen.queryByText(/No charges selected/)).toBeNull();
+  });
+
+  it("a failed jurisdiction with a new eligible charge shows an editable block", () => {
+    renderWithStatuses([polkTheft, polkBurglary], {
+      "CHARGE-001": { iconSubmissionStatus: "FAILURE" },
+    });
+
+    expect(screen.getByLabelText("POLK draft block")).toBeInTheDocument();
+    expect(screen.queryByLabelText("POLK submitted block")).toBeNull();
+    expect(screen.queryByText("THEFT")).toBeNull();
+  });
+
+  it("keeps draft and submitted blocks in record order", () => {
+    renderWithStatuses([linnForgery, polkTheft, scottMischief], {
+      "CHARGE-003": { iconSubmissionStatus: "SUCCESS" },
+    });
+
+    expect(
+      screen
+        .getAllByLabelText(/ block$/)
+        .map((block) => block.getAttribute("aria-label")),
+    ).toEqual([
+      "LINN submitted block",
+      "POLK draft block",
+      "SCOTT draft block",
+    ]);
   });
 });

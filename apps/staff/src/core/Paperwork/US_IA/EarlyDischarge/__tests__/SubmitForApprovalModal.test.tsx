@@ -21,6 +21,8 @@ import ReactModal from "react-modal";
 import { UsIaEarlyDischargeCharge } from "~datatypes";
 
 import { UsIaEarlyDischargeForm } from "../../../../../WorkflowsStore/Opportunity/Forms/UsIaEarlyDischargeForm";
+import { UsIaEarlyDischargeOpportunity } from "../../../../../WorkflowsStore/Opportunity/UsIa/UsIaEarlyDischargeOpportunity";
+import { UsIaEarlyDischargeOpportunityUpdate } from "../../../../../WorkflowsStore/Opportunity/UsIa/UsIaEarlyDischargeOpportunity/types";
 import { SubmitForApprovalModal } from "../SubmitForApprovalModal";
 
 function charge(jurisdiction: string, chargeExternalId: string) {
@@ -59,7 +61,66 @@ beforeAll(() => {
   ReactModal.setAppElement(document.createElement("div"));
 });
 
+// Builds a real form and opportunity over the given charges and statuses, so
+// the counts come from the selection logic rather than a stub.
+function setupWithStatuses(
+  charges: UsIaEarlyDischargeCharge[],
+  statuses: UsIaEarlyDischargeOpportunityUpdate["charges"],
+) {
+  const opportunity = Object.create(UsIaEarlyDischargeOpportunity.prototype);
+  Object.assign(opportunity, {
+    person: {
+      displayId: "DOC-001",
+      fullName: { givenNames: "Jordan", surname: "Example" },
+    },
+    record: { formInformation: { charges } },
+    updatesSubscription: { data: { charges: statuses } },
+    submitForSupervisorReview: vi.fn().mockResolvedValue(undefined),
+  });
+  const form = Object.create(UsIaEarlyDischargeForm.prototype);
+  Object.assign(form, {
+    opportunity,
+    updatesSubscription: { data: {} },
+    waitForPendingUpdates: vi.fn().mockResolvedValue(undefined),
+  });
+
+  render(<SubmitForApprovalModal isOpen onClose={vi.fn()} form={form} />);
+  return { submitForSupervisorReview: opportunity.submitForSupervisorReview };
+}
+
 describe("SubmitForApprovalModal", () => {
+  it("counts only charges Submit sends", async () => {
+    const { submitForSupervisorReview } = setupWithStatuses(
+      [
+        charge("POLK", "C1"),
+        charge("POLK", "C2"),
+        charge("SCOTT", "C3"),
+        charge("LINN", "C4"),
+      ],
+      {
+        C1: { iconSubmissionStatus: "SUCCESS" },
+        C3: { iconSubmissionStatus: "REVISIONS_REQUESTED" },
+        C4: { iconSubmissionStatus: "FAILURE" },
+      },
+    );
+
+    expect(
+      screen.getByText(
+        "2 charges across 2 jurisdictions. This goes to your supervisor for review.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText("POLK — 1 charge")).toBeInTheDocument();
+    expect(screen.getByText("SCOTT — 1 charge")).toBeInTheDocument();
+    expect(screen.queryByText(/LINN/)).toBeNull();
+
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole("button", { name: "Submit for approval" }),
+      );
+    });
+    expect(submitForSupervisorReview).toHaveBeenCalledWith(["C2", "C3"]);
+  });
+
   it("names the dialog after its title", () => {
     setup();
 

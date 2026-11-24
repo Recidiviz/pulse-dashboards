@@ -50,9 +50,9 @@ import {
   UsIaEarlyDischargeChargeEntry,
   UsIaEarlyDischargeChargeStatus,
   UsIaEarlyDischargeClientStatus,
-  UsIaEarlyDischargeJurisdictionStatus,
   UsIaEarlyDischargeOpportunityUpdate,
   UsIaEarlyDischargeStatus,
+  UsIaEarlyDischargeStatusDetails,
 } from "./types";
 
 export const PUBLIC_SAFETY_KEY = "PUBLIC SAFETY";
@@ -84,6 +84,19 @@ function statusTimestamp(
       return entry?.__loadedAt;
   }
 }
+
+// The statuses a charge can have once it has gone to ICON.
+const ICON_STATUSES = new Set<UsIaEarlyDischargeStatus>([
+  "IN_PROGRESS",
+  "SUCCESS",
+  "FAILURE",
+]);
+
+/** A charge that went to ICON, with its status details. */
+type IconCharge = {
+  chargeExternalId: string;
+  details: UsIaEarlyDischargeStatusDetails;
+};
 
 // Keyed by charge and raw status, so a bad value reaches Sentry once per page
 // load instead of on every render that reads it.
@@ -121,6 +134,26 @@ export class UsIaEarlyDischargeOpportunity extends OpportunityBase<
     if (usIaEarlyDischargeForms) {
       this.form = new UsIaEarlyDischargeForm(this, client.rootStore);
     }
+  }
+
+  /**
+   * Returns the charge IDs in the jurisdiction's most recent ICON submission:
+   * the charges sharing the status and time of the charge the backend wrote
+   * last. The backend writes one status and time to every charge in a
+   * submission, so these are exactly the charges sent with it. Empty when
+   * nothing in the jurisdiction went to ICON.
+   */
+  latestIconSubmissionChargeIds(jurisdiction: string): string[] {
+    const latest = this.latestIconCharge(jurisdiction);
+    if (!latest) return [];
+
+    return this.chargesSentToIcon(jurisdiction)
+      .filter(
+        ({ details }) =>
+          details.status === latest.details.status &&
+          details.date?.getTime() === latest.details.date?.getTime(),
+      )
+      .map(({ chargeExternalId }) => chargeExternalId);
   }
 
   requiresRevertConfirmation = true;
@@ -592,41 +625,89 @@ export class UsIaEarlyDischargeOpportunity extends OpportunityBase<
   }
 
   /**
+   * Returns the charge's status with the date it got there and, for a
+   * failure, ICON's error. ELIGIBLE and UNKNOWN carry no date.
+   */
+  chargeStatusDetails(
+    chargeExternalId: string,
+  ): UsIaEarlyDischargeStatusDetails {
+    const status = this.chargeStatus(chargeExternalId);
+    if (status === "ELIGIBLE" || status === "UNKNOWN") return { status };
+
+    const entry = this.updates?.charges?.[chargeExternalId];
+    const date = statusTimestamp(status, entry)?.toDate();
+    return {
+      status,
+      ...(date && { date }),
+      ...(status === "FAILURE" &&
+        entry?.errorMessage && { errorMessage: entry.errorMessage }),
+    };
+  }
+
+  /**
    * Returns the jurisdiction's status from its charges, with the date and ICON
    * error of the latest charge that has that status.
    */
-  jurisdictionStatus(
-    jurisdiction: string,
-  ): UsIaEarlyDischargeJurisdictionStatus {
-    const charges = (this.chargesByJurisdiction.get(jurisdiction) ?? []).map(
-      ({ chargeExternalId }) => ({
-        status: this.chargeStatus(chargeExternalId),
-        entry: this.updates?.charges?.[chargeExternalId],
-      }),
+  jurisdictionStatus(jurisdiction: string): UsIaEarlyDischargeStatusDetails {
+    return this.statusOfCharges(
+      this.chargesByJurisdiction.get(jurisdiction) ?? [],
+    );
+  }
+
+  /**
+   * Returns the combined status of the given charges, with the date and ICON
+   * error of the latest charge that has that status.
+   */
+  statusOfCharges(
+    chargeList: UsIaEarlyDischargeCharge[],
+  ): UsIaEarlyDischargeStatusDetails {
+    const charges = chargeList.map(({ chargeExternalId }) =>
+      this.chargeStatusDetails(chargeExternalId),
     );
     const status =
       JURISDICTION_STATUS_PRECEDENCE.find((s) =>
         charges.some((charge) => charge.status === s),
       ) ?? "ELIGIBLE";
 
-    const winningCharges = charges
+    const [latest] = charges
       .filter((charge) => charge.status === status)
-      .map(({ entry }) => ({
-        date: statusTimestamp(status, entry)?.toDate(),
-        errorMessage: entry?.errorMessage,
-      }))
       .sort((a, b) => (b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0));
-    const latest =
-      status === "ELIGIBLE" || status === "UNKNOWN"
-        ? undefined
-        : winningCharges[0];
+    return latest ?? { status };
+  }
 
-    return {
-      status,
-      ...(latest?.date && { date: latest.date }),
-      ...(status === "FAILURE" &&
-        latest?.errorMessage && { errorMessage: latest.errorMessage }),
-    };
+  /**
+   * Returns the jurisdiction's charges that went to ICON (sent, accepted or
+   * failed), in record order, with each one's status details.
+   */
+  private chargesSentToIcon(jurisdiction: string): IconCharge[] {
+    return (this.chargesByJurisdiction.get(jurisdiction) ?? [])
+      .map(({ chargeExternalId }) => ({
+        chargeExternalId,
+        details: this.chargeStatusDetails(chargeExternalId),
+      }))
+      .filter(({ details }) => ICON_STATUSES.has(details.status));
+  }
+
+  /**
+   * Returns the jurisdiction's charge that ICON answered last, by when the
+   * backend wrote it, with ties going to the earlier charge in the record.
+   * Undefined if nothing in the jurisdiction went to ICON.
+   */
+  latestIconCharge(jurisdiction: string): IconCharge | undefined {
+    return this.chargesSentToIcon(jurisdiction).sort(
+      (a, b) =>
+        (b.details.date?.getTime() ?? 0) - (a.details.date?.getTime() ?? 0),
+    )[0];
+  }
+
+  /**
+   * Returns whether the charge can go to the supervisor: it's eligible or was
+   * sent back. A charge already with the supervisor or ICON keeps its status,
+   * since sending it again could put it in front of ICON twice.
+   */
+  isChargeSendable(chargeExternalId: string): boolean {
+    const status = this.chargeStatus(chargeExternalId);
+    return status === "ELIGIBLE" || status === "REVISIONS_REQUESTED";
   }
 
   get hasChargesInSupervisorReview(): boolean {
@@ -637,10 +718,8 @@ export class UsIaEarlyDischargeOpportunity extends OpportunityBase<
   }
 
   async submitForSupervisorReview(chargeExternalIds: string[]): Promise<void> {
-    // A charge already with the supervisor or ICON keeps its status; sending it
-    // again could put it in front of ICON twice.
     const sendable = chargeExternalIds.filter((id) =>
-      ["ELIGIBLE", "REVISIONS_REQUESTED"].includes(this.chargeStatus(id)),
+      this.isChargeSendable(id),
     );
     await this.rootStore.firestoreStore.updateUsIaEarlyDischargeChargesSentToSupervisor(
       this.currentUserEmail,

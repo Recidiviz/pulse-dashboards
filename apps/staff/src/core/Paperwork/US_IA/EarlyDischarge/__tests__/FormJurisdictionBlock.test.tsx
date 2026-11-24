@@ -15,7 +15,14 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { axe } from "jest-axe";
 import { Mock } from "vitest";
 
@@ -24,7 +31,7 @@ import { palette } from "~design-system";
 
 import { useRootStore } from "../../../../../components/StoreProvider";
 import { UsIaEarlyDischargeForm } from "../../../../../WorkflowsStore/Opportunity/Forms/UsIaEarlyDischargeForm";
-import { UsIaEarlyDischargeJurisdictionStatus } from "../../../../../WorkflowsStore/Opportunity/UsIa/UsIaEarlyDischargeOpportunity/types";
+import { UsIaEarlyDischargeStatusDetails } from "../../../../../WorkflowsStore/Opportunity/UsIa/UsIaEarlyDischargeOpportunity/types";
 import { OpportunityFormProvider } from "../../../OpportunityFormContext";
 import { REACTIVE_INPUT_UPDATE_DELAY } from "../../../utils";
 import { FormJurisdictionBlock } from "../FormJurisdictionBlock";
@@ -53,9 +60,11 @@ function renderBlock(
   {
     submitAttempted,
     jurisdictionStatus = { status: "ELIGIBLE" },
+    readOnly = false,
   }: {
     submitAttempted?: boolean;
-    jurisdictionStatus?: UsIaEarlyDischargeJurisdictionStatus;
+    jurisdictionStatus?: UsIaEarlyDischargeStatusDetails;
+    readOnly?: boolean;
   } = {},
 ) {
   (useRootStore as Mock).mockReturnValue({
@@ -70,6 +79,14 @@ function renderBlock(
     getCurrentUserFromFormRecord: () => undefined,
     opportunity: {
       jurisdictionStatus: vi.fn().mockReturnValue(jurisdictionStatus),
+      statusOfCharges: vi.fn().mockReturnValue(jurisdictionStatus),
+      latestIconCharge: vi
+        .fn()
+        .mockReturnValue(
+          jurisdictionStatus.status === "UNKNOWN"
+            ? undefined
+            : { chargeExternalId: "FECR002891", details: jurisdictionStatus },
+        ),
     },
   } as unknown as UsIaEarlyDischargeForm;
 
@@ -79,6 +96,7 @@ function renderBlock(
         jurisdiction="BLACK HAWK"
         charges={charges}
         submitAttempted={submitAttempted}
+        readOnly={readOnly}
       />
     </OpportunityFormProvider>,
   );
@@ -90,10 +108,149 @@ describe("FormJurisdictionBlock", () => {
     vi.useRealTimers();
   });
 
+  describe("read-only", () => {
+    it("shows the narrative as sent, locked, with the submitted note", () => {
+      renderBlock(
+        [charge("FECR002891")],
+        { "narrative-BLACK HAWK": "Paid restitution in full." },
+        {
+          jurisdictionStatus: { status: "SUCCESS", date: new Date(2026, 8, 1) },
+          readOnly: true,
+        },
+      );
+
+      const narrative = screen.getByRole("textbox");
+      expect(narrative).toHaveValue("Paid restitution in full.");
+      expect(narrative).toHaveAttribute("readonly");
+      expect(
+        screen.getByText("Submitted as written. Not editable at this stage."),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText("Accepted by ICON Sep 1, 2026"),
+      ).toBeInTheDocument();
+    });
+
+    it("drops the required marker and the error color, and links the note to the field", () => {
+      renderBlock(
+        [charge("FECR002891")],
+        { "narrative-BLACK HAWK": "" },
+        { jurisdictionStatus: { status: "FAILURE" }, readOnly: true },
+      );
+
+      expect(screen.queryByText("*Required")).toBeNull();
+      expect(screen.getByText("0")).not.toHaveStyle({
+        color: palette.data.crimson1,
+      });
+      expect(screen.getByRole("textbox")).toHaveAccessibleDescription(
+        "Submitted as written. Not editable at this stage.",
+      );
+    });
+
+    it("ignores typing into a submitted narrative", async () => {
+      const form = renderBlock(
+        [charge("FECR002891")],
+        { "narrative-BLACK HAWK": "Paid restitution in full." },
+        { jurisdictionStatus: { status: "SUCCESS" }, readOnly: true },
+      );
+      vi.useFakeTimers();
+
+      fireEvent.change(screen.getByRole("textbox"), {
+        target: { value: "Edited" },
+      });
+      act(() => vi.advanceTimersByTime(REACTIVE_INPUT_UPDATE_DELAY + 100));
+
+      expect(form.updateDraftData).not.toHaveBeenCalled();
+    });
+
+    it("leaves out the submitted note when every charge's status is unknown", () => {
+      renderBlock(
+        [charge("FECR002891")],
+        { "narrative-BLACK HAWK": "Paid restitution in full." },
+        { jurisdictionStatus: { status: "UNKNOWN" }, readOnly: true },
+      );
+
+      expect(screen.getByRole("textbox")).toHaveAttribute("readonly");
+      expect(
+        screen.queryByText("Submitted as written. Not editable at this stage."),
+      ).toBeNull();
+    });
+
+    it("shows ICON's most recent answer rather than the jurisdiction's overall status", () => {
+      const form = renderBlock(
+        [charge("FECR002891")],
+        {},
+        {
+          jurisdictionStatus: {
+            status: "FAILURE",
+            date: new Date(2026, 9, 25),
+          },
+          readOnly: true,
+        },
+      );
+      vi.mocked(form.opportunity.latestIconCharge).mockReturnValue({
+        chargeExternalId: "FECR002891",
+        details: { status: "SUCCESS", date: new Date(2026, 10, 5) },
+      });
+      cleanup();
+      render(
+        <OpportunityFormProvider value={form}>
+          <FormJurisdictionBlock
+            jurisdiction="BLACK HAWK"
+            charges={[charge("FECR002891")]}
+            readOnly
+          />
+        </OpportunityFormProvider>,
+      );
+
+      expect(
+        screen.getByText("Accepted by ICON Nov 5, 2026"),
+      ).toBeInTheDocument();
+      expect(screen.queryByText("Submission failed")).toBeNull();
+    });
+
+    it("never flags a submitted narrative as missing after Submit", () => {
+      renderBlock(
+        [charge("FECR002891")],
+        { "narrative-BLACK HAWK": "" },
+        {
+          jurisdictionStatus: { status: "SUCCESS" },
+          readOnly: true,
+          submitAttempted: true,
+        },
+      );
+
+      expect(screen.queryByText(/Narrative required/)).toBeNull();
+      expect(screen.getByRole("textbox")).not.toHaveAttribute(
+        "aria-invalid",
+        "true",
+      );
+    });
+
+    it("still shows an unknown status on a read-only block", () => {
+      const form = renderBlock(
+        [charge("FECR002891")],
+        {},
+        { jurisdictionStatus: { status: "UNKNOWN" }, readOnly: true },
+      );
+
+      expect(screen.getByText("Unknown status")).toBeInTheDocument();
+      expect(form.opportunity.latestIconCharge).not.toHaveBeenCalled();
+    });
+
+    it("leaves the narrative editable and without the note in a draft block", () => {
+      renderBlock([charge("FECR002891")]);
+
+      expect(screen.getByRole("textbox")).not.toHaveAttribute("readonly");
+      expect(
+        screen.queryByText("Submitted as written. Not editable at this stage."),
+      ).toBeNull();
+    });
+  });
+
   describe("submission status", () => {
     const AUG_31 = new Date(2026, 7, 31);
 
-    function renderWithStatus(status: UsIaEarlyDischargeJurisdictionStatus) {
+    function renderWithStatus(status: UsIaEarlyDischargeStatusDetails) {
       renderBlock([charge("FECR002891")], {}, { jurisdictionStatus: status });
     }
 

@@ -56,7 +56,18 @@ describe("UsIaEarlyDischargeFormStatus", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("renders the heading and empty state with the variant", () => {
+  it("renders nothing while the section is turned off, even with the variant", () => {
+    useFeatureVariantsMock.mockReturnValue({ usIaEarlyDischargeV2: {} });
+
+    const { container } = render(
+      <UsIaEarlyDischargeFormStatus opportunity={earlyDischargeOpportunity} />,
+    );
+
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  // TODO(IA-456): turn back on with the section.
+  it.skip("renders the heading and empty state with the variant", () => {
     useFeatureVariantsMock.mockReturnValue({ usIaEarlyDischargeV2: {} });
 
     render(

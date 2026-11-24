@@ -39,7 +39,7 @@ import { SecureDetailsContent } from "../../../WorkflowsJusticeInvolvedPersonPro
 import { useOpportunityFormContext } from "../../OpportunityFormContext";
 import { useReactiveInput } from "../../utils";
 import { ErrorMessage } from "./ErrorMessage";
-import { JURISDICTION_STATUS_DISPLAY } from "./jurisdictionStatusDisplay";
+import { STATUS_DISPLAY } from "./statusDisplay";
 import {
   FieldLabel,
   FieldRow,
@@ -47,6 +47,7 @@ import {
   ScreenOnly,
   SectionHeader,
   SectionLabel,
+  StatusDot,
 } from "./styles";
 import { chargeMetaLine, jurisdictionSlug, narrativeFieldId } from "./utils";
 
@@ -70,15 +71,6 @@ const BlockHeader = styled.div`
   padding: ${rem(spacing.sm)} ${rem(spacing.md)};
   background-color: ${palette.slate05};
   border-bottom: 1px solid ${palette.slate10};
-`;
-
-const StatusDot = styled.span<{ $color: string }>`
-  width: ${rem(10)};
-  height: ${rem(10)};
-  border-radius: 50%;
-  flex: none;
-  background-color: ${({ $color }) => $color};
-  ${hideWhenPrintingStyle}
 `;
 
 const StatusArea = styled.div<{ $failed: boolean }>`
@@ -161,6 +153,13 @@ const NarrativeField = styled(CharacterCountTextField).attrs({
   ${hideWhenPrintingStyle}
 `;
 
+const SubmittedNote = styled.p`
+  ${typography.Sans12}
+  margin: 0;
+  color: ${palette.slate80};
+  ${hideWhenPrintingStyle}
+`;
+
 // A textarea prints only its visible rows, so paper gets the full text instead.
 const PrintedNarrative = styled.div.attrs({ className: "fs-exclude" })`
   display: none;
@@ -230,12 +229,15 @@ type FormJurisdictionBlockProps = {
   jurisdiction: string;
   charges: UsIaEarlyDischargeCharge[];
   submitAttempted?: boolean;
+  /** Shows the narrative as it was sent, for a jurisdiction already submitted. */
+  readOnly?: boolean;
 };
 
 export const FormJurisdictionBlock = observer(function FormJurisdictionBlock({
   jurisdiction,
   charges,
   submitAttempted = false,
+  readOnly = false,
 }: FormJurisdictionBlockProps) {
   const form = useOpportunityFormContext() as UsIaEarlyDischargeForm;
   const { userStore, workflowsStore } = useRootStore();
@@ -258,13 +260,29 @@ export const FormJurisdictionBlock = observer(function FormJurisdictionBlock({
 
   const slug = jurisdictionSlug(jurisdiction);
   const narrativeText = String(narrative ?? "");
-  const showNarrativeError = submitAttempted && !narrativeText.trim();
+  const showNarrativeError =
+    !readOnly && submitAttempted && !narrativeText.trim();
   const narrativeErrorId = `${narrativeFieldId(jurisdiction)}-error`;
 
-  const { status, date, errorMessage } =
-    form.opportunity.jurisdictionStatus(jurisdiction);
-  const display = JURISDICTION_STATUS_DISPLAY[status];
+  // A read-only block shows ICON's most recent answer, which matches the
+  // narrative it holds; an unknown status still wins so it's never hidden. A
+  // draft block reports on its whole jurisdiction.
+  const readOnlyStatus = () => {
+    const shown = form.opportunity.statusOfCharges(charges);
+    if (shown.status === "UNKNOWN") return shown;
+    return form.opportunity.latestIconCharge(jurisdiction)?.details ?? shown;
+  };
+  const { status, date, errorMessage } = readOnly
+    ? readOnlyStatus()
+    : form.opportunity.jurisdictionStatus(jurisdiction);
+  const display = STATUS_DISPLAY[status];
   const statusLine = display.line(date && formatDate(date, "MMM d, yyyy"));
+  // An unknown status doesn't show the submission went out, so it gets no note.
+  const showSubmittedNote = readOnly && status !== "UNKNOWN";
+  const submittedNoteId = `narrative-${slug}-submitted-note`;
+  let narrativeDescribedBy: string | undefined;
+  if (showNarrativeError) narrativeDescribedBy = narrativeErrorId;
+  else if (showSubmittedNote) narrativeDescribedBy = submittedNoteId;
 
   return (
     <Block
@@ -344,18 +362,24 @@ export const FormJurisdictionBlock = observer(function FormJurisdictionBlock({
           id={narrativeFieldId(jurisdiction)}
           label={NARRATIVE_LABEL}
           value={narrativeText}
-          onChange={setNarrative}
+          onChange={readOnly ? () => undefined : setNarrative}
+          readOnly={readOnly}
           minLength={1}
           maxLength={DEFAULT_MAX_CHAR_LENGTH}
-          showRequired
+          showRequired={!readOnly}
           showCountBottomRight
           ariaInvalid={showNarrativeError}
-          ariaDescribedBy={showNarrativeError ? narrativeErrorId : undefined}
+          ariaDescribedBy={narrativeDescribedBy}
         />
         {showNarrativeError && (
           <NarrativeErrorMessage id={narrativeErrorId}>
             Narrative required for {jurisdiction}
           </NarrativeErrorMessage>
+        )}
+        {showSubmittedNote && (
+          <SubmittedNote id={submittedNoteId}>
+            Submitted as written. Not editable at this stage.
+          </SubmittedNote>
         )}
         <PrintedNarrative>
           <FieldLabel>{NARRATIVE_LABEL}</FieldLabel>

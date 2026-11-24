@@ -28,6 +28,11 @@ import {
 } from "../../styles";
 import { OpportunityProfileProps } from "../../types";
 
+// Off until the section shows each jurisdiction's status: its "Nothing
+// submitted yet" empty state would be wrong once reports go out.
+// TODO(IA-456): turn the section back on with a row per submitted jurisdiction.
+const SHOW_FORM_SUBMISSION_STATUS = false;
+
 export const UsIaEarlyDischargeFormStatus = observer(
   function UsIaEarlyDischargeFormStatus({
     opportunity,
@@ -38,6 +43,7 @@ export const UsIaEarlyDischargeFormStatus = observer(
     // config doesn't know about feature variants, so users without V2 are
     // filtered out here.
     if (
+      !SHOW_FORM_SUBMISSION_STATUS ||
       !(opportunity instanceof UsIaEarlyDischargeOpportunity) ||
       !usIaEarlyDischargeV2
     ) {

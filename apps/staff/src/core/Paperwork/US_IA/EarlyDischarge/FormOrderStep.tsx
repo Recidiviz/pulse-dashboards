@@ -56,7 +56,18 @@ export const FormOrderStep = observer(function FormOrderStep({
 }) {
   const form = useOpportunityFormContext() as UsIaEarlyDischargeForm;
   const { person, chargesByJurisdiction } = form.opportunity;
-  const { selectedChargesByJurisdiction } = form;
+  const { selectedChargesByJurisdiction, submittedJurisdictions } = form;
+
+  // Draft blocks hold the charges going out next; submitted blocks show
+  // jurisdictions with nothing left to send. Both keep record order.
+  const blocks = [...chargesByJurisdiction.keys()].flatMap((jurisdiction) => {
+    const selected = selectedChargesByJurisdiction.get(jurisdiction);
+    if (selected) return [{ jurisdiction, charges: selected, readOnly: false }];
+    const submitted = submittedJurisdictions.get(jurisdiction);
+    if (submitted)
+      return [{ jurisdiction, charges: submitted, readOnly: true }];
+    return [];
+  });
 
   const headerFields = [
     { label: "Date", value: formatWorkflowsDate(new Date()) },
@@ -78,7 +89,7 @@ export const FormOrderStep = observer(function FormOrderStep({
           {pluralize(selectedChargesByJurisdiction.size, "form")}
         </OrderSelectedCount>
       </StepHeader>
-      {selectedChargesByJurisdiction.size === 0 ? (
+      {blocks.length === 0 ? (
         <StepHelpText>
           {chargesByJurisdiction.size === 0
             ? "No eligible charges for this client."
@@ -98,12 +109,13 @@ export const FormOrderStep = observer(function FormOrderStep({
               <FieldValue>{value}</FieldValue>
             </FieldRow>
           ))}
-          {[...selectedChargesByJurisdiction].map(([jurisdiction, charges]) => (
+          {blocks.map(({ jurisdiction, charges, readOnly }) => (
             <FormJurisdictionBlock
               key={jurisdiction}
               jurisdiction={jurisdiction}
               charges={charges}
               submitAttempted={submitAttempted}
+              readOnly={readOnly}
             />
           ))}
         </>

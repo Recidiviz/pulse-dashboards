@@ -820,6 +820,106 @@ describe("charge statuses", () => {
     });
   });
 
+  describe("latest ICON submission", () => {
+    const OCT_25 = Timestamp.fromDate(new Date(2026, 9, 25));
+    const NOV_5 = Timestamp.fromDate(new Date(2026, 10, 5));
+
+    // Puts each charge in SCOTT, plus any extra charges that have no entry.
+    function inScott(
+      charges: NonNullable<UsIaEarlyDischargeOpportunityUpdate["charges"]>,
+      extraChargeIds: string[] = [],
+    ) {
+      withCharges(charges);
+      const baseCharge =
+        usIaEarlyDischargeRecordFixture.formInformation.charges![0];
+      opportunity.record = {
+        ...usIaEarlyDischargeRecordFixture,
+        formInformation: {
+          ...usIaEarlyDischargeRecordFixture.formInformation,
+          charges: [...Object.keys(charges), ...extraChargeIds].map((id) => ({
+            ...baseCharge,
+            jurisdiction: "SCOTT",
+            chargeExternalId: id,
+          })),
+        },
+      } as UsIaEarlyDischargeOpportunity["record"];
+    }
+
+    it("latestIconCharge is the charge ICON answered last, ignoring charges ICON hasn't seen", () => {
+      inScott(
+        {
+          OLD_FAILURE: { iconSubmissionStatus: "FAILURE", __loadedAt: OCT_25 },
+          IN_ICON: { iconSubmissionStatus: "IN_PROGRESS", __loadedAt: NOV_5 },
+          IN_REVIEW: {
+            iconSubmissionStatus: "SUPERVISOR_REVIEW",
+            submitted: {
+              by: "officer@example.com",
+              date: Timestamp.fromDate(new Date(2026, 10, 10)),
+            },
+          },
+        },
+        ["NEW"],
+      );
+
+      expect(opportunity.latestIconCharge("SCOTT")?.chargeExternalId).toBe(
+        "IN_ICON",
+      );
+    });
+
+    it("latestIconCharge breaks a tie by record order", () => {
+      inScott({
+        FIRST: { iconSubmissionStatus: "FAILURE", __loadedAt: NOV_5 },
+        SECOND: { iconSubmissionStatus: "SUCCESS", __loadedAt: NOV_5 },
+      });
+
+      expect(opportunity.latestIconCharge("SCOTT")?.chargeExternalId).toBe(
+        "FIRST",
+      );
+    });
+
+    it("latestIconCharge is undefined when nothing went to ICON", () => {
+      inScott({ IN_REVIEW: { iconSubmissionStatus: "SUPERVISOR_REVIEW" } }, [
+        "NEW",
+      ]);
+
+      expect(opportunity.latestIconCharge("SCOTT")).toBeUndefined();
+    });
+
+    it("lists the charges sharing the latest charge's status and time", () => {
+      inScott({
+        OLD_FAILURE: { iconSubmissionStatus: "FAILURE", __loadedAt: OCT_25 },
+        ACCEPTED_A: { iconSubmissionStatus: "SUCCESS", __loadedAt: NOV_5 },
+        ACCEPTED_B: { iconSubmissionStatus: "SUCCESS", __loadedAt: NOV_5 },
+        ACCEPTED_EARLIER: {
+          iconSubmissionStatus: "SUCCESS",
+          __loadedAt: OCT_25,
+        },
+      });
+
+      expect(opportunity.latestIconSubmissionChargeIds("SCOTT")).toEqual([
+        "ACCEPTED_A",
+        "ACCEPTED_B",
+      ]);
+    });
+
+    it("after a failed charge is resent alone, lists only that charge", () => {
+      inScott({
+        LEFT_FAILED: { iconSubmissionStatus: "FAILURE", __loadedAt: OCT_25 },
+        RESENT: { iconSubmissionStatus: "FAILURE", __loadedAt: NOV_5 },
+      });
+
+      expect(opportunity.latestIconSubmissionChargeIds("SCOTT")).toEqual([
+        "RESENT",
+      ]);
+    });
+
+    it("lists nothing when nothing went to ICON", () => {
+      inScott({}, ["NEW"]);
+
+      expect(opportunity.latestIconSubmissionChargeIds("SCOTT")).toEqual([]);
+    });
+  });
+
   it("puts the report in review when any charge is with the supervisor", () => {
     withCharges({
       C1: { iconSubmissionStatus: "SUCCESS" },

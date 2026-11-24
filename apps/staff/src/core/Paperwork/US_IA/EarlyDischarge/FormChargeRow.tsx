@@ -21,12 +21,16 @@ import styled from "styled-components";
 
 import { UsIaEarlyDischargeCharge } from "~datatypes";
 import { Checkbox, palette, useCheckboxGroupContext } from "~design-system";
+import { formatDate } from "~utils";
 
+import { UsIaEarlyDischargeStatusDetails } from "../../../../WorkflowsStore/Opportunity/UsIa/UsIaEarlyDischargeOpportunity/types";
 import {
   DetailsBox,
   SecureDetailsContent,
   SecureSmallDetailsCopy,
 } from "../../../WorkflowsJusticeInvolvedPersonProfile/styles";
+import { STATUS_DISPLAY } from "./statusDisplay";
+import { StatusDot } from "./styles";
 import { chargeMetaLine } from "./utils";
 
 const Row = styled(DetailsBox).attrs({ className: "fs-exclude" })<{
@@ -69,14 +73,13 @@ const RowCheckbox = styled(Checkbox)`
 
 const ChargeMeta = styled(SecureSmallDetailsCopy)`
   flex: none;
-  color: ${palette.slate60};
+  color: ${palette.slate80};
 `;
 
 type FormChargeRowProps = {
   charge: UsIaEarlyDischargeCharge;
 };
 
-// TODO(IA-397): add a locked variant for charges already submitted.
 export function FormChargeRow({ charge }: FormChargeRowProps) {
   const { value: selectedIds } = useCheckboxGroupContext();
 
@@ -89,5 +92,67 @@ export function FormChargeRow({ charge }: FormChargeRowProps) {
         <ChargeMeta as="span">{chargeMetaLine(charge)}</ChargeMeta>
       </RowCheckbox>
     </Row>
+  );
+}
+
+const LockedRow = styled(DetailsBox).attrs({
+  className: "fs-exclude",
+  "data-locked": "true",
+})`
+  flex-direction: row;
+  align-items: flex-start;
+  gap: ${rem(spacing.sm)};
+  background-color: ${palette.marble3};
+
+  ${StatusDot} {
+    margin-top: ${rem(5)};
+  }
+`;
+
+const LockedDetails = styled.div`
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+`;
+
+const LockedStatus = styled(SecureSmallDetailsCopy).attrs({ as: "span" })<{
+  $isError: boolean;
+}>`
+  color: ${({ $isError }) =>
+    $isError ? palette.signal.error : palette.slate80};
+`;
+
+const LockedDescription = styled(SecureDetailsContent).attrs({
+  as: "span",
+})``;
+
+type LockedChargeRowProps = {
+  charge: UsIaEarlyDischargeCharge;
+  statusDetails: UsIaEarlyDischargeStatusDetails;
+};
+
+/**
+ * A charge the officer can no longer choose, because it's with ICON or has an
+ * unknown status. It shows where the charge is instead of a checkbox.
+ */
+export function LockedChargeRow({
+  charge,
+  statusDetails,
+}: LockedChargeRowProps) {
+  const { status, date } = statusDetails;
+  const display = STATUS_DISPLAY[status];
+  const line = display.line(date && formatDate(date, "MMM d, yyyy"));
+
+  return (
+    <LockedRow>
+      <StatusDot $color={display.dotColor} />
+      <LockedDetails>
+        <LockedStatus $isError={status === "FAILURE" || !!display.lineIsError}>
+          {line}
+        </LockedStatus>
+        <LockedDescription>{charge.description}</LockedDescription>
+      </LockedDetails>
+      <ChargeMeta as="span">{chargeMetaLine(charge)}</ChargeMeta>
+    </LockedRow>
   );
 }

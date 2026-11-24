@@ -15,12 +15,19 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Timestamp } from "firebase/firestore";
 
 import { UsIaEarlyDischargeCharge } from "~datatypes";
+import { palette } from "~design-system";
 
 import { UsIaEarlyDischargeForm } from "../../../../../WorkflowsStore/Opportunity/Forms/UsIaEarlyDischargeForm";
+import { UsIaEarlyDischargeOpportunity } from "../../../../../WorkflowsStore/Opportunity/UsIa/UsIaEarlyDischargeOpportunity";
+import {
+  UsIaEarlyDischargeChargeStatus,
+  UsIaEarlyDischargeOpportunityUpdate,
+} from "../../../../../WorkflowsStore/Opportunity/UsIa/UsIaEarlyDischargeOpportunity/types";
 import { OpportunityFormProvider } from "../../../OpportunityFormContext";
 import { FormChargesStep } from "../FormChargesStep";
 import { CHARGES_STEP_ID } from "../utils";
@@ -73,6 +80,7 @@ function renderStep(
   const form = {
     opportunity: { chargesByJurisdiction },
     isChargeSelected,
+    isChargeLocked: () => false,
     setChargesSelected: vi.fn(),
     selectedChargesByJurisdiction,
     selectedChargeCount: [...selectedChargesByJurisdiction.values()].flat()
@@ -289,5 +297,179 @@ describe("no-charges error", () => {
     renderStep(polkCharges, ["FECR002"], "submit");
 
     expect(screen.queryByText(NO_CHARGES)).not.toBeInTheDocument();
+  });
+});
+
+// Renders the step over a real form and opportunity with the given charge
+// statuses, so selection and counts come from the real logic.
+function renderWithStatuses(
+  charges: UsIaEarlyDischargeCharge[],
+  statuses: UsIaEarlyDischargeOpportunityUpdate["charges"],
+) {
+  const opportunity = Object.assign(
+    Object.create(UsIaEarlyDischargeOpportunity.prototype),
+    {
+      record: { formInformation: { charges } },
+      updatesSubscription: { data: { charges: statuses } },
+    },
+  );
+  const form = Object.assign(Object.create(UsIaEarlyDischargeForm.prototype), {
+    opportunity,
+    updatesSubscription: { data: {} },
+    setChargesSelected: vi.fn(),
+  }) as UsIaEarlyDischargeForm;
+
+  render(
+    <OpportunityFormProvider value={form}>
+      <FormChargesStep />
+    </OpportunityFormProvider>,
+  );
+  return form;
+}
+
+describe("locked rows", () => {
+  const SEP_1 = Timestamp.fromDate(new Date(2026, 8, 1));
+  const polkCharges = [
+    charge("POLK", "FECR001", "THEFT IN THE THIRD DEGREE"),
+    charge("POLK", "FECR002", "BURGLARY IN THE THIRD DEGREE"),
+    charge("POLK", "FECR003", "CRIMINAL MISCHIEF"),
+  ];
+
+  it("a charge sent to ICON shows as a locked row with its dated status", () => {
+    renderWithStatuses(polkCharges, {
+      FECR001: { iconSubmissionStatus: "SUCCESS", __loadedAt: SEP_1 },
+    });
+
+    const row = screen
+      .getByText("THEFT IN THE THIRD DEGREE")
+      .closest("[data-locked]");
+    expect(row).not.toBeNull();
+    expect(
+      within(row as HTMLElement).getByText("Accepted by ICON Sep 1, 2026"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("checkbox", { name: /THEFT IN THE THIRD DEGREE/ }),
+    ).toBeNull();
+    expect(
+      screen.getByRole("checkbox", { name: /BURGLARY IN THE THIRD DEGREE/ }),
+    ).toBeChecked();
+  });
+
+  it("a charge with an unknown status shows as a locked row reading Unknown status", () => {
+    renderWithStatuses(polkCharges, {
+      FECR002: {
+        iconSubmissionStatus:
+          "ON_HOLD" as unknown as UsIaEarlyDischargeChargeStatus,
+      },
+    });
+
+    expect(screen.getByText("Unknown status")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("checkbox", { name: /BURGLARY IN THE THIRD DEGREE/ }),
+    ).toBeNull();
+  });
+
+  it("Select all ignores locked rows", async () => {
+    const form = renderWithStatuses(polkCharges, {
+      FECR001: { iconSubmissionStatus: "FAILURE", __loadedAt: SEP_1 },
+    });
+
+    const selectAll = screen.getByLabelText("Select all");
+    expect(selectAll).toBeChecked();
+    await userEvent.click(selectAll);
+
+    expect(form.setChargesSelected).toHaveBeenCalledWith(
+      ["FECR002", "FECR003"],
+      false,
+    );
+  });
+
+  it("hides Select all when only one charge can still be chosen", () => {
+    renderWithStatuses(polkCharges, {
+      FECR001: { iconSubmissionStatus: "SUCCESS", __loadedAt: SEP_1 },
+      FECR002: { iconSubmissionStatus: "IN_PROGRESS", __loadedAt: SEP_1 },
+    });
+
+    expect(screen.queryByLabelText("Select all")).toBeNull();
+  });
+
+  it("the selected count leaves out locked rows", () => {
+    renderWithStatuses(polkCharges, {
+      FECR001: { iconSubmissionStatus: "SUCCESS", __loadedAt: SEP_1 },
+    });
+
+    expect(screen.getByText("2 selected")).toBeInTheDocument();
+  });
+
+  it("shows a failed charge's line in red, and drops the date when there is none", () => {
+    renderWithStatuses(polkCharges, {
+      FECR001: { iconSubmissionStatus: "FAILURE", __loadedAt: SEP_1 },
+      FECR002: { iconSubmissionStatus: "IN_PROGRESS" },
+    });
+
+    expect(screen.getByText("Failed Sep 1, 2026")).toHaveStyle({
+      color: palette.signal.error,
+    });
+    expect(screen.getByText("Sent to ICON")).toBeInTheDocument();
+  });
+
+  it("shows a jurisdiction with every charge locked without checkboxes or Select all", () => {
+    renderWithStatuses(polkCharges, {
+      FECR001: { iconSubmissionStatus: "SUCCESS", __loadedAt: SEP_1 },
+      FECR002: { iconSubmissionStatus: "SUCCESS", __loadedAt: SEP_1 },
+      FECR003: { iconSubmissionStatus: "FAILURE", __loadedAt: SEP_1 },
+    });
+
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
+    expect(screen.getByText("0 selected")).toBeInTheDocument();
+  });
+
+  it("keeps a sent-back charge choosable beside a locked one", () => {
+    renderWithStatuses(polkCharges, {
+      FECR001: { iconSubmissionStatus: "SUCCESS", __loadedAt: SEP_1 },
+      FECR002: { iconSubmissionStatus: "REVISIONS_REQUESTED" },
+    });
+
+    expect(
+      screen.getByRole("checkbox", { name: /BURGLARY IN THE THIRD DEGREE/ }),
+    ).toBeChecked();
+  });
+
+  it("a failed locked row shows its dated status without the ICON warning", () => {
+    renderWithStatuses(
+      [
+        ...polkCharges,
+        charge("LINN", "FECR009", "FORGERY IN THE SECOND DEGREE"),
+      ],
+      {
+        FECR009: {
+          iconSubmissionStatus: "FAILURE",
+          __loadedAt: SEP_1,
+          errorMessage: "ATG: offender record locked",
+        },
+      },
+    );
+
+    const row = screen
+      .getByText("FORGERY IN THE SECOND DEGREE")
+      .closest("[data-locked]") as HTMLElement;
+    expect(within(row).getByText("Failed Sep 1, 2026")).toBeInTheDocument();
+    expect(
+      screen.queryByText(
+        "ICON didn't accept this report. Enter it in ICON by hand.",
+      ),
+    ).toBeNull();
+    expect(screen.queryByText("ATG: offender record locked")).toBeNull();
+  });
+
+  it("lays a locked row out in one line, like a checkbox row", () => {
+    renderWithStatuses(polkCharges, {
+      FECR001: { iconSubmissionStatus: "SUCCESS", __loadedAt: SEP_1 },
+    });
+
+    const row = screen
+      .getByText("THEFT IN THE THIRD DEGREE")
+      .closest("[data-locked]");
+    expect(row).toHaveStyleRule("flex-direction", "row");
   });
 });

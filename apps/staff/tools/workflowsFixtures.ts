@@ -588,14 +588,17 @@ type UsIaEarlyDischargeFixtureCharge = Omit<
 
 /**
  * Puts Iowa early discharge clients at each submission status. Jennifer Dough
- * has one SCOTT charge accepted beside an eligible one and LINN failed; Harry
- * Ford is sent back; Molly Henderson is with the supervisor; Dana Whitfield has
- * WOODBURY in ICON and POLK accepted. Each sent jurisdiction gets the
- * narrative it was sent with.
+ * has SCOTT with an older failed charge, a later accepted one and an eligible
+ * one, and LINN failed; Harry Ford is sent back; Molly Henderson is with the
+ * supervisor; Dana Whitfield has WOODBURY in ICON, POLK accepted, and LINN
+ * with two failed charges beside a new eligible one. Each sent jurisdiction
+ * gets the narrative it was sent with.
  */
 function writeUsIaEarlyDischargeUpdates(bulkWriter: BulkWriter): void {
-  const daysAgo = (days: number) =>
-    Timestamp.fromDate(subDays(new Date(), days));
+  // One "now" so charges sent in the same report get the same time, as the
+  // backend writes them.
+  const now = new Date();
+  const daysAgo = (days: number) => Timestamp.fromDate(subDays(now, days));
   const officerLog = (days: number) => ({
     by: "officer@recidiviz.org",
     date: daysAgo(days),
@@ -617,6 +620,12 @@ function writeUsIaEarlyDischargeUpdates(bulkWriter: BulkWriter): void {
           iconSubmissionStatus: "SUCCESS",
           submitted: officerLog(10),
           __loadedAt: daysAgo(8),
+        },
+        "CHARGE-008": {
+          iconSubmissionStatus: "FAILURE",
+          submitted: officerLog(20),
+          errorMessage: "ATG: charge not found",
+          __loadedAt: daysAgo(19),
         },
         "CHARGE-006": {
           iconSubmissionStatus: "FAILURE",
@@ -677,12 +686,26 @@ function writeUsIaEarlyDischargeUpdates(bulkWriter: BulkWriter): void {
           submitted: officerLog(3),
           __loadedAt: daysAgo(2),
         },
+        "CHARGE-003": {
+          iconSubmissionStatus: "FAILURE",
+          submitted: officerLog(3),
+          errorMessage: "ATG: charge not found",
+          __loadedAt: daysAgo(2),
+        },
+        "CHARGE-005": {
+          iconSubmissionStatus: "FAILURE",
+          submitted: officerLog(3),
+          errorMessage: "ATG: charge not found",
+          __loadedAt: daysAgo(2),
+        },
       },
       narratives: {
         "narrative-WOODBURY":
           "Fees paid and no violations in the past year. Recommend discharge.",
         "narrative-POLK":
           "Restitution on the Polk County case was paid in full. Recommend discharge.",
+        "narrative-LINN":
+          "Completed treatment and has no new arrests. Recommend discharge.",
       },
     },
   ];
