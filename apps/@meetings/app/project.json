@@ -132,9 +132,9 @@
     "requires-sops-env:web": {
       "executor": "nx:run-commands",
       "options": {
-        "commands": ["nx start @meetings/app --web"]
+        "command": "expo start --web --port 19000",
+        "cwd": "{projectRoot}"
       },
-      "cwd": "{workspaceRoot}",
       "configurations": {
         "dev": {},
         "staging": {}
