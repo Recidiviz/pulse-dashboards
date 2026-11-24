@@ -28,6 +28,10 @@ export const usAzResidentsConfig: ResidentsConfig = {
   enabledResidentFacilityFlags: {
     PERRYVILLE: {
       usAzIonReferral: parseISO("2026-09-25T05:00:00-07:00"),
+      usAzTprEligibility: parseISO("2026-11-24T05:00:00-07:00"),
+    },
+    YUMA: {
+      usAzTprEligibility: parseISO("2026-12-03T05:00:00-07:00"),
     },
   },
   enabledResidentFlags: {
