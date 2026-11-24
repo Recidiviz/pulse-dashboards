@@ -22,7 +22,7 @@
 import { Text } from "@react-pdf/renderer";
 import React from "react";
 
-import { formatDateRange } from "../../../../utils/utils";
+import { formatBooleanDisplay, formatDateRange } from "../../../../utils/utils";
 import {
   Table,
   TableHeaderCell,
@@ -31,7 +31,7 @@ import {
 } from "../primitives/TableRow";
 import type { PdfStyle, SAR } from "../SARPdfTemplate.types";
 import { font } from "../tokens";
-import { valueOrDash as v, yesNoOrDash } from "../utils";
+import { valueOrDash as v } from "../utils";
 
 type EmploymentRow = SAR["employmentHistories"][number];
 
@@ -59,7 +59,7 @@ export const EmploymentTable: React.FC<{
           {formatDateRange(r.startDate, r.endDate)}
         </Text>
         <Text style={{ fontSize: font.size.base, flex: 2 }}>
-          {yesNoOrDash(r.verifiedByReportAuthor)}
+          {formatBooleanDisplay(r.verifiedByReportAuthor)}
         </Text>
       </TableRow>
     ))}

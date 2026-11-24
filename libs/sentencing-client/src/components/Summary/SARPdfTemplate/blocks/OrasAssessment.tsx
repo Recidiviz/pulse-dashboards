@@ -22,6 +22,7 @@ import { formatLongDate, joinNonEmptyParts } from "../../../../utils/utils";
 import { getAssessmentTypeShortName } from "../../../OffenderAssessment/assessmentTypeUtils";
 import {
   getDomainsForAssessmentType,
+  hasOrasAssessment,
   shouldShowOrasContent,
 } from "../../../OffenderAssessment/utils";
 import { SARSection } from "../../../SARDetails/constants";
@@ -46,17 +47,24 @@ import { OrasDomainSection } from "./OrasDomainSection";
  * By" note is omitted, the defendant statement (the officer's contact-attempt
  * notes) shows under the heading, and only the Criminal History domain renders
  * — `getDomainsForAssessmentType(null)` returns just that config, and
- * `OrasDomainSection` already suppresses the risk pip when declined.
+ * `OrasDomainSection` already suppresses the risk pip when declined. Only
+ * Criminal History also renders when there's no assessment date.
  */
 export const OrasAssessment: React.FC<{ style?: PdfStyle }> = ({
   style = {},
 }) => {
   const { sar } = useSAR();
   const activeFeatureVariants = useActiveFeatureVariants();
-  if (!shouldShowInSARReport(SARSection.OFFENDER_ASSESSMENT, sar)) return null;
   const declined = sar.defendantDeclinedToParticipate;
+  const title = declined
+    ? "Offender Risk Assessment"
+    : `Offender Risk Assessment (${getAssessmentTypeShortName(sar.assessmentType)})`;
+  if (!shouldShowInSARReport(SARSection.OFFENDER_ASSESSMENT, sar)) return null;
+  const hasOras = hasOrasAssessment(sar);
+  const assessedWithoutType = hasOras && !sar.assessmentType;
+  if (assessedWithoutType) return null;
   const domains = getDomainsForAssessmentType(
-    declined ? null : sar.assessmentType,
+    hasOras ? sar.assessmentType : null,
   );
   const administeredBy = sar.assessmentAdministeredBy;
   const administeredOn = sar.assessmentDate;
@@ -88,19 +96,19 @@ export const OrasAssessment: React.FC<{ style?: PdfStyle }> = ({
     sar.noORASDomainReason
       ? sar.noORASDomainReason
       : null;
+  // Keeps the heading on the same page as what follows it: the first domain's
+  // banner plus a few lines of its body, or the first lines of the statement
+  // paragraph.
+  const heading = (
+    <KeepWithNext minPresenceAhead={space.headingBeforeHeadingMinPresence}>
+      <UnderlinedHeading>{title}</UnderlinedHeading>
+      {meta ? <HeadingMeta>{meta}</HeadingMeta> : null}
+    </KeepWithNext>
+  );
+
   return (
     <View style={style}>
-      {/* Keeps the heading on the same page as what follows it: the first
-          domain's banner plus a few lines of its body, or the first lines of
-          the statement paragraph. */}
-      <KeepWithNext minPresenceAhead={space.headingBeforeHeadingMinPresence}>
-        <UnderlinedHeading>
-          {declined
-            ? "Offender Risk Assessment"
-            : `Offender Risk Assessment (${getAssessmentTypeShortName(sar.assessmentType)})`}
-        </UnderlinedHeading>
-        {meta ? <HeadingMeta>{meta}</HeadingMeta> : null}
-      </KeepWithNext>
+      {heading}
       {statement ? <Paragraph>{statement}</Paragraph> : null}
       {noOrasReason ? <Paragraph>{noOrasReason}</Paragraph> : null}
       {domains.map((domain) => (

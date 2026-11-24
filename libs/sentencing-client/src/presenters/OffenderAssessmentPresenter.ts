@@ -37,7 +37,8 @@ import {
   DomainConfig,
   getDomainsForAssessmentType,
   getScoreWithAgePoint,
-  shouldShowOrasContent,
+  hasOrasAssessment,
+  shouldShowRiskProfileSummary,
 } from "../components/OffenderAssessment/utils";
 import { ActiveFeatureVariants } from "../datastores/types";
 import {
@@ -78,9 +79,13 @@ export class OffenderAssessmentPresenter {
     return this.domains.filter((d) => d.key !== "substanceUse");
   }
 
-  /** True when an ORAS assessment was actually performed (has date + has scored domains). */
+  /** Whether an ORAS assessment was performed; see hasOrasAssessment. */
   get hasOrasAssessment(): boolean {
-    return this.domains.length > 0 && !!this.SARData?.assessmentDate;
+    return hasOrasAssessment({
+      assessmentDate: this.SARData?.assessmentDate,
+      defendantDeclinedToParticipate:
+        this.SARData?.defendantDeclinedToParticipate,
+    });
   }
 
   /** Client's age as of the ORAS assessment date, or null if either date is missing. */
@@ -251,9 +256,13 @@ export class OffenderAssessmentPresenter {
   shouldShowRiskProfileSummary(
     activeFeatureVariants: ActiveFeatureVariants,
   ): boolean {
-    if (!this.hasOrasAssessment) return false;
-    return shouldShowOrasContent(
-      this.ORASDomainsAvailable,
+    return shouldShowRiskProfileSummary(
+      {
+        assessmentDate: this.SARData?.assessmentDate,
+        defendantDeclinedToParticipate:
+          this.SARData?.defendantDeclinedToParticipate,
+        ORASDomainsAvailable: this.ORASDomainsAvailable,
+      },
       activeFeatureVariants,
     );
   }

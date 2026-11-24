@@ -213,10 +213,12 @@ export const capitalizeName = (name: string) =>
 /**
  * Formats a full name for display, handling Mc/Mac prefixes, Roman numeral
  * suffixes, O' prefixes, hyphenated names, and particles (van, de, etc.).
+ * Also collapses repeated spaces and trims the ends, since imported names with
+ * no middle name or suffix arrive as "JOHN  DOE ".
  * e.g. "JOHN DOE III" → "John Doe III", "MCDONALD" → "McDonald"
  */
 export const formatPersonName = (name?: string | null): string =>
-  nameCase(name ?? "");
+  nameCase(trimExtraSpaces(name ?? ""));
 
 /**
  * Formats a client's full name for display, or "Unknown" if unset. Shared by
@@ -253,6 +255,13 @@ export const formatPercentage = (rate?: number): string | undefined => {
   }
   return `${Math.round(rate)}%`;
 };
+
+/**
+ * Returns text unchanged, or undefined when it's empty or whitespace-only, so
+ * free text keeps its leading indentation but blank entries count as missing.
+ */
+export const nonBlankText = (text?: string | null): string | undefined =>
+  text?.trim() ? text : undefined;
 
 /**
  * Formats a boolean value for display as Yes/No/Unknown/Not specified

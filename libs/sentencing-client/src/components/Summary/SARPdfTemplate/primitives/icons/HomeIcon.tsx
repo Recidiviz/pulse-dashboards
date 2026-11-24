@@ -20,17 +20,42 @@ import React from "react";
 
 import { color } from "../../tokens";
 
+// The house outline on a 24 x 24 grid.
+const HOUSE_POINTS = [
+  [3, 12],
+  [12, 3],
+  [21, 12],
+  [19, 12],
+  [19, 21],
+  [14, 21],
+  [14, 14],
+  [10, 14],
+  [10, 21],
+  [5, 21],
+  [5, 12],
+];
+const GRID_SIZE = 24;
+
+/**
+ * House icon. The path is scaled to the icon's size instead of using a
+ * viewBox, because react-pdf applies viewBox in a layout step that skips
+ * content drawn by a render callback, such as the "Home Plan (continued)"
+ * heading; there the icon would draw at full grid size and be clipped.
+ */
 export const HomeIcon = ({
   height = 10,
   width = 10,
 }: {
   height?: number;
   width?: number;
-}) => (
-  <Svg width={width} height={height} viewBox="0 0 24 24">
-    <Path
-      d="M3 12 L12 3 L21 12 L19 12 L19 21 L14 21 L14 14 L10 14 L10 21 L5 21 L5 12 Z"
-      fill={color.text.default}
-    />
-  </Svg>
-);
+}) => {
+  const d = `${HOUSE_POINTS.map(
+    ([x, y], i) =>
+      `${i === 0 ? "M" : "L"}${(x * width) / GRID_SIZE} ${(y * height) / GRID_SIZE}`,
+  ).join(" ")} Z`;
+  return (
+    <Svg width={width} height={height} style={{ width, height }}>
+      <Path d={d} fill={color.text.default} />
+    </Svg>
+  );
+};

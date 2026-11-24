@@ -20,6 +20,7 @@ import React from "react";
 
 import { SARSection } from "../../../SARDetails/constants";
 import { shouldShowInSARReport } from "../../../SARDetails/utils";
+import { shouldShowRiskProfile } from "../derive";
 import { UnderlinedHeading } from "../primitives/UnderlinedHeading";
 import { useSAR } from "../SARContext";
 import type { PdfStyle } from "../SARPdfTemplate.types";
@@ -35,34 +36,46 @@ import { RiskProfileSummary } from "./RiskProfileSummary";
 export const KeyConsiderationsBlock: React.FC<{ style?: PdfStyle }> = ({
   style = {},
 }) => {
-  const { sar } = useSAR();
+  const { sar, activeFeatureVariants } = useSAR();
   if (!shouldShowInSARReport(SARSection.KEY_CONSIDERATIONS, sar)) return null;
+  const showRiskProfile = shouldShowRiskProfile(sar, activeFeatureVariants);
+  // The ORAS paragraph and Risk Profile card when they show, otherwise
+  // Additional Considerations.
+  const firstBlock = showRiskProfile ? (
+    <>
+      <View>
+        <Text>
+          The Ohio Risk Assessment System (ORAS) is a validated, evidence-based
+          tool used to identify an individual's risk of recidivism and determine
+          the appropriate level of supervision and treatment. For further
+          information on its application in Missouri, please visit
+        </Text>
+        <Link
+          style={{
+            textDecoration: "none",
+            color: color.text.default,
+            fontWeight: font.weight.bold,
+          }}
+          href="https://doc.mo.gov/justice-reinvestment-initiative/oras"
+        >
+          https://doc.mo.gov/justice-reinvestment-initiative/oras
+        </Link>
+      </View>
+      <RiskProfileSummary />
+    </>
+  ) : (
+    <AdditionalConsiderations />
+  );
+
   return (
     <View style={style}>
+      {/* The heading and the first block can't split, so the heading always
+          lands on the same page as its content. */}
       <View wrap={false}>
         <UnderlinedHeading>Key Considerations</UnderlinedHeading>
-        <View>
-          <Text>
-            The Ohio Risk Assessment System (ORAS) is a validated,
-            evidence-based tool used to identify an individual's risk of
-            recidivism and determine the appropriate level of supervision and
-            treatment. For further information on its application in Missouri,
-            please visit
-          </Text>
-          <Link
-            style={{
-              textDecoration: "none",
-              color: color.text.default,
-              fontWeight: font.weight.bold,
-            }}
-            href="https://doc.mo.gov/justice-reinvestment-initiative/oras"
-          >
-            https://doc.mo.gov/justice-reinvestment-initiative/oras
-          </Link>
-        </View>
-        <RiskProfileSummary />
+        {firstBlock}
       </View>
-      <AdditionalConsiderations />
+      {showRiskProfile ? <AdditionalConsiderations /> : null}
     </View>
   );
 };

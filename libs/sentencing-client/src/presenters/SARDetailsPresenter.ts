@@ -61,6 +61,7 @@ import {
   DomainConfig,
   getDomainsForAssessmentType,
   getScoreWithAgePoint,
+  hasOrasAssessment,
   ORAS_EMPTY_FORM,
   ORASDomainRiskLevelField,
   ORASFormData,
@@ -712,9 +713,10 @@ export class SARDetailsPresenter implements Hydratable {
    * False when assessmentDate is absent or the defendant declined to participate.
    */
   get hasOrasAssessment(): boolean {
-    return (
-      !!this.SARData?.assessmentDate && !this.defendantDeclinedToParticipate
-    );
+    return hasOrasAssessment({
+      assessmentDate: this.SARData?.assessmentDate,
+      defendantDeclinedToParticipate: this.defendantDeclinedToParticipate,
+    });
   }
 
   get assessmentAdministeredBy(): string {

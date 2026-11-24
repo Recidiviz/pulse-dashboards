@@ -21,17 +21,26 @@ import React from "react";
 import type { PdfStyle } from "../SARPdfTemplate.types";
 import { border, color, font, space } from "../tokens";
 
+// About as many rows as fit on one page. A table with more can't fit on a
+// page whole, so it splits instead.
+const MAX_UNSPLIT_TABLE_ROWS = 25;
+
 /**
  * Outlined container for the Employment / Substance-Use tables. Draws the box
  * on three sides (top + left + right) only; the header and each body row supply
  * their own `borderBottom`, so the last row's bottom rule forms the box's bottom
  * edge with no doubled hairline.
+ *
+ * A table that fits on a page moves to the next page whole rather than
+ * splitting across the break. A longer one has to split, since an unsplittable
+ * View taller than a page is drawn over the footer.
  */
 export const Table: React.FC<{
   children: React.ReactNode;
   style?: PdfStyle;
 }> = ({ children, style = {} }) => (
   <View
+    wrap={React.Children.count(children) > MAX_UNSPLIT_TABLE_ROWS}
     style={[
       {
         marginTop: space[6],

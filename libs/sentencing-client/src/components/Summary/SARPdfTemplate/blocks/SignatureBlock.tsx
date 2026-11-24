@@ -18,7 +18,7 @@
 import { Text, View } from "@react-pdf/renderer";
 import React from "react";
 
-import { formatDisplayDate, formatLongDate } from "../../../../utils/utils";
+import { formatDisplayDate } from "../../../../utils/utils";
 import {
   isSignatureComplete,
   officerSignatureData,
@@ -139,7 +139,7 @@ export const SignatureBlock: React.FC<{ style?: PdfStyle }> = ({
           fontWeight: font.weight.bold,
         }}
       >
-        Date Created: {formatLongDate(new Date(), { local: true })}
+        Date Created: {formatDisplayDate(new Date(), { local: true })}
       </Text>
     </View>
   );

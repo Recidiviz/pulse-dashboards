@@ -31,9 +31,8 @@ import { valueOrDash as v } from "../utils";
 type Charge = SAR["charges"][number];
 
 /**
- * One offense rendered as a gray sub-banner header ("Offense N - MoCode: …")
- * and a two-column inline-field body, with Defense Attorney spanning full width
- * beneath. A per-item leaf — receives one raw charge, not the whole SAR.
+ * One offense rendered as a gray sub-banner header ("Offense N — MoCode: …")
+ * and a two-column inline-field body. A per-item leaf — receives one raw charge, not the whole SAR.
  */
 export const OffenseBlock: React.FC<{
   charge: Charge;
@@ -71,7 +70,8 @@ export const OffenseBlock: React.FC<{
             letterSpacing: font.letterSpacing.wide,
           }}
         >
-          Offense {index + 1 + " - "}
+          Offense {index + 1}
+          {headerMeta ? " — " : ""}
         </Text>
 
         {headerMeta ? (
@@ -90,8 +90,12 @@ export const OffenseBlock: React.FC<{
             <FieldRow label="Cause Number:" value={v(charge.causeNum)} />
             <FieldRow label="County:" value={v(charge.county)} />
             <FieldRow
-              label="Judge:"
+              label="Judge / Division:"
               value={v(formatJudgeAndDivision(charge))}
+            />
+            <FieldRow
+              label="Defense Attorney:"
+              value={v(charge.defenseAttorney)}
             />
           </View>
           <View style={{ flex: 1 }}>
@@ -110,7 +114,6 @@ export const OffenseBlock: React.FC<{
             />
           </View>
         </View>
-        <FieldRow label="Defense Attorney:" value={v(charge.defenseAttorney)} />
       </View>
     </View>
   );

@@ -27,34 +27,14 @@ import { useSAR } from "../SARContext";
 import type { PdfStyle } from "../SARPdfTemplate.types";
 import { space } from "../tokens";
 
+const NONE_LISTED = "None Listed";
+
 export const AdditionalConsiderations: React.FC<{ style?: PdfStyle }> = ({
   style = {},
 }) => {
   const { sar } = useSAR();
   const needs = needsDisplayItems(sar);
   const factors = factorsDisplayItems(sar);
-  const pills: React.ReactNode[] = [];
-  if (needs.length) {
-    pills.push(
-      <Pill
-        key="areas"
-        icon={<TargetIcon height={13} width={13} />}
-        label="Areas of Need:"
-        value={needs.join("\n")}
-      />,
-    );
-  }
-  if (factors.length) {
-    pills.push(
-      <Pill
-        key="mitigating"
-        icon={<ScalesIcon height={13} width={13} />}
-        label="Mitigating Risk Factors:"
-        value={factors.join("\n")}
-      />,
-    );
-  }
-  if (!pills.length) return null;
   return (
     // wrap={false} keeps the section heading and its pills as one unit, so a
     // pill that doesn't fit in the remaining page space carries the heading
@@ -72,7 +52,16 @@ export const AdditionalConsiderations: React.FC<{ style?: PdfStyle }> = ({
           paddingVertical: space[4],
         }}
       >
-        {pills}
+        <Pill
+          icon={<TargetIcon height={13} width={13} />}
+          label="Areas of Need:"
+          value={needs.join("\n") || NONE_LISTED}
+        />
+        <Pill
+          icon={<ScalesIcon height={13} width={13} />}
+          label="Mitigating Risk Factors:"
+          value={factors.join("\n") || NONE_LISTED}
+        />
       </View>
     </View>
   );

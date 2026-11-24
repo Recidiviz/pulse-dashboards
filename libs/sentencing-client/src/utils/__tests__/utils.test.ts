@@ -24,6 +24,7 @@ import {
   formatListWithAnd,
   formatOffenseLabel,
   formatPercentage,
+  formatPersonName,
   formatPossessiveName,
   formatWithArticle,
   localDateFromUtcDate,
@@ -81,6 +82,11 @@ test("trimExtraSpaces removes extra spaces correctly", () => {
     "Text with multiple spaces",
   );
   expect(trimExtraSpaces("NoExtraSpaces")).toBe("NoExtraSpaces");
+});
+
+test("formatPersonName collapses the gaps left by a missing middle name or suffix", () => {
+  expect(formatPersonName("TIMOTHY  KALTER ")).toBe("Timothy Kalter");
+  expect(formatPersonName("JANE   ANN  DOE  III")).toBe("Jane Ann Doe III");
 });
 
 test("formatPossessiveName formats names to possessive correctly", () => {

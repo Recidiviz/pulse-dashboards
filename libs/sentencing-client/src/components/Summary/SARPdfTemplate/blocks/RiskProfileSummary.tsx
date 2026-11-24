@@ -23,11 +23,11 @@ import { Text, View } from "@react-pdf/renderer";
 import React from "react";
 
 import { formatLongDate, joinNonEmptyParts } from "../../../../utils/utils";
+import { getAssessmentTypeShortName } from "../../../OffenderAssessment/assessmentTypeUtils";
 import {
   RISK_LEVELS,
   type RiskLevelKey,
 } from "../../../OffenderAssessment/constants";
-import { shouldShowOrasContent } from "../../../OffenderAssessment/utils";
 import {
   ageAtAssessment as getAgeAtAssessment,
   riskProfileGroups,
@@ -35,7 +35,7 @@ import {
 import { Badge } from "../primitives/Badge";
 import { HeadingMeta } from "../primitives/HeadingMeta";
 import { SectionHeading } from "../primitives/SectionHeading";
-import { useActiveFeatureVariants, useSAR } from "../SARContext";
+import { useSAR } from "../SARContext";
 import type { PdfStyle } from "../SARPdfTemplate.types";
 import { color, font, space } from "../tokens";
 
@@ -70,18 +70,12 @@ const RiskProfileCol: React.FC<{
 
 /**
  * Page-1 three-column chip table grouping the assessment's ORAS domains by risk
- * level. Renders nothing when no ORAS is on file or the defendant declined.
+ * level. KeyConsiderationsBlock renders it only when shouldShowRiskProfile.
  */
 export const RiskProfileSummary: React.FC<{ style?: PdfStyle }> = ({
   style = {},
 }) => {
   const { sar } = useSAR();
-  const activeFeatureVariants = useActiveFeatureVariants();
-  const hasOras =
-    !!sar.assessmentDate &&
-    !sar.defendantDeclinedToParticipate &&
-    shouldShowOrasContent(sar.ORASDomainsAvailable, activeFeatureVariants);
-  if (!hasOras) return null;
 
   const groups = riskProfileGroups(sar);
   const administeredBy = sar.assessmentAdministeredBy ?? "Unknown";
@@ -104,7 +98,9 @@ export const RiskProfileSummary: React.FC<{ style?: PdfStyle }> = ({
 
   return (
     <View style={style} wrap={false}>
-      <SectionHeading title={`RISK PROFILE SUMMARY (${sar.assessmentType})`} />
+      <SectionHeading
+        title={`RISK PROFILE SUMMARY (${getAssessmentTypeShortName(sar.assessmentType)})`}
+      />
       <HeadingMeta>{meta}</HeadingMeta>
       <View
         style={{

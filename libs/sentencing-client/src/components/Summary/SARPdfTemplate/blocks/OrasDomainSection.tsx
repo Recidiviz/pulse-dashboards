@@ -18,12 +18,14 @@
 import { Text, View } from "@react-pdf/renderer";
 import React from "react";
 
+import { formatBooleanDisplay } from "../../../../utils/utils";
 import { LevelOfEducationLabels } from "../../../constants";
 import type { RiskLevelKey } from "../../../OffenderAssessment/constants";
 import {
   buildStatic99RReportText,
   deriveStatic99RRiskCategory,
   DomainConfig,
+  hasOrasAssessment,
   shouldShowSexualHistoryContent,
   STATIC_99R_RISK_CATEGORY_TO_RISK_LEVEL,
 } from "../../../OffenderAssessment/utils";
@@ -34,7 +36,6 @@ import { SectionHeading } from "../primitives/SectionHeading";
 import { useSAR } from "../SARContext";
 import type { PdfStyle } from "../SARPdfTemplate.types";
 import { font, space } from "../tokens";
-import { yesNoOrDash } from "../utils";
 import { EmploymentTable } from "./EmploymentTable";
 import { SubstanceUseTable } from "./SubstanceUseTable";
 
@@ -49,7 +50,7 @@ export const OrasDomainSection: React.FC<{
   style?: PdfStyle;
 }> = ({ domain, style = {} }) => {
   const { sar, activeFeatureVariants } = useSAR();
-  const hasOras = !!sar.assessmentDate && !sar.defendantDeclinedToParticipate;
+  const hasOras = hasOrasAssessment(sar);
 
   const rawLevel = domain.riskLevelField ? sar[domain.riskLevelField] : null;
   const riskLevel: RiskLevelKey | null =
@@ -65,7 +66,6 @@ export const OrasDomainSection: React.FC<{
           deriveStatic99RRiskCategory(sar.static99RScore)
         ]
       : null;
-
   return (
     // The section must be allowed to wrap: a narrative can run longer than a
     // page, and react-pdf draws a wrap={false} node that doesn't fit on one
@@ -88,29 +88,47 @@ export const OrasDomainSection: React.FC<{
             value={
               sar.levelOfEducation
                 ? LevelOfEducationLabels[sar.levelOfEducation]
-                : "—"
+                : "Not specified"
             }
           />
           <KVRow
             label="Employed at Time of Offense:"
-            value={yesNoOrDash(sar.employedAtOffense)}
+            value={formatBooleanDisplay(sar.employedAtOffense)}
           />
           {sar.employmentHistories.length ? (
-            <EmploymentTable
-              style={{ marginBottom: space[2] }}
-              rows={sar.employmentHistories}
+            <>
+              <EmploymentTable
+                style={{ marginBottom: space[2] }}
+                rows={sar.employmentHistories}
+              />
+              <Text
+                style={{
+                  fontSize: font.size.base,
+                }}
+              >
+                * The defendant's employment was verified through independent
+                documentation (such as paystubs or tax records), direct
+                communication with the employer, or other reliable corroborating
+                evidence.
+              </Text>
+            </>
+          ) : null}
+        </View>
+      ) : null}
+      {domain.key === "familySocialSupport" ? (
+        <View style={{ paddingHorizontal: space[2] }}>
+          {sar.client?.fatherName ? (
+            <KVRow label="Father:" value={sar.client.fatherName} />
+          ) : null}
+          {sar.client?.motherName ? (
+            <KVRow label="Mother:" value={sar.client.motherName} />
+          ) : null}
+          {sar.client?.guardianName ? (
+            <KVRow
+              label="Who Raised Offender:"
+              value={sar.client.guardianName}
             />
           ) : null}
-          <Text
-            style={{
-              fontSize: font.size.base,
-            }}
-          >
-            * The defendant's employment was verified through independent
-            documentation (such as paystubs or tax records), direct
-            communication with the employer, or other reliable corroborating
-            evidence.
-          </Text>
         </View>
       ) : null}
       {domain.key === "substanceUse" && sar.drugHistories.length ? (

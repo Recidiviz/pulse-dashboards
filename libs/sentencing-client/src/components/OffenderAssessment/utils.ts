@@ -106,6 +106,18 @@ export function getScoreWithAgePoint(
   return domain.includesAgePoint ? score + (ageLevel ?? 0) : score;
 }
 
+/** Whether a full ORAS assessment was performed: there's an assessment date
+ * and the defendant didn't decline to participate. */
+export function hasOrasAssessment({
+  assessmentDate,
+  defendantDeclinedToParticipate,
+}: {
+  assessmentDate: Date | string | null | undefined;
+  defendantDeclinedToParticipate: boolean | null | undefined;
+}): boolean {
+  return !!assessmentDate && !defendantDeclinedToParticipate;
+}
+
 /**
  * Whether ORAS domain data (scores, risk levels) should be treated as
  * available. SARManualORAS gates the "no ORAS domains available" flow
@@ -118,6 +130,22 @@ export function shouldShowOrasContent(
 ): boolean {
   return (
     !activeFeatureVariants["SARManualORAS"] || (ORASDomainsAvailable ?? true)
+  );
+}
+
+/** Whether the Risk Profile Summary shows: there's an ORAS assessment and
+ * its domain data is available. */
+export function shouldShowRiskProfileSummary(
+  sar: {
+    assessmentDate: Date | string | null | undefined;
+    defendantDeclinedToParticipate: boolean | null | undefined;
+    ORASDomainsAvailable: boolean | null | undefined;
+  },
+  activeFeatureVariants: ActiveFeatureVariants,
+): boolean {
+  return (
+    hasOrasAssessment(sar) &&
+    shouldShowOrasContent(sar.ORASDomainsAvailable, activeFeatureVariants)
   );
 }
 

@@ -15,7 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-export const NA = "—";
+const NA = "—";
 
 /**
  * Props that keep punctuation on the same line as the styled word before it,
@@ -35,9 +35,3 @@ export const keepPunctuationWithWord: object = { hyphenationPenalty: 10000 };
 
 export const valueOrDash = (x: unknown): string =>
   x === null || x === undefined || x === "" ? NA : String(x);
-
-// Tri-state boolean → human label. Null/undefined renders as em-dash.
-export const yesNoOrDash = (b: boolean | null | undefined): string => {
-  if (b == null) return NA;
-  return b ? "Yes" : "No";
-};

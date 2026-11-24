@@ -15,27 +15,24 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-// Charges render from a stable, order-stable array; array indices are safe
-// React keys here.
-/* eslint-disable react/no-array-index-key */
-
 import { View } from "@react-pdf/renderer";
 import React from "react";
 
 import { SARSection } from "../../../SARDetails/constants";
 import { shouldShowInSARReport } from "../../../SARDetails/utils";
+import { sortedCharges } from "../derive";
 import { useSAR } from "../SARContext";
 import type { PdfStyle } from "../SARPdfTemplate.types";
 import { OffenseBlock } from "./OffenseBlock";
 
-/** Renders one OffenseBlock per charge on the SAR (read from context). */
+/** Renders one OffenseBlock per charge on the SAR, most severe first. */
 export const Offenses: React.FC<{ style?: PdfStyle }> = ({ style = {} }) => {
   const { sar } = useSAR();
   if (!shouldShowInSARReport(SARSection.CASE_INFORMATION, sar)) return null;
   return (
     <View style={style}>
-      {sar.charges.map((charge, i) => (
-        <OffenseBlock key={i} charge={charge} index={i} />
+      {sortedCharges(sar).map((charge, i) => (
+        <OffenseBlock key={charge.id} charge={charge} index={i} />
       ))}
     </View>
   );

@@ -22,6 +22,7 @@
 import { Text } from "@react-pdf/renderer";
 import React from "react";
 
+import { formatBooleanDisplay } from "../../../../utils/utils";
 import {
   Table,
   TableHeaderCell,
@@ -30,7 +31,7 @@ import {
 } from "../primitives/TableRow";
 import type { PdfStyle, SAR } from "../SARPdfTemplate.types";
 import { font } from "../tokens";
-import { valueOrDash as v, yesNoOrDash } from "../utils";
+import { valueOrDash as v } from "../utils";
 
 type CommunityTreatmentRow = NonNullable<
   SAR["priorTreatmentHistories"]
@@ -66,7 +67,7 @@ export const CommunityTreatmentTable: React.FC<{
           {v(r.programName)}
         </Text>
         <Text style={{ fontSize: font.size.base, flex: 2 }}>
-          {yesNoOrDash(r.verifiedByReportAuthor)}
+          {formatBooleanDisplay(r.verifiedByReportAuthor)}
         </Text>
       </TableRow>
     ))}

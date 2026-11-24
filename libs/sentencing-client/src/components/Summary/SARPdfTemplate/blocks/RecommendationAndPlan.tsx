@@ -22,18 +22,53 @@
 import { Text, View } from "@react-pdf/renderer";
 import React from "react";
 
+import { nonBlankText } from "../../../../utils/utils";
 import { SARSection } from "../../../SARDetails/constants";
 import { shouldShowInSARReport } from "../../../SARDetails/utils";
 import { DECLINED_TEXT } from "../../SentencingAssessmentReport.constants";
 import { sectionSkipped, splitParagraphs } from "../derive";
 import { Banner } from "../primitives/Banner";
+import { ContinuableSection } from "../primitives/ContinuableSection";
 import { HomeIcon } from "../primitives/icons/HomeIcon";
-import { KeepWithNext } from "../primitives/KeepWithNext";
 import { Paragraph } from "../primitives/Paragraph";
 import { UnderlinedHeading } from "../primitives/UnderlinedHeading";
 import { useSAR } from "../SARContext";
 import type { PdfStyle } from "../SARPdfTemplate.types";
-import { border, font, space } from "../tokens";
+import { space } from "../tokens";
+import { styles } from "./RecommendationAndPlan.styles";
+
+/** The Home Plan title row. Has no hooks, so ContinuableSection can draw it
+ * as the continued heading. */
+const HomePlanTitle = ({ continued = false }: { continued?: boolean }) => (
+  <View
+    style={
+      continued ? styles.homePlanContinuedTitleRow : styles.homePlanTitleRow
+    }
+  >
+    <View style={styles.homePlanIcon}>
+      <HomeIcon />
+    </View>
+    <Text style={styles.homePlanTitle}>
+      {continued ? "Home Plan (continued)" : "Home Plan"}
+    </Text>
+  </View>
+);
+
+/**
+ * The Home Plan box. When it runs onto another page, each page's part gets a
+ * closed border, and each part after the first starts with "Home Plan
+ * (continued)".
+ */
+const HomePlanBox: React.FC<{ text: string }> = ({ text }) => (
+  <ContinuableSection
+    style={styles.homePlan}
+    frameStyle={styles.homePlanFrame}
+    heading={<HomePlanTitle />}
+    continuedHeading={<HomePlanTitle continued />}
+  >
+    <Paragraph>{text}</Paragraph>
+  </ContinuableSection>
+);
 
 export const RecommendationAndPlan: React.FC<{ style?: PdfStyle }> = ({
   style = {},
@@ -57,13 +92,13 @@ export const RecommendationAndPlan: React.FC<{ style?: PdfStyle }> = ({
 
   if (sectionSkipped(sar, "recommendation")) return null;
 
-  const homePlan = sar.homePlan;
+  const homePlan = nonBlankText(sar.homePlan);
   const strategies = splitParagraphs(sar.communityStrategyRecommendation);
   const institutionalPlan = splitParagraphs(
     sar.institutionalStrategyRecommendation,
   );
-  const hasCommunity = !!(sar.communityStrategyRecommendation || homePlan);
-  const hasInstitutional = !!sar.institutionalStrategyRecommendation;
+  const hasCommunity = !!(strategies.length || homePlan);
+  const hasInstitutional = !!institutionalPlan.length;
   if (!hasCommunity && !hasInstitutional) return null;
 
   // Build the banners in render order so the heading can be kept attached to
@@ -75,46 +110,11 @@ export const RecommendationAndPlan: React.FC<{ style?: PdfStyle }> = ({
         {strategies.map((s, i) => (
           <Paragraph key={i}>{s}</Paragraph>
         ))}
-        {homePlan ? (
-          // The home plan can run longer than a page, so its border box has to
-          // wrap. KeepWithNext keeps the title with the first lines.
-          <View
-            style={{
-              marginTop: space[6],
-              padding: space[16],
-              borderWidth: border.width.regular,
-              borderRadius: border.radius.sm,
-            }}
-          >
-            <KeepWithNext>
-              <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: space[4],
-                }}
-              >
-                <View style={{ width: 10, height: 10, marginRight: space[6] }}>
-                  <HomeIcon />
-                </View>
-                <Text
-                  style={{
-                    fontSize: font.size.md,
-                    fontWeight: font.weight.bold,
-                    marginBottom: space[2],
-                  }}
-                >
-                  Home Plan
-                </Text>
-              </View>
-            </KeepWithNext>
-            <Paragraph>{homePlan}</Paragraph>
-          </View>
-        ) : null}
+        {homePlan ? <HomePlanBox text={homePlan} /> : null}
       </Banner>,
     );
   }
-  if (institutionalPlan.length) {
+  if (hasInstitutional) {
     banners.push(
       <Banner title="Institutional Strategies" key="institutional">
         {institutionalPlan.map((s, i) => (

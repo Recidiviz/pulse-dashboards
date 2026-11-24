@@ -29,6 +29,7 @@ import {
   calculateAgeAtDate,
   formatClientFullName,
   formatDisplayDate,
+  nonBlankText,
   titleCase,
 } from "../../../utils/utils";
 import { getSentenceLengthBucketLabel } from "../../CaseDetails/components/charts/common/utils";
@@ -48,6 +49,7 @@ import { getReportDOCTreatmentHistories } from "../../OffenderAssessment/PriorTr
 import {
   getDomainsForAssessmentType,
   ORASDomainRiskLevelField,
+  shouldShowRiskProfileSummary,
 } from "../../OffenderAssessment/utils";
 import { SARSection } from "../../SARDetails/constants";
 import {
@@ -147,6 +149,16 @@ export const insightDescriptionContext = (
     riskLevel: sar.assessmentRiskLevel,
     offense: sortedCharges(sar)[0]?.offense,
   });
+
+/** Whether the Risk Profile Summary card and the ORAS paragraph above it
+ * render. Unlike the web view, the PDF also needs an assessment type to put in
+ * the card's title, as the legacy report did. */
+export const shouldShowRiskProfile = (
+  sar: SAR,
+  activeFeatureVariants: ActiveFeatureVariants,
+): boolean =>
+  !!sar.assessmentType &&
+  shouldShowRiskProfileSummary(sar, activeFeatureVariants);
 
 /** Reads a domain's risk-level field off the raw SAR, narrowed to a key. */
 const riskLevelOf = (
@@ -277,9 +289,16 @@ export const docTreatmentGroups = (sar: SAR): DocTreatmentGroup[] => {
   });
 };
 
-/** Splits a recommendation free-text field into trimmed, non-empty paragraphs. */
-export const splitParagraphs = (text?: string | null): string[] =>
-  text ? text.split("\n").filter((line) => line.trim()) : [];
+/** Splits a recommendation free-text field into lines, keeping blank lines
+ * between paragraphs so the author's spacing survives but dropping blank lines
+ * at the start and end. Blank lines become a non-breaking space because
+ * react-pdf gives an empty Text no height. Returns [] for whitespace-only
+ * text. */
+export const splitParagraphs = (text?: string | null): string[] => {
+  const trimmed = nonBlankText(text)?.replace(/^\s*\r?\n|\r?\n\s*$/g, "");
+  if (!trimmed) return [];
+  return trimmed.split(/\r?\n/).map((line) => line || "\u00a0");
+};
 
 // --- Historical Outcome (insight) derivations ----------------------------
 

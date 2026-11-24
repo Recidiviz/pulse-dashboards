@@ -202,28 +202,25 @@ export const HistoricalOutcomeBlock: React.FC<{ style?: PdfStyle }> = ({
       {insight && context ? (
         <AverageTimeServed descriptionContext={context} />
       ) : null}
-      {/* The footnote and calculator link belong to the time-served chart, so
-          they're left out of its empty state. */}
+      {/* Defines the risk-score range behind "risk scores*", which the chart
+          and empty-state text include whenever there's a risk level. */}
+      {context?.riskLevel != null ? (
+        <Text style={styles.footnote}>
+          {buildInsightsFootnoteText(context.gender, context.riskLevel)}
+        </Text>
+      ) : null}
       {hasTimeServed ? (
-        <>
-          <Text style={styles.footnote}>
-            {buildInsightsFootnoteText(
-              insight.gender,
-              insight.assessmentRiskLevel,
-            )}
-          </Text>
-          <Text style={styles.calculatorText}>
-            Visit{" "}
-            <Link
-              style={styles.calculatorLink}
-              href="www.courts.mo.gov/sentencing-calc"
-            >
-              www.courts.mo.gov/sentencing-calc
-            </Link>{" "}
-            to further explore the range of time a defendant may serve in prison
-            based on statutory requirements and regulations.
-          </Text>
-        </>
+        <Text style={styles.calculatorText}>
+          Visit{" "}
+          <Link
+            style={styles.calculatorLink}
+            href="www.courts.mo.gov/sentencing-calc"
+          >
+            www.courts.mo.gov/sentencing-calc
+          </Link>{" "}
+          to further explore the range of time a defendant may serve in prison
+          based on statutory requirements and regulations.
+        </Text>
       ) : null}
 
       {recordsInsight ? <KeyFinding insight={recordsInsight} /> : null}
