@@ -21,6 +21,7 @@ import React from "react";
 import { formatBooleanDisplay } from "../../../../utils/utils";
 import { LevelOfEducationLabels } from "../../../constants";
 import type { RiskLevelKey } from "../../../OffenderAssessment/constants";
+import { visibleEmploymentHistories } from "../../../OffenderAssessment/EmploymentHistory/utils";
 import {
   buildStatic99RReportText,
   deriveStatic99RRiskCategory,
@@ -50,6 +51,10 @@ export const OrasDomainSection: React.FC<{
   style?: PdfStyle;
 }> = ({ domain, style = {} }) => {
   const { sar, activeFeatureVariants } = useSAR();
+  const employmentHistories = visibleEmploymentHistories(
+    sar.employmentHistories,
+    !!activeFeatureVariants.SARImportEmploymentRecords,
+  );
   const hasOras = hasOrasAssessment(sar);
 
   const rawLevel = domain.riskLevelField ? sar[domain.riskLevelField] : null;
@@ -95,11 +100,11 @@ export const OrasDomainSection: React.FC<{
             label="Employed at Time of Offense:"
             value={formatBooleanDisplay(sar.employedAtOffense)}
           />
-          {sar.employmentHistories.length ? (
+          {employmentHistories.length ? (
             <>
               <EmploymentTable
                 style={{ marginBottom: space[2] }}
-                rows={sar.employmentHistories}
+                rows={employmentHistories}
               />
               <Text
                 style={{

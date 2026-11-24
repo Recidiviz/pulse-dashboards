@@ -149,71 +149,28 @@ describe("useDownloadSARReport", () => {
     expect(downloadSARPdfMock).not.toHaveBeenCalled();
   });
 
-  describe("SARImportEmploymentRecords variant", () => {
-    const manualHistory = {
-      id: "emp-1",
-      employerName: "Manual Entry",
-      importedFromDOC: false,
-    };
-    const importedHistory = {
-      id: "emp-2",
-      employerName: "DOC Import",
-      importedFromDOC: true,
-    };
-
-    beforeEach(() => {
-      getSARDetails.mockResolvedValue({
-        id: "sar-1",
-        client: { fullName: "X" },
-        employmentHistories: [manualHistory, importedHistory],
-      });
+  it("passes the SAR to the PDF unchanged; the template decides which jobs to show", async () => {
+    const histories = [
+      { id: "emp-1", employerName: "Manual Entry", importedFromDOC: false },
+      { id: "emp-2", employerName: "DOC Import", importedFromDOC: true },
+    ];
+    getSARDetails.mockResolvedValue({
+      id: "sar-1",
+      client: { fullName: "X" },
+      employmentHistories: histories,
+    });
+    const { result } = renderHook(() => useDownloadSARReport(), {
+      wrapper: createWrapper(),
     });
 
-    it("strips importedFromDOC records from the PDF when variant is off", async () => {
-      const { result } = renderHook(() => useDownloadSARReport(), {
-        wrapper: createWrapper(),
-      });
-
-      await act(async () => {
-        await result.current.downloadSAR(sar);
-      });
-
-      expect(downloadSARPdfMock).toHaveBeenCalledWith(
-        expect.objectContaining({
-          employmentHistories: [manualHistory],
-        }),
-        {},
-        null,
-      );
+    await act(async () => {
+      await result.current.downloadSAR(sar);
     });
 
-    it("passes all employment records to the PDF when variant is on", async () => {
-      useRootStoreMock.mockReturnValue({
-        sentencingStore: { apiClient: { getSARDetails } },
-        analyticsStore: {
-          trackSARDownloadReportClicked,
-          trackSARClientsPageBuilderLinkClicked,
-        },
-        userStore: {
-          activeFeatureVariants: { SARImportEmploymentRecords: {} },
-        },
-      });
-
-      const { result } = renderHook(() => useDownloadSARReport(), {
-        wrapper: createWrapper(),
-      });
-
-      await act(async () => {
-        await result.current.downloadSAR(sar);
-      });
-
-      expect(downloadSARPdfMock).toHaveBeenCalledWith(
-        expect.objectContaining({
-          employmentHistories: [manualHistory, importedHistory],
-        }),
-        { SARImportEmploymentRecords: {} },
-        null,
-      );
-    });
+    expect(downloadSARPdfMock).toHaveBeenCalledWith(
+      expect.objectContaining({ employmentHistories: histories }),
+      {},
+      null,
+    );
   });
 });

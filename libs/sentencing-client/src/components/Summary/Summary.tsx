@@ -23,6 +23,7 @@ import {
   formatClassification,
   formatDisplayDate,
   formatJudgeAndDivision,
+  nonBlankText,
 } from "../../utils/utils";
 import DownloadIcon from "../assets/download-icon.svg?react";
 import { CHARGE_FIELD_LABELS } from "../constants";
@@ -32,9 +33,7 @@ import { useStore } from "../StoreProvider/StoreProvider";
 import { ESignatureSection } from "./ESignatureSection";
 import { InsightsSummaryPanel } from "./InsightsSummaryPanel";
 import { MissingBadge } from "./MissingBadge";
-import { exportSARtoPDF } from "./SARPdfExport";
 import { downloadSARPdf } from "./SARPdfTemplate";
-import { SentencingAssessmentReport } from "./SentencingAssessmentReport";
 import * as Styled from "./Summary.styles";
 import { SummaryOffenderAssessment } from "./SummaryOffenderAssessment";
 import { SummaryPriorTreatmentHistory } from "./SummaryPriorTreatmentHistory";
@@ -206,38 +205,27 @@ export const Summary: React.FC<SummaryProps> = observer(function Summary({
     : sarData?.victimImpactStatement;
 
   // --- Recommendation (per sub-section) ---
-  const communityValue = sarData?.communityStrategyRecommendation?.trim();
-  const homePlanValue = sarData?.homePlan?.trim();
-  const institutionalValue =
-    sarData?.institutionalStrategyRecommendation?.trim();
+  const communityValue = nonBlankText(sarData?.communityStrategyRecommendation);
+  const homePlanValue = nonBlankText(sarData?.homePlan);
+  const institutionalValue = nonBlankText(
+    sarData?.institutionalStrategyRecommendation,
+  );
 
-  const targetRef = React.useRef<HTMLDivElement>(null);
   const fileName = `Sentencing Assessment Report - ${presenter.SARAttributes.client?.fullName ?? ""}`;
   const [isDownloading, setIsDownloading] = React.useState(false);
 
   const handleClickToDownload = async () => {
-    if (isDownloading) return;
+    if (isDownloading || !sarData) return;
     setIsDownloading(true);
     // Track the click intent before the async export so failures are still captured.
     presenter.trackSARDownloadReportClicked();
     try {
-      if (activeFeatureVariants["reactPdfSAR"] && sarData) {
-        // New react-pdf renderer, behind a flag: render + save via the shared
-        // helper (also used by the client Full Profile's Download Report),
-        // bypassing the jsPDF + html2canvas DOM capture.
-        // TODO(OBT-29467): remove spread once import skips manually-updated SARs
-        await downloadSARPdf(
-          {
-            ...sarData,
-            employmentHistories: presenter.employmentHistories,
-          },
-          activeFeatureVariants,
-          presenter.insightResponse,
-          fileName,
-        );
-      } else if (targetRef.current) {
-        await exportSARtoPDF(targetRef.current, fileName);
-      }
+      await downloadSARPdf(
+        sarData,
+        activeFeatureVariants,
+        presenter.insightResponse,
+        fileName,
+      );
     } catch (e) {
       console.error("SAR PDF export failed:", e);
     } finally {
@@ -312,7 +300,11 @@ export const Summary: React.FC<SummaryProps> = observer(function Summary({
                 Defendant&apos;s Version
               </Styled.SectionTitle>
               <Styled.SectionBody>
-                {isDefendantComplete ? defendantDisplay : <MissingBadge />}
+                {isDefendantComplete ? (
+                  <Styled.FreeText>{defendantDisplay}</Styled.FreeText>
+                ) : (
+                  <MissingBadge />
+                )}
               </Styled.SectionBody>
             </Styled.SectionCard>
           )}
@@ -329,7 +321,7 @@ export const Summary: React.FC<SummaryProps> = observer(function Summary({
               <Styled.SectionTitle>Victim Impact</Styled.SectionTitle>
               <Styled.SectionBody>
                 {isVictimImpactComplete ? (
-                  victimImpactDisplay
+                  <Styled.FreeText>{victimImpactDisplay}</Styled.FreeText>
                 ) : (
                   <MissingBadge />
                 )}
@@ -354,17 +346,29 @@ export const Summary: React.FC<SummaryProps> = observer(function Summary({
                 <Styled.RecommendationSection>
                   <Styled.InlineLabel>Community Strategy</Styled.InlineLabel>
                   <Styled.SectionBody>
-                    {communityValue || <MissingBadge />}
+                    {communityValue ? (
+                      <Styled.FreeText>{communityValue}</Styled.FreeText>
+                    ) : (
+                      <MissingBadge />
+                    )}
                   </Styled.SectionBody>
                   <Styled.InlineLabel>Home Plan</Styled.InlineLabel>
                   <Styled.SectionBody>
-                    {homePlanValue || <MissingBadge />}
+                    {homePlanValue ? (
+                      <Styled.FreeText>{homePlanValue}</Styled.FreeText>
+                    ) : (
+                      <MissingBadge />
+                    )}
                   </Styled.SectionBody>
                   <Styled.InlineLabel>
                     Institutional Strategy
                   </Styled.InlineLabel>
                   <Styled.SectionBody>
-                    {institutionalValue || <MissingBadge />}
+                    {institutionalValue ? (
+                      <Styled.FreeText>{institutionalValue}</Styled.FreeText>
+                    ) : (
+                      <MissingBadge />
+                    )}
                   </Styled.SectionBody>
                 </Styled.RecommendationSection>
               )}
@@ -399,13 +403,6 @@ export const Summary: React.FC<SummaryProps> = observer(function Summary({
           />
         )}
       </Styled.SummaryWrapper>
-
-      {/* PDF report — off-screen, captured by html2canvas + jsPDF on download */}
-      <Styled.ReportPDFContainer>
-        <div ref={targetRef}>
-          <SentencingAssessmentReport presenter={presenter} />
-        </div>
-      </Styled.ReportPDFContainer>
     </Styled.SummaryReportWrapper>
   );
 });

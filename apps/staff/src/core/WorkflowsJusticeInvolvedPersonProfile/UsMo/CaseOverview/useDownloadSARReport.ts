@@ -78,19 +78,8 @@ export function useDownloadSARReport() {
     try {
       const { sar: details, insightResponse } =
         await queryClient.ensureQueryData(queryOptions(sar));
-      // TODO(OBT-29467): remove spread once import skips manually-updated SARs
-      const showImported =
-        userStore.activeFeatureVariants.SARImportEmploymentRecords;
-      const sarForPdf = showImported
-        ? details
-        : {
-            ...details,
-            employmentHistories: details.employmentHistories.filter(
-              (h) => !h.importedFromDOC,
-            ),
-          };
       await downloadSARPdf(
-        sarForPdf,
+        details,
         userStore.activeFeatureVariants,
         insightResponse,
       );

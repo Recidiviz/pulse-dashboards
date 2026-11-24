@@ -156,6 +156,12 @@ export const SectionBody = styled.div`
   ${baseTextStyle}
 `;
 
+// pre-wrap keeps the line breaks, blank lines and indentation officers type
+// into free-text fields, which the PDF also keeps.
+export const FreeText = styled.div`
+  white-space: pre-wrap;
+`;
+
 export const InlineRow = styled.div`
   display: flex;
   align-items: center;
@@ -297,14 +303,6 @@ export const InsightsFootnote = styled.p`
   letter-spacing: -0.14px;
   align-self: stretch;
   margin: 0;
-`;
-
-// Positioned off-screen so the report renders in the DOM for html2canvas
-// capture without being visible to the user.
-export const ReportPDFContainer = styled.div`
-  position: absolute;
-  left: 100%;
-  top: -200%;
 `;
 
 export const SummaryReportWrapper = styled.div`

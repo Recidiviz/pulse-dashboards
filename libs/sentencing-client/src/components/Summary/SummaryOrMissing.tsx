@@ -29,7 +29,7 @@ export const SummaryOrMissing: React.FC<SummaryOrMissingProps> = ({
   summary,
   labeled = false,
 }) => {
-  if (summary) return <div>{summary}</div>;
+  if (summary) return <Styled.FreeText>{summary}</Styled.FreeText>;
   if (labeled)
     return (
       <Styled.InlineRow>

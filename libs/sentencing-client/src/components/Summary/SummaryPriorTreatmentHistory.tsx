@@ -25,22 +25,8 @@ import {
   MAX_DOC_HISTORIES_PER_CATEGORY,
   TREATMENT_PROGRAM_CATEGORY_LABELS,
 } from "../OffenderAssessment/PriorTreatmentHistory/constants";
-import { MissingBadge } from "./MissingBadge";
 import * as Styled from "./Summary.styles";
-
-const SummaryOrMissing: React.FC<{
-  summary: string | null | undefined;
-  labeled?: boolean;
-}> = ({ summary, labeled = false }) => {
-  if (summary) return <div>{summary}</div>;
-  if (labeled)
-    return (
-      <Styled.InlineRow>
-        Summary: <MissingBadge />
-      </Styled.InlineRow>
-    );
-  return <MissingBadge />;
-};
+import { SummaryOrMissing } from "./SummaryOrMissing";
 
 interface SummaryPriorTreatmentHistoryProps {
   presenter: SARDetailsPresenter;

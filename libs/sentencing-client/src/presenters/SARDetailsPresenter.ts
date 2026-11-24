@@ -57,6 +57,7 @@ import {
 } from "../components/OffenderAssessment/assessmentTypeUtils";
 import { RiskLevelKey } from "../components/OffenderAssessment/constants";
 import { EmploymentHistory } from "../components/OffenderAssessment/EmploymentHistory/constants";
+import { visibleEmploymentHistories } from "../components/OffenderAssessment/EmploymentHistory/utils";
 import {
   DomainConfig,
   getDomainsForAssessmentType,
@@ -178,21 +179,10 @@ export class SARDetailsPresenter implements Hydratable {
 
   offenderAssessment: OffenderAssessmentPresenter;
 
-  // TODO(OBT-29467): remove once import skips manually-updated SARs —
-  // at that point the DB will only contain user-entered records for manually-updated SARs.
-  // Sorted most-recent-first by start date so manually-added and MOCIS-imported
-  // records are interspersed rather than grouped by source.
   get employmentHistories(): EmploymentHistory[] {
-    const histories = this.SARData?.employmentHistories ?? [];
-    const showImported =
-      this.sentencingStore.activeFeatureVariants.SARImportEmploymentRecords;
-    const filtered = showImported
-      ? histories
-      : histories.filter((h) => !h.importedFromDOC);
-    return [...filtered].sort(
-      (a, b) =>
-        (b.startDate ? new Date(b.startDate).getTime() : 0) -
-        (a.startDate ? new Date(a.startDate).getTime() : 0),
+    return visibleEmploymentHistories(
+      this.SARData?.employmentHistories ?? [],
+      !!this.sentencingStore.activeFeatureVariants.SARImportEmploymentRecords,
     );
   }
 
