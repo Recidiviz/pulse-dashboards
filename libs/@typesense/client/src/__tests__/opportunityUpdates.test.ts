@@ -341,4 +341,23 @@ describe("deriveOpportunityFields", () => {
       expect(deriveOpportunityFields({ eligibleDate })).toEqual({});
     }
   });
+
+  it("flags a record with a recent Board decision", () => {
+    expect(
+      deriveOpportunityFields({
+        metadata: {
+          recentBoardDecision: "REJECTED",
+          recentBoardDecisionDate: "2026-01-01",
+        },
+      }),
+    ).toEqual({ hasRecentBoardDecision: true });
+  });
+
+  it("omits hasRecentBoardDecision when there is no decision", () => {
+    for (const recentBoardDecision of [undefined, null, ""]) {
+      expect(
+        deriveOpportunityFields({ metadata: { recentBoardDecision } }),
+      ).toEqual({});
+    }
+  });
 });

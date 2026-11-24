@@ -404,7 +404,7 @@ describe("the CENSUS shape", () => {
     const [search] = census();
 
     expect(search.descriptor["group_by"]).toBe(
-      "opportunityType,isEligible,isAlmostEligible,tabName,tabDescription,hasGrantedDate",
+      "opportunityType,isEligible,isAlmostEligible,tabName,tabDescription,hasGrantedDate,hasRecentBoardDecision",
     );
   });
 

@@ -363,7 +363,8 @@ export type OpportunityTab =
   | "Awaiting Review"
   | "Approved in OIMS"
   | "Past Reviews"
-  | "Ready for Review";
+  | "Ready for Review"
+  | "Recent Board Decisions";
 
 // TODO (OBT-39704) Refactor OpportunityTabGroup to enums
 export type OpportunityTabGroup =

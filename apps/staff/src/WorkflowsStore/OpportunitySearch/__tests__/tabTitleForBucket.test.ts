@@ -45,6 +45,7 @@ import {
   usPaSpecialCircumstancesSupervisionFixtures,
   usTxAnnualReportStatusV2Fixtures,
   usTxEarlyReleaseFromSupervisionV2Fixtures,
+  usTxRemovalFromElectronicMonitoringFixtures,
   usUtEarlyTerminationFixtures,
 } from "~datatypes";
 
@@ -123,6 +124,12 @@ const OVERRIDES_WITH_FIXTURES: Array<
     "usTxEarlyReleaseFromSupervisionV2",
     usTxEarlyReleaseFromSupervisionV2Fixtures,
   ],
+  // Reads a Board vote off the RECORD; see `hasRecentBoardDecision` in
+  // schemas/index.ts.
+  [
+    "usTxRemovalFromElectronicMonitoring",
+    usTxRemovalFromElectronicMonitoringFixtures,
+  ],
   // The homepage always passes the status tab group, so the GENDER branch is
   // never reached here and these fall through to the base tabTitle. Gender
   // matters on the opportunities page, which is Phase 3.
@@ -171,7 +178,6 @@ const OVERRIDES_WITHOUT_FIXTURES = [
   // list that decides this.
   "UsMoOverdueRestrictiveHousingOpportunityBase",
   "UsIaSupervisionLevelDowngradeOpportunity",
-  "UsTxRemovalFromElectronicMonitoringOpportunity",
 ];
 
 function personStub() {
@@ -219,6 +225,7 @@ describe("parity with the real tabTitle()", () => {
           tabName: record["metadata"]?.tabName,
           tabDescription: record["metadata"]?.tabDescription,
           hasGrantedDate: !!record["metadata"]?.grantedAt,
+          hasRecentBoardDecision: !!record["metadata"]?.recentBoardDecision,
         },
         root,
       );

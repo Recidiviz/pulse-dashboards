@@ -50,7 +50,6 @@ const UNCHECKABLE = [
   "pastFTRD",
   "usAzTransferToAdministrativeSupervisionV2",
   "usIaCompleteSupervisionLevelDowngrade",
-  "usTxRemovalFromElectronicMonitoring",
 ];
 
 /** The class that actually owns `tabTitle`, anywhere up the chain. */
@@ -178,6 +177,7 @@ describe("tab count coverage", () => {
             tabName: metadata["tabName"] as string | undefined,
             tabDescription: metadata["tabDescription"] as string | undefined,
             hasGrantedDate: Boolean(metadata["grantedAt"]),
+            hasRecentBoardDecision: Boolean(metadata["recentBoardDecision"]),
           },
           root,
           updates,

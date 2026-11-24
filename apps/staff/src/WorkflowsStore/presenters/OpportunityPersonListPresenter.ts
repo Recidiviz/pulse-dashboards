@@ -46,6 +46,8 @@ import {
   OpportunityTabGroup,
 } from "../Opportunity";
 import { OpportunityConfiguration } from "../Opportunity/OpportunityConfigurations";
+import { US_TX_RECENT_BOARD_DECISIONS_TAB_TITLE } from "../Opportunity/UsTx/UsTxRemovalFromElectronicMonitoringOpportunity/constants";
+import { UsTxRemovalFromElectronicMonitoringOpportunity } from "../Opportunity/UsTx/UsTxRemovalFromElectronicMonitoringOpportunity/UsTxRemovalFromElectronicMonitoringOpportunity";
 import { CollectionDocumentSubscription } from "../subscriptions";
 import { JusticeInvolvedPerson } from "../types";
 import { opportunitiesBySubcategory, opportunitiesByTab } from "../utils";
@@ -247,6 +249,19 @@ export class OpportunityPersonListPresenter
     overrideColumn("US_TX_REVISION_REASON", () =>
       opportunities.every((opp) => opp.isInRevisionsRequested),
     );
+    overrideColumn("US_TX_BOARD_DECISION_DATE", () =>
+      opportunities.every(
+        (opp) =>
+          opp instanceof UsTxRemovalFromElectronicMonitoringOpportunity &&
+          !!opp.recentBoardDecision,
+      ),
+    );
+    // Most clients with a recent Board decision will never be eligible again,
+    // so their eligibility dates are blank
+    const isOutsideRecentBoardDecisionsTab = () =>
+      this.activeTab !== US_TX_RECENT_BOARD_DECISIONS_TAB_TITLE;
+    overrideColumn("ELIGIBILITY_DATE", isOutsideRecentBoardDecisionsTab);
+    overrideColumn("ALMOST_ELIGIBILITY_DATE", isOutsideRecentBoardDecisionsTab);
 
     // The CTA button column should be last to take advantage of special rightmost column formatting
     if (columnIds.includes("CTA_BUTTON")) {

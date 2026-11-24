@@ -1,0 +1,65 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`schema for boardApproved 1`] = `
+{
+  "caseNotes": {},
+  "eligibleCriteria": {},
+  "externalId": "EM_002",
+  "ineligibleCriteria": {},
+  "isAlmostEligible": false,
+  "isEligible": false,
+  "metadata": {
+    "recentBoardDecision": "APPROVED",
+    "recentBoardDecisionDate": 2021-12-11T00:00:00.000Z,
+  },
+  "stateCode": "US_TX",
+}
+`;
+
+exports[`schema for boardRejected 1`] = `
+{
+  "caseNotes": {},
+  "eligibleCriteria": {},
+  "externalId": "EM_003",
+  "ineligibleCriteria": {},
+  "isAlmostEligible": false,
+  "isEligible": false,
+  "metadata": {
+    "recentBoardDecision": "REJECTED",
+    "recentBoardDecisionDate": 2021-12-04T00:00:00.000Z,
+  },
+  "stateCode": "US_TX",
+}
+`;
+
+exports[`schema for boardReturned 1`] = `
+{
+  "caseNotes": {},
+  "eligibleCriteria": {},
+  "externalId": "EM_004",
+  "ineligibleCriteria": {},
+  "isAlmostEligible": false,
+  "isEligible": true,
+  "metadata": {
+    "recentBoardDecision": "RETURNED",
+    "recentBoardDecisionDate": 2021-12-13T00:00:00.000Z,
+  },
+  "stateCode": "US_TX",
+}
+`;
+
+exports[`schema for eligible 1`] = `
+{
+  "caseNotes": {},
+  "eligibleCriteria": {},
+  "externalId": "EM_001",
+  "ineligibleCriteria": {},
+  "isAlmostEligible": false,
+  "isEligible": true,
+  "metadata": {
+    "recentBoardDecision": undefined,
+    "recentBoardDecisionDate": undefined,
+  },
+  "stateCode": "US_TX",
+}
+`;

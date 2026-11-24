@@ -97,6 +97,7 @@ import { usTxAnnualReportStatusReferralsFixture } from "./fixtures/UsTxAnnualRep
 import { usTxAnnualReportStatusV2ReferralsFixture } from "./fixtures/UsTxAnnualReportStatusV2Referrals";
 import { usTxEarlyReleaseFromSupervisionReferralsFixture } from "./fixtures/UsTxEarlyReleaseFromSupervisionReferrals";
 import { usTxEarlyReleaseFromSupervisionV2ReferralsFixture } from "./fixtures/UsTxEarlyReleaseFromSupervisionV2Referrals";
+import { usTxRemovalFromElectronicMonitoringReferralsFixture } from "./fixtures/UsTxRemovalFromElectronicMonitoringReferrals";
 import { usTxSupervisionTasksData } from "./fixtures/usTxSupervisionTasks";
 import { usUtEarlyTerminationReferrals } from "./fixtures/usUtEarlyTerminationReferrals";
 import { FirestoreFixture, fixtureFromParsedRecords } from "./fixtures/utils";
@@ -234,6 +235,8 @@ const OPPORTUNITY_FIXTURES_TO_LOAD: PartialRecord<
   usTxAnnualReportStatusReferrals: usTxAnnualReportStatusReferralsFixture,
   usTxEarlyReleaseFromSupervisionReferrals:
     usTxEarlyReleaseFromSupervisionReferralsFixture,
+  usTxRemovalFromElectronicMonitoringReferrals:
+    usTxRemovalFromElectronicMonitoringReferralsFixture,
 } as const;
 
 const FIXTURES_TO_LOAD = [

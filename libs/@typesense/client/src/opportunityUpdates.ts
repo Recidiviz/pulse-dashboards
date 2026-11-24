@@ -212,10 +212,18 @@ export function deriveOpportunityFields(data: FirestoreDoc): FirestoreDoc {
   const hasGrantedDate =
     typeof metadataGrantedAt === "string" && metadataGrantedAt !== "";
 
+  const metadataRecentBoardDecision = isObject(metadata)
+    ? metadata["recentBoardDecision"]
+    : undefined;
+  const hasRecentBoardDecision =
+    typeof metadataRecentBoardDecision === "string" &&
+    metadataRecentBoardDecision !== "";
+
   return {
     ...(eligibleDateTimestamp !== undefined ? { eligibleDateTimestamp } : {}),
     ...(tabName !== undefined ? { tabName } : {}),
     ...(tabDescription !== undefined ? { tabDescription } : {}),
     ...(hasGrantedDate ? { hasGrantedDate } : {}),
+    ...(hasRecentBoardDecision ? { hasRecentBoardDecision } : {}),
   };
 }

@@ -956,6 +956,7 @@ export const mockApiOpportunityConfigurationResponse = {
             "Ready for Review",
             "Almost Eligible",
             "Submitted for Review",
+            "Recent Board Decisions",
             "Marked Ineligible",
           ],
         },

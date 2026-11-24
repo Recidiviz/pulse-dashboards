@@ -67,6 +67,8 @@ export type BucketKey = {
   tabDescription?: string;
   /** US_TX reads a grant off the RECORD; see the field in schemas/index.ts. */
   hasGrantedDate?: boolean;
+  /** US_TX EM removal reads a Board vote off the RECORD; see schemas/index.ts. */
+  hasRecentBoardDecision?: boolean;
 };
 
 /**
@@ -120,6 +122,7 @@ export function opportunityShell(
     tabName,
     tabDescription,
     hasGrantedDate,
+    hasRecentBoardDecision,
   }: BucketKey,
   rootStore: RootStore,
   updates?: unknown,
@@ -138,6 +141,13 @@ export function opportunityShell(
       // Only its PRESENCE is read, by `isGrantApproved`. The value is a
       // placeholder; the parity test catches a branch that compares the date.
       ...(hasGrantedDate ? { grantedAt: "2000-01-01" } : {}),
+      // Only its presence decides the tab. The value is a placeholder.
+      ...(hasRecentBoardDecision
+        ? {
+            recentBoardDecision: "APPROVED",
+            recentBoardDecisionDate: "2000-01-01",
+          }
+        : {}),
     },
     eligibleCriteria: {},
     ineligibleCriteria: {},

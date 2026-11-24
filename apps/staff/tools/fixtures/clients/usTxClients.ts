@@ -39,7 +39,7 @@ export const US_TX_CLIENTS: ClientFixture[] = [
     phoneNumber: "5555555678",
     supervisionStartDate: "2021-01-01",
     expirationDate: "2022-12-31",
-    allEligibleOpportunities: [],
+    allEligibleOpportunities: ["usTxRemovalFromElectronicMonitoring"],
     currentEmployers: [
       {
         name: "Tire store",
@@ -103,6 +103,7 @@ export const US_TX_CLIENTS: ClientFixture[] = [
     supervisionStartDate: "2022-04-01",
     expirationDate: "2024-01-01",
     allEligibleOpportunities: [
+      "usTxRemovalFromElectronicMonitoring",
       "usTxAnnualReportStatusV2",
       "usTxEarlyReleaseFromSupervisionV2",
       "usTxAnnualReportStatus",
@@ -169,6 +170,7 @@ export const US_TX_CLIENTS: ClientFixture[] = [
     supervisionStartDate: "2021-07-01",
     expirationDate: "2022-01-01",
     allEligibleOpportunities: [
+      "usTxRemovalFromElectronicMonitoring",
       "usTxAnnualReportStatusV2",
       "usTxEarlyReleaseFromSupervisionV2",
       "usTxAnnualReportStatus",
@@ -203,6 +205,7 @@ export const US_TX_CLIENTS: ClientFixture[] = [
     supervisionStartDate: "2021-06-01",
     expirationDate: "2023-01-01",
     allEligibleOpportunities: [
+      "usTxRemovalFromElectronicMonitoring",
       "usTxAnnualReportStatusV2",
       "usTxAnnualReportStatus",
     ],

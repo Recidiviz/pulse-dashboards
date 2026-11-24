@@ -56,6 +56,7 @@ import { UsTnSuspensionofDirectSupervisionConfiguration } from "./UsTn/UsTnSuspe
 import { UsTxAnnualReportStatusConfiguration } from "./UsTx/UsTxAnnualReportStatusConfiguration";
 import { UsTxArsErsV2Configuration } from "./UsTx/UsTxArsErsV2Configuration";
 import { UsTxEarlyReleaseFromSupervisionConfiguration } from "./UsTx/UsTxEarlyReleaseFromSupervision";
+import { UsTxRemovalFromElectronicMonitoringConfiguration } from "./UsTx/UsTxRemovalFromElectronicMonitoringConfiguration";
 import { UsUtEarlyTerminationConfiguration } from "./UsUt/UsUtEarlyTerminationConfiguration";
 
 const customOpportunityConfigurations: Partial<
@@ -158,6 +159,8 @@ const customOpportunityConfigurations: Partial<
   usTxAnnualReportStatusV2: UsTxArsErsV2Configuration,
   usTxEarlyReleaseFromSupervision: UsTxEarlyReleaseFromSupervisionConfiguration,
   usTxEarlyReleaseFromSupervisionV2: UsTxArsErsV2Configuration,
+  usTxRemovalFromElectronicMonitoring:
+    UsTxRemovalFromElectronicMonitoringConfiguration,
 
   // Utah
   usUtEarlyTermination: UsUtEarlyTerminationConfiguration,

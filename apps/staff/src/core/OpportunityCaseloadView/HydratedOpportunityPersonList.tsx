@@ -98,6 +98,7 @@ import { UsIdOverdueFaceToFaceContactOpportunity } from "../../WorkflowsStore/Op
 import { UsMiClassification2026OpportunityBase } from "../../WorkflowsStore/Opportunity/UsMi/UsMiClassification2026OpportunityBase";
 import { UsNeGoodTimeRestorationOpportunity } from "../../WorkflowsStore/Opportunity/UsNe";
 import { UsTxArsErsV2OpportunityBase } from "../../WorkflowsStore/Opportunity/UsTx/UsTxArsErsV2OpportunityBase";
+import { UsTxRemovalFromElectronicMonitoringOpportunity } from "../../WorkflowsStore/Opportunity/UsTx/UsTxRemovalFromElectronicMonitoringOpportunity/UsTxRemovalFromElectronicMonitoringOpportunity";
 import { hydrateStr } from "../../WorkflowsStore/Opportunity/utils/criteriaUtils";
 import { OpportunityPersonListPresenter } from "../../WorkflowsStore/presenters/OpportunityPersonListPresenter";
 import { Resident } from "../../WorkflowsStore/Resident";
@@ -309,7 +310,8 @@ export type OpportunityTableColumnId =
   | "US_TX_SUBMITTED_FOR_REVIEW_DATE"
   | "US_TX_ALL_REVIEWERS"
   | "US_TX_GRANT_DATE"
-  | "US_TX_REVISION_REASON";
+  | "US_TX_REVISION_REASON"
+  | "US_TX_BOARD_DECISION_DATE";
 
 export type OpportunityTableColumnDef = {
   header: string;
@@ -1436,6 +1438,18 @@ const TableView = observer(function TableView({
           return opp.grantDate;
         }
       },
+      enableSorting: true,
+      sortingFn: "datetime",
+    },
+    {
+      header: "Board Decision Date",
+      id: "US_TX_BOARD_DECISION_DATE",
+      accessorFn: (opp: Opportunity) => {
+        if (opp instanceof UsTxRemovalFromElectronicMonitoringOpportunity) {
+          return opp.recentBoardDecisionDate;
+        }
+      },
+      cell: ({ getValue }) => formatWorkflowsDate(getValue<Date | undefined>()),
       enableSorting: true,
       sortingFn: "datetime",
     },

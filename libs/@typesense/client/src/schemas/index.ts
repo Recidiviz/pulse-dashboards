@@ -200,6 +200,13 @@ export const schemas: CollectionCreateSchema[] = [
       { name: "tabName", type: "string", facet: true, optional: true },
       { name: "tabDescription", type: "string", facet: true, optional: true },
       { name: "hasGrantedDate", type: "bool", facet: true, optional: true },
+      // US_TX EM removal: the record's metadata.recentBoardDecision is set.
+      {
+        name: "hasRecentBoardDecision",
+        type: "bool",
+        facet: true,
+        optional: true,
+      },
       // `eligibleDate` as an int64, because a range facet cannot use a string.
       // NOT the date the `eligibilityDate` overrides resolve to.
       {

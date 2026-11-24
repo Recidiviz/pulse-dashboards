@@ -17,26 +17,82 @@
 
 import { DocumentData } from "firebase/firestore";
 
-import { OpportunityRecordBase, opportunitySchemaBase } from "~datatypes";
+import {
+  UsTxRecentBoardDecision,
+  UsTxRemovalFromElectronicMonitoringRecord,
+  usTxRemovalFromElectronicMonitoringSchema,
+} from "~datatypes";
 
+import {
+  OPPORTUNITY_STATUS_COLORS,
+  StatusPalette,
+} from "../../../../core/utils/workflowsUtils";
 import { Client } from "../../../Client";
 import { OpportunityBase } from "../../OpportunityBase";
 import { OpportunityTab, OpportunityTabGroup } from "../../types";
+import { US_TX_RECENT_BOARD_DECISIONS_TAB_TITLE } from "./constants";
+
+const BOARD_DECISION_STATUS_LABELS: Record<UsTxRecentBoardDecision, string> = {
+  APPROVED: "Board approved",
+  REJECTED: "Board rejected",
+  RETURNED: "Returned for revisions",
+};
+
+const BOARD_DECISION_STATUS_PALETTES: Record<
+  UsTxRecentBoardDecision,
+  StatusPalette
+> = {
+  APPROVED: OPPORTUNITY_STATUS_COLORS.eligible,
+  REJECTED: OPPORTUNITY_STATUS_COLORS.ineligible,
+  RETURNED: OPPORTUNITY_STATUS_COLORS.almostEligible,
+};
 
 export class UsTxRemovalFromElectronicMonitoringOpportunity extends OpportunityBase<
   Client,
-  OpportunityRecordBase
+  UsTxRemovalFromElectronicMonitoringRecord["output"]
 > {
   constructor(client: Client, record: DocumentData) {
     super(
       client,
       "usTxRemovalFromElectronicMonitoring",
       client.rootStore,
-      opportunitySchemaBase.parse(record),
+      usTxRemovalFromElectronicMonitoringSchema.parse(record),
     );
   }
 
+  get recentBoardDecision(): UsTxRecentBoardDecision | undefined {
+    return this.record.metadata.recentBoardDecision;
+  }
+
+  get recentBoardDecisionDate(): Date | undefined {
+    return this.record.metadata.recentBoardDecisionDate;
+  }
+
+  // A Board vote newer than the officer's Submitted mark clears that mark.
+  get latestTransitionDate(): Date | undefined {
+    return this.recentBoardDecisionDate;
+  }
+
+  get customStatusPalette(): StatusPalette | undefined {
+    if (!this.recentBoardDecision) return undefined;
+    return BOARD_DECISION_STATUS_PALETTES[this.recentBoardDecision];
+  }
+
+  eligibilityStatusLabel(
+    includeReasons?: boolean,
+    category?: OpportunityTabGroup,
+  ): string | null {
+    if (this.recentBoardDecision) {
+      return BOARD_DECISION_STATUS_LABELS[this.recentBoardDecision];
+    }
+    return super.eligibilityStatusLabel(includeReasons, category);
+  }
+
+  // A recent Board decision wins over the Submitted mark, a snooze, and
+  // eligibility, since the record can be ineligible for other reasons.
   tabTitle(category?: OpportunityTabGroup): OpportunityTab {
+    if (this.recentBoardDecision) return US_TX_RECENT_BOARD_DECISIONS_TAB_TITLE;
+
     const title = super.tabTitle(category);
     const configuredTabs = Object.values(this.config.tabGroups ?? {}).flat();
     return title === "Eligible Now" &&

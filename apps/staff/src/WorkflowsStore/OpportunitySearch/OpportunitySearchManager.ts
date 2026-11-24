@@ -425,6 +425,7 @@ export class OpportunitySearchManager implements Hydratable {
       tabDescription:
         typeof tabDescription === "string" ? tabDescription : undefined,
       hasGrantedDate: document["hasGrantedDate"] === true,
+      hasRecentBoardDecision: document["hasRecentBoardDecision"] === true,
     };
   }
 

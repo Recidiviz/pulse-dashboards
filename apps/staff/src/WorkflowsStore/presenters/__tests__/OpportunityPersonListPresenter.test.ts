@@ -37,6 +37,7 @@ import {
   OpportunityTabGroup,
   OpportunityTabGroups,
 } from "../../Opportunity/types";
+import { US_TX_RECENT_BOARD_DECISIONS_TAB_TITLE } from "../../Opportunity/UsTx/UsTxRemovalFromElectronicMonitoringOpportunity/constants";
 import { WorkflowsStore } from "../../WorkflowsStore";
 import { OpportunityPersonListPresenter } from "../OpportunityPersonListPresenter";
 
@@ -610,6 +611,39 @@ describe("table view columns", () => {
     });
     presenter = getPresenter({ workflowsStore: mockWorkflowsStore });
     expect(presenter.enabledColumnIds.includes("ELIGIBILITY_DATE")).toBeTrue();
+  });
+
+  test("hide eligibility date columns in the Recent Board Decisions tab", () => {
+    vi.spyOn(
+      mockWorkflowsStore,
+      "allOpportunitiesByType",
+      "get",
+    ).mockReturnValue({
+      [mockOpportunity.type]: [
+        {
+          ...mockOpportunity,
+          tabTitle: () => US_TX_RECENT_BOARD_DECISIONS_TAB_TITLE,
+          eligibilityDate: new Date(1999, 1, 1),
+          almostEligibilityDate: new Date(1999, 1, 1),
+          almostEligible: true,
+        },
+      ],
+    });
+    presenter = getPresenter({
+      config: {
+        ...mockOpportunity.config,
+        tabGroups: {
+          "ELIGIBILITY STATUS": [
+            ...ORDERED_TABS,
+            US_TX_RECENT_BOARD_DECISIONS_TAB_TITLE,
+          ],
+        } as Partial<OpportunityTabGroups>,
+      },
+    });
+    presenter.activeTab = US_TX_RECENT_BOARD_DECISIONS_TAB_TITLE;
+    expect(presenter.activeTab).toBe(US_TX_RECENT_BOARD_DECISIONS_TAB_TITLE);
+    expect(presenter.enabledColumnIds).not.toContain("ELIGIBILITY_DATE");
+    expect(presenter.enabledColumnIds).not.toContain("ALMOST_ELIGIBILITY_DATE");
   });
 
   test("don't show Instance Details column when opportunity doesn't have them", () => {

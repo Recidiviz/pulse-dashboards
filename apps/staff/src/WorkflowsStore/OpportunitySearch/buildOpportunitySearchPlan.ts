@@ -148,6 +148,7 @@ export const CENSUS_GROUP_BY = [
   "tabName",
   "tabDescription",
   "hasGrantedDate",
+  "hasRecentBoardDecision",
 ] as const;
 
 function selectionPredicate(

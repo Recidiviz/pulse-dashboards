@@ -110,6 +110,83 @@ describe("tabTitle", () => {
   });
 });
 
+describe("recent Board decisions", () => {
+  const decisionCases = [
+    ["APPROVED", "Board approved"],
+    ["REJECTED", "Board rejected"],
+    ["RETURNED", "Returned for revisions"],
+  ] as const;
+
+  function createDecisionUnit(
+    decision: "APPROVED" | "REJECTED" | "RETURNED",
+    recordOverrides = {},
+  ) {
+    return createTestUnit({
+      metadata: {
+        recentBoardDecision: decision,
+        recentBoardDecisionDate: "2026-02-10",
+      },
+      ...recordOverrides,
+    });
+  }
+
+  test.each(decisionCases)(
+    "%s goes to the Recent Board Decisions tab with label %s",
+    (decision, label) => {
+      const { opp } = createDecisionUnit(decision);
+      expect(opp.tabTitle()).toBe("Recent Board Decisions");
+      expect(opp.eligibilityStatusLabel()).toBe(label);
+    },
+  );
+
+  test("includes clients who are ineligible for other reasons", () => {
+    const { opp } = createDecisionUnit("APPROVED", {
+      isEligible: false,
+      isAlmostEligible: false,
+    });
+    expect(opp.tabTitle()).toBe("Recent Board Decisions");
+  });
+
+  test.each(decisionCases)("%s wins over the Submitted mark", (decision) => {
+    const { opp, updatesSub } = createDecisionUnit(decision);
+    runInAction(() => {
+      updatesSub.data = {
+        submitted: {
+          by: "officer@tx.gov",
+          date: dateToTimestamp("2026-01-15"),
+        },
+      };
+    });
+    expect(opp.tabTitle()).toBe("Recent Board Decisions");
+  });
+
+  test.each(decisionCases)("%s wins over Marked Ineligible", (decision) => {
+    const { opp, updatesSub } = createDecisionUnit(decision);
+    runInAction(() => {
+      updatesSub.data = {
+        denial: {
+          reasons: ["DISCRETION"],
+          updated: {
+            by: "officer@tx.gov",
+            date: dateToTimestamp("2026-01-01"),
+          },
+        },
+      };
+    });
+    expect(opp.tabTitle()).toBe("Recent Board Decisions");
+  });
+
+  test("latestTransitionDate is the Board decision date", () => {
+    const { opp } = createDecisionUnit("REJECTED");
+    expect(opp.latestTransitionDate).toEqual(new Date(2026, 1, 10));
+  });
+
+  test("latestTransitionDate is undefined without a decision", () => {
+    const { opp } = createTestUnit();
+    expect(opp.latestTransitionDate).toBeUndefined();
+  });
+});
+
 describe("caseNoteHeaders", () => {
   test("lists employment before programs in progress before completed programs", () => {
     const { opp } = createTestUnit();

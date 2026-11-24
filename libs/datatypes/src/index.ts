@@ -176,6 +176,8 @@ export * from "./opportunities/UsTx/UsTxEarlyReleaseFromSupervision/fixtures";
 export * from "./opportunities/UsTx/UsTxEarlyReleaseFromSupervision/schema";
 export * from "./opportunities/UsTx/UsTxEarlyReleaseFromSupervisionV2/fixtures";
 export * from "./opportunities/UsTx/UsTxEarlyReleaseFromSupervisionV2/schema";
+export * from "./opportunities/UsTx/UsTxRemovalFromElectronicMonitoring/fixtures";
+export * from "./opportunities/UsTx/UsTxRemovalFromElectronicMonitoring/schema";
 
 // Utilities Exports: Common utilities for opportunities
 // -----------------------------------------------------------------------------
