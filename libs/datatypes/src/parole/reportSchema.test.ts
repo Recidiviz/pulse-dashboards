@@ -421,6 +421,133 @@ describe("paroleBoardReportSchema", () => {
     ).toBe(true);
   });
 
+  it("parses a report with every Institutional History section", () => {
+    const addedRowId = "phi_1793800000000_a1b2c3d4";
+    const report = paroleBoardReportSchema.parse({
+      ...baseReport,
+      sections: {
+        institutionalWorkHistory: {
+          fields: { workHistory: phiEdit("Kitchen crew since 2024.") },
+        },
+        programming: {
+          fields: { residentComments: phiEdit("Wants to finish welding.") },
+          rows: {
+            "500101": {
+              source: "ATLAS",
+              atlasLabel: "Anger Management, Removed 03/02/2025",
+              fields: {
+                status: phiEdit("REMOVED"),
+                date: phiEdit("2025-03-04"),
+                currentlyAssigned: phiEdit(true),
+              },
+            },
+            "500102": {
+              source: "ATLAS",
+              atlasLabel: "Welding, Waitlisted 01/10/2026",
+              removed: { by: "phi@us_id.gov", at: EDITED_AT },
+            },
+            [addedRowId]: {
+              source: "PHI",
+              fields: { program: phiEdit("Thinking for a Change") },
+            },
+          },
+        },
+        disciplinaryReports: {
+          fields: {
+            residentComments: phiEdit("Says the fight was self-defense."),
+          },
+        },
+        caseNotes: {
+          rows: {
+            "700102": {
+              source: "ATLAS",
+              atlasLabel: "03/14/2026, Case Manager Contact",
+              fields: { tag: phiEdit("FACILITY") },
+            },
+          },
+        },
+        securityThreatGroup: {
+          fields: { residentComments: phiEdit(null) },
+        },
+        healthAssessments: {
+          fields: { physicalHealth: phiEdit("Manages diabetes with insulin.") },
+        },
+      },
+    });
+
+    const { sections } = report;
+    expect(sections.institutionalWorkHistory?.fields?.workHistory?.value).toBe(
+      "Kitchen crew since 2024.",
+    );
+    const programs = sections.programming?.rows;
+    expect(programs?.["500101"].fields?.status?.value).toBe("REMOVED");
+    expect(programs?.["500101"].fields?.date?.value).toBe("2025-03-04");
+    expect(programs?.["500101"].fields?.currentlyAssigned?.value).toBe(true);
+    expect(programs?.["500102"].removed?.by).toBe("phi@us_id.gov");
+    expect(programs?.[addedRowId].fields?.program?.value).toBe(
+      "Thinking for a Change",
+    );
+    expect(sections.caseNotes?.rows?.["700102"].fields?.tag?.value).toBe(
+      "FACILITY",
+    );
+    expect(
+      sections.securityThreatGroup?.fields?.residentComments?.value,
+    ).toBeNull();
+    expect(sections.healthAssessments?.fields?.physicalHealth?.value).toBe(
+      "Manages diabetes with insulin.",
+    );
+  });
+
+  it.each([
+    [
+      "a program status outside its four",
+      "programming",
+      { status: "SUSPENDED" },
+    ],
+    [
+      "a program date that is not YYYY-MM-DD",
+      "programming",
+      { date: "03/04/2025" },
+    ],
+    [
+      "Currently Assigned given as text",
+      "programming",
+      { currentlyAssigned: "yes" },
+    ],
+    ["a case note tag outside its two", "caseNotes", { tag: "SUPPORTIVE" }],
+  ])("rejects %s", (_, section, rowFields) => {
+    const fields = Object.fromEntries(
+      Object.entries(rowFields).map(([name, value]) => [name, phiEdit(value)]),
+    );
+    expect(
+      paroleBoardReportSchema.safeParse({
+        ...baseReport,
+        sections: {
+          [section]: { rows: { "500101": { source: "ATLAS", fields } } },
+        },
+      }).success,
+    ).toBe(false);
+  });
+
+  it("parses Institutional History text longer than the inputs allow, so one long entry can't break the report", () => {
+    const long = phiEdit("x".repeat(1_501));
+    expect(
+      paroleBoardReportSchema.safeParse({
+        ...baseReport,
+        sections: {
+          institutionalWorkHistory: { fields: { workHistory: long } },
+          programming: {
+            fields: { residentComments: long },
+            rows: { phi_1: { source: "PHI", fields: { program: long } } },
+          },
+          disciplinaryReports: { fields: { residentComments: long } },
+          securityThreatGroup: { fields: { residentComments: long } },
+          healthAssessments: { fields: { physicalHealth: long } },
+        },
+      }).success,
+    ).toBe(true);
+  });
+
   it("parses a report with a Community Reentry Plan", () => {
     const report = paroleBoardReportSchema.parse({
       ...baseReport,

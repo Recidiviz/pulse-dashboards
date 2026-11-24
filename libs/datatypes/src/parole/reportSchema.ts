@@ -167,6 +167,133 @@ export type DescriptionOfCrimesInput = z.infer<
   typeof descriptionOfCrimesInputSchema
 >;
 
+/**
+ * Institutional Work History: the PHI's notes on the jobs the resident held
+ * while incarcerated. Atlas has no source for them, and the section has no
+ * rows.
+ */
+export const institutionalWorkHistoryInputSchema = reportSectionInputSchema(
+  {
+    // The input limits the box to 1,000 characters. The schema doesn't, for
+    // the same reason as Past Actions' notes.
+    workHistory: phiValueSchema(z.string()).optional(),
+  },
+  {},
+);
+export type InstitutionalWorkHistoryInput = z.infer<
+  typeof institutionalWorkHistoryInputSchema
+>;
+
+// The statuses a PHI can give a program. Each of Atlas's statuses maps onto
+// one of them, or onto none, as Suspended does. Every reason Atlas gives for a
+// removal, such as "REMOVED: DISCIPLINARY", is REMOVED.
+export const PAROLE_REPORT_PROGRAM_STATUS = z.enum([
+  "ENROLLED",
+  "WAITLISTED",
+  "REMOVED",
+  "COMPLETED",
+]);
+export type ParoleReportProgramStatus = z.infer<
+  typeof PAROLE_REPORT_PROGRAM_STATUS
+>;
+
+/**
+ * Programming: one row per program enrollment, keyed by its Atlas enrollment
+ * ID, or by a generated ID for a program the PHI added, and the resident's
+ * comments on their programming. The PHI can correct any value on a row from
+ * Atlas, and remove the row.
+ */
+export const programmingInputSchema = reportSectionInputSchema(
+  {
+    // The input limits the comments to 1,500 characters. The schema doesn't,
+    // for the same reason as Past Actions' notes.
+    residentComments: phiValueSchema(z.string()).optional(),
+  },
+  {
+    // The input limits the name to 150 characters, for the same reason.
+    program: phiValueSchema(z.string()).optional(),
+    status: phiValueSchema(PAROLE_REPORT_PROGRAM_STATUS).optional(),
+    // Which date this is follows the row's status: the start date for
+    // ENROLLED, the waitlist date for WAITLISTED, and the end date for
+    // REMOVED and COMPLETED.
+    date: phiValueSchema(z.string().date()).optional(),
+    // Whether the resident has to complete the program before release.
+    currentlyAssigned: phiValueSchema(z.boolean()).optional(),
+  },
+);
+export type ProgrammingInput = z.infer<typeof programmingInputSchema>;
+
+/**
+ * Disciplinary Offense Reports (DORs): the resident's comments on their DORs.
+ * The DORs themselves are read-only Atlas data, so the report stores only the
+ * comments.
+ */
+export const disciplinaryReportsInputSchema = reportSectionInputSchema(
+  {
+    // The input limits the comments to 1,500 characters. The schema doesn't,
+    // for the same reason as Past Actions' notes.
+    residentComments: phiValueSchema(z.string()).optional(),
+  },
+  {},
+);
+export type DisciplinaryReportsInput = z.infer<
+  typeof disciplinaryReportsInputSchema
+>;
+
+// The tags a PHI can give a case note to put it in the report, shown as
+// Facility Notes and Disciplinary Notes.
+export const PAROLE_REPORT_CASE_NOTE_TAG = z.enum(["FACILITY", "DISCIPLINARY"]);
+export type ParoleReportCaseNoteTag = z.infer<
+  typeof PAROLE_REPORT_CASE_NOTE_TAG
+>;
+
+/**
+ * Case Notes: the PHI's tag on each case note they put in the report, one row
+ * per tagged note, keyed by the note's Atlas ID. A note carries one tag at
+ * most, and an untagged note has no row.
+ */
+export const caseNotesInputSchema = reportSectionInputSchema(
+  {},
+  {
+    tag: phiValueSchema(PAROLE_REPORT_CASE_NOTE_TAG).optional(),
+  },
+);
+export type CaseNotesInput = z.infer<typeof caseNotesInputSchema>;
+
+/**
+ * Gang/Security Threat Group (STG): the resident's comments on their STG
+ * status. The status itself is read-only Atlas data, so the report stores
+ * only the comments.
+ */
+export const securityThreatGroupInputSchema = reportSectionInputSchema(
+  {
+    // The input limits the comments to 1,000 characters. The schema doesn't,
+    // for the same reason as Past Actions' notes.
+    residentComments: phiValueSchema(z.string()).optional(),
+  },
+  {},
+);
+export type SecurityThreatGroupInput = z.infer<
+  typeof securityThreatGroupInputSchema
+>;
+
+/**
+ * Health and Assessments: the PHI's notes on the resident's physical health.
+ * The mental health level of care and the assessments are read-only Atlas
+ * data, so the report stores only the notes.
+ */
+export const healthAssessmentsInputSchema = reportSectionInputSchema(
+  {
+    // The input limits the notes to 1,000 characters. The schema doesn't, for
+    // the same reason as Past Actions' notes.
+    physicalHealth: phiValueSchema(z.string()).optional(),
+  },
+  {},
+);
+export type HealthAssessmentsInput = z.infer<
+  typeof healthAssessmentsInputSchema
+>;
+
 // Whether the PHI contacted the prosecutor's office about the resident, and
 // whether the office commented in time for the report.
 export const PAROLE_REPORT_PROSECUTOR_CONTACT = z.enum([
@@ -344,6 +471,12 @@ export const paroleBoardReportSchema = z.object({
       offenseInformation: offenseInformationInputSchema.optional(),
       pastActions: pastActionsInputSchema.optional(),
       descriptionOfCrimes: descriptionOfCrimesInputSchema.optional(),
+      institutionalWorkHistory: institutionalWorkHistoryInputSchema.optional(),
+      programming: programmingInputSchema.optional(),
+      disciplinaryReports: disciplinaryReportsInputSchema.optional(),
+      caseNotes: caseNotesInputSchema.optional(),
+      securityThreatGroup: securityThreatGroupInputSchema.optional(),
+      healthAssessments: healthAssessmentsInputSchema.optional(),
       criminalHistory: criminalHistoryInputSchema.optional(),
       personalHistory: personalHistoryInputSchema.optional(),
       communityReentryPlan: communityReentryPlanInputSchema.optional(),
