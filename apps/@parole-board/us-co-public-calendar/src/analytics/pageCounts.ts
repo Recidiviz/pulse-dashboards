@@ -15,10 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import {
-  AnalyticsBrowser,
-  type MiddlewareFunction,
-} from "@segment/analytics-next";
+import { AnalyticsBrowser } from "@segment/analytics-next";
 
 /** Counts page views of Colorado's Parole Board public calendar. */
 export interface PageCounts {
@@ -26,56 +23,30 @@ export interface PageCounts {
   page(month: string | null): void;
 }
 
-/**
- * The anonymousId on every event. Segment drops an event with neither a
- * userId nor an anonymousId, so each one carries this constant, which is the
- * same for every visitor and identifies no one.
- */
-export const PAGE_COUNT_ANONYMOUS_ID = "us-co-public-calendar-visitor";
+/** The Vite modes whose builds send page events to Segment. */
+const SENDING_MODES = ["staging", "production"];
 
 /**
- * Segment records the IP address the request came from unless the event
- * names one; this placeholder stops it recording the visitor's.
+ * Builds the page counter from the public site's Segment write key and the
+ * Vite mode, set up as in Public Pathways' AnalyticsStore: analytics.js with
+ * its default persistence and context, sending only in the staging and
+ * production modes. Each page event is named after the page's path and
+ * carries the month as a property. Without a write key, or in test mode,
+ * analytics.js doesn't load at all.
  */
-export const PAGE_COUNT_IP = "0.0.0.0";
-
-/**
- * Cuts each event down to a page count: the month, the constant anonymousId
- * and the placeholder IP. It drops the page URL, referrer, title, user agent,
- * campaign and any userId that analytics.js adds.
- */
-export const stripToPageCount: MiddlewareFunction = ({ payload, next }) => {
-  const event = payload.obj;
-  const month: unknown = event.properties?.["month"];
-  event.anonymousId = PAGE_COUNT_ANONYMOUS_ID;
-  delete event.userId;
-  delete event.traits;
-  event.properties = { month: typeof month === "string" ? month : null };
-  event.context = { ip: PAGE_COUNT_IP, library: event.context?.library };
-  next(payload);
-};
-
-/**
- * Builds the page counter. With a Segment write key it loads analytics.js
- * with nothing stored on the device (no cookies or local storage), sends
- * events to Segment only, never to the destinations a Segment source can fan
- * out to in the browser, and strips each event to a page count. Without a key
- * it sends nothing.
- */
-export function createPageCounts(writeKey: string | undefined): PageCounts {
-  if (!writeKey) return { page: () => undefined };
+export function createPageCounts(
+  writeKey: string | undefined,
+  mode: string,
+): PageCounts {
   const analytics = AnalyticsBrowser.load(
-    { writeKey },
-    {
-      disableClientPersistence: true,
-      initialPageview: false,
-      integrations: { All: false, "Segment.io": true },
-    },
+    { writeKey: writeKey ?? "disabled" },
+    { disable: !writeKey || mode === "test" },
   );
-  void analytics.addSourceMiddleware(stripToPageCount);
+  const sends = Boolean(writeKey) && SENDING_MODES.includes(mode);
   return {
     page: (month) => {
-      void analytics.page({ month });
+      if (!sends) return;
+      void analytics.page(window.location.pathname, { month });
     },
   };
 }

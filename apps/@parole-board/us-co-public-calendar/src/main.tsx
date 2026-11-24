@@ -46,6 +46,7 @@ const services = {
   trpc: createPublicCalendarTrpc(import.meta.env.VITE_MODULE_BACKEND_URL),
   pageCounts: createPageCounts(
     import.meta.env.VITE_US_CO_PUBLIC_CALENDAR_SEGMENT_WRITE_KEY,
+    import.meta.env.MODE,
   ),
 };
 

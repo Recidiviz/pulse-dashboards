@@ -100,9 +100,9 @@ still loads. Staging sends no `noindex` header.
   minute and on window focus. NOT_FOUND is never retried. On the first load it becomes the unavailable state;
   after a month has loaded it stays an error beside the last data, so the page can tell a month that went back to
   draft.
-- **Page counts.** One Segment page event per month shown, carrying only the month. Nothing is stored on the
-  device, every event has the same anonymousId and IP `0.0.0.0`, and no other destination gets the events
-  (`src/analytics/pageCounts.ts`).
+- **Page counts.** One Segment page event per month shown, named after the page's path and carrying the month
+  (`null` on the landing page's empty state). Setup matches Public Pathways: default analytics.js persistence and
+  context, and events are sent only in the `staging` and `production` modes (`src/analytics/pageCounts.ts`).
 
 ## Checks
 

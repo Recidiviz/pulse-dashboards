@@ -17,11 +17,7 @@
 
 import { waitFor } from "@testing-library/react";
 
-import {
-  createPageCounts,
-  PAGE_COUNT_ANONYMOUS_ID,
-  PAGE_COUNT_IP,
-} from "../pageCounts";
+import { createPageCounts } from "../pageCounts";
 
 const WRITE_KEY = "test-write-key";
 
@@ -61,6 +57,12 @@ function stubSegment() {
   return { fetchMock, sentEvents };
 }
 
+beforeEach(() => {
+  window.history.replaceState(null, "", "/");
+});
+
+// analytics.js keeps its anonymous id in a cookie and local storage; clearing
+// them keeps one test's id out of the next.
 afterEach(() => {
   document.cookie
     .split(";")
@@ -72,35 +74,58 @@ afterEach(() => {
   localStorage.clear();
 });
 
-test("sends a page event with only the month, no IP and no visitor id", async () => {
-  const { sentEvents } = stubSegment();
-  createPageCounts(WRITE_KEY).page("2026-11");
+/** Gives analytics.js time to send anything it was going to. */
+async function settle() {
+  await new Promise((resolve) => setTimeout(resolve, 50));
+}
 
-  await waitFor(() => expect(sentEvents()).toHaveLength(1));
-  const [event] = sentEvents();
-  expect(event["type"]).toBe("page");
-  expect(event["properties"]).toEqual({ month: "2026-11" });
-  expect(event["anonymousId"]).toBe(PAGE_COUNT_ANONYMOUS_ID);
-  expect(event["userId"] ?? null).toBeNull();
-  expect(event["context"]).toEqual({
-    ip: PAGE_COUNT_IP,
-    library: expect.objectContaining({ name: "analytics.js" }),
+describe.each(["staging", "production"])("in %s mode", (mode) => {
+  test("sends a page event named after the path, carrying the month", async () => {
+    const { sentEvents } = stubSegment();
+    window.history.replaceState(null, "", "/2026-11");
+    createPageCounts(WRITE_KEY, mode).page("2026-11");
+
+    await waitFor(() => expect(sentEvents()).toHaveLength(1));
+    const [event] = sentEvents();
+    expect(event["type"]).toBe("page");
+    expect(event["name"]).toBe("/2026-11");
+    expect(event["properties"]).toMatchObject({
+      month: "2026-11",
+      path: "/2026-11",
+    });
+  });
+
+  test("sends month null from the landing page", async () => {
+    const { sentEvents } = stubSegment();
+    createPageCounts(WRITE_KEY, mode).page(null);
+
+    await waitFor(() => expect(sentEvents()).toHaveLength(1));
+    const [event] = sentEvents();
+    expect(event["name"]).toBe("/");
+    expect(event["properties"]).toMatchObject({ month: null, path: "/" });
+  });
+
+  test("sends nothing without a write key", async () => {
+    const { fetchMock } = stubSegment();
+    createPageCounts(undefined, mode).page("2026-11");
+
+    await settle();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 
-test("stores nothing on the device", async () => {
+test("sends nothing in development mode", async () => {
   const { sentEvents } = stubSegment();
-  createPageCounts(WRITE_KEY).page("2026-11");
+  createPageCounts(WRITE_KEY, "development").page("2026-11");
 
-  await waitFor(() => expect(sentEvents()).toHaveLength(1));
-  expect(document.cookie).toBe("");
-  expect(localStorage.length).toBe(0);
+  await settle();
+  expect(sentEvents()).toEqual([]);
 });
 
-test("sends nothing without a write key", async () => {
+test("sends nothing in test mode", async () => {
   const { fetchMock } = stubSegment();
-  createPageCounts(undefined).page("2026-11");
+  createPageCounts(WRITE_KEY, "test").page("2026-11");
 
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await settle();
   expect(fetchMock).not.toHaveBeenCalled();
 });
