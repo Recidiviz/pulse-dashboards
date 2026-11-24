@@ -793,6 +793,8 @@ export class ParoleAPIClient implements ParoleAPI {
           criminogenicNeed: program.programNeed ?? UNKNOWN_TEXT,
           status,
           enrollmentType: enrollmentTypeForProgram(program),
+          externalId: program.programExternalId,
+          statusRawText: program.programStatusRawText,
         },
       ];
     });
@@ -829,8 +831,9 @@ export class ParoleAPIClient implements ParoleAPI {
 
   /**
    * Case notes from the profile. A note missing its date or body is dropped,
-   * since the list can neither place nor show it. The backend sends no note
-   * id, so each note's position in the list serves as one.
+   * since the list can neither place nor show it. Each note's position in the
+   * list keys it in React. The PHI report keys a note on its Atlas ID
+   * instead, because positions shift as new notes arrive.
    */
   private caseNotesForResident(
     profile: ParoleBoardClientProfileRecord | undefined,
@@ -841,11 +844,21 @@ export class ParoleAPIClient implements ParoleAPI {
         ? [
             {
               id: String(index),
+              externalId: note.noteExternalId,
               type: note.noteType ?? UNKNOWN_TEXT,
               contactTypes: (note.noteContactModes ?? "")
                 .split(",")
                 .map((contactType) => contactType.trim())
                 .filter(Boolean),
+              // The export doesn't remove repeats from the codes as it does
+              // from the contact types.
+              contactTypeCodes: [
+                ...new Set(
+                  (note.noteContactModeCodes ?? [])
+                    .map((code) => code.trim())
+                    .filter(Boolean),
+                ),
+              ],
               date: note.noteDate,
               body: note.noteBody,
             },

@@ -857,6 +857,10 @@ function buildAndersonCaseProfile(
         type: "Treatment",
         criminogenicNeed: "Antisocial Thinking",
         status: "DISCHARGED_SUCCESSFUL",
+        // Synthetic Atlas enrollment IDs, which the offline PHI report fixture
+        // keys its Programming rows on.
+        externalId: "900201",
+        statusRawText: "COMPLETE",
       },
       {
         name: "Substance Abuse Treatment",
@@ -866,6 +870,8 @@ function buildAndersonCaseProfile(
         type: "Treatment",
         criminogenicNeed: "Substance Abuse",
         status: "DISCHARGED_SUCCESSFUL",
+        externalId: "900202",
+        statusRawText: "COMPLETE",
       },
       {
         name: "Vocational Training - Welding",
@@ -875,6 +881,8 @@ function buildAndersonCaseProfile(
         type: "Education/Vocational",
         criminogenicNeed: "Employment",
         status: "IN_PROGRESS",
+        externalId: "900203",
+        statusRawText: "ENROLLED",
       },
       {
         // Waitlisted, so it has a referral but never started -- the case the
@@ -885,6 +893,8 @@ function buildAndersonCaseProfile(
         type: "Treatment",
         criminogenicNeed: "Antisocial Thinking",
         status: "PENDING",
+        externalId: "900204",
+        statusRawText: "WAITLISTED",
       },
       {
         name: "GED Preparation",
@@ -894,6 +904,8 @@ function buildAndersonCaseProfile(
         type: "Education/Vocational",
         criminogenicNeed: "Education",
         status: "DISCHARGED_UNSUCCESSFUL",
+        externalId: "900205",
+        statusRawText: "REMOVED: NON-COMPLIANCE",
       },
     ],
     edovoPrograms: [
@@ -2215,6 +2227,9 @@ const ID_SYNTHETIC_CASE_PROFILES: Record<string, ParoleCase> = {
         type: "Mental Health",
         criminogenicNeed: "",
         status: "DISCHARGED_SUCCESSFUL",
+        // A synthetic Atlas enrollment ID.
+        externalId: "920201",
+        statusRawText: "COMPLETE",
       },
     ],
     edovoPrograms: [],
@@ -2332,6 +2347,17 @@ const ID_CASE_NOTE_CONTACT_TYPES: ReadonlyArray<ReadonlyArray<string>> = [
   ["Written Correspondence"],
 ];
 
+/**
+ * Synthetic short codes for the fixture's contact types, in the style of
+ * Atlas's contact-mode abbreviations.
+ */
+const ID_CASE_NOTE_CONTACT_TYPE_CODES: Readonly<Record<string, string>> = {
+  "Face to Face": "FTF",
+  Phone: "PHONE",
+  Collateral: "COLL",
+  "Written Correspondence": "WRTCORR",
+};
+
 // Sentences the fixture strings together into note bodies. Idaho's real
 // notes average around 340 characters and the longest run into the
 // thousands, so a note here is built long enough to truncate in the list.
@@ -2372,14 +2398,20 @@ function buildIdCaseNotes(index: number, today: Date): Array<ParoleCaseNote> {
         ],
     ).join(" ");
 
+    const contactTypes =
+      ID_CASE_NOTE_CONTACT_TYPES[
+        (seed * 3 + noteIndex) % ID_CASE_NOTE_CONTACT_TYPES.length
+      ];
+
     return {
       id: `note-${index}-${noteIndex}`,
+      // A synthetic Atlas note ID, unique within the case.
+      externalId: String(910000 + index * 100 + noteIndex),
       type: ID_CASE_NOTE_TYPES[seed % ID_CASE_NOTE_TYPES.length],
-      contactTypes: [
-        ...ID_CASE_NOTE_CONTACT_TYPES[
-          (seed * 3 + noteIndex) % ID_CASE_NOTE_CONTACT_TYPES.length
-        ],
-      ],
+      contactTypes: [...contactTypes],
+      contactTypeCodes: contactTypes.map(
+        (contactType) => ID_CASE_NOTE_CONTACT_TYPE_CODES[contactType],
+      ),
       date: iso(subDays(today, noteIndex * 21 + (seed % 5))),
       body,
     };

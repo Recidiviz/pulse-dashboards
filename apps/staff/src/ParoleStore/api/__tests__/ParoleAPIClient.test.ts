@@ -1389,6 +1389,67 @@ describe("ParoleAPIClient", () => {
       ]);
     });
 
+    it("carries each program's enrollment ID and raw status", async () => {
+      vi.spyOn(rootStore.firestoreStore, "getResident").mockResolvedValue(
+        buildUsIdResident({
+          metadata: {
+            stateCode: "US_ID",
+            crcFacilities: [],
+          },
+        }),
+      );
+      stubProfile(rootStore, {
+        demographics: {},
+        programs: [
+          {
+            programName: "Anger Management",
+            programStatus: "DISCHARGED_UNSUCCESSFUL",
+            programExternalId: "500101",
+            programStatusRawText: "REMOVED: DISCIPLINARY",
+          },
+          {
+            programName: "Welding",
+            programStatus: "PENDING",
+            programExternalId: "500102",
+            programStatusRawText: "WAITLISTED",
+          },
+          // US_CO sends neither.
+          {
+            programName: "Offender Led Program",
+            programStatus: "Transferred to another Facility",
+            programExternalId: null,
+            programStatusRawText: null,
+          },
+        ],
+      });
+
+      const result = await client.caseDetail("RES999");
+
+      expect(
+        result.docPrograms.map(({ name, externalId, statusRawText }) => ({
+          name,
+          externalId,
+          statusRawText,
+        })),
+      ).toEqual([
+        {
+          name: "Anger Management",
+          externalId: "500101",
+          statusRawText: "REMOVED: DISCIPLINARY",
+        },
+        {
+          name: "Welding",
+          externalId: "500102",
+          statusRawText: "WAITLISTED",
+        },
+        {
+          name: "Offender Led Program",
+          externalId: undefined,
+          statusRawText: undefined,
+        },
+      ]);
+    });
+
     it("maps edovoPrograms, dropping a WITHDRAWN entry since PAROLE_EDOVO_STATUS has no bucket for it", async () => {
       vi.spyOn(rootStore.firestoreStore, "getResident").mockResolvedValue(
         buildUsIdResident({
@@ -1777,6 +1838,7 @@ describe("ParoleAPIClient", () => {
           id: "0",
           type: "Facility Notes",
           contactTypes: ["Face to Face", "Phone"],
+          contactTypeCodes: [],
           date: "2026-05-01",
           body: "First note",
         },
@@ -1784,9 +1846,55 @@ describe("ParoleAPIClient", () => {
           id: "2",
           type: PAROLE_UNKNOWN_TEXT,
           contactTypes: [],
+          contactTypeCodes: [],
           date: "2026-04-01",
           body: "Third",
         },
+      ]);
+    });
+
+    it("carries each note's Atlas ID and its contact-type codes, dropping repeated and blank codes", async () => {
+      vi.spyOn(rootStore.firestoreStore, "getResident").mockResolvedValue(
+        buildUsIdResident({
+          metadata: {
+            stateCode: "US_ID",
+            crcFacilities: [],
+          },
+        }),
+      );
+      stubProfile(rootStore, {
+        demographics: {},
+        caseNotes: [
+          {
+            noteDate: "2026-05-01",
+            noteType: "Facility Notes",
+            noteContactModes: "Positive, Work History",
+            noteBody: "Started a kitchen job this week.",
+            noteExternalId: "700102",
+            noteContactModeCodes: ["POS", "WRKHST", "POS", " "],
+          },
+          // US_CO sends neither.
+          {
+            noteDate: "2026-04-01",
+            noteType: "Case Update",
+            noteBody: "Reviewed the case plan.",
+            noteExternalId: null,
+            noteContactModeCodes: null,
+          },
+        ],
+      });
+
+      const result = await client.caseDetail("RES999");
+
+      expect(
+        result.caseNotes?.map(({ id, externalId, contactTypeCodes }) => ({
+          id,
+          externalId,
+          contactTypeCodes,
+        })),
+      ).toEqual([
+        { id: "0", externalId: "700102", contactTypeCodes: ["POS", "WRKHST"] },
+        { id: "1", externalId: undefined, contactTypeCodes: [] },
       ]);
     });
 

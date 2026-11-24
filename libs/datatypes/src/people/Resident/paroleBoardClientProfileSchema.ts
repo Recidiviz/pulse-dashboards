@@ -214,6 +214,12 @@ export const paroleBoardClientProfileProgramSchema = z.object({
   programReferralDate: nullishAsUndefined(z.string()),
   programStartDate: nullishAsUndefined(z.string()),
   programCompletionDate: nullishAsUndefined(z.string()),
+  // The Atlas enrollment ID, which stays the same across exports. US_ID only.
+  programExternalId: nullishAsUndefined(z.string()),
+  // The status as the source system records it, such as Atlas's
+  // "REMOVED: DISCIPLINARY". programStatus holds its normalized value. US_ID
+  // only.
+  programStatusRawText: nullishAsUndefined(z.string()),
 });
 export type ParoleBoardClientProfileProgram = z.infer<
   typeof paroleBoardClientProfileProgramSchema
@@ -241,6 +247,11 @@ export const paroleBoardClientProfileCaseNoteSchema = z.object({
   // Comma-separated contact types, e.g. "Face to Face, Phone".
   noteContactModes: nullishAsUndefined(z.string()),
   noteBody: nullishAsUndefined(z.string()),
+  // The Atlas note ID, which stays the same across exports. US_ID only.
+  noteExternalId: nullishAsUndefined(z.string()),
+  // Atlas's short codes for the contact types, e.g. ["POS", "WRKHST"]. US_ID
+  // only.
+  noteContactModeCodes: nullishAsUndefined(z.array(z.string())),
 });
 
 // The resident's single proposed release plan (not a list -- one plan per

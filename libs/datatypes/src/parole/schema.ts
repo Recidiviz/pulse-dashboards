@@ -256,6 +256,13 @@ export const paroleDocProgramSchema = z.object({
   criminogenicNeed: z.string(),
   status: PAROLE_PROGRAM_STATUS,
   enrollmentType: PAROLE_PROGRAM_ENROLLMENT_TYPE.optional(),
+  // Identifies the enrollment across exports, so PHI report entries stay
+  // attached to it. It is the Atlas enrollment ID. Absent outside US_ID.
+  externalId: z.string().optional(),
+  // The status as the source system records it, such as Atlas's
+  // "REMOVED: DISCIPLINARY". status holds its normalized value. Absent outside
+  // US_ID.
+  statusRawText: z.string().optional(),
 });
 export type ParoleDocProgram = z.infer<typeof paroleDocProgramSchema>;
 
@@ -324,10 +331,19 @@ export const PAROLE_LIFE_SENTENCE = z.enum(["WITH_PAROLE", "WITHOUT_PAROLE"]);
 export type ParoleLifeSentence = z.infer<typeof PAROLE_LIFE_SENTENCE>;
 
 export const paroleCaseNoteSchema = z.object({
+  // The note's position in the list, which keys it in React. It changes as
+  // new notes arrive, so nothing should be saved against it.
   id: z.string(),
+  // Identifies the note across exports, so PHI report entries stay attached
+  // to it. It is the Atlas note ID. Absent outside US_ID.
+  externalId: z.string().optional(),
   type: z.string(),
   // Empty when the source records no contact type for the note.
   contactTypes: z.array(z.string()),
+  // The source system's short codes for the note's contact types, such as
+  // Atlas's POS for Positive. They come as a separate list that may not line
+  // up one for one with contactTypes. Empty outside US_ID.
+  contactTypeCodes: z.array(z.string()),
   date: z.string(),
   body: z.string(),
 });
