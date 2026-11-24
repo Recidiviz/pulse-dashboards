@@ -18,10 +18,11 @@
 import debounce from "lodash/debounce";
 import startCase from "lodash/startCase";
 import { ReactNode, useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, View } from "react-native";
 
 import { SortOption } from "~@meetings/app/entities/person";
 import { CaseloadScope, PersonType } from "~@meetings/app/shared/api";
+import { Button } from "~@meetings/app/shared/ui/Button";
 import Dropdown, {
   DropdownContainer,
   DropdownOptionItem,
@@ -278,16 +279,16 @@ function PersonsSortMenuContent({
           isLast={i === sortOptions.length - 1}
         />
       ))}
-      <TouchableOpacity
-        className="mt-6 h-fit w-full rounded-full bg-brand px-4 py-3"
+      <Button
+        variant="primary"
+        className="mt-6 w-full"
+        size="md"
         onPress={() =>
           onApply({ sortBy: draftSortBy, caseloadSort: draftCaseloadSort })
         }
       >
-        <Typography className="text-center text-base font-semibold leading-[18px] text-on-brand">
-          Apply
-        </Typography>
-      </TouchableOpacity>
+        Apply
+      </Button>
     </View>
   );
 }

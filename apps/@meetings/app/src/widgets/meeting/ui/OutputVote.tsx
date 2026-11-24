@@ -17,13 +17,15 @@
 
 import clsx from "clsx";
 import { useEffect, useState } from "react";
-import { Platform, Pressable, View } from "react-native";
+import { Platform, View } from "react-native";
 import OutlineThumbDownIcon from "react-native-heroicons/outline/ThumbDownIcon";
 import OutlineThumbUpIcon from "react-native-heroicons/outline/ThumbUpIcon";
+import { SvgProps } from "react-native-svg";
 
 import { MeetingDetails } from "~@meetings/app/entities/meeting";
 import { useAnalytics } from "~@meetings/app/shared/analytics";
 import { trpc } from "~@meetings/app/shared/api";
+import { Button } from "~@meetings/app/shared/ui/Button";
 import { FadeContainer } from "~@meetings/app/shared/ui/FadeContainer";
 import { FeedbackMessageModal } from "~@meetings/app/shared/ui/FeedbackMessageModal";
 import { useSnackbar } from "~@meetings/app/shared/ui/Snackbar";
@@ -47,18 +49,23 @@ const TAB_TO_OUTPUT_VOTE_TAB = {
   [Tab.StaffFeedback]: "STAFF_FEEDBACK",
 } as const satisfies Record<OutputVoteSupportedTab, OutputVoteTab>;
 
+const ThumbUpIcon = ({ className }: SvgProps) => (
+  <OutlineThumbUpIcon className={clsx("size-5 !fill-none", className)} />
+);
+const ThumbDownIcon = ({ className }: SvgProps) => (
+  <OutlineThumbDownIcon className={clsx("size-5 !fill-none", className)} />
+);
+
 const VOTE_BUTTONS = {
   UP: {
-    label: "Thumbs up",
-    Icon: OutlineThumbUpIcon,
-    selectedClassName: "bg-brand-light",
-    selectedIconClassName: "stroke-brand",
+    Icon: ThumbUpIcon,
+    selectedClassName: "!bg-brand-light",
+    selectedIconClassName: "!stroke-brand",
   },
   DOWN: {
-    label: "Thumbs down",
-    Icon: OutlineThumbDownIcon,
-    selectedClassName: "bg-attention-light-secondary",
-    selectedIconClassName: "stroke-attention",
+    Icon: ThumbDownIcon,
+    selectedClassName: "!bg-attention-light-secondary",
+    selectedIconClassName: "!stroke-attention",
   },
 } as const satisfies Record<OutputVoteValue, unknown>;
 
@@ -69,25 +76,19 @@ type VoteButtonProps = {
 };
 
 const VoteButton = ({ vote, isSelected, onPress }: VoteButtonProps) => {
-  const { label, Icon, selectedClassName, selectedIconClassName } =
-    VOTE_BUTTONS[vote];
+  const { Icon, selectedClassName, selectedIconClassName } = VOTE_BUTTONS[vote];
 
   return (
-    <Pressable
-      accessibilityLabel={label}
+    <Button
+      variant="secondary"
+      shape="circle"
+      className={isSelected ? selectedClassName : undefined}
+      icon={{
+        icon: Icon,
+        className: isSelected ? selectedIconClassName : undefined,
+      }}
       onPress={onPress}
-      className={clsx(
-        "size-10 items-center justify-center rounded-full",
-        isSelected ? selectedClassName : "bg-screen",
-      )}
-    >
-      <Icon
-        className={clsx(
-          "size-5",
-          isSelected ? selectedIconClassName : "stroke-tertiary",
-        )}
-      />
-    </Pressable>
+    />
   );
 };
 
@@ -189,13 +190,12 @@ const OutputVote = ({ meetingDetails, tab }: OutputVoteProps) => {
             delay={VOTE_CONFIRMATION_MS}
           >
             {votedDown ? (
-              <Pressable
-                accessibilityLabel="Give feedback"
+              <Button
+                variant="secondary"
                 onPress={() => setIsMessageModalVisible(true)}
-                className="items-center justify-center rounded-full bg-secondary px-5 py-2.5"
               >
-                <Typography variant="body-s-medium">Give feedback</Typography>
-              </Pressable>
+                Give feedback
+              </Button>
             ) : (
               <View className="flex-row gap-2">
                 <VoteButton

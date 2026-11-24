@@ -15,12 +15,13 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { ScrollView, TouchableOpacity, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import PrinterIcon from "react-native-heroicons/outline/PrinterIcon";
 
 import { useAnalytics } from "~@meetings/app/shared/analytics";
 import { Person } from "~@meetings/app/shared/api";
 import { usePlatform } from "~@meetings/app/shared/lib/platform";
+import { Button } from "~@meetings/app/shared/ui/Button";
 import { Drawer } from "~@meetings/app/shared/ui/Drawer.web";
 import { Typography } from "~@meetings/app/shared/ui/Typography";
 
@@ -36,6 +37,10 @@ type Props = {
   planner: SuccessPlanner;
   onClose: () => void;
 };
+
+const PrintIcon = () => (
+  <PrinterIcon className="size-4 stroke-secondary stroke-2" />
+);
 
 export function SuccessPlannerDrawer({ person, planner, onClose }: Props) {
   const { status, statusLabel, subtitle } = getSuccessPlannerSummary(planner);
@@ -64,13 +69,9 @@ export function SuccessPlannerDrawer({ person, planner, onClose }: Props) {
       }
       headerRight={
         status === "COMPLETED" && isWeb ? (
-          <TouchableOpacity
-            onPress={print}
-            className="cursor-pointer flex-row items-center gap-1.5 rounded-full border border-subtle px-3 py-1.5"
-          >
-            <PrinterIcon className="size-4 stroke-secondary stroke-2" />
-            <Typography variant="caption-s-medium">Print</Typography>
-          </TouchableOpacity>
+          <Button variant="tertiary" icon={{ icon: PrintIcon }} onPress={print}>
+            Print
+          </Button>
         ) : undefined
       }
     >

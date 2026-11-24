@@ -15,9 +15,10 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { TouchableOpacity, View } from "react-native";
+import { View } from "react-native";
 
 import NotesSvg from "~@meetings/app/shared/assets/icons/notes.svg";
+import { Button } from "~@meetings/app/shared/ui/Button";
 import { Typography } from "~@meetings/app/shared/ui/Typography";
 
 import { NOTEPAD_DESCRIPTION } from "../lib/notepad";
@@ -37,14 +38,9 @@ export function NotepadCard({ note, onPress }: Props) {
           <NotesSvg className="size-5 stroke-primary" />
           <Typography variant="body-m-medium">Notepad</Typography>
         </View>
-        <TouchableOpacity
-          onPress={onPress}
-          className="rounded-full bg-screen px-3 py-1.5"
-        >
-          <Typography variant="button-m">
-            {hasNote ? "Edit notes" : "Add notes"}
-          </Typography>
-        </TouchableOpacity>
+        <Button variant="secondary" onPress={onPress}>
+          {hasNote ? "Edit notes" : "Add notes"}
+        </Button>
       </View>
 
       <Typography

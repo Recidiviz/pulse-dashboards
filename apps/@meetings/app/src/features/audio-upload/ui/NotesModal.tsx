@@ -21,6 +21,7 @@ import { TextInput } from "react-native-gesture-handler";
 import XIcon from "react-native-heroicons/outline/XIcon";
 
 import NotesSvg from "~@meetings/app/shared/assets/icons/notes.svg";
+import { Button } from "~@meetings/app/shared/ui/Button";
 import Modal from "~@meetings/app/shared/ui/Modal";
 import { Typography } from "~@meetings/app/shared/ui/Typography";
 
@@ -109,22 +110,12 @@ export function NotesModal({ onClose }: Props) {
           />
         </View>
         <View className="flex flex-row items-center justify-end gap-2 pt-3">
-          <TouchableOpacity
-            onPress={handleCancel}
-            className="rounded-full bg-secondary px-5 py-3"
-          >
-            <Typography className="text-base font-semibold leading-[18px] text-primary">
-              Cancel
-            </Typography>
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={handleSave}
-            className="rounded-full bg-brand px-5 py-3"
-          >
-            <Typography className="text-base font-semibold leading-[18px] text-on-brand">
-              Save
-            </Typography>
-          </TouchableOpacity>
+          <Button variant="secondary" onPress={handleCancel} size="md">
+            Cancel
+          </Button>
+          <Button variant="primary" onPress={handleSave} size="md">
+            Save
+          </Button>
         </View>
       </View>
       {isConfirmationModalOpen && (
@@ -168,30 +159,20 @@ function ConfirmationModal({
           </TouchableOpacity>
         </View>
         <View className="flex w-full flex-row items-center justify-end gap-2">
-          <TouchableOpacity
+          <Button
+            variant="tertiary"
+            className="mr-auto"
             onPress={onStay}
-            className="mr-auto rounded-full border border-subtle px-5 py-3"
+            size="md"
           >
-            <Typography className="text-base font-semibold leading-[18px] text-primary">
-              Keep editing
-            </Typography>
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={onSaveAndExit}
-            className="rounded-full bg-secondary px-5 py-3"
-          >
-            <Typography className="text-base font-semibold leading-[18px] text-primary">
-              Save
-            </Typography>
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={onDiscardAndExit}
-            className="rounded-full bg-brand px-5 py-3"
-          >
-            <Typography className="text-base font-semibold leading-[18px] text-on-brand">
-              Leave without saving
-            </Typography>
-          </TouchableOpacity>
+            Keep editing
+          </Button>
+          <Button variant="secondary" onPress={onSaveAndExit} size="md">
+            Save
+          </Button>
+          <Button variant="primary" onPress={onDiscardAndExit} size="md">
+            Leave without saving
+          </Button>
         </View>
       </View>
     </Modal>

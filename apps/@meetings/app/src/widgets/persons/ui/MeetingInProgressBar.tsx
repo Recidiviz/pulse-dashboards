@@ -17,7 +17,7 @@
 
 import clsx from "clsx";
 import React from "react";
-import { TouchableOpacity, View } from "react-native";
+import { View } from "react-native";
 
 import {
   useActiveMeetingStore,
@@ -27,6 +27,7 @@ import { Person } from "~@meetings/app/shared/api";
 import PauseSvg from "~@meetings/app/shared/assets/icons/pause.svg";
 import PlaySvg from "~@meetings/app/shared/assets/icons/play.svg";
 import StopSvg from "~@meetings/app/shared/assets/icons/stop.svg";
+import { Button } from "~@meetings/app/shared/ui/Button";
 import LinearProgressBar from "~@meetings/app/shared/ui/LinearProgressBar";
 import { RecordingIndicator } from "~@meetings/app/shared/ui/RecordingIndicator";
 import { Typography } from "~@meetings/app/shared/ui/Typography";
@@ -39,6 +40,10 @@ type MeetingInProgressBarProps = {
   meetingId: string;
   className?: string;
 };
+
+const PlayIcon = () => <PlaySvg className="!size-4 fill-on-brand" />;
+const PauseIcon = () => <PauseSvg className="!size-4 fill-tertiary" />;
+const StopIcon = () => <StopSvg className="size-4 fill-on-brand" />;
 
 const formatDuration = (diffMs: number) => {
   const hours = Math.floor(diffMs / (1000 * 60 * 60));
@@ -88,13 +93,9 @@ const MeetingInProgressBar = ({
         )}
       </View>
       <View className="flex-row items-center space-x-2">
-        <TouchableOpacity
-          className={clsx(
-            "rounded-full px-3 py-1.5 aria-disabled:opacity-40",
-            isPaused
-              ? "border border-brand bg-brand"
-              : "border border-subtle bg-transparent",
-          )}
+        <Button
+          variant={isPaused ? "primary" : "tertiary"}
+          icon={{ icon: isPaused ? PlayIcon : PauseIcon }}
           onPress={() =>
             (isPaused ? resumeRecording : pauseRecording)({
               source: "in_progress_bar",
@@ -102,28 +103,17 @@ const MeetingInProgressBar = ({
           }
           disabled={controlsDisabled}
         >
-          <View className="flex-row items-center">
-            {isPaused ? (
-              <PlaySvg className="!size-4 fill-on-brand" />
-            ) : (
-              <PauseSvg className="!size-4 fill-tertiary" />
-            )}
-            <Typography
-              variant="button-m"
-              className={clsx("ml-1", isPaused && "!text-on-brand")}
-            >
-              {isPaused ? "Resume" : "Pause"}
-            </Typography>
-          </View>
-        </TouchableOpacity>
+          {isPaused ? "Resume" : "Pause"}
+        </Button>
 
-        <TouchableOpacity
-          className="ml-2 rounded-full border border-attention bg-attention p-[6px] aria-disabled:opacity-40"
+        <Button
+          variant="destructive"
+          shape="circle"
+          className="ml-2"
+          icon={{ icon: StopIcon }}
           onPress={onEndPress}
           disabled={controlsDisabled}
-        >
-          <StopSvg className="size-4 fill-on-brand" />
-        </TouchableOpacity>
+        />
       </View>
       {controlsDisabled && (
         <View className="absolute inset-x-0 bottom-0 h-1">

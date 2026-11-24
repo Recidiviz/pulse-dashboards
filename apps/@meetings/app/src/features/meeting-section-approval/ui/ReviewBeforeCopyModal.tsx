@@ -18,6 +18,7 @@
 import { TouchableOpacity, View } from "react-native";
 import XIcon from "react-native-heroicons/outline/XIcon";
 
+import { Button } from "~@meetings/app/shared/ui/Button";
 import Modal from "~@meetings/app/shared/ui/Modal";
 import { Typography } from "~@meetings/app/shared/ui/Typography";
 
@@ -67,22 +68,16 @@ export function ReviewBeforeCopyModal({
       </View>
 
       <View className="flex-row items-center justify-end gap-3">
-        <TouchableOpacity
-          className="rounded-full bg-secondary px-6 py-3"
-          onPress={onConfirm}
-        >
-          <Typography className="text-center text-sm font-medium text-primary">
-            {actionLabel}
-          </Typography>
-        </TouchableOpacity>
-        <TouchableOpacity
-          className="rounded-full bg-brand px-6 py-3"
+        <Button variant="secondary" size="md" onPress={onConfirm}>
+          {actionLabel}
+        </Button>
+        <Button
+          variant="primary"
+          size="md"
           onPress={() => onClose("review_first")}
         >
-          <Typography className="text-center text-sm font-medium text-on-brand">
-            Review first
-          </Typography>
-        </TouchableOpacity>
+          Review first
+        </Button>
       </View>
     </Modal>
   );

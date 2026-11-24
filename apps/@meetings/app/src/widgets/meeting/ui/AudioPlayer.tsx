@@ -38,9 +38,13 @@ import PauseSvg from "~@meetings/app/shared/assets/icons/pause.svg";
 import PlaySvg from "~@meetings/app/shared/assets/icons/play.svg";
 import { theme } from "~@meetings/app/shared/config";
 import { formatDurationNumeric } from "~@meetings/app/shared/lib/format";
+import { Button } from "~@meetings/app/shared/ui/Button";
 import { Typography } from "~@meetings/app/shared/ui/Typography";
 
 const PLAYBACK_RATES = [1, 1.5, 2] as const;
+
+const PlayIcon = () => <PlaySvg className="size-4 fill-on-brand" />;
+const PauseIcon = () => <PauseSvg className="size-4 fill-on-brand" />;
 
 type Props = {
   url: string;
@@ -125,16 +129,12 @@ const AudioPlayer = ({ url, onClose, onTrack }: Props) => {
 
   return (
     <View className="flex-row items-center gap-3 rounded-full bg-secondary px-3 py-2">
-      <TouchableOpacity
+      <Button
+        variant="primary"
+        shape="circle"
+        icon={{ icon: playing ? PauseIcon : PlayIcon }}
         onPress={togglePlayback}
-        className="size-8 items-center justify-center rounded-full bg-brand"
-      >
-        {playing ? (
-          <PauseSvg className="size-4 fill-on-brand" />
-        ) : (
-          <PlaySvg className="size-4 fill-on-brand" />
-        )}
-      </TouchableOpacity>
+      />
 
       <View className="flex-1 gap-1">
         <View className="flex-row justify-between">

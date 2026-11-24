@@ -25,6 +25,7 @@ import PauseSvg from "../../../shared/assets/icons/pause.svg";
 import PlaySvg from "../../../shared/assets/icons/play.svg";
 import StopSvg from "../../../shared/assets/icons/stop.svg";
 import { formatDurationNumeric } from "../../../shared/lib/format";
+import { Button } from "../../../shared/ui/Button";
 import { FloatingCard } from "../../../shared/ui/FloatingCard";
 import LinearProgressBar from "../../../shared/ui/LinearProgressBar";
 import { RecordingIndicator } from "../../../shared/ui/RecordingIndicator";
@@ -34,6 +35,11 @@ import {
   useAudioRecording,
   useTrackRecordingEvent,
 } from "../model";
+
+const PauseIcon = () => <PauseSvg className="size-6 fill-primary" />;
+const PlayIcon = () => <PlaySvg className="size-4 fill-on-brand" />;
+const StopIcon = () => <StopSvg className="size-6 fill-on-brand" />;
+const DiscardIcon = () => <XIcon className="size-5 stroke-secondary" />;
 
 export function MeetingMinimizedModal() {
   const {
@@ -101,45 +107,47 @@ export function MeetingMinimizedModal() {
         </View>
         <View className="mt-auto w-full flex-row justify-around">
           {recorderState === "recording" ? (
-            <TouchableOpacity
-              className="h-[44px] w-[130px] flex-row items-center justify-center rounded-full bg-screen aria-disabled:opacity-40"
+            <Button
+              variant="secondary"
+              className="w-[130px]"
+              size="md"
+              icon={{ icon: PauseIcon }}
               onPress={() => pauseRecording({ source: "minimized_modal" })}
               disabled={controlsDisabled}
             >
-              <PauseSvg className="size-6 fill-primary" />
-              <Typography className="ml-2 text-base font-semibold text-primary">
-                Pause
-              </Typography>
-            </TouchableOpacity>
+              Pause
+            </Button>
           ) : (
-            <TouchableOpacity
-              className="h-[44px] w-[130px] flex-row items-center justify-center rounded-full bg-brand aria-disabled:opacity-40"
+            <Button
+              variant="primary"
+              className="w-[130px]"
+              size="md"
+              icon={{ icon: PlayIcon }}
               onPress={() => resumeRecording({ source: "minimized_modal" })}
               disabled={controlsDisabled || durationReached}
             >
-              <PlaySvg className="size-4 fill-on-brand" />
-              <Typography className="ml-2 text-base font-semibold text-on-brand">
-                Resume
-              </Typography>
-            </TouchableOpacity>
+              Resume
+            </Button>
           )}
-          <TouchableOpacity
-            className="h-[44px] w-[130px] flex-row items-center justify-center rounded-full bg-attention aria-disabled:opacity-40"
+          <Button
+            variant="destructive"
+            className="w-[130px]"
+            size="md"
+            icon={{ icon: StopIcon }}
             onPress={onEnd}
             disabled={controlsDisabled}
           >
-            <StopSvg className="size-6 fill-on-brand" />
-            <Typography className="ml-2 text-base font-semibold text-on-brand">
-              Stop
-            </Typography>
-          </TouchableOpacity>
-          <TouchableOpacity
-            className="size-[44px] items-center justify-center rounded-full bg-screen aria-disabled:opacity-40"
+            Stop
+          </Button>
+          <Button
+            variant="secondary"
+            shape="circle"
+            size="md"
+            icon={{ icon: DiscardIcon }}
+            className="size-12"
             onPress={onDiscard}
             disabled={controlsDisabled}
-          >
-            <XIcon className="size-5 stroke-secondary" />
-          </TouchableOpacity>
+          />
         </View>
       </View>
       <View className="mt-2 h-1">

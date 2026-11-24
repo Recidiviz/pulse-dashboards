@@ -44,6 +44,7 @@ import BgAvatarImage from "~@meetings/app/shared/assets/images/bg-avatar.png";
 import { theme } from "~@meetings/app/shared/config";
 import { getInitials } from "~@meetings/app/shared/lib/format";
 import useIsOnline from "~@meetings/app/shared/lib/useIsOnline";
+import { Button } from "~@meetings/app/shared/ui/Button";
 import { CircularProgressBar } from "~@meetings/app/shared/ui/CircularProgressBar";
 import { Expandable } from "~@meetings/app/shared/ui/Expandable";
 import { FadeContainer } from "~@meetings/app/shared/ui/FadeContainer";
@@ -62,6 +63,16 @@ type ReconnectRowProps = {
   uploadTotal?: number;
   onRetry?: () => void;
 };
+
+const CollapseIcon = () => (
+  <ChevronDownIcon className="size-4 stroke-[3px] text-secondary" />
+);
+const ExpandIcon = () => (
+  <ChevronUpIcon className="size-4 stroke-[3px] text-secondary" />
+);
+const DismissIcon = () => (
+  <XIcon className="size-4 stroke-[3px] text-secondary" />
+);
 
 function useOfflineUploads() {
   const { uploads: uploadStatuses } = useReconnectUploadStore();
@@ -337,25 +348,21 @@ export function ReconnectStatus({
       <View className="flex-1">{headerTitle}</View>
       <View className="shrink-0 flex-row gap-2">
         {isOnline && (
-          <TouchableOpacity
+          <Button
+            variant="secondary"
+            shape="circle"
+            icon={{ icon: isExpanded ? CollapseIcon : ExpandIcon }}
             onPress={toggleExpanded}
-            className="size-8 items-center justify-center rounded-full bg-secondary"
-          >
-            {isExpanded ? (
-              <ChevronDownIcon className="size-4 stroke-[3px] text-secondary" />
-            ) : (
-              <ChevronUpIcon className="size-4 stroke-[3px] text-secondary" />
-            )}
-          </TouchableOpacity>
+          />
         )}
 
         {!isOnline && (
-          <TouchableOpacity
+          <Button
+            variant="secondary"
+            shape="circle"
+            icon={{ icon: DismissIcon }}
             onPress={dismiss}
-            className="size-8 items-center justify-center rounded-full bg-secondary"
-          >
-            <XIcon className="size-4 stroke-[3px] text-secondary" />
-          </TouchableOpacity>
+          />
         )}
       </View>
     </View>

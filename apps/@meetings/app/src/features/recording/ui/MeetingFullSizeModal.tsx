@@ -18,10 +18,11 @@
 import * as TooltipPrimitive from "@rn-primitives/tooltip";
 import clsx from "clsx";
 import { useEffect, useRef } from "react";
-import { TextInput, TouchableOpacity, View } from "react-native";
+import { TextInput, View } from "react-native";
 import XIcon from "react-native-heroicons/outline/XIcon";
 
 import { MeetingTypeTag } from "~@meetings/app/entities/meeting-type";
+import { Button } from "~@meetings/app/shared/ui/Button";
 
 import PauseSvg from "../../../shared/assets/icons/pause.svg";
 import PlaySvg from "../../../shared/assets/icons/play.svg";
@@ -39,6 +40,11 @@ import {
 import { useAudioErrorDetection } from "../model/useAudioErrorDetection";
 import { MeetingModalLayout } from "./MeetingModalLayout";
 import { MicIndicator } from "./MicIndicator";
+
+const PauseIcon = () => <PauseSvg className="size-6 fill-primary" />;
+const PlayIcon = () => <PlaySvg className="size-4 fill-on-brand" />;
+const StopIcon = () => <StopSvg className="size-6 fill-on-brand" />;
+const DiscardIcon = () => <XIcon className="size-6 stroke-secondary" />;
 
 export const MeetingFullSizeModal = () => {
   const {
@@ -249,48 +255,47 @@ export const MeetingFullSizeModal = () => {
               </View>
             )}
             {recorderState === "recording" ? (
-              <TouchableOpacity
-                className="w-[150px] flex-row items-center justify-center rounded-full bg-primary py-3 aria-disabled:opacity-40"
+              <Button
+                variant="secondary"
+                className="w-[150px]"
+                icon={{ icon: PauseIcon }}
+                size="lg"
                 onPress={() => pauseRecording({ source: "full_size_modal" })}
                 disabled={controlsDisabled}
               >
-                <PauseSvg className="size-6 fill-primary" />
-                <Typography className="ml-2 text-lg font-semibold text-primary">
-                  Pause
-                </Typography>
-              </TouchableOpacity>
+                Pause
+              </Button>
             ) : (
-              <TouchableOpacity
-                className="w-[150px] flex-row items-center justify-center rounded-full bg-brand py-3 aria-disabled:opacity-40"
+              <Button
+                variant="primary"
+                className="w-[150px]"
+                icon={{ icon: PlayIcon }}
+                size="lg"
                 onPress={() => resumeRecording({ source: "full_size_modal" })}
                 disabled={controlsDisabled || durationReached}
               >
-                <PlaySvg className="size-4 fill-on-brand" />
-                <Typography className="ml-2 text-lg font-semibold text-on-brand">
-                  Resume
-                </Typography>
-              </TouchableOpacity>
+                Resume
+              </Button>
             )}
-            <TouchableOpacity
-              className="w-[150px] flex-row items-center justify-center rounded-full bg-attention py-3 aria-disabled:opacity-40"
+            <Button
+              variant="destructive"
+              className="w-[150px]"
+              icon={{ icon: StopIcon }}
+              size="lg"
               onPress={onEnd}
               disabled={controlsDisabled}
             >
-              <StopSvg className="size-6 fill-on-brand" />
-              <Typography className="ml-2 text-lg font-semibold text-on-brand">
-                Stop
-              </Typography>
-            </TouchableOpacity>
-            <TouchableOpacity
-              className={clsx(
-                "size-[52px] items-center justify-center rounded-full aria-disabled:opacity-40",
-                isSidebarCollapsed && "lg:hidden",
-              )}
+              Stop
+            </Button>
+            <Button
+              variant="ghost"
+              shape="circle"
+              size="lg"
+              className={clsx(isSidebarCollapsed && "lg:hidden")}
+              icon={{ icon: DiscardIcon }}
               onPress={onDiscard}
               disabled={controlsDisabled}
-            >
-              <XIcon className="size-6 stroke-secondary" />
-            </TouchableOpacity>
+            />
           </View>
           <View
             className={clsx(
@@ -298,16 +303,14 @@ export const MeetingFullSizeModal = () => {
               isSidebarCollapsed && "lg:flex lg:items-end",
             )}
           >
-            <TouchableOpacity
-              className="flex-row items-center aria-disabled:opacity-40"
-              disabled={controlsDisabled}
+            <Button
+              variant="ghost"
+              icon={{ icon: DiscardIcon }}
               onPress={onDiscard}
+              disabled={controlsDisabled}
             >
-              <XIcon className="size-6 stroke-secondary" />
-              <Typography className="ml-2 text-lg font-semibold text-secondary">
-                Discard
-              </Typography>
-            </TouchableOpacity>
+              Discard
+            </Button>
           </View>
         </View>
       </View>

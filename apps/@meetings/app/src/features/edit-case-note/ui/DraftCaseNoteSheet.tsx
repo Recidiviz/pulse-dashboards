@@ -159,27 +159,27 @@ export const DraftCaseNoteSheet = ({
       {!isKeyboardVisible && (
         <View className="flex w-full flex-row items-start gap-4 p-4">
           {!canEdit && (
-            <Button variant="primary" onPress={onClose} className="flex-1 py-3">
+            <Button
+              variant="primary"
+              onPress={onClose}
+              size="md"
+              className="flex-1"
+            >
               Close
             </Button>
           )}
           {canEdit && (
             <>
-              <TouchableOpacity
-                onPress={onClose}
-                className="flex flex-1 items-center justify-center rounded-[32px] border border-brand py-3"
-              >
-                <Typography variant="button-l" className="!text-brand">
+              <View style={{ flex: 1 }}>
+                <Button variant="tertiary" size="md" onPress={onClose}>
                   Cancel
-                </Typography>
-              </TouchableOpacity>
-              <Button
-                variant="primary"
-                onPress={handleSave}
-                className="flex-1 py-3"
-              >
-                Save changes
-              </Button>
+                </Button>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Button variant="primary" onPress={handleSave} size="md">
+                  Save changes
+                </Button>
+              </View>
             </>
           )}
         </View>

@@ -15,9 +15,10 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { TouchableOpacity, View } from "react-native";
+import { View } from "react-native";
 
 import { formatMeetingStartDate } from "~@meetings/app/entities/meeting";
+import { Button } from "~@meetings/app/shared/ui/Button";
 import { Checkbox } from "~@meetings/app/shared/ui/Checkbox";
 import { Typography } from "~@meetings/app/shared/ui/Typography";
 
@@ -94,15 +95,14 @@ export function ApprovalFooter({
         </View>
       </View>
       {isFooterChecked && (
-        <TouchableOpacity
+        <Button
+          variant="primary"
+          className="ml-3 mr-8 shrink-0"
           onPress={onConfirm}
           disabled={isConfirmPending}
-          className="ml-3 mr-8 shrink-0 rounded-full bg-brand px-3 py-2"
         >
-          <Typography className="text-sm font-semibold text-on-brand">
-            Confirm
-          </Typography>
-        </TouchableOpacity>
+          Confirm
+        </Button>
       )}
     </>
   );

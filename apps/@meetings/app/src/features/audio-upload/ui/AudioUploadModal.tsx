@@ -121,7 +121,7 @@ export function AudioUploadModal({
             </View>
             <Button
               variant="secondary"
-              className="ml-auto px-3 py-2"
+              className="ml-auto"
               onPress={() => setIsNotesModalOpen(true)}
             >
               Add
@@ -147,19 +147,21 @@ export function AudioUploadModal({
         )}
 
         <View className="mt-6 flex-row items-center justify-end gap-3">
-          <TouchableOpacity
-            className="rounded-full bg-primary px-6 py-3"
+          <Button
+            variant="ghost"
             onPress={onCancel}
             disabled={isUploading || isConfirming}
+            size="md"
           >
-            <Typography variant="body-s-medium">Close</Typography>
-          </TouchableOpacity>
+            Close
+          </Button>
 
           <Button
             variant="primary"
-            className="px-6 py-3 aria-disabled:bg-disabled"
+            className="aria-disabled:bg-disabled"
             onPress={handleConfirm}
             disabled={!canConfirm}
+            size="md"
           >
             Confirm
           </Button>

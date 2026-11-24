@@ -25,6 +25,7 @@ import {
 } from "react-native";
 
 import { theme } from "../../config/theme";
+import { Button } from "../Button";
 import { Typography } from "../Typography";
 
 const FREE_TEXT_OPTION_LABEL = "Other";
@@ -89,14 +90,13 @@ const DropdownOptionList = ({
               placeholder="Type your variant"
             />
             {freeTextValue.trim().length > 0 && (
-              <TouchableOpacity
+              <Button
+                variant="primary"
+                className="self-start"
                 onPress={handleFreeTextSelect}
-                className="w-fit rounded-full bg-brand px-3 py-2"
               >
-                <Typography variant="button-m" className="!text-on-brand">
-                  Continue
-                </Typography>
-              </TouchableOpacity>
+                Continue
+              </Button>
             )}
           </View>
         )}
@@ -130,18 +130,14 @@ const DropdownOptionList = ({
                 onChange={setFreeTextValue}
                 placeholder="Type your variant"
               />
-              <TouchableOpacity
+              <Button
+                variant="primary"
+                className="w-full"
                 onPress={handleFreeTextSelect}
-                className="h-fit w-full rounded-full bg-brand px-4 py-3 disabled:opacity-40"
                 disabled={freeTextValue.trim().length === 0}
               >
-                <Typography
-                  variant="button-l"
-                  className="text-center !text-on-brand"
-                >
-                  Continue
-                </Typography>
-              </TouchableOpacity>
+                Continue
+              </Button>
             </View>
           )}
         </>

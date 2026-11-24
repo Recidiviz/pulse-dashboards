@@ -16,9 +16,9 @@
 // =============================================================================
 
 import { ScrollView, View } from "react-native";
-import { TouchableOpacity } from "react-native";
 import XIcon from "react-native-heroicons/outline/XIcon";
 
+import { Button } from "~@meetings/app/shared/ui/Button";
 import Modal from "~@meetings/app/shared/ui/Modal";
 import { Sheet, SheetScrollView } from "~@meetings/app/shared/ui/Sheet";
 import { Typography } from "~@meetings/app/shared/ui/Typography";
@@ -50,9 +50,11 @@ export const LearnMoreModal = ({ visible, onClose }: LearnMoreModalProps) => {
     >
       <View className="mb-5 flex-row items-center justify-between">
         <Typography variant="heading-4">{title}</Typography>
-        <TouchableOpacity onPress={onClose}>
-          <XIcon className="size-5 stroke-primary" />
-        </TouchableOpacity>
+        <Button
+          onPress={onClose}
+          variant="ghost"
+          icon={{ icon: XIcon, className: "size-5" }}
+        />
       </View>
       <ScrollView>
         <Typography className="leading-[22px] text-primary">
@@ -78,14 +80,9 @@ export const LearnMoreSheet = ({ visible, onClose }: LearnMoreSheetProps) => {
         >
           {content}
         </Typography>
-        <TouchableOpacity
-          className="mb-6 mt-4 rounded-full border border-gray-300 bg-white py-4"
-          onPress={onClose}
-        >
-          <Typography className="text-center font-semibold text-gray-700">
-            Close
-          </Typography>
-        </TouchableOpacity>
+        <Button onPress={onClose} variant="tertiary" size="lg">
+          Close
+        </Button>
       </SheetScrollView>
     </Sheet>
   );
