@@ -18,6 +18,7 @@
 import { observer } from "mobx-react-lite";
 
 import { HomepageSectionHeading } from "~@jii/common-ui";
+import { useSingleResidentContext } from "~@jii/data";
 import { useUsAzTranslations } from "~@jii/translation";
 import { withPresenterManager } from "~hydration-utils";
 
@@ -55,8 +56,9 @@ const ManagedComponent: React.FC<{ presenter: UsAzImportantDatesPresenter }> =
 function usePresenter() {
   const { displayedDates } = useUsAzSingleResidentContext();
   const { t } = useUsAzTranslations();
+  const { residentFlags } = useSingleResidentContext();
 
-  return new UsAzImportantDatesPresenter(displayedDates, t);
+  return new UsAzImportantDatesPresenter(displayedDates, t, residentFlags);
 }
 
 export const UsAzImportantDates = withPresenterManager({

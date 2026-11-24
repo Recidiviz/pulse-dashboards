@@ -28,6 +28,7 @@ import { PageMoreInfoAbout } from "../pages/PageMoreInfoAbout";
 import { PageMoreInfoDPR } from "../pages/PageMoreInfoDPR";
 import { PageMoreInfoImportantDatesV2 } from "../pages/PageMoreInfoImportantDatesV2";
 import { PageMoreInfoION } from "../pages/PageMoreInfoION";
+import { PageMoreInfoTPREligibility } from "../pages/PageMoreInfoTPREligibility";
 import { PageUsAzResidentHome } from "../pages/PageUsAzSingleResidentHome";
 
 export function UsAzRouter() {
@@ -52,6 +53,12 @@ export function UsAzRouter() {
           path={UsAzMoreInformation.ION.path}
           element={<PageMoreInfoION />}
         />
+        {residentFlags.usAzTprEligibility && (
+          <Route
+            path={UsAzMoreInformation.TPREligibility.path}
+            element={<PageMoreInfoTPREligibility />}
+          />
+        )}
         {residentFlags.usAzClassification && (
           <Route path={UsAzClassificationPoints.path}>
             <Route index element={<PageClassification />} />

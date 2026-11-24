@@ -18,6 +18,8 @@
 import { startOfDay } from "date-fns";
 import { makeAutoObservable } from "mobx";
 
+import { ResidentFlags } from "~@jii/data";
+import { State } from "~@jii/paths";
 import { UsAzTFunction } from "~@jii/translation";
 
 import {
@@ -55,6 +57,7 @@ export class UsAzImportantDatesPresenter {
   constructor(
     private displayedDates: UsAzDisplayedDates,
     private t: UsAzTFunction,
+    private readonly residentFlags: ResidentFlags,
   ) {
     makeAutoObservable(this, undefined, { autoBind: true });
   }
@@ -207,13 +210,18 @@ export class UsAzImportantDatesPresenter {
       const isUpcoming =
         entryDate >= today && entryDate <= thirtyOneDaysFromNow;
       const isPast = entryDate < today;
-      const linkUrl = linkToDateSection(entry.dateKey);
 
-      // Approval state and the learn-more overlay only apply to TPR and DTP.
+      // Approval state and the learn-more overlay or separate link only apply to TPR and DTP.
       const approvalDateKey =
         entry.dateKey === "tprDate" || entry.dateKey === "dtpDate"
           ? entry.dateKey
           : undefined;
+      const linkUrl =
+        this.residentFlags.usAzTprEligibility && approvalDateKey
+          ? State.Resident.$.UsAzMoreInformation.TPREligibility.buildRelativePath(
+              {},
+            )
+          : linkToDateSection(entry.dateKey);
 
       const { isTentative } = entry;
 
@@ -240,16 +248,18 @@ export class UsAzImportantDatesPresenter {
         shortName,
       });
 
-      const overlay = approvalDateKey
-        ? this.buildOverlayCopy({
-            approvalDateKey,
-            isTentative,
-            isPast,
-            isUpcoming,
-            date: entry.date,
-            shortName,
-          })
-        : undefined;
+      // Only show the overlay for people without the TPR eligibility flag
+      const overlay =
+        !this.residentFlags.usAzTprEligibility && approvalDateKey
+          ? this.buildOverlayCopy({
+              approvalDateKey,
+              isTentative,
+              isPast,
+              isUpcoming,
+              date: entry.date,
+              shortName,
+            })
+          : undefined;
 
       return {
         ...entry,
