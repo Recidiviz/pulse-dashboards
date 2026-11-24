@@ -43,8 +43,12 @@ describe("DayPicker day captions and notes", () => {
     expect(screen.getByText("Now")).toBeVisible();
     expect(screen.getAllByText("Now")).toHaveLength(1);
     expect(
-      screen.getByRole("radio", { name: "September 15 Now" }),
+      screen.getByRole("radio", { name: "Tuesday, September 15 Now" }),
     ).toBeChecked();
+    // The other days have no caption, so nothing is added to their names.
+    expect(
+      screen.getByRole("radio", { name: "Wednesday, September 16" }),
+    ).toBeInTheDocument();
   });
 
   it("adds each day's note to its name without showing it", () => {
@@ -54,10 +58,12 @@ describe("DayPicker day captions and notes", () => {
     });
 
     expect(
-      screen.getByRole("radio", { name: "September 16 (already has CCF)" }),
+      screen.getByRole("radio", {
+        name: "Wednesday, September 16 (already has CCF)",
+      }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("radio", { name: "September 17" }),
+      screen.getByRole("radio", { name: "Thursday, September 17" }),
     ).toBeInTheDocument();
   });
 

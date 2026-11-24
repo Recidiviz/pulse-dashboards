@@ -19,12 +19,12 @@ import { hideVisually, rem } from "polished";
 import styled from "styled-components";
 
 import { semantics } from "~@parole-board/common";
+import { ModalHeading } from "~design-system";
+
 import {
-  Dropdown,
-  DropdownMenu,
-  DropdownToggle,
-  ModalHeading,
-} from "~design-system";
+  MONTH_PICKER_CLASS,
+  MonthPickerFrame,
+} from "../MonthHeader/MonthHeader.styles";
 
 const { space, text, type } = semantics;
 
@@ -47,57 +47,26 @@ export const Title = styled(ModalHeading)`
   margin: ${rem(space.sm)} 0 ${rem(space.md)};
 `;
 
-// The design's board-session tile: 36px tall, with its name centred.
-const BOARD_SESSION_TILE_HEIGHT = rem(space.xl + space.xs);
-
 /**
- * Holds the board-session tiles at the design's height with their names
- * centred. The staff app loads Bootstrap Reboot, which gives every <label> a
- * bottom margin, and that margin pushed the names off-centre, so the tile's
- * label clears it and the tile sets its height instead of padding. These
- * rules stay here rather than in RadioGrid, so the other tile grids don't
- * change.
+ * The Hearing select, styled as the month dropdown in the header is, so it
+ * takes MonthPicker's classNamePrefix. It adds the group headings, in the
+ * eyebrow's style, and greys out disabled options, which the month dropdown
+ * doesn't have.
  */
-export const BoardSessionTiles = styled.div`
-  && .ds-radio {
-    box-sizing: border-box;
-    height: ${BOARD_SESSION_TILE_HEIGHT};
+export const HEARING_SELECT_CLASS = MONTH_PICKER_CLASS;
+
+export const HearingSelectFrame = styled(MonthPickerFrame)`
+  .${HEARING_SELECT_CLASS}__group-heading {
+    ${type.Sans12}
+    color: ${text.secondary};
+    text-transform: uppercase;
   }
 
-  && .ds-radio__label {
-    margin: 0;
-    padding: 0;
+  .${HEARING_SELECT_CLASS}__option--is-disabled:not(
+      .${HEARING_SELECT_CLASS}__option--is-selected
+    ) {
+    color: ${text.disabled};
   }
-`;
-
-export const FacilitiesDropdown = styled(Dropdown)`
-  display: block;
-  width: 100%;
-  margin-top: ${rem(space.sm)};
-`;
-
-export const FacilitiesToggle = styled(DropdownToggle)`
-  width: 100%;
-`;
-
-// Seven 32px items plus the menu's top and bottom margins, so a long list
-// scrolls inside the menu instead of stretching the dialog.
-export const FacilitiesMenu = styled(DropdownMenu)`
-  width: 100%;
-  max-height: ${rem(space.xxl * 5)};
-  overflow-y: auto;
-  transform: translateY(0);
-`;
-
-// TODO(CO-935): Waiting on ~design-system to export a semibold (600) weight token. Use it for the facility's abbreviation once it lands.
-const LABEL_WEIGHT = 600;
-
-export const FacilityLabel = styled.span`
-  font-weight: ${LABEL_WEIGHT};
-`;
-
-export const FacilityFullName = styled.span`
-  margin-left: ${rem(space.sm)};
 `;
 
 export const DayLabel = styled(Eyebrow)`

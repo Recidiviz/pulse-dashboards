@@ -18,7 +18,7 @@
 import { useEffect, useMemo } from "react";
 
 import { CalendarGrid } from "../CalendarGrid/CalendarGrid";
-import { toIsoDate } from "../CalendarGrid/dates";
+import { CALENDAR_FIRST_DAY, toIsoDate } from "../CalendarGrid/dates";
 import type {
   CalendarGridEntry,
   CalendarHoliday,
@@ -43,9 +43,6 @@ const SITE_TITLE = "Colorado Parole Board Hearing Calendar";
 // Colorado's calendar dates are in Denver time. The grid needs a zone to
 // turn its cells' dates into "YYYY-MM-DD"; the public days carry no times.
 const TIME_ZONE = "America/Denver";
-
-// The grid shows Sunday first, as the public design does.
-const FIRST_DAY = 0;
 
 /**
  * The chip text: the public design spells out the Board Business Meeting,
@@ -117,7 +114,7 @@ function MonthGrid({
           entries={entries}
           holidays={holidays}
           timeZone={TIME_ZONE}
-          firstDay={FIRST_DAY}
+          firstDay={CALENDAR_FIRST_DAY}
           formatLabel={publicChipLabel}
           cancelledTag="text"
         />

@@ -43,12 +43,18 @@ const StyledCheckboxGroup = styled(CheckboxGroup)<{ $size: TileSize }>`
  * in the Calendar Unit Dashboard design. Children are CheckboxGridItem options.
  */
 export const CheckboxGrid = forwardRef(function CheckboxGrid(
-  { columns, size = "regular", children, ...groupProps }: CheckboxGridProps,
+  {
+    columns,
+    size = "regular",
+    firstColumn,
+    children,
+    ...groupProps
+  }: CheckboxGridProps,
   ref: Ref<HTMLDivElement>,
 ) {
   return (
     <StyledCheckboxGroup ref={ref} $size={size} {...groupProps}>
-      <GridLayout $columns={columns} $size={size}>
+      <GridLayout $columns={columns} $size={size} $firstColumn={firstColumn}>
         {children}
       </GridLayout>
     </StyledCheckboxGroup>

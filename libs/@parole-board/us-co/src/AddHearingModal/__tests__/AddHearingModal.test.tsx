@@ -134,18 +134,18 @@ const loaded = () => screen.findByRole("heading", { name: "Add a hearing" });
 
 const addButton = () => screen.getByRole("button", { name: /^Add to / });
 
-const facilitiesToggle = () =>
-  screen.getByRole("button", { name: /^(Facilities|Facility: )/ });
+const hearingSelect = () => screen.getByRole("combobox", { name: "Hearing" });
 
-async function openFacilities() {
-  await userEvent.click(facilitiesToggle());
-  return screen.getByRole("menu", { name: "Facilities" });
+async function openMenu() {
+  await userEvent.click(hearingSelect());
+  return screen.getByRole("listbox");
 }
 
-async function chooseFacility(label: string) {
-  const menu = await openFacilities();
+/** Chooses the option whose accessible name starts with label. */
+async function choose(label: string) {
+  const menu = await openMenu();
   await userEvent.click(
-    within(menu).getByRole("menuitem", { name: new RegExp(`^${label} `) }),
+    within(menu).getByRole("option", { name: new RegExp(`^${label}\\b`) }),
   );
 }
 
@@ -173,28 +173,24 @@ describe("AddHearingModal", () => {
       },
     });
     await loaded();
-
-    expect(
-      within(screen.getByRole("radiogroup", { name: "Board session" }))
-        .getAllByRole("radio")
-        .map((radio) => radio.getAttribute("value")),
-    ).toEqual(["kind:FULL_BOARD", "kind:BUSINESS_MEETING"]);
     // The modal's overlay fades in once react-modal marks it open, which can
     // land a moment after the first render.
-    await waitFor(() =>
-      expect(screen.getByRole("radio", { name: "Business Mtg" })).toBeVisible(),
-    );
+    await waitFor(() => expect(hearingSelect()).toBeVisible());
 
-    const menu = await openFacilities();
+    const menu = await openMenu();
     expect(
       within(menu)
-        .getAllByRole("menuitem")
-        .map((item) => item.textContent),
-    ).toEqual(
-      september2026Config.resources.map(({ label, name }) =>
-        name === label ? label : `${label}${name}`,
+        .getAllByRole("option")
+        .map((option) => option.getAttribute("aria-label")),
+    ).toEqual([
+      "Full Board, Board sessions",
+      "Business Mtg, Board sessions",
+      ...september2026Config.resources.map(({ label, name }) =>
+        name === label
+          ? `${label}, Facilities`
+          : `${label} — ${name}, Facilities`,
       ),
-    );
+    ]);
   });
 
   test("opens with nothing chosen on the month's first allowed day", async () => {
@@ -202,9 +198,10 @@ describe("AddHearingModal", () => {
     await loaded();
 
     expect(screen.getAllByRole("radio", { checked: true })).toEqual([
-      day("September 1"),
+      day("Tuesday, September 1"),
     ]);
-    expect(facilitiesToggle()).toHaveTextContent("Facilities");
+    expect(hearingSelect()).toHaveValue("");
+    expect(screen.getByText("Select a hearing")).toBeInTheDocument();
     expect(addButton()).toHaveTextContent("Add to September 1");
     expect(addButton()).toBeDisabled();
   });
@@ -213,7 +210,7 @@ describe("AddHearingModal", () => {
     renderModal({ selectedDate: "2026-09-14" });
     await loaded();
 
-    expect(day("September 14")).toBeChecked();
+    expect(day("Monday, September 14")).toBeChecked();
     expect(addButton()).toHaveTextContent("Add to September 14");
   });
 
@@ -221,9 +218,9 @@ describe("AddHearingModal", () => {
     renderModal();
     await loaded();
 
-    expect(day("September 5")).toBeDisabled();
-    expect(day("September 6")).toBeDisabled();
-    expect(day("September 4")).toBeEnabled();
+    expect(day("Saturday, September 5")).toBeDisabled();
+    expect(day("Sunday, September 6")).toBeDisabled();
+    expect(day("Friday, September 4")).toBeEnabled();
   });
 
   test("enables every day when the config allows every weekday", async () => {
@@ -246,41 +243,47 @@ describe("AddHearingModal", () => {
     });
     await loaded();
 
-    expect(day("September 5")).toBeEnabled();
+    expect(day("Saturday, September 5")).toBeEnabled();
   });
 
   test("disables the choices already on the chosen day", async () => {
     renderModal({ selectedDate: "2026-09-25" });
     await loaded();
 
+    let menu = await openMenu();
     expect(
-      screen.getByRole("radio", { name: /^Full Board \(already on/ }),
-    ).toBeDisabled();
-    expect(
-      screen.getByRole("radio", {
-        name: "Business Mtg (already on September 25)",
+      within(menu).getByRole("option", {
+        name: "Full Board, Board sessions (already on September 25)",
       }),
-    ).toBeDisabled();
+    ).toHaveAttribute("aria-disabled", "true");
+    expect(
+      within(menu).getByRole("option", {
+        name: "Business Mtg, Board sessions (already on September 25)",
+      }),
+    ).toHaveAttribute("aria-disabled", "true");
+    await userEvent.keyboard("{Escape}");
 
-    await userEvent.click(day("September 14"));
-    expect(screen.getByRole("radio", { name: "Full Board" })).toBeEnabled();
-    const menu = await openFacilities();
+    await userEvent.click(day("Monday, September 14"));
+    menu = await openMenu();
     expect(
-      within(menu).getByRole("menuitem", {
-        name: "FCF Fremont Correctional Facility (already on September 14)",
+      within(menu).getByRole("option", { name: "Full Board, Board sessions" }),
+    ).toHaveAttribute("aria-disabled", "false");
+    expect(
+      within(menu).getByRole("option", {
+        name: "FCF — Fremont Correctional Facility, Facilities (already on September 14)",
       }),
-    ).toBeDisabled();
+    ).toHaveAttribute("aria-disabled", "true");
   });
 
   test("adds a facility's hearing, then tracks, toasts and reports the new entry", async () => {
     const { add, track, onAdded } = renderModal();
     await loaded();
 
-    await chooseFacility("FCF");
-    expect(facilitiesToggle()).toHaveTextContent(
-      "FCF — Fremont Correctional Facility",
-    );
-    await userEvent.click(day("September 16"));
+    await choose("FCF");
+    expect(
+      screen.getByText("FCF — Fremont Correctional Facility"),
+    ).toBeVisible();
+    await userEvent.click(day("Wednesday, September 16"));
     await userEvent.click(addButton());
 
     await waitFor(() => expect(onAdded).toHaveBeenCalledTimes(1));
@@ -306,6 +309,34 @@ describe("AddHearingModal", () => {
     );
   });
 
+  test("ignores Enter when the typed text matches no option", async () => {
+    const { add } = renderModal();
+    await loaded();
+
+    await choose("FCF");
+    await userEvent.click(day("Wednesday, September 16"));
+    await userEvent.type(hearingSelect(), "zzz{Enter}");
+    await userEvent.keyboard("{Escape}");
+
+    expect(add).not.toHaveBeenCalled();
+    await userEvent.click(addButton());
+    await waitFor(() => expect(add).toHaveBeenCalledTimes(1));
+    expect(add).toHaveBeenCalledWith(
+      expect.objectContaining({ resourceId: "resource-FCF" }),
+    );
+  });
+
+  test("picks the focused option on Enter without adding", async () => {
+    const { add } = renderModal();
+    await loaded();
+
+    await userEvent.click(day("Wednesday, September 16"));
+    await userEvent.type(hearingSelect(), "Full Board{Enter}");
+
+    expect(screen.getByText("Full Board")).toBeVisible();
+    expect(add).not.toHaveBeenCalled();
+  });
+
   test.each([
     ["Full Board", "FULL_BOARD"],
     ["Business Mtg", "BUSINESS_MEETING"],
@@ -313,8 +344,8 @@ describe("AddHearingModal", () => {
     const { add, track } = renderModal();
     await loaded();
 
-    await userEvent.click(screen.getByRole("radio", { name: label }));
-    await userEvent.click(day("September 15"));
+    await choose(label);
+    await userEvent.click(day("Tuesday, September 15"));
     await userEvent.click(addButton());
 
     await waitFor(() => expect(track).toHaveBeenCalledTimes(1));
@@ -348,8 +379,8 @@ describe("AddHearingModal", () => {
       });
       await loaded();
 
-      await chooseFacility("FCF");
-      await userEvent.click(day("September 16"));
+      await choose("FCF");
+      await userEvent.click(day("Wednesday, September 16"));
       await userEvent.click(addButton());
 
       expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -375,8 +406,8 @@ describe("AddHearingModal", () => {
     });
     await loaded();
 
-    await chooseFacility("FCF");
-    await userEvent.click(day("September 16"));
+    await choose("FCF");
+    await userEvent.click(day("Wednesday, September 16"));
     await userEvent.click(addButton());
 
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
@@ -394,11 +425,11 @@ describe("AddHearingModal", () => {
       procedures: { "admin.entries.add": () => new Promise(() => undefined) },
     });
     await loaded();
-    await chooseFacility("FCF");
+    await choose("FCF");
     await userEvent.click(addButton());
 
     await waitFor(() =>
-      expect(screen.getByRole("radio", { name: "Full Board" })).toBeDisabled(),
+      expect(addButton()).toHaveAttribute("aria-busy", "true"),
     );
     pressEscape();
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));

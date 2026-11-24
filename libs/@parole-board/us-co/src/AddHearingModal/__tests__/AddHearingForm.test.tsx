@@ -35,10 +35,10 @@ import {
 
 import { AddHearingForm } from "../AddHearingForm";
 import { AddHearingModalForm } from "../AddHearingModal";
+import { HEARING_SELECT_CLASS } from "../AddHearingModal.styles";
 import { parseChoice } from "../hearingChoices";
 import { useAddHearingForm } from "../useAddHearingForm";
 
-// An entry in a choice's slot on date, so that choice is already on the day.
 function entryIn(choice: string, date: string): EntryDto {
   const parsed = parseChoice(choice);
   const resource = september2026Config.resources.find(
@@ -68,15 +68,10 @@ function Dialog({
   send: () => Promise<void>;
   onCancel: () => void;
 }) {
-  const parsed = initialChoice ? parseChoice(initialChoice) : null;
   const form = useAddHearingForm({
     month,
     config: september2026Config,
-    defaultValues: {
-      boardSession: parsed?.type === "boardSession" ? initialChoice : null,
-      facility: parsed?.type === "facility" ? initialChoice : null,
-      day: initialDay,
-    },
+    defaultValues: { choice: initialChoice, day: initialDay },
     send,
   });
   return (
@@ -129,19 +124,24 @@ async function renderForm({
   return { ...result, send, onCancel };
 }
 
-const facilitiesToggle = () =>
-  screen.getByRole("button", { name: /^(Facilities|Facility: )/ });
+const hearingSelect = () => screen.getByRole("combobox", { name: "Hearing" });
+
+/** The chosen option's label as the select shows it, or null. */
+const chosen = () =>
+  document.querySelector(`.${HEARING_SELECT_CLASS}__single-value`)
+    ?.textContent ?? null;
 
 const addButton = () => screen.getByRole("button", { name: /^Add to / });
 
-async function chooseFacility(name: string) {
-  await userEvent.click(facilitiesToggle());
-  await userEvent.click(
-    within(screen.getByRole("menu", { name: "Facilities" })).getByRole(
-      "menuitem",
-      { name },
-    ),
-  );
+async function openMenu() {
+  await userEvent.click(hearingSelect());
+  return screen.getByRole("listbox");
+}
+
+/** Chooses the option whose accessible name is name. */
+async function choose(name: string) {
+  const menu = await openMenu();
+  await userEvent.click(within(menu).getByRole("option", { name }));
 }
 
 beforeAll(() => {
@@ -153,75 +153,45 @@ describe("AddHearingForm", () => {
     await renderForm();
 
     expect(screen.getByText("September 2026")).toBeInTheDocument();
-    expect(
-      screen.getByRole("radiogroup", { name: "Board session" }),
-    ).toBeInTheDocument();
     // The modal's overlay fades in once react-modal marks it open, which can
     // land a moment after the first render.
-    await waitFor(() =>
-      expect(screen.getByRole("radio", { name: "Full Board" })).toBeVisible(),
-    );
-    expect(screen.getByRole("radio", { name: "Business Mtg" })).toBeVisible();
-    expect(facilitiesToggle()).toHaveTextContent("Facilities");
+    await waitFor(() => expect(hearingSelect()).toBeVisible());
+    expect(screen.getByText("Select a hearing")).toBeInTheDocument();
+    expect(chosen()).toBeNull();
     expect(screen.getByText("Day")).toBeInTheDocument();
     expect(screen.getByRole("radiogroup", { name: "Day" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
     expect(addButton()).toHaveTextContent("Add to September 16");
   });
 
-  it("draws the board-session tiles at the design's height, with no label margin or padding", async () => {
-    // Bootstrap Reboot, which the staff app loads, gives labels a margin.
-    const reboot = document.createElement("style");
-    reboot.textContent = "label { display: inline-block; margin-bottom: 8px; }";
-    document.head.append(reboot);
-    onTestFinished(() => reboot.remove());
+  it("groups the board sessions and the facilities, each in sort order, and names each option's group", async () => {
     await renderForm();
 
-    const tiles = [
-      ...screen
-        .getByRole("radiogroup", { name: "Board session" })
-        .querySelectorAll(".ds-radio"),
-    ];
-    expect(tiles).toHaveLength(2);
-    for (const element of tiles) {
-      expect(getComputedStyle(element).height).toBe("2.25rem");
-      const label = getComputedStyle(element.querySelector("label") as Element);
-      expect(label.marginBottom).toBe("0px");
-      expect(label.paddingTop).toBe("0px");
-    }
-  });
+    const menu = await openMenu();
 
-  it("lists the board sessions and facilities in sort order", async () => {
-    await renderForm();
-
+    expect(within(menu).getByText("Board sessions")).toBeInTheDocument();
+    expect(within(menu).getByText("Facilities")).toBeInTheDocument();
     expect(
-      within(screen.getByRole("radiogroup", { name: "Board session" }))
-        .getAllByRole("radio")
-        .map((radio) => radio.getAttribute("value")),
-    ).toEqual(["kind:FULL_BOARD", "kind:BUSINESS_MEETING"]);
-
-    await userEvent.click(facilitiesToggle());
-    const items = within(
-      screen.getByRole("menu", { name: "Facilities" }),
-    ).getAllByRole("menuitem");
-    expect(items.map((item) => item.textContent)).toEqual(
-      september2026Config.resources.map(({ label, name }) =>
-        name === label ? label : `${label}${name}`,
+      within(menu)
+        .getAllByRole("option")
+        .map((option) => option.getAttribute("aria-label")),
+    ).toEqual([
+      "Full Board, Board sessions",
+      "Business Mtg, Board sessions",
+      ...september2026Config.resources.map(({ label, name }) =>
+        name === label
+          ? `${label}, Facilities`
+          : `${label} — ${name}, Facilities`,
       ),
-    );
+    ]);
   });
 
   it("starts with nothing chosen and keeps the add button disabled until a choice", async () => {
     const { send } = await renderForm();
-
-    for (const radio of within(
-      screen.getByRole("radiogroup", { name: "Board session" }),
-    ).getAllByRole("radio")) {
-      expect(radio).not.toBeChecked();
-    }
     expect(addButton()).toBeDisabled();
 
-    await userEvent.click(screen.getByRole("radio", { name: "Business Mtg" }));
+    await choose("Business Mtg, Board sessions");
+    expect(chosen()).toBe("Business Mtg");
     expect(addButton()).toBeEnabled();
 
     await userEvent.click(addButton());
@@ -231,10 +201,29 @@ describe("AddHearingForm", () => {
   it("adds with Enter in a field", async () => {
     const { send } = await renderForm({ initialChoice: "kind:FULL_BOARD" });
 
-    fireEvent.keyDown(screen.getByRole("radio", { name: "September 16" }), {
-      key: "Enter",
-    });
+    fireEvent.keyDown(
+      screen.getByRole("radio", { name: "Wednesday, September 16" }),
+      {
+        key: "Enter",
+      },
+    );
 
+    await waitFor(() => expect(send).toHaveBeenCalledOnce());
+  });
+
+  it("adds with Enter in the closed select, and chooses with Enter in the open menu", async () => {
+    const { send } = await renderForm();
+
+    await userEvent.click(hearingSelect());
+    await userEvent.keyboard("{Enter}");
+    expect(chosen()).toBe("Full Board");
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    expect(send).not.toHaveBeenCalled();
+
+    // react-select blurs its input after a choice on a touch-capable
+    // browser, which jsdom claims to be, so the key goes to the input
+    // directly.
+    fireEvent.keyDown(hearingSelect(), { key: "Enter" });
     await waitFor(() => expect(send).toHaveBeenCalledOnce());
   });
 
@@ -245,45 +234,54 @@ describe("AddHearingForm", () => {
     expect(addButton()).toBeDisabled();
   });
 
-  it("shows a chosen facility in the toggle and clears the board session, without adding", async () => {
+  it("replaces the choice with another option, from either group, without adding", async () => {
     const { send } = await renderForm({ initialChoice: "kind:FULL_BOARD" });
-    expect(screen.getByRole("radio", { name: "Full Board" })).toBeChecked();
+    expect(chosen()).toBe("Full Board");
 
-    await chooseFacility("FCF Fremont Correctional Facility");
+    await choose("FCF — Fremont Correctional Facility, Facilities");
 
-    expect(facilitiesToggle()).toHaveAccessibleName(
-      "Facility: FCF — Fremont Correctional Facility",
-    );
-    expect(facilitiesToggle()).toHaveAttribute("aria-expanded", "false");
-    expect(screen.getByRole("radio", { name: "Full Board" })).not.toBeChecked();
+    expect(chosen()).toBe("FCF — Fremont Correctional Facility");
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
     expect(addButton()).toBeEnabled();
+
+    await choose("Business Mtg, Board sessions");
+
+    expect(chosen()).toBe("Business Mtg");
     expect(send).not.toHaveBeenCalled();
   });
 
-  it("shows only the label when a facility's full name matches it", async () => {
-    await renderForm();
+  it("can't be cleared with Backspace", async () => {
+    await renderForm({ initialChoice: "resource:resource-FCF" });
 
-    await chooseFacility("Boulder");
+    await userEvent.click(hearingSelect());
+    await userEvent.keyboard("{Escape}{Backspace}");
 
-    expect(facilitiesToggle()).toHaveAccessibleName("Facility: Boulder");
+    expect(chosen()).toBe("FCF — Fremont Correctional Facility");
   });
 
-  it("clears the facility when a board session is chosen", async () => {
-    await renderForm({ initialChoice: "resource:resource-FCF" });
-    expect(facilitiesToggle()).toHaveAccessibleName(
-      "Facility: FCF — Fremont Correctional Facility",
-    );
+  it("closes only the menu on Escape, then the dialog on a second Escape", async () => {
+    const { onCancel } = await renderForm();
+    // react-modal 3.14 reads keyCode, which user-event's keyboard doesn't
+    // set.
+    const pressEscape = () =>
+      fireEvent.keyDown(hearingSelect(), { key: "Escape", keyCode: 27 });
 
-    await userEvent.click(screen.getByRole("radio", { name: "Full Board" }));
+    await openMenu();
+    pressEscape();
 
-    expect(screen.getByRole("radio", { name: "Full Board" })).toBeChecked();
-    expect(facilitiesToggle()).toHaveAccessibleName("Facilities");
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    expect(onCancel).not.toHaveBeenCalled();
+
+    pressEscape();
+    expect(onCancel).toHaveBeenCalledOnce();
   });
 
   it("updates the add button with the chosen day", async () => {
     await renderForm({ initialChoice: "kind:FULL_BOARD" });
 
-    await userEvent.click(screen.getByRole("radio", { name: "September 4" }));
+    await userEvent.click(
+      screen.getByRole("radio", { name: "Friday, September 4" }),
+    );
 
     expect(addButton()).toHaveTextContent("Add to September 4");
   });
@@ -291,36 +289,46 @@ describe("AddHearingForm", () => {
   it("disables the days outside the allowed weekdays", async () => {
     await renderForm();
 
-    expect(screen.getByRole("radio", { name: "September 12" })).toBeDisabled();
-    expect(screen.getByRole("radio", { name: "September 13" })).toBeDisabled();
-    expect(screen.getByRole("radio", { name: "September 14" })).toBeEnabled();
+    expect(
+      screen.getByRole("radio", { name: "Saturday, September 12" }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("radio", { name: "Sunday, September 13" }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("radio", { name: "Monday, September 14" }),
+    ).toBeEnabled();
   });
 
-  it("disables the choices already on the chosen day and says why", async () => {
+  it("disables the options already on the chosen day, says why and doesn't choose them", async () => {
     await renderForm({
       initialDay: "2026-09-18",
       alreadyOnDay: ["kind:FULL_BOARD", "resource:resource-FCF"],
     });
 
-    expect(
-      screen.getByRole("radio", {
-        name: "Full Board (already on September 18)",
-      }),
-    ).toBeDisabled();
-    expect(screen.getByRole("radio", { name: "Business Mtg" })).toBeEnabled();
+    const menu = await openMenu();
+    const option = (name: string) => within(menu).getByRole("option", { name });
 
-    await userEvent.click(facilitiesToggle());
-    const menu = screen.getByRole("menu", { name: "Facilities" });
     expect(
-      within(menu).getByRole("menuitem", {
-        name: "FCF Fremont Correctional Facility (already on September 18)",
-      }),
-    ).toBeDisabled();
+      option("Full Board, Board sessions (already on September 18)"),
+    ).toHaveAttribute("aria-disabled", "true");
+    expect(option("Business Mtg, Board sessions")).toHaveAttribute(
+      "aria-disabled",
+      "false",
+    );
     expect(
-      within(menu).getByRole("menuitem", {
-        name: "CSP Colorado State Penitentiary",
-      }),
-    ).toBeEnabled();
+      option(
+        "FCF — Fremont Correctional Facility, Facilities (already on September 18)",
+      ),
+    ).toHaveAttribute("aria-disabled", "true");
+    expect(
+      option("CSP — Colorado State Penitentiary, Facilities"),
+    ).toHaveAttribute("aria-disabled", "false");
+
+    await userEvent.click(
+      option("Full Board, Board sessions (already on September 18)"),
+    );
+    expect(chosen()).toBeNull();
   });
 
   it("keeps a choice that is already on the day selected but blocks adding it", async () => {
@@ -329,29 +337,24 @@ describe("AddHearingForm", () => {
       alreadyOnDay: ["resource:resource-FCF"],
     });
 
-    expect(facilitiesToggle()).toHaveAccessibleName(
-      "Facility: FCF — Fremont Correctional Facility",
-    );
+    expect(chosen()).toBe("FCF — Fremont Correctional Facility");
     expect(addButton()).toBeDisabled();
 
-    await userEvent.click(screen.getByRole("radio", { name: "Business Mtg" }));
+    await choose("Business Mtg, Board sessions");
     expect(addButton()).toBeEnabled();
   });
 
-  it("marks the chosen facility in the open menu", async () => {
+  it("marks the chosen option in the open menu", async () => {
     await renderForm({ initialChoice: "resource:resource-CSP" });
 
-    await userEvent.click(facilitiesToggle());
+    const menu = await openMenu();
 
     expect(
-      within(screen.getByRole("menu", { name: "Facilities" })).getByRole(
-        "menuitem",
-        { name: "CSP Colorado State Penitentiary (selected)" },
-      ),
-    ).toBeInTheDocument();
+      within(menu).getByRole("option", { selected: true }),
+    ).toHaveAccessibleName("CSP — Colorado State Penitentiary, Facilities");
   });
 
-  it("waits and disables every choice and Cancel while adding", async () => {
+  it("waits and disables every field and Cancel while adding", async () => {
     await renderForm({
       initialChoice: "resource:resource-FCF",
       send: () => new Promise(() => undefined),
@@ -363,9 +366,12 @@ describe("AddHearingForm", () => {
       expect(addButton()).toHaveAttribute("aria-busy", "true"),
     );
     expect(addButton()).toBeDisabled();
-    expect(screen.getByRole("radio", { name: "Full Board" })).toBeDisabled();
-    expect(facilitiesToggle()).toBeDisabled();
-    expect(screen.getByRole("radio", { name: "September 16" })).toBeDisabled();
+    // react-select hides a disabled select's input, which leaves it no
+    // accessible name to find it by.
+    expect(screen.getByRole("combobox", { hidden: true })).toBeDisabled();
+    expect(
+      screen.getByRole("radio", { name: "Wednesday, September 16" }),
+    ).toBeDisabled();
     expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
   });
 
@@ -406,6 +412,16 @@ describe("AddHearingForm", () => {
     });
     await userEvent.click(addButton());
     await screen.findByRole("alert");
+
+    expect(await axe(document.body)).toHaveNoViolations();
+  });
+
+  it("has no axe violations with the menu open", async () => {
+    await renderForm({
+      initialDay: "2026-09-18",
+      alreadyOnDay: ["kind:FULL_BOARD"],
+    });
+    await openMenu();
 
     expect(await axe(document.body)).toHaveNoViolations();
   });

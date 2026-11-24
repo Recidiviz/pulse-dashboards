@@ -36,6 +36,12 @@ export type GridColumnsProps = {
   columns: number;
   /** Tile size for every option in the group. Defaults to "regular". */
   size?: TileSize;
+  /**
+   * The column, counting from 1, that the first tile starts in. The tiles
+   * after it follow on across the row, so a day picker can put the 1st of a
+   * month under its weekday. Defaults to 1.
+   */
+  firstColumn?: number;
 };
 
 function columnCount(columns: number) {
@@ -47,17 +53,29 @@ function gridColumns(columns: number, size: TileSize) {
   return `repeat(${columnCount(columns)}, ${track})`;
 }
 
+/** The space between tiles, across and down. */
+export function gridGap(size: TileSize) {
+  return size === "compact" ? tile.compactGap : rem(space.sm);
+}
+
 // TODO(CO-935): Waiting on ~design-system to add a columns layout to CheckboxGroup and RadioGroup. Pass columns to the DS group and delete GridLayout once it lands.
 /**
  * Lays a ~design-system group's tiles out in columns. It sits inside the
  * group's root, so the group keeps its keyboard handling.
  */
-export const GridLayout = styled.div<{ $columns: number; $size: TileSize }>`
+export const GridLayout = styled.div<{
+  $columns: number;
+  $size: TileSize;
+  $firstColumn?: number;
+}>`
   display: grid;
   flex: 1 1 100%;
   grid-template-columns: ${({ $columns, $size }) =>
     gridColumns($columns, $size)};
   align-items: stretch;
-  gap: ${({ $size }) =>
-    $size === "compact" ? tile.compactGap : rem(space.sm)};
+  gap: ${({ $size }) => gridGap($size)};
+
+  & > :first-child {
+    grid-column-start: ${({ $firstColumn }) => $firstColumn ?? "auto"};
+  }
 `;

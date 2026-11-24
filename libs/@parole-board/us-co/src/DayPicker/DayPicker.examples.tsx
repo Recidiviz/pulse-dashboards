@@ -32,8 +32,14 @@ export default {};
 
 // The standard Modal is 462px wide with 40px of padding each side, so its
 // content is 382px wide.
-const ModalContent = styled.div`
-  width: ${rem(382)};
+const MODAL_CONTENT_WIDTH = 382;
+
+// On a 375px phone the Modal's content is narrower than the picker's fixed
+// width, so the picker shrinks to fit.
+const PHONE_CONTENT_WIDTH = 375 - 2 * 40;
+
+const ModalContent = styled.div<{ $width: number }>`
+  width: ${({ $width }) => rem($width)};
   background: ${semantics.surface.bg};
 `;
 
@@ -49,14 +55,16 @@ function Example({
   month,
   initial,
   weekdaysOnly = false,
+  width = MODAL_CONTENT_WIDTH,
 }: {
   month: CalendarMonthRef;
   initial: string | null;
   weekdaysOnly?: boolean;
+  width?: number;
 }) {
   const [value, setValue] = useState(initial);
   return (
-    <ModalContent>
+    <ModalContent $width={width}>
       <DayPicker
         month={month}
         value={value}
@@ -76,10 +84,24 @@ export const September2026 = () => (
   <Example month={{ year: 2026, month: 9 }} initial="2026-09-16" />
 );
 
+// July 2026 starts on a Wednesday, so the 1st sits under "Wed".
+export const July2026 = () => (
+  <Example month={{ year: 2026, month: 7 }} initial={null} />
+);
+
 export const February2027 = () => (
   <Example month={{ year: 2027, month: 2 }} initial={null} />
 );
 
 export const WithDisabledDays = () => (
   <Example month={{ year: 2026, month: 9 }} initial="2026-09-14" weekdaysOnly />
+);
+
+export const PhoneWidth = () => (
+  <Example
+    month={{ year: 2026, month: 9 }}
+    initial="2026-09-14"
+    weekdaysOnly
+    width={PHONE_CONTENT_WIDTH}
+  />
 );

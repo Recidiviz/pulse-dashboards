@@ -141,8 +141,7 @@ export function AddHearingModal({
   const { allowedWeekdays } = config.calendar;
   const defaultValues = useMemo<AddHearingValues>(
     () => ({
-      boardSession: null,
-      facility: null,
+      choice: null,
       day: defaultDay(month, selectedDate, allowedWeekdays),
     }),
     [month, selectedDate, allowedWeekdays],

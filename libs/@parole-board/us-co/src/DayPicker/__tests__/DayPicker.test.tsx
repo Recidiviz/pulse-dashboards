@@ -63,9 +63,9 @@ function ControlledDayPicker({
 
 describe("DayPicker", () => {
   it.each([
-    [{ year: 2026, month: 9 }, 30, "September 30"],
-    [{ year: 2027, month: 2 }, 28, "February 28"],
-    [{ year: 2028, month: 2 }, 29, "February 29"],
+    [{ year: 2026, month: 9 }, 30, "Wednesday, September 30"],
+    [{ year: 2027, month: 2 }, 28, "Sunday, February 28"],
+    [{ year: 2028, month: 2 }, 29, "Tuesday, February 29"],
   ])("shows one tile per day of %o", (month, count, lastName) => {
     render(<ControlledDayPicker month={month} />);
 
@@ -74,14 +74,62 @@ describe("DayPicker", () => {
     expect(days.at(-1)).toHaveAccessibleName(lastName);
   });
 
-  it("names each tile with the month and day while showing only the number", () => {
+  it("names each tile with the weekday, month and day while showing only the number", () => {
     render(<ControlledDayPicker />);
 
-    const day = screen.getByRole("radio", { name: "September 14" });
+    const day = screen.getByRole("radio", { name: "Monday, September 14" });
     expect(day).toHaveAttribute("value", "2026-09-14");
     expect(screen.getByText("14")).toBeVisible();
     expect(screen.getByRole("radiogroup", { name: "Day" })).toBeInTheDocument();
   });
+
+  it("names every tile with its own weekday", () => {
+    render(<ControlledDayPicker />);
+
+    for (const name of [
+      "Tuesday, September 1",
+      "Wednesday, September 2",
+      "Thursday, September 3",
+      "Friday, September 4",
+      "Saturday, September 5",
+      "Sunday, September 6",
+      "Monday, September 7",
+    ]) {
+      expect(screen.getByRole("radio", { name })).toBeInTheDocument();
+    }
+  });
+
+  it("shows the weekday headers Sunday to Saturday, hidden from screen readers", () => {
+    render(<ControlledDayPicker />);
+
+    const headers = screen.getByText("Sun").parentElement;
+    expect(headers).toHaveAttribute("aria-hidden", "true");
+    expect(
+      Array.from(headers?.children ?? [], (header) => header.textContent),
+    ).toEqual(["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]);
+    expect(screen.queryByRole("columnheader")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [{ year: 2026, month: 7 }, "Wednesday, July 1", "4"],
+    [{ year: 2026, month: 9 }, "Tuesday, September 1", "3"],
+    [{ year: 2026, month: 11 }, "Sunday, November 1", "1"],
+  ])(
+    "puts the 1st of %o under its weekday's header",
+    (month, firstName, column) => {
+      render(<ControlledDayPicker month={month} />);
+
+      const first = screen
+        .getByRole("radio", { name: firstName })
+        .closest(".ds-radio");
+      expect(first).toHaveStyle({ gridColumnStart: column });
+      // The headers start on Sunday, so column 4 is "Wed".
+      const headers = screen.getByText("Sun").parentElement?.children;
+      expect(headers?.[Number(column) - 1]).toHaveTextContent(
+        firstName.slice(0, 3),
+      );
+    },
+  );
 
   it("names the group with a visible label when labelledBy is set", () => {
     render(
@@ -100,14 +148,20 @@ describe("DayPicker", () => {
     const onChange = vi.fn();
     render(<ControlledDayPicker initial="2026-09-16" onChange={onChange} />);
 
-    expect(screen.getByRole("radio", { name: "September 16" })).toBeChecked();
+    expect(
+      screen.getByRole("radio", { name: "Wednesday, September 16" }),
+    ).toBeChecked();
 
-    await userEvent.click(screen.getByRole("radio", { name: "September 4" }));
+    await userEvent.click(
+      screen.getByRole("radio", { name: "Friday, September 4" }),
+    );
 
     expect(onChange).toHaveBeenCalledWith("2026-09-04");
-    expect(screen.getByRole("radio", { name: "September 4" })).toBeChecked();
     expect(
-      screen.getByRole("radio", { name: "September 16" }),
+      screen.getByRole("radio", { name: "Friday, September 4" }),
+    ).toBeChecked();
+    expect(
+      screen.getByRole("radio", { name: "Wednesday, September 16" }),
     ).not.toBeChecked();
   });
 
@@ -140,7 +194,9 @@ describe("DayPicker", () => {
       "2026-09-27",
     ]);
 
-    await userEvent.click(screen.getByRole("radio", { name: "September 12" }));
+    await userEvent.click(
+      screen.getByRole("radio", { name: "Saturday, September 12" }),
+    );
     expect(onChange).not.toHaveBeenCalled();
   });
 
@@ -150,7 +206,9 @@ describe("DayPicker", () => {
     for (const day of screen.getAllByRole("radio")) {
       expect(day).toBeDisabled();
     }
-    expect(screen.getByRole("radio", { name: "September 16" })).toBeChecked();
+    expect(
+      screen.getByRole("radio", { name: "Wednesday, September 16" }),
+    ).toBeChecked();
   });
 
   it("tabs to the chosen day and moves with the arrow keys, skipping disabled days", async () => {
@@ -165,17 +223,21 @@ describe("DayPicker", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Before" }));
     await userEvent.tab();
-    expect(screen.getByRole("radio", { name: "September 11" })).toHaveFocus();
+    expect(
+      screen.getByRole("radio", { name: "Friday, September 11" }),
+    ).toHaveFocus();
 
     // Friday the 11th to Monday the 14th, past the weekend.
     await userEvent.keyboard("{ArrowRight}");
-    const monday = screen.getByRole("radio", { name: "September 14" });
+    const monday = screen.getByRole("radio", { name: "Monday, September 14" });
     expect(monday).toHaveFocus();
     expect(monday).toBeChecked();
     expect(onChange).toHaveBeenLastCalledWith("2026-09-14");
 
     await userEvent.keyboard("{ArrowLeft}");
-    expect(screen.getByRole("radio", { name: "September 11" })).toBeChecked();
+    expect(
+      screen.getByRole("radio", { name: "Friday, September 11" }),
+    ).toBeChecked();
   });
 
   it("has no axe violations", async () => {

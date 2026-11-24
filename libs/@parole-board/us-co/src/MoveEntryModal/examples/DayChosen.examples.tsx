@@ -24,7 +24,8 @@ import { ExampleMoveEntryModal } from "./support/ExampleMoveEntryModal";
 
 export default {};
 
-// The editor chose September 21, so the button reads "Move to September 21".
+// The editor chose Monday, September 21, under "Mon", so the button reads
+// "Move to September 21".
 export const Default = () => (
   <ExampleMoveEntryModal
     entries={september2026MonthDetail.entries}

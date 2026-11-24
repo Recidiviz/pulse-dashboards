@@ -22,23 +22,32 @@ import type {
   KindDto,
 } from "~@parole-board/common";
 
-export interface BoardSessionOption {
+/** One choice in the Hearing select. */
+export interface HearingOption {
+  /** boardSessionValue or facilityValue, the form's value for it. */
   value: string;
-  /** The kind's label, such as "Full Board". */
+  /**
+   * What the select shows: the kind's label, such as "Full Board", or the
+   * facility's abbreviation and full name, such as "FCF — Fremont
+   * Correctional Facility".
+   */
   label: string;
-  /** True when this session is already on the chosen day. */
+  /** The id of the kind the entry takes. */
+  kindId: string;
+  /** The facility's resource id, or null for a board session. */
+  resourceId: string | null;
+  /** True when this slot already has an entry on the chosen day. */
   disabled: boolean;
 }
 
-export interface FacilityOption {
-  value: string;
-  /** The abbreviation, such as "FCF". */
+/** A heading in the Hearing select and the options under it. */
+export interface HearingOptionGroup {
   label: string;
-  /** The short full name, such as "Fremont". */
-  fullName: string;
-  /** True when this facility already has a hearing on the chosen day. */
-  disabled: boolean;
+  options: HearingOption[];
 }
+
+export const BOARD_SESSIONS_GROUP = "Board sessions";
+export const FACILITIES_GROUP = "Facilities";
 
 const KIND_PREFIX = "kind:";
 const RESOURCE_PREFIX = "resource:";
@@ -87,18 +96,31 @@ export function facilityKind(kinds: readonly KindDto[]): KindDto | undefined {
   return bySortOrder(kinds).find((kind) => kind.requiresResource);
 }
 
+/** "FCF — Fremont Correctional Facility", or the label alone when they match. */
+function facilityLabel({
+  label,
+  name,
+}: {
+  label: string;
+  name: string | null;
+}) {
+  return name && name !== label ? `${label} — ${name}` : label;
+}
+
 /**
- * The Add hearing dialog's choices from the calendar config: a board session
- * for each kind with no resource and a facility for each active resource,
- * both in sortOrder. A choice is disabled when the month already has an entry
- * in its slot on date, cancelled or not, because the server's unique slot
- * key refuses a second one. With no date, nothing is disabled.
+ * The Hearing select's options from the calendar config, in two groups:
+ * "Board sessions", a session for each kind with no resource, and
+ * "Facilities", one for each resource, both in sortOrder. react-select
+ * leaves out a group with no options. An option is disabled when the month
+ * already has an entry in its slot on date, cancelled or not, because the
+ * server's unique slot key refuses a second one. With no date, nothing is
+ * disabled.
  */
 export function hearingChoices(
   config: Pick<CalendarApiConfig, "kinds" | "resources">,
   entries: readonly Pick<EntryDto, "date" | "slotKey">[],
   date: string | null,
-): { boardSessions: BoardSessionOption[]; facilities: FacilityOption[] } {
+): HearingOptionGroup[] {
   const taken = new Set(
     entries
       .filter((entry) => entry.date === date)
@@ -111,6 +133,8 @@ export function hearingChoices(
     .map((kind) => ({
       value: boardSessionValue(kind.code),
       label: kind.label,
+      kindId: kind.id,
+      resourceId: null,
       disabled: taken.has(
         entrySlotKey({ kindCode: kind.code, resourceCode: null }),
       ),
@@ -119,8 +143,9 @@ export function hearingChoices(
   const facilities = hearingKind
     ? bySortOrder(config.resources).map((resource) => ({
         value: facilityValue(resource.id),
-        label: resource.label,
-        fullName: resource.name ?? resource.label,
+        label: facilityLabel(resource),
+        kindId: hearingKind.id,
+        resourceId: resource.id,
         disabled: taken.has(
           entrySlotKey({
             kindCode: hearingKind.code,
@@ -130,5 +155,15 @@ export function hearingChoices(
       }))
     : [];
 
-  return { boardSessions, facilities };
+  return [
+    { label: BOARD_SESSIONS_GROUP, options: boardSessions },
+    { label: FACILITIES_GROUP, options: facilities },
+  ];
+}
+
+/** The options of hearingChoices' groups in one list, in order. */
+export function allHearingOptions(
+  groups: readonly HearingOptionGroup[],
+): HearingOption[] {
+  return groups.flatMap(({ options }) => options);
 }

@@ -24,12 +24,13 @@ import { ExampleAddHearingModal } from "./support/ExampleAddHearingModal";
 
 export default {};
 
-// The Facilities menu open, listing each facility's abbreviation and full name.
+// The Hearing select open, with Full Board and Business Mtg under Board
+// sessions and each facility's abbreviation and full name under Facilities.
 export const Default = () => (
   <ExampleAddHearingModal
     config={september2026Config}
     month={september2026MonthDetail}
     initialDay="2026-09-01"
-    openFacilities
+    openMenu
   />
 );

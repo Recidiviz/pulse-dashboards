@@ -24,13 +24,13 @@ import { addEntryInputFor, defaultDay } from "../useAddHearingForm";
 
 const MONTH = september2026MonthDetail;
 const { allowedWeekdays } = september2026Config.calendar;
-const NOTHING = { boardSession: null, facility: null, day: null };
+const NOTHING = { choice: null, day: null };
 
 describe("addEntryInputFor", () => {
   test("gives the input for an available choice on a day", () => {
     expect(
       addEntryInputFor(
-        { ...NOTHING, facility: "resource:resource-FCF", day: "2026-09-16" },
+        { choice: "resource:resource-FCF", day: "2026-09-16" },
         september2026Config,
         MONTH,
       ),
@@ -52,7 +52,7 @@ describe("addEntryInputFor", () => {
     ).toBeNull();
     expect(
       addEntryInputFor(
-        { ...NOTHING, boardSession: "kind:FULL_BOARD" },
+        { ...NOTHING, choice: "kind:FULL_BOARD" },
         september2026Config,
         MONTH,
       ),
@@ -63,7 +63,7 @@ describe("addEntryInputFor", () => {
     // The fixture has FCF on September 14.
     expect(
       addEntryInputFor(
-        { ...NOTHING, facility: "resource:resource-FCF", day: "2026-09-14" },
+        { choice: "resource:resource-FCF", day: "2026-09-14" },
         september2026Config,
         MONTH,
       ),

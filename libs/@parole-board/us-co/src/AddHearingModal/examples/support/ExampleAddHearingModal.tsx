@@ -26,7 +26,6 @@ import type {
 
 import { AddHearingForm } from "../../AddHearingForm";
 import { AddHearingModalForm } from "../../AddHearingModal";
-import { parseChoice } from "../../hearingChoices";
 import { useAddHearingForm } from "../../useAddHearingForm";
 
 // This file lives one folder below examples/ and isn't named *.examples.tsx,
@@ -46,8 +45,8 @@ export type ExampleAddHearingModalProps = {
   initialDay: string;
   /** A boardSessionValue or facilityValue, as the container builds them. */
   initialChoice?: string | null;
-  /** Opens the Facilities menu once the dialog renders. */
-  openFacilities?: boolean;
+  /** Opens the Hearing select's menu once the dialog renders. */
+  openMenu?: boolean;
   /** The add the button sends; by default it succeeds at once. */
   send?: () => Promise<void>;
   /** Presses the add button once the dialog renders, to show what follows. */
@@ -85,21 +84,21 @@ function useClickInDialogOnMount(selector: string | null) {
 }
 
 /**
- * Clicks the Facilities toggle once. The DS Dropdown keeps its open state
- * inside, so a click is the only way to show the menu open. The Modal then
- * moves focus to the menu's first item, which the DS menu paints as
- * highlighted, so focus goes back to the toggle to show the menu as a mouse
- * user first sees it.
+ * Opens the Hearing select's menu once, as the Down key does. react-select
+ * keeps its open state inside, so a key press is the only way to show the
+ * menu open.
  */
-function useOpenFacilitiesOnMount(open: boolean) {
+function useOpenMenuOnMount(open: boolean) {
   useEffect(() => {
     if (!open) return undefined;
     const timer = window.setTimeout(() => {
-      const toggle = document.querySelector<HTMLElement>(
-        '[role="dialog"] [aria-haspopup="menu"]',
+      const input = document.querySelector<HTMLElement>(
+        '[role="dialog"] input[role="combobox"]',
       );
-      toggle?.click();
-      window.setTimeout(() => toggle?.focus(), 0);
+      input?.focus();
+      input?.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }),
+      );
     }, 0);
     return () => window.clearTimeout(timer);
   }, [open]);
@@ -117,16 +116,14 @@ export function ExampleAddHearingModal({
   entries = [],
   initialDay,
   initialChoice = null,
-  openFacilities = false,
+  openMenu = false,
   send = () => Promise.resolve(),
   submitOnOpen = false,
 }: ExampleAddHearingModalProps) {
   const [isOpen, setOpen] = useState(true);
   const month = { ...storedMonth, entries };
-  const parsed = initialChoice ? parseChoice(initialChoice) : null;
   const [defaultValues] = useState(() => ({
-    boardSession: parsed?.type === "boardSession" ? initialChoice : null,
-    facility: parsed?.type === "facility" ? initialChoice : null,
+    choice: initialChoice,
     day: initialDay,
   }));
   const form = useAddHearingForm({
@@ -140,7 +137,7 @@ export function ExampleAddHearingModal({
   });
 
   useExampleAppElement();
-  useOpenFacilitiesOnMount(openFacilities);
+  useOpenMenuOnMount(openMenu);
   useClickInDialogOnMount(submitOnOpen ? 'button[type="submit"]' : null);
 
   return (

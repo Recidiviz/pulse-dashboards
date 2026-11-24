@@ -16,16 +16,21 @@
 // =============================================================================
 
 import { useStore } from "@tanstack/react-form";
-import { useId, useMemo } from "react";
-
 import {
-  type CalendarApiConfig,
-  type CalendarMonthRef,
-  type EntryDto,
-  RadioGridField,
-  RadioGridItem,
+  createContext,
+  useCallback,
+  useContext,
+  useId,
+  useMemo,
+  useState,
+} from "react";
+import ReactSelect, { components, type OptionProps } from "react-select";
+
+import type {
+  CalendarApiConfig,
+  CalendarMonthRef,
+  EntryDto,
 } from "~@parole-board/common";
-import { DropdownMenuItem } from "~design-system";
 
 import { DayPicker } from "../DayPicker/DayPicker";
 import { isAllowedDay } from "../model/isAllowedDay";
@@ -35,22 +40,22 @@ import {
   formatMonthYear,
 } from "../model/month";
 import {
-  BoardSessionTiles,
   DayLabel,
   Eyebrow,
-  FacilitiesDropdown,
-  FacilitiesMenu,
-  FacilitiesToggle,
-  FacilityFullName,
-  FacilityLabel,
+  HEARING_SELECT_CLASS,
+  HearingSelectFrame,
   Title,
-  VisuallyHidden,
 } from "./AddHearingModal.styles";
-import { type FacilityOption, hearingChoices } from "./hearingChoices";
+import {
+  allHearingOptions,
+  hearingChoices,
+  type HearingOption,
+  type HearingOptionGroup,
+} from "./hearingChoices";
 import type { AddHearingFormApi } from "./useAddHearingForm";
 
 export interface AddHearingFormProps {
-  /** The form from useAddHearingForm, which holds the choices and the day. */
+  /** The form from useAddHearingForm, which holds the choice and the day. */
   form: AddHearingFormApi;
   month: CalendarMonthRef;
   /** The calendar config whose kinds, resources and weekdays it offers. */
@@ -59,18 +64,41 @@ export interface AddHearingFormProps {
   entries: readonly Pick<EntryDto, "date" | "slotKey">[];
 }
 
-function facilityName({ label, fullName }: FacilityOption) {
-  return fullName && fullName !== label ? `${label} — ${fullName}` : label;
+/** Gives an option the name screen readers hear for it. */
+const OptionNameContext = createContext<(option: HearingOption) => string>(
+  ({ label }) => label,
+);
+
+/** react-select's option, with the name from OptionNameContext. */
+function NamedOption(
+  props: OptionProps<HearingOption, false, HearingOptionGroup>,
+) {
+  const optionName = useContext(OptionNameContext);
+  return (
+    <components.Option
+      {...props}
+      innerProps={{ ...props.innerProps, "aria-label": optionName(props.data) }}
+    />
+  );
 }
 
 /**
- * The fields of the Add hearing dialog: a board session or a facility, then
- * a day, each a field of the form. ModalForm adds the buttons around them.
- * The choices come from the config through hearingChoices, and the ones
- * already on the chosen day are disabled, with screen readers hearing
- * "already on [Month D]" for each. Every field is disabled while the add is
- * in flight. Matches the Add a hearing dialog in the Calendar Unit Dashboard
- * design, inside the standard ~design-system Modal.
+ * The fields of the Add hearing dialog: one Hearing select, grouped into
+ * board sessions and facilities, then a day, each a field of the form.
+ * ModalForm adds the buttons around them. The options come from the config
+ * through hearingChoices, and the ones already on the chosen day are
+ * disabled. Choosing another option replaces the choice, so the select
+ * can't be cleared. Every field is disabled while the add is in flight.
+ *
+ * react-select doesn't tie a group heading to its options, so screen
+ * readers don't hear it. Each option's name adds its group and, when it's
+ * disabled, why: "FCF — Fremont Correctional Facility, Facilities (already
+ * on September 18)". The options carry it as their aria-label, and the
+ * live region react-select uses on Apple devices reads it too.
+ *
+ * Escape with the menu open closes only the menu. react-modal would
+ * otherwise close the dialog as well, since it doesn't check whether the
+ * key was handled.
  */
 export function AddHearingForm({
   form,
@@ -79,15 +107,25 @@ export function AddHearingForm({
   entries,
 }: AddHearingFormProps) {
   const dayLabelId = useId();
+  const [menuOpen, setMenuOpen] = useState(false);
   const day = useStore(form.store, (state) => state.values.day);
   const submitting = useStore(form.store, (state) => state.isSubmitting);
-  const { boardSessions, facilities } = useMemo(
+  const groups = useMemo(
     () => hearingChoices(config, entries, day),
     [config, entries, day],
   );
+  const options = useMemo(() => allHearingOptions(groups), [groups]);
   const dayName = day ? formatMonthDay(day) : formatMonthName(month);
-  const alreadyOnDay = day && (
-    <VisuallyHidden>{` (already on ${dayName})`}</VisuallyHidden>
+
+  /** "FCF — Fremont Correctional Facility, Facilities (already on …)". */
+  const optionName = useCallback(
+    (option: HearingOption) => {
+      const group = groups.find((g) => g.options.includes(option));
+      return `${option.label}${group ? `, ${group.label}` : ""}${
+        option.disabled ? ` (already on ${dayName})` : ""
+      }`;
+    },
+    [groups, dayName],
   );
 
   return (
@@ -95,78 +133,64 @@ export function AddHearingForm({
       <Eyebrow>{formatMonthYear(month)}</Eyebrow>
       <Title>Add a hearing</Title>
 
-      <form.Field
-        name="boardSession"
-        listeners={{
-          onChange: () => form.setFieldValue("facility", null),
-        }}
-      >
+      <form.Field name="choice">
         {(field) => (
-          <BoardSessionTiles>
-            <RadioGridField
-              field={field}
-              columns={2}
-              ariaLabel="Board session"
-              disabled={submitting}
-            >
-              {boardSessions.map((option) => (
-                <RadioGridItem
-                  key={option.value}
-                  value={option.value}
-                  disabled={option.disabled}
-                >
-                  {option.label}
-                  {option.disabled && alreadyOnDay}
-                </RadioGridItem>
-              ))}
-            </RadioGridField>
-          </BoardSessionTiles>
+          // react-select leaves Enter alone when the typed text matches no
+          // option it can focus, and ModalForm would then submit the choice
+          // made earlier. The frame sees the key after react-select, so
+          // Enter that picks an option still works.
+          <HearingSelectFrame
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && menuOpen) event.preventDefault();
+            }}
+          >
+            <OptionNameContext.Provider value={optionName}>
+              <ReactSelect<HearingOption, false, HearingOptionGroup>
+                aria-label="Hearing"
+                ariaLiveMessages={{
+                  // Elsewhere the input's aria-activedescendant points screen
+                  // readers at the option itself, so, as react-select's own
+                  // message does, this speaks only on Apple devices.
+                  onFocus: ({
+                    context,
+                    focused,
+                    isAppleDevice,
+                    isSelected,
+                    options: shown,
+                  }) =>
+                    context === "menu" && isAppleDevice
+                      ? `${optionName(focused)}${
+                          isSelected ? ", selected" : ""
+                        }, ${shown.indexOf(focused) + 1} of ${shown.length}.`
+                      : "",
+                }}
+                classNamePrefix={HEARING_SELECT_CLASS}
+                components={{ Option: NamedOption }}
+                isClearable={false}
+                isDisabled={submitting}
+                isOptionDisabled={(option) => option.disabled}
+                onChange={(option) => {
+                  if (option) field.handleChange(option.value);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape" && menuOpen)
+                    event.stopPropagation();
+                }}
+                onMenuClose={() => setMenuOpen(false)}
+                onMenuOpen={() => setMenuOpen(true)}
+                options={groups}
+                placeholder="Select a hearing"
+                // The selected option must be the same object as its entry in
+                // options, or react-select opens the menu at the top instead
+                // of on it.
+                value={
+                  options.find(({ value }) => value === field.state.value) ??
+                  null
+                }
+              />
+            </OptionNameContext.Provider>
+          </HearingSelectFrame>
         )}
-      </form.Field>
-
-      <form.Field
-        name="facility"
-        listeners={{
-          onChange: () => form.setFieldValue("boardSession", null),
-        }}
-      >
-        {(field) => {
-          const chosen = facilities.find(
-            ({ value }) => value === field.state.value,
-          );
-          return (
-            <FacilitiesDropdown>
-              <FacilitiesToggle showCaret disabled={submitting}>
-                {chosen ? (
-                  <span>
-                    <VisuallyHidden>Facility: </VisuallyHidden>
-                    {facilityName(chosen)}
-                  </span>
-                ) : (
-                  "Facilities"
-                )}
-              </FacilitiesToggle>
-              <FacilitiesMenu ariaLabel="Facilities">
-                {facilities.map((option) => (
-                  <DropdownMenuItem
-                    key={option.value}
-                    disabled={option.disabled}
-                    onClick={() => field.handleChange(option.value)}
-                  >
-                    <FacilityLabel>{option.label}</FacilityLabel>
-                    {option.fullName && option.fullName !== option.label && (
-                      <FacilityFullName>{option.fullName}</FacilityFullName>
-                    )}
-                    {option.disabled && alreadyOnDay}
-                    {option === chosen && (
-                      <VisuallyHidden> (selected)</VisuallyHidden>
-                    )}
-                  </DropdownMenuItem>
-                ))}
-              </FacilitiesMenu>
-            </FacilitiesDropdown>
-          );
-        }}
       </form.Field>
 
       <DayLabel id={dayLabelId}>Day</DayLabel>

@@ -44,12 +44,18 @@ const StyledRadioGroup = styled(RadioGroup)<{ $size: TileSize }>`
  * design. Children are RadioGridItem options.
  */
 export const RadioGrid = forwardRef(function RadioGrid(
-  { columns, size = "regular", children, ...groupProps }: RadioGridProps,
+  {
+    columns,
+    size = "regular",
+    firstColumn,
+    children,
+    ...groupProps
+  }: RadioGridProps,
   ref: Ref<HTMLDivElement>,
 ) {
   return (
     <StyledRadioGroup ref={ref} $size={size} {...groupProps}>
-      <GridLayout $columns={columns} $size={size}>
+      <GridLayout $columns={columns} $size={size} $firstColumn={firstColumn}>
         {children}
       </GridLayout>
     </StyledRadioGroup>

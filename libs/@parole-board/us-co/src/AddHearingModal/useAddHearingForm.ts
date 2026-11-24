@@ -22,17 +22,15 @@ import type { CalendarApiConfig, MonthDetail } from "~@parole-board/common";
 import { isAllowedDay } from "../model/isAllowedDay";
 import { monthDays } from "../model/month";
 import { type AddEntryInput, buildAddEntryInput } from "./buildAddEntryInput";
-import { hearingChoices } from "./hearingChoices";
+import { allHearingOptions, hearingChoices } from "./hearingChoices";
 
-/**
- * The Add hearing form's values. A board session and a facility are two
- * fields, and choosing one clears the other, so at most one is set.
- */
+/** The Add hearing form's values. */
 export type AddHearingValues = {
-  /** The chosen board session's boardSessionValue, or null. */
-  boardSession: string | null;
-  /** The chosen facility's facilityValue, or null. */
-  facility: string | null;
+  /**
+   * The chosen option's value, a boardSessionValue or a facilityValue, or
+   * null.
+   */
+  choice: string | null;
   /** The chosen day as "YYYY-MM-DD", or null. */
   day: string | null;
 };
@@ -56,8 +54,8 @@ export function defaultDay(
 
 /**
  * The entries.add input for the form's values, or null while they can't be
- * added: nothing is chosen, no day is, or the chosen board session or
- * facility is already on that day. This is the rule that enables the add
+ * added: nothing is chosen, no day is, or the chosen option is already on
+ * that day. This is the rule that enables the add
  * button.
  */
 export function addEntryInputFor(
@@ -65,20 +63,15 @@ export function addEntryInputFor(
   config: Pick<CalendarApiConfig, "kinds" | "resources">,
   month: Pick<MonthDetail, "id" | "entries">,
 ): AddEntryInput | null {
-  const choice = values.boardSession ?? values.facility;
-  if (!choice || !values.day) return null;
-  const { boardSessions, facilities } = hearingChoices(
-    config,
-    month.entries,
-    values.day,
-  );
-  const option = [...boardSessions, ...facilities].find(
-    ({ value }) => value === choice,
-  );
+  const { choice, day } = values;
+  if (!choice || !day) return null;
+  const option = allHearingOptions(
+    hearingChoices(config, month.entries, day),
+  ).find(({ value }) => value === choice);
   if (!option || option.disabled) return null;
   return buildAddEntryInput({
     monthId: month.id,
-    date: values.day,
+    date: day,
     choice,
     kinds: config.kinds,
   });

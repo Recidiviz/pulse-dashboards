@@ -20,58 +20,81 @@ import {
   september2026MonthDetail,
 } from "~@parole-board/common/fixtures";
 
-import { hearingChoices, parseChoice } from "../hearingChoices";
+import {
+  allHearingOptions,
+  hearingChoices,
+  parseChoice,
+} from "../hearingChoices";
 
 const { entries } = september2026MonthDetail;
 
 describe("hearingChoices", () => {
-  test("lists the kinds with no resource, then the resources, by sortOrder", () => {
+  test("groups the kinds with no resource, then the resources, by sortOrder", () => {
     const reversed = {
       kinds: [...september2026Config.kinds].reverse(),
       resources: [...september2026Config.resources].reverse(),
     };
 
-    const { boardSessions, facilities } = hearingChoices(reversed, [], null);
+    const [boardSessions, facilities] = hearingChoices(reversed, [], null);
 
-    expect(boardSessions.map(({ value, label }) => [value, label])).toEqual([
-      ["kind:FULL_BOARD", "Full Board"],
-      ["kind:BUSINESS_MEETING", "Business Mtg"],
+    expect(boardSessions.label).toBe("Board sessions");
+    expect(boardSessions.options).toEqual([
+      {
+        value: "kind:FULL_BOARD",
+        label: "Full Board",
+        kindId: "kind-full-board",
+        resourceId: null,
+        disabled: false,
+      },
+      {
+        value: "kind:BUSINESS_MEETING",
+        label: "Business Mtg",
+        kindId: "kind-business-meeting",
+        resourceId: null,
+        disabled: false,
+      },
     ]);
-    expect(facilities.map(({ label }) => label)).toEqual(
-      september2026Config.resources.map(({ label }) => label),
+    expect(facilities.label).toBe("Facilities");
+    expect(facilities.options.map(({ resourceId }) => resourceId)).toEqual(
+      september2026Config.resources.map(({ id }) => id),
     );
-    expect(facilities[0]).toEqual({
+    expect(facilities.options[0]).toEqual({
       value: "resource:resource-ACC",
-      label: "ACC",
-      fullName: "Arrowhead Correctional Center",
+      label: "ACC — Arrowhead Correctional Center",
+      kindId: "kind-hearing",
+      resourceId: "resource-ACC",
       disabled: false,
     });
   });
 
-  test("falls back to the label when a resource has no full name", () => {
-    const { facilities } = hearingChoices(
+  test("shows the label alone when a resource has no full name or it matches", () => {
+    const [first] = september2026Config.resources;
+    const [, facilities] = hearingChoices(
       {
         kinds: september2026Config.kinds,
-        resources: [{ ...september2026Config.resources[0], name: null }],
+        resources: [
+          { ...first, name: null },
+          { ...first, id: "resource-same", name: first.label, sortOrder: 2 },
+        ],
       },
       [],
       null,
     );
 
-    expect(facilities[0].fullName).toBe("ACC");
+    expect(facilities.options.map(({ label }) => label)).toEqual([
+      "ACC",
+      "ACC",
+    ]);
   });
 
   test("disables the slots that already have an entry on the date", () => {
-    const { boardSessions, facilities } = hearingChoices(
-      september2026Config,
-      entries,
-      "2026-09-14",
-    );
+    const groups = hearingChoices(september2026Config, entries, "2026-09-14");
 
-    expect(boardSessions.every(({ disabled }) => !disabled)).toBe(true);
     expect(
-      facilities.filter(({ disabled }) => disabled).map(({ label }) => label),
-    ).toEqual(["DENCOM WTM BDY", "FCF"]);
+      allHearingOptions(groups)
+        .filter(({ disabled }) => disabled)
+        .map(({ value }) => value),
+    ).toEqual(["resource:resource-DENCOM WTM BDY", "resource:resource-FCF"]);
   });
 
   test("counts a cancelled entry as taking its slot", () => {
@@ -79,29 +102,28 @@ describe("hearingChoices", () => {
       entry.date === "2026-09-25" ? { ...entry, cancelled: true } : entry,
     );
 
-    const { boardSessions } = hearingChoices(
+    const [boardSessions] = hearingChoices(
       september2026Config,
       cancelled,
       "2026-09-25",
     );
 
-    expect(boardSessions.map(({ disabled }) => disabled)).toEqual([true, true]);
+    expect(boardSessions.options.map(({ disabled }) => disabled)).toEqual([
+      true,
+      true,
+    ]);
   });
 
   test("disables nothing with no date", () => {
-    const { boardSessions, facilities } = hearingChoices(
-      september2026Config,
-      entries,
-      null,
-    );
+    const groups = hearingChoices(september2026Config, entries, null);
 
-    expect(
-      [...boardSessions, ...facilities].some(({ disabled }) => disabled),
-    ).toBe(false);
+    expect(allHearingOptions(groups).some(({ disabled }) => disabled)).toBe(
+      false,
+    );
   });
 
   test("offers no facilities when no kind takes a resource", () => {
-    const { facilities } = hearingChoices(
+    const [, facilities] = hearingChoices(
       {
         ...september2026Config,
         kinds: september2026Config.kinds.filter((k) => !k.requiresResource),
@@ -110,7 +132,7 @@ describe("hearingChoices", () => {
       null,
     );
 
-    expect(facilities).toEqual([]);
+    expect(facilities.options).toEqual([]);
   });
 });
 

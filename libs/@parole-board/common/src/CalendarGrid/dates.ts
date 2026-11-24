@@ -42,6 +42,13 @@ const FIRST_DAY_BY_WEEKDAY: Record<CalendarWeekday, number> = {
   SATURDAY: 6,
 };
 
+/**
+ * The weekday every calendar view starts its weeks on, as FullCalendar's
+ * firstDay counts it (Sunday is 0). The month grid, the public calendar and
+ * the day picker all read it, so their columns line up.
+ */
+export const CALENDAR_FIRST_DAY = 0;
+
 /** Maps the calendar's weekStartsOn to FullCalendar's firstDay: "SUNDAY" gives 0. */
 export function weekStartsOnToFirstDay(weekStartsOn: CalendarWeekday): number {
   return FIRST_DAY_BY_WEEKDAY[weekStartsOn];

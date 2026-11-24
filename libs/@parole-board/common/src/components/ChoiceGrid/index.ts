@@ -16,5 +16,5 @@
 // =============================================================================
 
 export * from "./CheckboxGrid";
-export type { TileSize } from "./GridLayout";
+export { gridGap, type TileSize } from "./GridLayout";
 export * from "./RadioGrid";

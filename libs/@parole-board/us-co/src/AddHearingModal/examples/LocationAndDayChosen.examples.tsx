@@ -25,7 +25,7 @@ import { ExampleAddHearingModal } from "./support/ExampleAddHearingModal";
 
 export default {};
 
-// The design's "Location and day chosen" state: FCF on September 16, so the toggle reads "FCF — Fremont".
+// The design's "Location and day chosen" state: FCF on Wednesday, September 16, under "Wed", so the toggle reads "FCF — Fremont".
 export const Default = () => (
   <ExampleAddHearingModal
     config={september2026Config}

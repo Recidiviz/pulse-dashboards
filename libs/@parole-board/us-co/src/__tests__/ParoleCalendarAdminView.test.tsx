@@ -1252,7 +1252,12 @@ describe("Add hearing", () => {
     );
     const dialog = await screen.findByRole("dialog", { name: "Add a hearing" });
     await user.click(
-      await within(dialog).findByRole("radio", { name: "Full Board" }),
+      await within(dialog).findByRole("combobox", { name: "Hearing" }),
+    );
+    await user.click(
+      within(dialog).getByRole("option", {
+        name: "Full Board, Board sessions",
+      }),
     );
     await user.click(within(dialog).getByRole("button", { name: /^Add to / }));
 
@@ -1322,12 +1327,19 @@ describe("Add hearing", () => {
     await user.click(fcf14());
     await user.click(screen.getByRole("button", { name: "+ Add hearing" }));
     const dialog = await screen.findByRole("dialog", { name: "Add a hearing" });
-    await within(dialog).findByRole("radio", { name: "Full Board" });
+    const hearing = await within(dialog).findByRole("combobox", {
+      name: "Hearing",
+    });
     expect(
       within(dialog).getByRole("button", { name: /^Add to / }),
     ).toHaveTextContent("Add to September 14");
 
-    await user.click(within(dialog).getByRole("radio", { name: "Full Board" }));
+    await user.click(hearing);
+    await user.click(
+      within(dialog).getByRole("option", {
+        name: "Full Board, Board sessions",
+      }),
+    );
     await user.click(within(dialog).getByRole("button", { name: /^Add to / }));
 
     await waitFor(() =>

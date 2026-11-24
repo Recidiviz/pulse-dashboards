@@ -23,7 +23,7 @@ import {
 import { ExampleAddHearingModal } from "./support/ExampleAddHearingModal";
 
 // The fixture has no Full Board on the 8th, so one is added to show a
-// disabled board-session tile beside the disabled facilities.
+// disabled board session beside the disabled facilities.
 const fullBoard = september2026MonthDetail.entries.find(
   ({ slotKey }) => slotKey === "FULL_BOARD",
 );
@@ -34,13 +34,14 @@ const entriesWithFullBoardOn8 = [
 
 export default {};
 
-// Full Board, ACC and Greeley are already on September 8, so their tile and menu items are disabled.
+// Full Board, ACC and Greeley are already on September 8, so their options
+// are disabled.
 export const Default = () => (
   <ExampleAddHearingModal
     config={september2026Config}
     month={september2026MonthDetail}
     entries={entriesWithFullBoardOn8}
     initialDay="2026-09-08"
-    openFacilities
+    openMenu
   />
 );

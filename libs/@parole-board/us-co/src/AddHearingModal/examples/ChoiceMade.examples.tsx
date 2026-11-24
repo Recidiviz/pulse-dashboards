@@ -25,7 +25,7 @@ import { ExampleAddHearingModal } from "./support/ExampleAddHearingModal";
 
 export default {};
 
-// Full Board chosen, which leaves the Facilities toggle unchosen.
+// Full Board chosen in the Hearing select. Choosing another option replaces it.
 export const Default = () => (
   <ExampleAddHearingModal
     config={september2026Config}

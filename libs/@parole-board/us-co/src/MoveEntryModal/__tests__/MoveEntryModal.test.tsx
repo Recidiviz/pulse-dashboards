@@ -98,12 +98,12 @@ describe("MoveEntryModal", () => {
   it("starts on the current day, marks it and disables the move until another day is chosen", async () => {
     const { onMove } = renderModal();
 
-    const current = day("September 15 (current day)");
+    const current = day("Tuesday, September 15 (current day)");
     expect(current).toBeChecked();
     expect(screen.getByText("Now")).toBeInTheDocument();
     expect(moveButton()).toBeDisabled();
 
-    await userEvent.click(day("September 21"));
+    await userEvent.click(day("Monday, September 21"));
 
     expect(moveButton()).toHaveTextContent("Move to September 21");
     expect(moveButton()).toBeEnabled();
@@ -118,18 +118,18 @@ describe("MoveEntryModal", () => {
   it("disables weekends and days that already have the label, saying why", () => {
     renderModal();
 
-    expect(day("September 16 (already has CCF)")).toBeDisabled();
-    expect(day("September 19")).toBeDisabled();
-    expect(day("September 20")).toBeDisabled();
-    expect(day("September 17")).toBeEnabled();
-    expect(day("September 21")).toBeEnabled();
+    expect(day("Wednesday, September 16 (already has CCF)")).toBeDisabled();
+    expect(day("Saturday, September 19")).toBeDisabled();
+    expect(day("Sunday, September 20")).toBeDisabled();
+    expect(day("Thursday, September 17")).toBeEnabled();
+    expect(day("Monday, September 21")).toBeEnabled();
   });
 
   it("never disables the current day, even if alreadyOn lists it", () => {
     renderModal({ alreadyOn: { "2026-09-15": ["CCF"] } });
 
-    expect(day(/^September 15/)).toBeEnabled();
-    expect(day(/^September 15/)).toBeChecked();
+    expect(day(/^Tuesday, September 15/)).toBeEnabled();
+    expect(day(/^Tuesday, September 15/)).toBeChecked();
   });
 
   it("moves several hearings on different days, with no day chosen at first", async () => {
@@ -148,9 +148,11 @@ describe("MoveEntryModal", () => {
     expect(screen.queryByText("Now")).toBeNull();
     expect(moveButton()).toHaveTextContent("Move to…");
     expect(moveButton()).toBeDisabled();
-    expect(day("September 22 (already has FCF and AVCF)")).toBeDisabled();
+    expect(
+      day("Tuesday, September 22 (already has FCF and AVCF)"),
+    ).toBeDisabled();
 
-    await userEvent.click(day("September 15"));
+    await userEvent.click(day("Tuesday, September 15"));
     await userEvent.click(moveButton());
 
     await waitFor(() =>
@@ -181,13 +183,13 @@ describe("MoveEntryModal", () => {
     const { onMove } = renderModal();
 
     await waitFor(() =>
-      expect(day("September 15 (current day)")).toHaveFocus(),
+      expect(day("Tuesday, September 15 (current day)")).toHaveFocus(),
     );
 
     // The 16th already has CCF, so the arrow key skips to the 17th.
     await userEvent.keyboard("{ArrowRight}");
-    expect(day("September 17")).toHaveFocus();
-    expect(day("September 17")).toBeChecked();
+    expect(day("Thursday, September 17")).toHaveFocus();
+    expect(day("Thursday, September 17")).toBeChecked();
 
     await userEvent.tab();
     await userEvent.tab();
@@ -202,14 +204,14 @@ describe("MoveEntryModal", () => {
   it("focuses the first open day on open when no day is chosen", async () => {
     renderModal({ labels: ["FCF", "CCF"], currentDate: null });
 
-    await waitFor(() => expect(day("September 1")).toHaveFocus());
+    await waitFor(() => expect(day("Tuesday, September 1")).toHaveFocus());
   });
 
   it("waits while the move runs: every control is disabled and Escape does nothing", async () => {
     const { onCancel } = renderModal({
       onMove: () => new Promise(() => undefined),
     });
-    await userEvent.click(day("September 21"));
+    await userEvent.click(day("Monday, September 21"));
 
     await userEvent.click(moveButton());
 
@@ -237,9 +239,9 @@ describe("MoveEntryModal", () => {
 
   it("moves with Enter on a day", async () => {
     const { onMove } = renderModal();
-    await userEvent.click(day("September 21"));
+    await userEvent.click(day("Monday, September 21"));
 
-    fireEvent.keyDown(day("September 21"), { key: "Enter" });
+    fireEvent.keyDown(day("Monday, September 21"), { key: "Enter" });
 
     await waitFor(() =>
       expect(onMove).toHaveBeenCalledExactlyOnceWith("2026-09-21"),
@@ -253,7 +255,7 @@ describe("MoveEntryModal", () => {
       alreadyOn: {},
     });
 
-    expect(day("September 21 (would have CCF twice)")).toBeDisabled();
+    expect(day("Monday, September 21 (would have CCF twice)")).toBeDisabled();
     expect(
       screen
         .getAllByRole("radio")
@@ -266,14 +268,14 @@ describe("MoveEntryModal", () => {
     renderModal({
       onMove: () => Promise.reject(new Error("Network error")),
     });
-    await userEvent.click(day("September 21"));
+    await userEvent.click(day("Monday, September 21"));
 
     await userEvent.click(moveButton());
 
     expect(await within(dialog()).findByRole("alert")).toHaveTextContent(
       MOVE_FAILED_MESSAGE,
     );
-    expect(day("September 21")).toBeChecked();
+    expect(day("Monday, September 21")).toBeChecked();
     expect(moveButton()).toBeEnabled();
     await waitFor(() => expect(moveButton()).toHaveFocus());
   });
@@ -283,7 +285,7 @@ describe("MoveEntryModal", () => {
       onMove: () =>
         Promise.reject(calendarApiError("BAD_REQUEST", "Pick a weekday.")),
     });
-    await userEvent.click(day("September 21"));
+    await userEvent.click(day("Monday, September 21"));
 
     await userEvent.click(moveButton());
 
@@ -309,7 +311,7 @@ describe("MoveEntryModal", () => {
 
   it("has no axe violations with an error", async () => {
     renderModal({ onMove: () => Promise.reject(new Error("Network error")) });
-    await userEvent.click(day("September 21"));
+    await userEvent.click(day("Monday, September 21"));
     await userEvent.click(moveButton());
     await within(dialog()).findByRole("alert");
 

@@ -23,7 +23,11 @@ import type {
   EntryDto,
   YearMonthOption,
 } from "~@parole-board/common";
-import { CalendarGrid, useCalendarConfig } from "~@parole-board/common";
+import {
+  CALENDAR_FIRST_DAY,
+  CalendarGrid,
+  useCalendarConfig,
+} from "~@parole-board/common";
 
 import { formatMonthYear } from "../model/month";
 import { useStableList } from "../model/useStableList";
@@ -114,7 +118,7 @@ export function MonthCalendar({
       holidays={gridHolidays}
       view={narrow ? "list" : "month"}
       timeZone={config.calendar.timezone}
-      firstDay={0}
+      firstDay={CALENDAR_FIRST_DAY}
       cancelledTag="text"
       readOnly={readOnly}
       allowedWeekdays={config.calendar.allowedWeekdays}
