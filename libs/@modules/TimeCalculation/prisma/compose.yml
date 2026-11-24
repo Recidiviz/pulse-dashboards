@@ -1,0 +1,26 @@
+name: "modules-TimeCalculation-prisma"
+services:
+  db:
+    image: postgres:17
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=module-TimeCalculation-us_az
+    ports:
+      - 6582:5432
+    volumes:
+      - postgres_data:/var/lib/postgresql/data/
+      - ./init:/docker-entrypoint-initdb.d:ro
+  test-db:
+    image: postgres:17
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=module-TimeCalculation-test
+    ports:
+      - 6583:5432
+    volumes:
+      - postgres_data:/var/lib/postgresql/test-data/
+
+volumes:
+  postgres_data:

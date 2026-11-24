@@ -1,0 +1,24 @@
+{
+  "name": "@modules/TimeCalculation/prisma",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/@modules/TimeCalculation/prisma/src",
+  "projectType": "library",
+  "tags": ["scope:server"],
+  "metadata": {
+    "sops-env": {
+      "override-sops-env-project": "@modules/server"
+    }
+  },
+  "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "commands": [
+          "tsc -p ./tsconfig.lib.json",
+          "tsc -p ./tsconfig.spec.json"
+        ],
+        "cwd": "{projectRoot}"
+      }
+    }
+  }
+}

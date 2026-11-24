@@ -64,6 +64,21 @@
           },
           {
             "glob": "prisma/**/*.prisma",
+            "input": "{workspaceRoot}/libs/@modules/TimeCalculation/prisma",
+            "output": "modules/TimeCalculation"
+          },
+          {
+            "glob": "prisma.config.ts",
+            "input": "{workspaceRoot}/libs/@modules/TimeCalculation/prisma",
+            "output": "modules/TimeCalculation"
+          },
+          {
+            "glob": "prisma/migrations/**/*",
+            "input": "{workspaceRoot}/libs/@modules/TimeCalculation/prisma",
+            "output": "modules/TimeCalculation"
+          },
+          {
+            "glob": "prisma/**/*.prisma",
             "input": "{workspaceRoot}/libs/@modules/UserSettings/prisma",
             "output": "modules/UserSettings"
           },
@@ -144,6 +159,10 @@
         },
         {
           "projects": ["@modules/Classification/prisma"],
+          "target": "prisma-generate"
+        },
+        {
+          "projects": ["@modules/TimeCalculation/prisma"],
           "target": "prisma-generate"
         },
         {
