@@ -354,6 +354,7 @@ const workingReactConfig = getWorkingReactConfig();
 export const designSystemRestrictedImports = {
   name: "@recidiviz/design-system",
   importNames: [
+    "Assets",
     "Button",
     "palette",
     "Dropdown",

@@ -15,9 +15,10 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Assets } from "@recidiviz/design-system";
 import React from "react";
 import styled from "styled-components";
+
+import { Assets } from "~design-system";
 
 const LogoImg = styled.img`
   width: auto;

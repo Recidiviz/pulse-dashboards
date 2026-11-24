@@ -26,12 +26,6 @@ const testDoubles = vi.hoisted(() => ({
   logout: vi.fn(),
 }));
 
-vi.mock("@recidiviz/design-system", () => ({
-  Assets: {
-    LOGO: "recidiviz-logo.png",
-  },
-}));
-
 vi.mock("../../../../datastores/IdahoTHStoreContext", () => ({
   useIdahoTHStore: () => ({
     rootStore: {

@@ -16,5 +16,6 @@
 // =============================================================================
 
 // export public library API here
+export * from "./assets";
 export * from "./components";
 export * from "./styles";
