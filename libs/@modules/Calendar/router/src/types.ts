@@ -306,23 +306,28 @@ export interface UnpublishResult<Kind extends string = string>
   revision: number;
 }
 
-/** The output of entries.add, cancel and uncancel. */
+/** The output of entries.add. */
 export interface EntryMutationResult<Kind extends string = string>
   extends MonthWriteResult<Kind> {
   entry: EntryDto<Kind>;
   monthRevision: number;
 }
 
-/** The output of entries.move: every entry it was given, in input order. */
-export interface MoveEntriesResult<Kind extends string = string>
+/**
+ * The output of entries.move, cancel and uncancel: every entry it was given,
+ * in input order.
+ */
+export interface EntriesMutationResult<Kind extends string = string>
   extends MonthWriteResult<Kind> {
   entries: EntryDto<Kind>[];
   monthRevision: number;
 }
 
-export interface DeleteEntryResult<Kind extends string = string>
+/** The output of entries.delete. */
+export interface DeleteEntriesResult<Kind extends string = string>
   extends MonthWriteResult<Kind> {
-  deletedEntryId: string;
+  /** Every entry it was given, in input order. */
+  deletedEntryIds: string[];
   monthRevision: number;
 }
 

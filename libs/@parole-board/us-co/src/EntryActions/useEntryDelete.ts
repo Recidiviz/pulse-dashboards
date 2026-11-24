@@ -23,12 +23,13 @@ import {
   getCalendarErrorCode,
   getCalendarErrorMessage,
   STALE_CALENDAR_CODES,
-  useDeleteEntry,
+  useDeleteEntries,
   useParoleBoardHost,
+  useReportError,
 } from "~@parole-board/common";
 
 import { canDeleteEntry } from "../model/canDeleteEntry";
-import { formatMonthDay } from "../model/month";
+import { describeEntries, selectionKey } from "../model/entrySelection";
 import type { EntryActionsProps } from "./EntryActions";
 
 /** The toast's id, so a second delete's toast replaces the first one's. */
@@ -37,13 +38,13 @@ export const DELETE_TOAST_ID = "pb-calendar-entry-delete";
 export const DELETE_FAILED_MESSAGE =
   "We couldn't delete this. Try again or contact Recidiviz support.";
 
-/** The entry as it was when the question opened. */
+/** The selection as it was when the question opened. */
 type DeleteTarget = {
-  entryId: string;
-  expectedVersion: number;
-  label: string;
-  date: string;
-  kind: string;
+  /** The selection's key, to tell when it changes. */
+  key: string;
+  entries: { entryId: string; expectedVersion: number; kind: string }[];
+  /** The toast's name for them, such as "FCF from September 14". */
+  what: string;
 };
 
 /** The EntryActions props that run the delete. */
@@ -59,39 +60,46 @@ export type EntryDeleteProps = Pick<
 >;
 
 /**
- * Runs "Delete hearing" for the selected entry: the inline question, the
- * entries.delete request and its outcome. Call it from a component that
- * stays mounted while the month is shown. The outcome's toast and analytics
- * event run even if that component unmounts first, as when the editor
- * switches to an empty month while the request runs.
+ * Runs "Delete hearing" for the selected entry, or "Delete 3 hearings" for
+ * several: the inline question, the entries.delete request and its outcome.
+ * One request carries the whole selection, and the server deletes every
+ * entry or none. Call it from a component that stays mounted while the month
+ * is shown. The outcome's toast and analytics events run even if that
+ * component unmounts first, as when the editor switches to an empty month
+ * while the request runs.
  *
- * The question records the entry's id and version when it opens, and
- * "Delete" sends that version even if a refetch has changed the entry since,
- * so the server rejects a delete of an entry the editor hasn't seen (Spec D).
- * Selecting another entry, or none, closes the question.
+ * The delete shows only when every selected entry's kind is deletable. The
+ * question records the entries' ids and versions when it opens, and "Delete"
+ * sends those versions even if a refetch has changed an entry since, so the
+ * server rejects a delete of an entry the editor hasn't seen (Spec D).
+ * Changing the selection closes the question.
  *
- * On success useDeleteEntry stores the month the server returned before the
+ * On success useDeleteEntries stores the month the server returned before the
  * request resolves, and a failure that means the editor's copy is stale
  * (STALE_CALENDAR_CODES) refetches the month first, so when the outcome
  * below runs the grid already shows the server's state.
  *
- * - Success sends trackPbPublicCalendarHearingDeleted, toasts "Deleted FCF
- *   from September 14", clears the selection and moves focus to the month's
- *   title, since the action bar goes away with the selection.
+ * - Success sends one trackPbPublicCalendarHearingDeleted per entry, toasts
+ *   "Deleted FCF from September 14", or "Deleted 3 hearings" with " from
+ *   September 14" only when they share the day, clears the selection and
+ *   moves focus to the month's title, since the action bar goes away with
+ *   the selection.
  * - CONFLICT, NOT_FOUND and PRECONDITION_FAILED close the question and toast
- *   the server's message. Focus returns to "Delete hearing", or moves to the
- *   title when the refetch removed the entry. PRECONDITION_FAILED also clears
- *   the selection and moves focus to the title, since the month is locked.
+ *   the server's message. Focus returns to the delete button, or moves to the
+ *   title when the refetch changed the selection. PRECONDITION_FAILED also
+ *   clears the selection and moves focus to the title, since the month is
+ *   locked.
  * - Any other failure keeps the question open with DELETE_FAILED_MESSAGE, so
  *   the editor can try again.
  *
  * Args:
- *   month: The month shown, for the analytics event.
- *   selected: The one selected entry, or null with none or several selected.
+ *   month: The month shown, for the analytics events.
+ *   selected: The selected entries, or none when the month can't be changed.
  *   clearSelection: Clears the month's selection.
  *   focusTitle: Moves focus to the month's title.
  *
- * Returns the EntryActions props for selected, or null when it's null.
+ * Returns the EntryActions props for selected, or null when nothing is
+ * selected.
  */
 export function useEntryDelete({
   month,
@@ -100,53 +108,62 @@ export function useEntryDelete({
   focusTitle,
 }: {
   month: YearMonthOption;
-  selected: EntryDto | null;
+  selected: readonly EntryDto[];
   clearSelection: () => void;
   focusTitle: () => void;
 }): EntryDeleteProps | null {
-  const deleteEntry = useDeleteEntry();
+  const deleteEntries = useDeleteEntries();
   const { analyticsStore } = useParoleBoardHost();
+  const reportError = useReportError();
   const [target, setTarget] = useState<DeleteTarget | null>(null);
   const [failed, setFailed] = useState(false);
+  const key = selectionKey(selected);
   // Read when a request settles, which can be several renders after it
   // started.
-  const selectedIdRef = useRef<string | null>(null);
+  const selectedKeyRef = useRef(key);
   useEffect(() => {
-    selectedIdRef.current = selected?.id ?? null;
+    selectedKeyRef.current = key;
   });
 
   // Closes the question during render rather than in an effect, so it never
-  // shows for an entry it wasn't opened for.
-  if (target && target.entryId !== selected?.id) {
+  // shows for a selection it wasn't opened for.
+  if (target && target.key !== key) {
     setTarget(null);
     setFailed(false);
   }
 
-  if (!selected) return null;
+  if (selected.length === 0) return null;
 
-  const confirming = target?.entryId === selected.id;
-  const deleting = confirming && deleteEntry.isPending;
+  const confirming = target?.key === key;
+  const deleting = confirming && deleteEntries.isPending;
 
   const close = () => {
     setTarget(null);
     setFailed(false);
   };
 
-  const onSuccess = ({ label, date, kind }: DeleteTarget) => {
-    analyticsStore.trackPbPublicCalendarHearingDeleted({
-      year: month.year,
-      month: month.month,
-      kind,
-    });
-    toast(`Deleted ${label} from ${formatMonthDay(date)}`, {
-      id: DELETE_TOAST_ID,
-    });
+  const onSuccess = ({ entries, what }: DeleteTarget) => {
+    // The delete has succeeded, so a throw here is reported rather than
+    // shown as a failed delete, which trying again would turn into a
+    // NOT_FOUND.
+    try {
+      for (const { kind } of entries) {
+        analyticsStore.trackPbPublicCalendarHearingDeleted({
+          year: month.year,
+          month: month.month,
+          kind,
+        });
+      }
+    } catch (error) {
+      reportError(error);
+    }
+    toast(`Deleted ${what}`, { id: DELETE_TOAST_ID });
     close();
     clearSelection();
     focusTitle();
   };
 
-  const onError = ({ entryId }: DeleteTarget, error: unknown) => {
+  const onError = (deleted: DeleteTarget, error: unknown) => {
     const code = getCalendarErrorCode(error);
     if (!code || !STALE_CALENDAR_CODES.has(code)) {
       setFailed(true);
@@ -162,42 +179,51 @@ export function useEntryDelete({
       focusTitle();
       return;
     }
-    // With the entry still selected, EntryActions returns focus to "Delete
-    // hearing"; without it, the action bar has gone.
-    if (selectedIdRef.current !== entryId) focusTitle();
+    // With the same entries still selected, EntryActions returns focus to
+    // the delete button; otherwise the refetch dropped one of them and the
+    // button may have gone.
+    if (selectedKeyRef.current !== deleted.key) focusTitle();
   };
 
   const confirm = () => {
-    if (!target || deleteEntry.isPending) return;
-    const { entryId, expectedVersion } = target;
+    if (!target || deleteEntries.isPending) return;
     setFailed(false);
     // mutateAsync rather than mutate's callbacks, which React Query skips
     // once the calling component has unmounted.
-    deleteEntry.mutateAsync({ entryId, expectedVersion }).then(
-      () => onSuccess(target),
-      (error: unknown) => onError(target, error),
-    );
+    deleteEntries
+      .mutateAsync({
+        entries: target.entries.map(({ entryId, expectedVersion }) => ({
+          entryId,
+          expectedVersion,
+        })),
+      })
+      .then(
+        () => onSuccess(target),
+        (error: unknown) => onError(target, error),
+      );
   };
 
   return {
-    canDelete: canDeleteEntry(selected),
+    canDelete: selected.every(canDeleteEntry),
     confirming,
     deleting,
     deleteError: confirming && failed ? DELETE_FAILED_MESSAGE : undefined,
     onDeleteRequest: () => {
-      if (deleteEntry.isPending) return;
+      if (deleteEntries.isPending) return;
       setFailed(false);
       setTarget({
-        entryId: selected.id,
-        expectedVersion: selected.version,
-        label: selected.label,
-        date: selected.date,
-        kind: selected.kind.code,
+        key,
+        entries: selected.map((entry) => ({
+          entryId: entry.id,
+          expectedVersion: entry.version,
+          kind: entry.kind.code,
+        })),
+        what: describeEntries(selected, "hearing", "from"),
       });
     },
     onDeleteConfirm: confirm,
     onDeleteCancel: () => {
-      if (!deleteEntry.isPending) close();
+      if (!deleteEntries.isPending) close();
     },
   };
 }

@@ -490,8 +490,7 @@ describe("Calendar.usCo.paroleBoard.admin.entries.delete", () => {
     expectedVersion: number,
   ) {
     return client.Calendar.usCo.paroleBoard.admin.entries.delete.mutate({
-      entryId,
-      expectedVersion,
+      entries: [{ entryId, expectedVersion }],
     });
   }
 
@@ -501,7 +500,7 @@ describe("Calendar.usCo.paroleBoard.admin.entries.delete", () => {
     const result = await remove(client, existing.id, 1);
 
     expect(result).toMatchObject({
-      deletedEntryId: existing.id,
+      deletedEntryIds: [existing.id],
       monthRevision: 4,
     });
     expect(await entryDates(draft.id)).toEqual([]);
@@ -645,6 +644,152 @@ describe("Calendar.usCo.paroleBoard.admin.entries.delete", () => {
   });
 });
 
+describe("Calendar.usCo.paroleBoard.admin.entries.delete with several entries", () => {
+  let siteB: Awaited<ReturnType<typeof createEntry>>;
+  let fullBoard: Awaited<ReturnType<typeof createEntry>>;
+
+  beforeEach(async () => {
+    siteB = await createEntry(
+      seeded,
+      draft.id,
+      "2026-09-15",
+      "HEARING",
+      "SITE_B",
+    );
+    fullBoard = await createEntry(
+      seeded,
+      draft.id,
+      "2026-09-18",
+      "FULL_BOARD",
+      null,
+    );
+  });
+
+  /** Deletes entries, each given as [id, expectedVersion], together. */
+  function removeMany(
+    client: TRPCClient<typeof usCoTestRouter>,
+    entries: [string, number][],
+  ) {
+    return client.Calendar.usCo.paroleBoard.admin.entries.delete.mutate({
+      entries: entries.map(([entryId, expectedVersion]) => ({
+        entryId,
+        expectedVersion,
+      })),
+    });
+  }
+
+  it("deletes every entry in one write with one revision bump", async () => {
+    const client = await initUsCoClient(coEditor);
+
+    const result = await removeMany(client, [
+      [fullBoard.id, 1],
+      [existing.id, 1],
+    ]);
+
+    expect(result).toMatchObject({
+      deletedEntryIds: [fullBoard.id, existing.id],
+      monthRevision: 4,
+    });
+    expect(result.month.entries.map(({ id }) => id)).toEqual([siteB.id]);
+    expect(await entryDates(draft.id)).toEqual(["2026-09-15 HEARING:SITE_B"]);
+    expect((await readMonth(draft.id)).revision).toBe(4);
+  });
+
+  it("is CONFLICT when one version is stale, and deletes nothing", async () => {
+    await testPrismaClient.calendarEntry.update({
+      where: { id: siteB.id },
+      data: { version: 2 },
+    });
+    const client = await initUsCoClient(coEditor);
+
+    await expect(
+      removeMany(client, [
+        [existing.id, 1],
+        [siteB.id, 1],
+      ]),
+    ).rejects.toMatchObject({ data: { code: "CONFLICT" } });
+    expect(await entryDates(draft.id)).toEqual([
+      "2026-09-14 HEARING:SITE_A",
+      "2026-09-15 HEARING:SITE_B",
+      "2026-09-18 FULL_BOARD",
+    ]);
+    expect((await readMonth(draft.id)).revision).toBe(3);
+  });
+
+  it("is BAD_REQUEST for entries from two months, and deletes nothing", async () => {
+    const august = await createEntry(
+      seeded,
+      published.id,
+      "2026-08-07",
+      "FULL_BOARD",
+      null,
+    );
+    const client = await initUsCoClient(coEditor);
+
+    await expect(
+      removeMany(client, [
+        [existing.id, 1],
+        [august.id, 1],
+      ]),
+    ).rejects.toMatchObject({
+      message: "Pick entries from one month.",
+      data: { code: "BAD_REQUEST" },
+    });
+    expect(await entryDates(draft.id)).toHaveLength(3);
+    expect(await entryDates(published.id)).toEqual(["2026-08-07 FULL_BOARD"]);
+  });
+
+  it("is NOT_FOUND when one entry is gone, and deletes nothing", async () => {
+    await testPrismaClient.calendarEntry.delete({ where: { id: siteB.id } });
+    const client = await initUsCoClient(coEditor);
+
+    await expect(
+      removeMany(client, [
+        [existing.id, 1],
+        [siteB.id, 1],
+      ]),
+    ).rejects.toMatchObject({ data: { code: "NOT_FOUND" } });
+    expect(await entryDates(draft.id)).toHaveLength(2);
+    expect((await readMonth(draft.id)).revision).toBe(3);
+  });
+
+  it("rolls back entries it already deleted when a later one fails inside the transaction", async () => {
+    // A trigger fails the delete of the second entry, after the first one's
+    // delete has run in the same transaction.
+    await testPrismaClient.$executeRawUnsafe(`
+      CREATE FUNCTION test_fail_entry_delete() RETURNS trigger AS $$
+      BEGIN RAISE EXCEPTION 'test failure'; END;
+      $$ LANGUAGE plpgsql`);
+    await testPrismaClient.$executeRawUnsafe(`
+      CREATE TRIGGER test_fail_entry_delete BEFORE DELETE ON "CalendarEntry"
+      FOR EACH ROW WHEN (OLD."id" = '${siteB.id}')
+      EXECUTE FUNCTION test_fail_entry_delete()`);
+    const client = await initUsCoClient(coEditor);
+
+    try {
+      await expect(
+        removeMany(client, [
+          [existing.id, 1],
+          [siteB.id, 1],
+        ]),
+      ).rejects.toMatchObject({ data: { code: "INTERNAL_SERVER_ERROR" } });
+    } finally {
+      await testPrismaClient.$executeRawUnsafe(
+        `DROP TRIGGER test_fail_entry_delete ON "CalendarEntry"`,
+      );
+      await testPrismaClient.$executeRawUnsafe(
+        `DROP FUNCTION test_fail_entry_delete()`,
+      );
+    }
+    expect(await entryDates(draft.id)).toEqual([
+      "2026-09-14 HEARING:SITE_A",
+      "2026-09-15 HEARING:SITE_B",
+      "2026-09-18 FULL_BOARD",
+    ]);
+    expect((await readMonth(draft.id)).revision).toBe(3);
+  });
+});
+
 describe("calendar and state isolation", () => {
   let otherMonth: Awaited<ReturnType<typeof createMonth>>;
   let otherEntry: Awaited<ReturnType<typeof createEntry>>;
@@ -710,8 +855,7 @@ describe("calendar and state isolation", () => {
 
     await expect(
       client.Calendar.usCo.paroleBoard.admin.entries.delete.mutate({
-        entryId: otherEntry.id,
-        expectedVersion: 1,
+        entries: [{ entryId: otherEntry.id, expectedVersion: 1 }],
       }),
     ).rejects.toMatchObject({ data: { code: "NOT_FOUND" } });
     await expectOtherCalendarUnchanged();
@@ -722,8 +866,7 @@ describe("calendar and state isolation", () => {
 
     await expect(
       client.Calendar.usCo.paroleBoard.admin.entries.delete.mutate({
-        entryId: otherEntry.id,
-        expectedVersion: 1,
+        entries: [{ entryId: otherEntry.id, expectedVersion: 1 }],
       }),
     ).rejects.toMatchObject({ data: { code: "FORBIDDEN" } });
     await expectOtherCalendarUnchanged();

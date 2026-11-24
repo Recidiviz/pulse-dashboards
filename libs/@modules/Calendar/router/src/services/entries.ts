@@ -18,7 +18,7 @@
 import { TRPCError } from "@trpc/server";
 import assertNever from "assert-never";
 
-import type { CalendarPrismaClient } from "~@modules/Calendar/prisma";
+import type { CalendarPrismaClient, Prisma } from "~@modules/Calendar/prisma";
 import {
   assertCancellable,
   assertEntryShape,
@@ -43,11 +43,11 @@ import { fromDbDate, toDbDate } from "../db/dates";
 import { isPrismaErrorCode } from "../errors";
 import type { ResolvedCalendar } from "../procedures";
 import type {
-  DeleteEntryResult,
+  DeleteEntriesResult,
+  EntriesMutationResult,
   EntryDto,
   EntryMutationResult,
   MonthDetail,
-  MoveEntriesResult,
 } from "../types";
 import {
   assertMonthIsDraft,
@@ -115,36 +115,102 @@ const entryMonthSelect = {
 } as const;
 
 /**
- * Loads an entry with its kind, resource and month, through the caller's
- * calendar, so another calendar's entry id is NOT_FOUND like a missing one.
- */
-async function findEntryForWrite(
-  prisma: CalendarPrismaClient,
-  calendarId: string,
-  entryId: string,
-) {
-  const entry = await prisma.calendarEntry.findFirst({
-    where: { id: entryId, month: { calendarId } },
-    include: { ...entryInclude, month: entryMonthSelect },
-  });
-  if (!entry) throw entryNotFoundError();
-  return entry;
-}
-
-/**
- * Loads entries like findEntryForWrite, by id. An id that is missing or in
- * another calendar has no key in the map.
+ * Loads entries with their kind, resource and month, by id, through the
+ * caller's calendar. An id that is missing or in another calendar has no key
+ * in the map, so another calendar's entry is NOT_FOUND like a missing one.
  */
 async function findEntriesForWrite(
   prisma: CalendarPrismaClient,
   calendarId: string,
-  entryIds: string[],
+  entryIds: readonly string[],
 ) {
   const rows = await prisma.calendarEntry.findMany({
-    where: { id: { in: entryIds }, month: { calendarId } },
+    where: { id: { in: [...entryIds] }, month: { calendarId } },
     include: { ...entryInclude, month: entryMonthSelect },
   });
   return new Map(rows.map((row) => [row.id, row]));
+}
+
+/** An entry a list write targets, with the version the editor saw. */
+interface EntryVersion {
+  entryId: string;
+  expectedVersion: number;
+}
+
+/**
+ * Loads the entries a list write targets, in input order, each with its
+ * expectedVersion, and the one month they're in. A missing entry is
+ * NOT_FOUND, and entries in several months are BAD_REQUEST. The caller then
+ * checks the month's status and the entries' kinds and versions.
+ */
+async function findEntriesInOneMonth(
+  prisma: CalendarPrismaClient,
+  calendarId: string,
+  input: readonly EntryVersion[],
+) {
+  const found = await findEntriesForWrite(
+    prisma,
+    calendarId,
+    input.map(({ entryId }) => entryId),
+  );
+  const targets = input.map(({ entryId, expectedVersion }) => {
+    const entry = found.get(entryId);
+    if (!entry) throw entryNotFoundError();
+    return { entry, expectedVersion };
+  });
+  const { month } = targets[0].entry;
+  if (targets.some(({ entry }) => entry.month.id !== month.id)) {
+    throw entriesInSeveralMonthsError();
+  }
+  return { targets, month };
+}
+
+/** Throws CONFLICT when any entry's version isn't the one the editor saw. */
+function assertVersions(
+  targets: readonly { entry: { version: number }; expectedVersion: number }[],
+): void {
+  if (
+    targets.some(
+      ({ entry, expectedVersion }) => entry.version !== expectedVersion,
+    )
+  ) {
+    throw entryVersionConflictError();
+  }
+}
+
+/**
+ * Inside a list write's transaction, throws NOT_FOUND when another editor
+ * has deleted one of the entries the write leaves as they are, so the write
+ * rolls back. The month row is locked by then, so none can go before the
+ * month is read.
+ */
+async function assertEntriesRemain(
+  tx: Prisma.TransactionClient,
+  monthId: string,
+  ids: readonly string[],
+): Promise<void> {
+  if (ids.length === 0) return;
+  const remaining = await tx.calendarEntry.count({
+    where: { id: { in: [...ids] }, monthId },
+  });
+  if (remaining !== ids.length) throw entryNotFoundError();
+}
+
+/**
+ * The entry classifyEntryMutationError names after a list write failed: one
+ * that another editor deleted, so NOT_FOUND, or else the first one written,
+ * which is still there with a new version, so CONFLICT.
+ */
+async function failedEntryId(
+  prisma: CalendarPrismaClient,
+  calendarId: string,
+  e: unknown,
+  ids: readonly string[],
+): Promise<string> {
+  const remaining = isPrismaErrorCode(e, "P2025")
+    ? await findEntriesForWrite(prisma, calendarId, ids)
+    : null;
+  return ids.find((id) => remaining && !remaining.has(id)) ?? ids[0];
 }
 
 /**
@@ -349,55 +415,65 @@ export async function addEntry<Kind extends string>(
 }
 
 /**
- * Hard-deletes an entry from a DRAFT month when expectedVersion is its version.
- * An entry whose entry type isn't deletable, such as Colorado's Business
- * Meetings, can only be cancelled. A PUBLISHED month is locked, so the delete
- * is PRECONDITION_FAILED until an editor clicks Edit month. It returns the
- * entry's month after the delete.
+ * Hard-deletes one entry, or several the editor selected, from a DRAFT month,
+ * in one transaction with one revision bump: every entry is deleted or none
+ * is. The entries must be in one month, each expectedVersion must be its
+ * entry's version, and each entry's type must be deletable; an entry whose
+ * type isn't can only be cancelled. The first entry that fails a check names
+ * the error. A PUBLISHED month is locked, so the delete is
+ * PRECONDITION_FAILED until an editor clicks Edit month. It returns the
+ * entries' month after the delete.
  */
-export async function deleteEntry<Kind extends string>(
+export async function deleteEntries<Kind extends string>(
   prisma: CalendarPrismaClient,
   calendar: ResolvedCalendar<Kind>,
   email: string,
-  { entryId, expectedVersion }: { entryId: string; expectedVersion: number },
-): Promise<DeleteEntryResult<Kind>> {
+  input: { entries: readonly EntryVersion[] },
+): Promise<DeleteEntriesResult<Kind>> {
   const calendarId = calendar.id;
-  const entry = await prisma.calendarEntry.findFirst({
-    where: { id: entryId, month: { calendarId } },
-    select: {
-      monthId: true,
-      version: true,
-      kindId: true,
-      resource: { select: { label: true } },
-      month: { select: { year: true, month: true, status: true } },
-    },
-  });
-  if (!entry) throw entryNotFoundError();
-  assertMonthIsDraft(entry.month);
-  const kind = kindOf(kindsById(calendar.kinds), entry.kindId);
-  if (!kind.deletable) {
-    throw entryNotDeletableError(
-      entryLabel({ kind, resource: entry.resource }),
-    );
+  const kinds = kindsById(calendar.kinds);
+  const { targets, month } = await findEntriesInOneMonth(
+    prisma,
+    calendarId,
+    input.entries,
+  );
+  assertMonthIsDraft(month);
+  for (const { entry } of targets) {
+    const kind = kindOf(kinds, entry.kindId);
+    if (!kind.deletable) {
+      throw entryNotDeletableError(
+        entryLabel({ kind, resource: entry.resource }),
+      );
+    }
   }
-  if (entry.version !== expectedVersion) throw entryVersionConflictError();
+  assertVersions(targets);
 
-  const { monthId } = entry;
+  const ids = targets.map(({ entry }) => entry.id);
   try {
-    const { monthRevision, month } = await runMonthMutation(
+    const { monthRevision, month: updatedMonth } = await runMonthMutation(
       prisma,
-      { calendar, monthId, email },
+      { calendar, monthId: month.id, email },
       (tx) =>
-        tx.calendarEntry.delete({
-          where: { id: entryId, monthId, version: expectedVersion },
-        }),
+        // Prisma runs a transaction's queries one after another on its
+        // connection, so these deletes don't race each other.
+        Promise.all(
+          targets.map(({ entry, expectedVersion }) =>
+            tx.calendarEntry.delete({
+              where: {
+                id: entry.id,
+                monthId: month.id,
+                version: expectedVersion,
+              },
+            }),
+          ),
+        ),
     );
-    return { deletedEntryId: entryId, monthRevision, month };
+    return { deletedEntryIds: ids, monthRevision, month: updatedMonth };
   } catch (e) {
     return classifyEntryMutationError(prisma, e, {
       calendarId,
-      monthId,
-      entryId,
+      monthId: month.id,
+      entryId: await failedEntryId(prisma, calendarId, e, ids),
     });
   }
 }
@@ -418,35 +494,17 @@ export async function moveEntries<Kind extends string>(
   prisma: CalendarPrismaClient,
   calendar: ResolvedCalendar<Kind>,
   email: string,
-  input: {
-    entries: { entryId: string; expectedVersion: number }[];
-    newDate: string;
-  },
-): Promise<MoveEntriesResult<Kind>> {
+  input: { entries: readonly EntryVersion[]; newDate: string },
+): Promise<EntriesMutationResult<Kind>> {
   const calendarId = calendar.id;
   const { newDate } = input;
-  const found = await findEntriesForWrite(
+  const { targets: entries, month } = await findEntriesInOneMonth(
     prisma,
     calendarId,
-    input.entries.map(({ entryId }) => entryId),
+    input.entries,
   );
-  const entries = input.entries.map(({ entryId, expectedVersion }) => {
-    const entry = found.get(entryId);
-    if (!entry) throw entryNotFoundError();
-    return { entry, expectedVersion };
-  });
-  const { month } = entries[0].entry;
-  if (entries.some(({ entry }) => entry.month.id !== month.id)) {
-    throw entriesInSeveralMonthsError();
-  }
   assertMonthIsDraft(month);
-  if (
-    entries.some(
-      ({ entry, expectedVersion }) => entry.version !== expectedVersion,
-    )
-  ) {
-    throw entryVersionConflictError();
-  }
+  assertVersions(entries);
   if (!newDate.startsWith(monthDatePrefix(month))) {
     throw dateOutsideMonthError(month.year, month.month);
   }
@@ -473,13 +531,9 @@ export async function moveEntries<Kind extends string>(
   // unique key on (month, date, slot) still guards a concurrent add.
   const clash = await findSlotClash(prisma, month.id, newDate, entries);
   if (clash) throw duplicateEntryError(clash, newDate);
-  const stayingIds = [
-    ...new Set(
-      entries
-        .map(({ entry }) => entry.id)
-        .filter((id) => !toMove.some((entry) => entry.id === id)),
-    ),
-  ];
+  const stayingIds = entries
+    .map(({ entry }) => entry.id)
+    .filter((id) => !toMove.some((entry) => entry.id === id));
 
   try {
     const { monthRevision, month: updatedMonth } = await runMonthMutation(
@@ -505,15 +559,8 @@ export async function moveEntries<Kind extends string>(
           ),
         );
         // Entries already on newDate aren't written, so check that another
-        // editor hasn't deleted one since the read. The throw rolls the move
-        // back, and the month row is locked by now, so none can go before
-        // the month is read.
-        if (stayingIds.length > 0) {
-          const staying = await tx.calendarEntry.count({
-            where: { id: { in: stayingIds }, monthId: month.id },
-          });
-          if (staying !== stayingIds.length) throw entryNotFoundError();
-        }
+        // editor hasn't deleted one since the read.
+        await assertEntriesRemain(tx, month.id, stayingIds);
       },
     );
     return {
@@ -528,78 +575,106 @@ export async function moveEntries<Kind extends string>(
     const label = isPrismaErrorCode(e, "P2002")
       ? await findSlotClash(prisma, month.id, newDate, entries)
       : null;
-    const remaining = isPrismaErrorCode(e, "P2025")
-      ? await findEntriesForWrite(prisma, calendarId, ids)
-      : null;
     return classifyEntryMutationError(prisma, e, {
       calendarId,
       monthId: month.id,
-      entryId: ids.find((id) => remaining && !remaining.has(id)) ?? ids[0],
+      entryId: await failedEntryId(prisma, calendarId, e, ids),
       duplicate: { label: label ?? entryLabel(toMove[0]), date: newDate },
     });
   }
 }
 
 /**
- * Cancels (cancelled true) or uncancels an entry whose entry type is
- * cancellable, when expectedVersion is its version. An entry already in the
- * requested state comes back unchanged with no write, so the call is safe to
- * repeat; that's why cancel and uncancel are two procedures, not a toggle.
- * The month must be DRAFT: either call on a PUBLISHED month is
- * PRECONDITION_FAILED, even a repeat that would change nothing. It returns
- * the entry's month after the write, or as it is when nothing changed.
+ * Cancels (cancelled true) or uncancels one entry, or several the editor
+ * selected, in one transaction with one revision bump: every entry changes
+ * or none does. The entries must be in one month, each expectedVersion must
+ * be its entry's version, and each entry's type must be cancellable. The
+ * first entry that fails a check names the error. An entry already in the
+ * requested state comes back unchanged with no write, and a call that
+ * changes nothing writes nothing, so the call is safe to repeat; that's why
+ * cancel and uncancel are two procedures, not a toggle. The month must be
+ * DRAFT: either call on a PUBLISHED month is PRECONDITION_FAILED, even a
+ * repeat that would change nothing. It returns the entries' month after the
+ * write, or as it is when nothing changed.
  */
-export async function setEntryCancelled<Kind extends string>(
+export async function setEntriesCancelled<Kind extends string>(
   prisma: CalendarPrismaClient,
   calendar: ResolvedCalendar<Kind>,
   email: string,
-  input: { entryId: string; expectedVersion: number },
+  input: { entries: readonly EntryVersion[] },
   cancelled: boolean,
-): Promise<EntryMutationResult<Kind>> {
+): Promise<EntriesMutationResult<Kind>> {
   const calendarId = calendar.id;
   const kinds = kindsById(calendar.kinds);
-  const { entryId, expectedVersion } = input;
-  const entry = await findEntryForWrite(prisma, calendarId, entryId);
-  assertMonthIsDraft(entry.month);
+  const { targets, month } = await findEntriesInOneMonth(
+    prisma,
+    calendarId,
+    input.entries,
+  );
+  assertMonthIsDraft(month);
   // Uncancel checks the kind too, so both procedures refuse a kind that can't
   // be cancelled with the same error; only cancellable kinds are ever
   // cancelled.
-  try {
-    assertCancellable(kindOf(kinds, entry.kindId));
-  } catch (e) {
-    if (e instanceof InvalidEntryError) {
-      throw entryNotCancellableError(entryLabel(entry));
+  for (const { entry } of targets) {
+    try {
+      assertCancellable(kindOf(kinds, entry.kindId));
+    } catch (e) {
+      if (e instanceof InvalidEntryError) {
+        throw entryNotCancellableError(entryLabel(entry));
+      }
+      throw e;
     }
-    throw e;
   }
-  const { month } = entry;
-  if (entry.version !== expectedVersion) throw entryVersionConflictError();
-  if ((entry.cancelledAt !== null) === cancelled) {
+  assertVersions(targets);
+  const toChange = targets.filter(
+    ({ entry }) => (entry.cancelledAt !== null) !== cancelled,
+  );
+  if (toChange.length === 0) {
     const current = await readUnchangedMonth(prisma, calendar, month);
     return {
-      entry: unchangedEntryInMonth(current, entryId),
+      entries: targets.map(({ entry }) =>
+        unchangedEntryInMonth(current, entry.id),
+      ),
       monthRevision: current.revision,
       month: current,
     };
   }
+  const unchangedIds = targets
+    .filter((target) => !toChange.includes(target))
+    .map(({ entry }) => entry.id);
 
+  const ids = toChange.map(({ entry }) => entry.id);
   try {
     const { monthRevision, month: updatedMonth } = await runMonthMutation(
       prisma,
       { calendar, monthId: month.id, email },
-      (tx) =>
-        tx.calendarEntry.update({
-          where: { id: entryId, monthId: month.id, version: expectedVersion },
-          data: {
-            cancelledAt: cancelled ? new Date() : null,
-            cancelledByEmail: cancelled ? email : null,
-            version: { increment: 1 },
-            updatedByEmail: email,
-          },
-        }),
+      async (tx) => {
+        // Prisma runs a transaction's queries one after another on its
+        // connection, so these updates don't race each other.
+        await Promise.all(
+          toChange.map(({ entry, expectedVersion }) =>
+            tx.calendarEntry.update({
+              where: {
+                id: entry.id,
+                monthId: month.id,
+                version: expectedVersion,
+              },
+              data: {
+                cancelledAt: cancelled ? new Date() : null,
+                cancelledByEmail: cancelled ? email : null,
+                version: { increment: 1 },
+                updatedByEmail: email,
+              },
+            }),
+          ),
+        );
+        // Entries already in the requested state aren't written, so check
+        // that another editor hasn't deleted one since the read.
+        await assertEntriesRemain(tx, month.id, unchangedIds);
+      },
     );
     return {
-      entry: entryInMonth(updatedMonth, entryId),
+      entries: targets.map(({ entry }) => entryInMonth(updatedMonth, entry.id)),
       monthRevision,
       month: updatedMonth,
     };
@@ -607,7 +682,7 @@ export async function setEntryCancelled<Kind extends string>(
     return classifyEntryMutationError(prisma, e, {
       calendarId,
       monthId: month.id,
-      entryId,
+      entryId: await failedEntryId(prisma, calendarId, e, ids),
     });
   }
 }

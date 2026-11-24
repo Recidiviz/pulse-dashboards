@@ -77,8 +77,7 @@ const ADMIN_CALLS = {
     }),
   "admin.entries.delete": (t: Client) =>
     t.Calendar.usCo.paroleBoard.admin.entries.delete.mutate({
-      entryId: "entry-1",
-      expectedVersion: 1,
+      entries: [{ entryId: "entry-1", expectedVersion: 1 }],
     }),
   "admin.entries.move": (t: Client) =>
     t.Calendar.usCo.paroleBoard.admin.entries.move.mutate({
@@ -87,13 +86,11 @@ const ADMIN_CALLS = {
     }),
   "admin.entries.cancel": (t: Client) =>
     t.Calendar.usCo.paroleBoard.admin.entries.cancel.mutate({
-      entryId: "entry-1",
-      expectedVersion: 1,
+      entries: [{ entryId: "entry-1", expectedVersion: 1 }],
     }),
   "admin.entries.uncancel": (t: Client) =>
     t.Calendar.usCo.paroleBoard.admin.entries.uncancel.mutate({
-      entryId: "entry-1",
-      expectedVersion: 1,
+      entries: [{ entryId: "entry-1", expectedVersion: 1 }],
     }),
   "admin.config.get": (t: Client) =>
     t.Calendar.usCo.paroleBoard.admin.config.get.query(),

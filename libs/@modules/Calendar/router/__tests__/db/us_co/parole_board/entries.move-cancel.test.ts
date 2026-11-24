@@ -114,18 +114,40 @@ async function move(
   return { entry: entries[0], monthRevision, month };
 }
 
-function cancel(client: Client, entryId: string, version: number) {
+/** Cancels entries, each given as [id, expectedVersion], together. */
+function cancelMany(client: Client, entries: [string, number][]) {
   return client.Calendar.usCo.paroleBoard.admin.entries.cancel.mutate({
-    entryId,
-    expectedVersion: version,
+    entries: entries.map(([entryId, expectedVersion]) => ({
+      entryId,
+      expectedVersion,
+    })),
   });
 }
 
-function uncancel(client: Client, entryId: string, version: number) {
+/** Uncancels entries, each given as [id, expectedVersion], together. */
+function uncancelMany(client: Client, entries: [string, number][]) {
   return client.Calendar.usCo.paroleBoard.admin.entries.uncancel.mutate({
-    entryId,
-    expectedVersion: version,
+    entries: entries.map(([entryId, expectedVersion]) => ({
+      entryId,
+      expectedVersion,
+    })),
   });
+}
+
+/** Cancels one entry and returns it with the month and its revision. */
+async function cancel(client: Client, entryId: string, version: number) {
+  const { entries, monthRevision, month } = await cancelMany(client, [
+    [entryId, version],
+  ]);
+  return { entry: entries[0], monthRevision, month };
+}
+
+/** Uncancels one entry and returns it with the month and its revision. */
+async function uncancel(client: Client, entryId: string, version: number) {
+  const { entries, monthRevision, month } = await uncancelMany(client, [
+    [entryId, version],
+  ]);
+  return { entry: entries[0], monthRevision, month };
 }
 
 /** Marks an entry cancelled directly, as an earlier cancel would have. */
@@ -414,8 +436,7 @@ describe("Calendar.usCo.paroleBoard.admin.entries.move", () => {
     const results = await Promise.allSettled([
       move(client, siteASecond.id, 1, "2026-09-15"),
       client.Calendar.usCo.paroleBoard.admin.entries.delete.mutate({
-        entryId: siteASecond.id,
-        expectedVersion: 1,
+        entries: [{ entryId: siteASecond.id, expectedVersion: 1 }],
       }),
     ]);
 
@@ -631,7 +652,7 @@ describe("Calendar.usCo.paroleBoard.admin.entries.move with several entries", ()
         "2026-09-15",
       ),
     ).rejects.toMatchObject({
-      message: "Pick entries from one month to move together.",
+      message: "Pick entries from one month.",
       data: { code: "BAD_REQUEST" },
     });
   });
@@ -901,6 +922,147 @@ describe("Calendar.usCo.paroleBoard.admin.entries.uncancel", () => {
     await expect(uncancel(client, meeting.id, 1)).rejects.toMatchObject({
       data: { code: "NOT_FOUND" },
     });
+  });
+});
+
+describe("Calendar.usCo.paroleBoard.admin.entries.cancel and uncancel with several entries", () => {
+  let businessMeeting: Awaited<ReturnType<typeof createEntry>>;
+
+  beforeEach(async () => {
+    businessMeeting = await createEntry(
+      seeded,
+      draft.id,
+      "2026-09-25",
+      "BUSINESS_MEETING",
+      null,
+    );
+  });
+
+  it("cancels every entry in one write with one revision bump", async () => {
+    const client = await initUsCoClient(coEditor);
+
+    const { entries, monthRevision, month } = await cancelMany(client, [
+      [businessMeeting.id, 1],
+      [meeting.id, 1],
+    ]);
+
+    expect(entries.map(({ id }) => id)).toEqual([
+      businessMeeting.id,
+      meeting.id,
+    ]);
+    for (const entry of entries) {
+      expect(entry).toMatchObject({ cancelled: true, version: 2 });
+      expect(month.entries).toContainEqual(entry);
+    }
+    expect(monthRevision).toBe(4);
+    expect((await readMonth(draft.id)).revision).toBe(4);
+  });
+
+  it("uncancels every entry, leaving one already back on unchanged", async () => {
+    await markCancelled(meeting.id);
+    const client = await initUsCoClient(coEditor);
+
+    const { entries, monthRevision } = await uncancelMany(client, [
+      [meeting.id, 1],
+      [businessMeeting.id, 1],
+    ]);
+
+    expect(entries[0]).toMatchObject({ cancelled: false, version: 2 });
+    expect(entries[1]).toMatchObject({ cancelled: false, version: 1 });
+    expect(monthRevision).toBe(4);
+  });
+
+  it("is CONFLICT when one version is stale, and cancels nothing", async () => {
+    await testPrismaClient.calendarEntry.update({
+      where: { id: businessMeeting.id },
+      data: { version: 2 },
+    });
+    const client = await initUsCoClient(coEditor);
+
+    await expect(
+      cancelMany(client, [
+        [meeting.id, 1],
+        [businessMeeting.id, 1],
+      ]),
+    ).rejects.toMatchObject({ data: { code: "CONFLICT" } });
+    expect(await readEntry(meeting.id)).toMatchObject({
+      cancelledAt: null,
+      version: 1,
+    });
+    expect((await readMonth(draft.id)).revision).toBe(3);
+  });
+
+  it("is BAD_REQUEST naming the entry that can't be cancelled, and cancels nothing", async () => {
+    const client = await initUsCoClient(coEditor);
+
+    await expect(
+      cancelMany(client, [
+        [meeting.id, 1],
+        [siteB.id, 1],
+      ]),
+    ).rejects.toMatchObject({
+      message: "Site B can't be cancelled. Delete it instead.",
+      data: { code: "BAD_REQUEST" },
+    });
+    expect((await readEntry(meeting.id)).cancelledAt).toBeNull();
+    expect((await readMonth(draft.id)).revision).toBe(3);
+  });
+
+  it("is BAD_REQUEST for entries from two months", async () => {
+    const august = await createEntry(
+      seeded,
+      published.id,
+      "2026-08-07",
+      "FULL_BOARD",
+      null,
+    );
+    const client = await initUsCoClient(coEditor);
+
+    await expect(
+      cancelMany(client, [
+        [meeting.id, 1],
+        [august.id, 1],
+      ]),
+    ).rejects.toMatchObject({
+      message: "Pick entries from one month.",
+      data: { code: "BAD_REQUEST" },
+    });
+    expect((await readEntry(meeting.id)).cancelledAt).toBeNull();
+  });
+
+  it("rolls back entries it already cancelled when a later one fails inside the transaction", async () => {
+    // A trigger fails the write of the second entry, after the first one's
+    // update has run in the same transaction.
+    await testPrismaClient.$executeRawUnsafe(`
+      CREATE FUNCTION test_fail_entry_update() RETURNS trigger AS $$
+      BEGIN RAISE EXCEPTION 'test failure'; END;
+      $$ LANGUAGE plpgsql`);
+    await testPrismaClient.$executeRawUnsafe(`
+      CREATE TRIGGER test_fail_entry_update BEFORE UPDATE ON "CalendarEntry"
+      FOR EACH ROW WHEN (OLD."id" = '${businessMeeting.id}')
+      EXECUTE FUNCTION test_fail_entry_update()`);
+    const client = await initUsCoClient(coEditor);
+
+    try {
+      await expect(
+        cancelMany(client, [
+          [meeting.id, 1],
+          [businessMeeting.id, 1],
+        ]),
+      ).rejects.toMatchObject({ data: { code: "INTERNAL_SERVER_ERROR" } });
+    } finally {
+      await testPrismaClient.$executeRawUnsafe(
+        `DROP TRIGGER test_fail_entry_update ON "CalendarEntry"`,
+      );
+      await testPrismaClient.$executeRawUnsafe(
+        `DROP FUNCTION test_fail_entry_update()`,
+      );
+    }
+    expect(await readEntry(meeting.id)).toMatchObject({
+      cancelledAt: null,
+      version: 1,
+    });
+    expect((await readMonth(draft.id)).revision).toBe(3);
   });
 });
 

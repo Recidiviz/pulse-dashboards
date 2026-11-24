@@ -29,12 +29,15 @@ import type {
 import {
   ParoleBoardHostProvider,
   useCalendarConfig,
+  useCancelEntries,
+  useDeleteEntries,
   useMonth,
   useMonthsList,
   useMoveEntries,
   usePrefetchMonth,
   usePublishMonth,
   usePublishPreview,
+  useUncancelEntries,
   useUnpublishMonth,
 } from "~@parole-board/common";
 import {
@@ -146,8 +149,9 @@ const selectedDi = (ids: readonly string[]) =>
     clear: () => undefined,
   }));
 
-// The examples' own copy of a month, which entries.move below changes, so a
-// drop or "Move to…" moves the chip in the example.
+// The examples' own copy of a month, which entries.move, cancel, uncancel and
+// delete below change, so a drop, "Move to…", Cancel, Undo or Delete changes
+// the chips in the example.
 const InMemoryMonthContext = createContext<{
   month: MonthDetail;
   setMonth: (month: MonthDetail) => void;
@@ -178,39 +182,56 @@ const kindOrder = new Map(
   september2026Config.kinds.map((kind) => [kind.code, kind.sortOrder]),
 );
 
+// The counts months.get sends: the entries that count toward the total, and
+// the days they fall on.
+const countEntries = (entries: readonly EntryDto[]) => {
+  const counted = entries.filter((entry) => entry.kind.countsTowardTotal);
+  return {
+    entryDays: new Set(counted.map((entry) => entry.date)).size,
+    entryCount: counted.length,
+  };
+};
+
 /**
- * The month after entries.move puts the entries of ids on newDate, as
- * months.get would return it: in date order, then kind order, with each moved
- * entry's version and the month's revision one higher and the counts
- * recounted.
+ * The month as months.get would return it after a write leaves it with
+ * entries: its revision one higher and its counts recounted.
+ */
+function withEntries(month: MonthDetail, entries: EntryDto[]): MonthDetail {
+  return {
+    ...month,
+    entries,
+    revision: month.revision + 1,
+    counts: countEntries(entries),
+  };
+}
+
+/**
+ * The month after entries.move puts the entries of ids on newDate: in date
+ * order, then kind order, with each moved entry's version one higher.
  */
 function moveInMonth(
   month: MonthDetail,
   ids: ReadonlySet<string>,
   newDate: string,
 ): MonthDetail {
-  const entries = month.entries
-    .map((entry) =>
-      ids.has(entry.id)
-        ? { ...entry, date: newDate, version: entry.version + 1 }
-        : entry,
-    )
-    .sort(
-      (a, b) =>
-        a.date.localeCompare(b.date) ||
-        (kindOrder.get(a.kind.code) ?? 0) - (kindOrder.get(b.kind.code) ?? 0),
-    );
-  const counted = entries.filter((entry) => entry.kind.countsTowardTotal);
-  return {
-    ...month,
-    entries,
-    revision: month.revision + 1,
-    counts: {
-      entryDays: new Set(counted.map((entry) => entry.date)).size,
-      entryCount: counted.length,
-    },
-  };
+  return withEntries(
+    month,
+    month.entries
+      .map((entry) =>
+        ids.has(entry.id)
+          ? { ...entry, date: newDate, version: entry.version + 1 }
+          : entry,
+      )
+      .sort(
+        (a, b) =>
+          a.date.localeCompare(b.date) ||
+          (kindOrder.get(a.kind.code) ?? 0) - (kindOrder.get(b.kind.code) ?? 0),
+      ),
+  );
 }
+
+const entryIdsOf = (entries: readonly { entryId: string }[]) =>
+  new Set(entries.map(({ entryId }) => entryId));
 
 function useInMemoryMonth(): ReturnType<typeof useMonth> {
   return monthResult(useInMemoryMonthContext().month);
@@ -222,11 +243,64 @@ function useInMemoryMoveEntries(): ReturnType<typeof useMoveEntries> {
   return {
     ...result,
     mutateAsync: async ({ entries, newDate }) => {
-      const ids = new Set(entries.map(({ entryId }) => entryId));
+      const ids = entryIdsOf(entries);
       const next = moveInMonth(month, ids, newDate);
       setMonth(next);
       return {
         entries: next.entries.filter((entry) => ids.has(entry.id)),
+        month: next,
+        monthRevision: next.revision,
+      };
+    },
+  };
+}
+
+/**
+ * entries.cancel, or entries.uncancel when cancelled is false, against the
+ * example's month: each given entry's cancelled flag set and its version one
+ * higher.
+ */
+function useInMemorySetCancelled(
+  cancelled: boolean,
+): ReturnType<typeof useCancelEntries> {
+  const { month, setMonth } = useInMemoryMonthContext();
+  const result: ReturnType<typeof useCancelEntries> = mutationResult();
+  return {
+    ...result,
+    mutateAsync: async ({ entries }) => {
+      const ids = entryIdsOf(entries);
+      const next = withEntries(
+        month,
+        month.entries.map((entry) =>
+          ids.has(entry.id)
+            ? { ...entry, cancelled, version: entry.version + 1 }
+            : entry,
+        ),
+      );
+      setMonth(next);
+      return {
+        entries: next.entries.filter((entry) => ids.has(entry.id)),
+        month: next,
+        monthRevision: next.revision,
+      };
+    },
+  };
+}
+
+function useInMemoryDeleteEntries(): ReturnType<typeof useDeleteEntries> {
+  const { month, setMonth } = useInMemoryMonthContext();
+  const result: ReturnType<typeof useDeleteEntries> = mutationResult();
+  return {
+    ...result,
+    mutateAsync: async ({ entries }) => {
+      const ids = entryIdsOf(entries);
+      const next = withEntries(
+        month,
+        month.entries.filter((entry) => !ids.has(entry.id)),
+      );
+      setMonth(next);
+      return {
+        deletedEntryIds: entries.map(({ entryId }) => entryId),
         month: next,
         monthRevision: next.revision,
       };
@@ -263,6 +337,24 @@ const inMemoryMoveEntriesDi = injectable(
   useMoveEntries,
   useInMemoryMoveEntries,
 );
+const inMemoryCancelEntriesDi = injectable(useCancelEntries, () =>
+  useInMemorySetCancelled(true),
+);
+const inMemoryUncancelEntriesDi = injectable(
+  useUncancelEntries,
+  (): ReturnType<typeof useUncancelEntries> => useInMemorySetCancelled(false),
+);
+const inMemoryDeleteEntriesDi = injectable(
+  useDeleteEntries,
+  useInMemoryDeleteEntries,
+);
+// The writes a selection's action bar makes, against the example's month.
+const inMemoryWritesDi = [
+  inMemoryMoveEntriesDi,
+  inMemoryCancelEntriesDi,
+  inMemoryUncancelEntriesDi,
+  inMemoryDeleteEntriesDi,
+];
 const missingMonthDi = monthDi(null);
 // The header's month on the error pages. MonthActions shows nothing for a
 // month that failed to load, as for one that doesn't exist, so null stands
@@ -331,7 +423,7 @@ const OneHearingSelectedPage = withDi(MonthPage, [
   inMemoryMonthDi,
   inMemoryMonthReadyDi,
   usePrefetchMonthDi,
-  inMemoryMoveEntriesDi,
+  ...inMemoryWritesDi,
   selectedDi(["2026-09-15:HEARING:CCF"]),
 ]);
 const SeveralHearingsSelectedPage = withDi(MonthPage, [
@@ -341,11 +433,24 @@ const SeveralHearingsSelectedPage = withDi(MonthPage, [
   inMemoryMonthDi,
   inMemoryMonthReadyDi,
   usePrefetchMonthDi,
-  inMemoryMoveEntriesDi,
+  ...inMemoryWritesDi,
   selectedDi([
     "2026-09-14:HEARING:FCF",
     "2026-09-15:HEARING:CCF",
     "2026-09-17:HEARING:AVCF",
+  ]),
+]);
+const SeveralMeetingsSelectedPage = withDi(MonthPage, [
+  september2026ConfigDi,
+  useMonthsListDi,
+  inSeptemberDi,
+  inMemoryMonthDi,
+  inMemoryMonthReadyDi,
+  usePrefetchMonthDi,
+  ...inMemoryWritesDi,
+  selectedDi([
+    "2026-09-11:FULL_BOARD:Full Board",
+    "2026-09-18:FULL_BOARD:Full Board",
   ]),
 ]);
 // The full September 2026 fixture, with its config's facility names.
@@ -391,16 +496,6 @@ const answerLater = <T,>(value: T) =>
     setTimeout(() => resolve(value), WRITE_DELAY_MS);
   });
 
-// The counts months.get sends: the entries that count toward the total, and
-// the days they fall on.
-const countEntries = (entries: readonly EntryDto[]) => {
-  const counted = entries.filter((entry) => entry.kind.countsTowardTotal);
-  return {
-    entryDays: new Set(counted.map((entry) => entry.date)).size,
-    entryCount: counted.length,
-  };
-};
-
 /**
  * The real hooks against a fake calendar client that holds the September
  * 2026 fixture and changes it as the server would, so a write shows on the
@@ -413,11 +508,17 @@ function LiveSeptember() {
       month = { ...month, entries, counts: countEntries(entries) };
       return answerLater({ month: structuredClone(month) });
     };
+    const idsOf = (input: unknown) =>
+      new Set(
+        (input as { entries: { entryId: string }[] }).entries.map(
+          ({ entryId }) => entryId,
+        ),
+      );
     const setCancelled = (input: unknown, cancelled: boolean) => {
-      const { entryId } = input as { entryId: string };
+      const ids = idsOf(input);
       return setEntries(
         month.entries.map((entry) =>
-          entry.id === entryId
+          ids.has(entry.id) && entry.cancelled !== cancelled
             ? { ...entry, cancelled, version: entry.version + 1 }
             : entry,
         ),
@@ -432,9 +533,9 @@ function LiveSeptember() {
           "admin.entries.cancel": (input) => setCancelled(input, true),
           "admin.entries.uncancel": (input) => setCancelled(input, false),
           "admin.entries.delete": (input) => {
-            const { entryId } = input as { entryId: string };
+            const ids = idsOf(input);
             return setEntries(
-              month.entries.filter((entry) => entry.id !== entryId),
+              month.entries.filter((entry) => !ids.has(entry.id)),
             );
           },
         },
@@ -474,7 +575,8 @@ export const HolidayHearings = () => (
 /**
  * CCF on September 15 selected: the action bar reads "CCF · September 15"
  * with "Delete hearing" and "Move to…". Dropping any chip on another weekday
- * moves it there in the example; a weekend refuses the drop.
+ * moves it there in the example; a weekend refuses the drop. Delete removes
+ * CCF.
  */
 export const OneHearingSelected = () => (
   <FullHeight>
@@ -485,14 +587,30 @@ export const OneHearingSelected = () => (
 );
 
 /**
- * Three hearings on different days selected: the action bar holds only
- * "Move to…", which moves all three. Dropping one of them on another weekday
- * moves all three there in the example; a weekend refuses the drop.
+ * Three hearings on different days selected: the action bar holds "Delete 3
+ * hearings" and "Move to…", which moves all three. Hearings can't be
+ * cancelled, so there's no Cancel. Dropping one of them on another weekday
+ * moves all three there in the example; a weekend refuses the drop. Delete
+ * removes all three.
  */
 export const SeveralHearingsSelected = () => (
   <FullHeight>
     <InMemoryMonth initial={september2026MonthDetail}>
       <SeveralHearingsSelectedPage viewed={SEPTEMBER_2026} />
+    </InMemoryMonth>
+  </FullHeight>
+);
+
+/**
+ * The Full Board meetings on the 11th and 18th selected: the action bar
+ * holds "Cancel 2 meetings", "Delete 2 hearings" and "Move to…". Cancel
+ * cancels both and turns into "Undo cancel", which puts them back on; Delete
+ * removes both.
+ */
+export const SeveralMeetingsSelected = () => (
+  <FullHeight>
+    <InMemoryMonth initial={september2026MonthDetail}>
+      <SeveralMeetingsSelectedPage viewed={SEPTEMBER_2026} />
     </InMemoryMonth>
   </FullHeight>
 );

@@ -22,14 +22,15 @@ import toast from "react-hot-toast";
 import type { EntryDto } from "~@parole-board/common";
 import {
   GENERIC_CALENDAR_ERROR_MESSAGE,
-  useCancelEntry,
-  useUncancelEntry,
+  useCancelEntries,
+  useUncancelEntries,
 } from "~@parole-board/common";
 import {
   calendarApiError,
   september2026MonthDetail,
 } from "~@parole-board/common/fixtures";
 
+import { toEntrySelection } from "../../model/entrySelection";
 import { CancelToggle } from "../CancelToggle";
 import { CANCEL_TOAST_ID, useToggleCancel } from "../useToggleCancel";
 
@@ -39,8 +40,8 @@ vi.mock("react-hot-toast", () => ({
 
 vi.mock("~@parole-board/common", async (importOriginal) => ({
   ...(await importOriginal<typeof import("~@parole-board/common")>()),
-  useCancelEntry: vi.fn(),
-  useUncancelEntry: vi.fn(),
+  useCancelEntries: vi.fn(),
+  useUncancelEntries: vi.fn(),
 }));
 
 const entryById = (id: string): EntryDto => {
@@ -83,25 +84,27 @@ function fakeMutation(): FakeMutation {
   return mutation;
 }
 
+/** One selected entry, several, or none. */
+type Selection = EntryDto | EntryDto[] | null;
+
 function Harness({
   selected,
   onMonthLocked,
 }: {
-  selected: EntryDto | null;
+  selected: Selection;
   onMonthLocked: () => void;
 }) {
-  const props = useToggleCancel(selected, onMonthLocked);
-  return selected && props ? (
-    <CancelToggle label={selected.label} date={selected.date} {...props} />
-  ) : null;
+  const list = selected === null ? [] : [selected].flat();
+  const props = useToggleCancel(list, onMonthLocked);
+  return props ? <CancelToggle {...toEntrySelection(list)} {...props} /> : null;
 }
 
-function renderHarness(selected: EntryDto | null = fullBoard11) {
+function renderHarness(selected: Selection = fullBoard11) {
   const onMonthLocked = vi.fn();
   const view = render(
     <Harness selected={selected} onMonthLocked={onMonthLocked} />,
   );
-  const select = (entry: EntryDto | null) =>
+  const select = (entry: Selection) =>
     view.rerender(<Harness selected={entry} onMonthLocked={onMonthLocked} />);
   return { ...view, select, onMonthLocked };
 }
@@ -134,11 +137,11 @@ beforeEach(() => {
   vi.mocked(toast.error).mockClear();
   cancelMutation = fakeMutation();
   uncancelMutation = fakeMutation();
-  vi.mocked(useCancelEntry).mockImplementation(
-    () => cancelMutation as unknown as ReturnType<typeof useCancelEntry>,
+  vi.mocked(useCancelEntries).mockImplementation(
+    () => cancelMutation as unknown as ReturnType<typeof useCancelEntries>,
   );
-  vi.mocked(useUncancelEntry).mockImplementation(
-    () => uncancelMutation as unknown as ReturnType<typeof useUncancelEntry>,
+  vi.mocked(useUncancelEntries).mockImplementation(
+    () => uncancelMutation as unknown as ReturnType<typeof useUncancelEntries>,
   );
 });
 
@@ -200,8 +203,7 @@ describe("useToggleCancel", () => {
     fireEvent.click(screen.getByRole("button", { name: CANCEL_NAME }));
 
     expect(cancelMutation.mutateAsync).toHaveBeenCalledExactlyOnceWith({
-      entryId: fullBoard11.id,
-      expectedVersion: 3,
+      entries: [{ entryId: fullBoard11.id, expectedVersion: 3 }],
     });
     expect(uncancelMutation.mutateAsync).not.toHaveBeenCalled();
   });
@@ -212,8 +214,7 @@ describe("useToggleCancel", () => {
     fireEvent.click(screen.getByRole("button", { name: UNDO_NAME }));
 
     expect(uncancelMutation.mutateAsync).toHaveBeenCalledExactlyOnceWith({
-      entryId: fullBoard11.id,
-      expectedVersion: 4,
+      entries: [{ entryId: fullBoard11.id, expectedVersion: 4 }],
     });
     expect(cancelMutation.mutateAsync).not.toHaveBeenCalled();
   });
@@ -343,5 +344,97 @@ describe("useToggleCancel", () => {
     const { container } = renderHarness();
 
     expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+describe("useToggleCancel with several selected", () => {
+  const fullBoard18 = entryById("2026-09-18:FULL_BOARD:Full Board");
+
+  test("shows Cancel 2 meetings when every one is cancellable and none is cancelled", () => {
+    renderHarness([fullBoard11, businessMeeting25]);
+
+    expect(
+      screen.getByRole("button", { name: "Cancel 2 meetings" }),
+    ).toHaveTextContent("Cancel 2 meetings");
+  });
+
+  test("shows Undo cancel when every one is cancelled", () => {
+    renderHarness([
+      { ...fullBoard11, cancelled: true },
+      { ...businessMeeting25, cancelled: true },
+    ]);
+
+    expect(
+      screen.getByRole("button", {
+        name: "Undo the cancellation of 2 meetings",
+      }),
+    ).toHaveTextContent("Undo cancel");
+  });
+
+  test.each([
+    ["a hearing among the meetings", [fullBoard11, fcf14]],
+    [
+      "a cancelled meeting with one that isn't",
+      [{ ...fullBoard11, cancelled: true }, businessMeeting25],
+    ],
+  ])("shows nothing for %s", (_label, selected) => {
+    renderHarness(selected);
+
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  test("Cancel 2 meetings sends both versions in one request", () => {
+    renderHarness([fullBoard11, { ...businessMeeting25, version: 2 }]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancel 2 meetings" }));
+
+    expect(cancelMutation.mutateAsync).toHaveBeenCalledExactlyOnceWith({
+      entries: [
+        { entryId: fullBoard11.id, expectedVersion: 1 },
+        { entryId: businessMeeting25.id, expectedVersion: 2 },
+      ],
+    });
+  });
+
+  test("a cancel on several days toasts the count", async () => {
+    const selected = [fullBoard11, fullBoard18];
+    const { select } = renderHarness(selected);
+    fireEvent.click(screen.getByRole("button", { name: "Cancel 2 meetings" }));
+
+    await settle(
+      cancelMutation,
+      () => select(selected.map((e) => ({ ...e, cancelled: true }))),
+      ({ succeed }) => succeed(),
+    );
+
+    expect(toast).toHaveBeenCalledExactlyOnceWith("Cancelled 2 meetings", {
+      id: CANCEL_TOAST_ID,
+    });
+  });
+
+  test("an undo on one day toasts the count and the day", async () => {
+    // Two cancellable meetings on September 11, as an added Business Meeting
+    // would be.
+    const selected = [
+      { ...fullBoard11, cancelled: true },
+      { ...businessMeeting25, date: "2026-09-11", cancelled: true },
+    ];
+    const { select } = renderHarness(selected);
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Undo the cancellation of 2 meetings",
+      }),
+    );
+
+    await settle(
+      uncancelMutation,
+      () => select(selected.map((e) => ({ ...e, cancelled: false }))),
+      ({ succeed }) => succeed(),
+    );
+
+    expect(toast).toHaveBeenCalledExactlyOnceWith(
+      "2 meetings on September 11 are back on",
+      { id: CANCEL_TOAST_ID },
+    );
   });
 });

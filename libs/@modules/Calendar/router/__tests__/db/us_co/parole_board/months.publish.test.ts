@@ -349,8 +349,7 @@ describe("a published month", () => {
     );
     await expect(
       client.Calendar.usCo.paroleBoard.admin.entries.delete.mutate({
-        entryId: entry.id,
-        expectedVersion: entry.version,
+        entries: [{ entryId: entry.id, expectedVersion: entry.version }],
       }),
     ).rejects.toMatchObject(LOCKED);
     expect(await readMonth(draft.id)).toMatchObject({

@@ -20,13 +20,17 @@ import { ReactNode, useRef } from "react";
 import toast from "react-hot-toast";
 
 import type { EntryDto } from "~@parole-board/common";
-import { ParoleBoardHostProvider, useDeleteEntry } from "~@parole-board/common";
+import {
+  ParoleBoardHostProvider,
+  useDeleteEntries,
+} from "~@parole-board/common";
 import {
   calendarApiError,
   september2026MonthDetail,
 } from "~@parole-board/common/fixtures";
 import { createFakeHost } from "~@parole-board/common/testing";
 
+import { toEntrySelection } from "../../model/entrySelection";
 import { EntryActions } from "../EntryActions";
 import { DELETE_FAILED_MESSAGE, useEntryDelete } from "../useEntryDelete";
 
@@ -36,7 +40,7 @@ vi.mock("react-hot-toast", () => ({
 
 vi.mock("~@parole-board/common", async (importOriginal) => ({
   ...(await importOriginal<typeof import("~@parole-board/common")>()),
-  useDeleteEntry: vi.fn(),
+  useDeleteEntries: vi.fn(),
 }));
 
 const SEPTEMBER = { year: 2026, month: 9 };
@@ -61,21 +65,28 @@ type Request = {
   fail: (error: unknown) => void;
 };
 
-/** useDeleteEntry's result, which each test drives by hand. */
+/** useDeleteEntries's result, which each test drives by hand. */
 let mutation: { isPending: boolean; mutateAsync: ReturnType<typeof vi.fn> };
 let request: Request;
+
+/** One selected entry, several, or none. */
+type Selection = EntryDto | EntryDto[] | null;
+
+const asList = (selection: Selection): EntryDto[] =>
+  selection === null ? [] : [selection].flat();
 
 function Harness({
   selected,
   clearSelection,
 }: {
-  selected: EntryDto | null;
+  selected: Selection;
   clearSelection: () => void;
 }) {
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const list = asList(selected);
   const props = useEntryDelete({
     month: SEPTEMBER,
-    selected,
+    selected: list,
     clearSelection,
     focusTitle: () => titleRef.current?.focus(),
   });
@@ -84,14 +95,12 @@ function Harness({
       <h1 ref={titleRef} tabIndex={-1}>
         September 2026
       </h1>
-      {selected && props && (
-        <EntryActions label={selected.label} date={selected.date} {...props} />
-      )}
+      {props && <EntryActions {...toEntrySelection(list)} {...props} />}
     </>
   );
 }
 
-function renderHarness(selected: EntryDto | null = fcf14) {
+function renderHarness(selected: Selection = fcf14) {
   const host = createFakeHost();
   const track = vi.spyOn(
     host.analyticsStore,
@@ -108,7 +117,7 @@ function renderHarness(selected: EntryDto | null = fcf14) {
       ),
     },
   );
-  const select = (entry: EntryDto | null) =>
+  const select = (entry: Selection) =>
     view.rerender(<Harness selected={entry} clearSelection={clearSelection} />);
   return { ...view, track, clearSelection, select };
 }
@@ -121,14 +130,14 @@ function confirmDelete() {
   fireEvent.click(screen.getByRole("button", { name: "Delete" }));
 }
 
-/** Marks the request as running, as useDeleteEntry would, and rerenders. */
+/** Marks the request as running, as useDeleteEntries would, and rerenders. */
 function startRequest(rerender: () => void) {
   mutation = { ...mutation, isPending: true };
   rerender();
 }
 
 /**
- * Finishes the request as useDeleteEntry does: the month the server returned,
+ * Finishes the request as useDeleteEntries does: the month the server returned,
  * or the month's refetch after a failure, renders first (rerender), then the
  * request settles with outcome.
  */
@@ -153,8 +162,8 @@ beforeEach(() => {
         }),
     ),
   };
-  vi.mocked(useDeleteEntry).mockImplementation(
-    () => mutation as unknown as ReturnType<typeof useDeleteEntry>,
+  vi.mocked(useDeleteEntries).mockImplementation(
+    () => mutation as unknown as ReturnType<typeof useDeleteEntries>,
   );
 });
 
@@ -193,8 +202,7 @@ describe("useEntryDelete", () => {
 
     expect(mutation.mutateAsync).toHaveBeenCalledTimes(1);
     expect(mutation.mutateAsync.mock.lastCall?.[0]).toEqual({
-      entryId: fcf14.id,
-      expectedVersion: 1,
+      entries: [{ entryId: fcf14.id, expectedVersion: 1 }],
     });
   });
 
@@ -370,5 +378,89 @@ describe("useEntryDelete", () => {
     renderHarness(null);
 
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+});
+
+describe("useEntryDelete with several selected", () => {
+  const ccf15 = entryById("2026-09-15:HEARING:CCF");
+  const scf15 = entryById("2026-09-15:HEARING:SCF");
+  const businessMeeting25 = entryById(
+    "2026-09-25:BUSINESS_MEETING:Business Meeting",
+  );
+
+  test("Delete 3 hearings asks about all of them and sends every version in one request", () => {
+    renderHarness([fcf14, ccf15, scf15]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete 3 hearings" }));
+    expect(
+      screen.getByRole("group", { name: "Delete 3 hearings?" }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+
+    expect(mutation.mutateAsync).toHaveBeenCalledExactlyOnceWith({
+      entries: [
+        { entryId: fcf14.id, expectedVersion: 1 },
+        { entryId: ccf15.id, expectedVersion: 1 },
+        { entryId: scf15.id, expectedVersion: 1 },
+      ],
+    });
+  });
+
+  test("success sends one analytics event per entry and toasts the count", async () => {
+    const { select, track } = renderHarness([fcf14, fullBoard11]);
+    fireEvent.click(screen.getByRole("button", { name: "Delete 2 hearings" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+
+    await settle(
+      () => select(null),
+      (r) => r.succeed(),
+    );
+
+    expect(track.mock.calls).toEqual([
+      [{ year: 2026, month: 9, kind: "HEARING" }],
+      [{ year: 2026, month: 9, kind: "FULL_BOARD" }],
+    ]);
+    expect(toast).toHaveBeenCalledWith("Deleted 2 hearings", {
+      id: "pb-calendar-entry-delete",
+    });
+  });
+
+  test("toasts the day when every entry is on it", async () => {
+    const { select } = renderHarness([ccf15, scf15]);
+    fireEvent.click(screen.getByRole("button", { name: "Delete 2 hearings" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+
+    await settle(
+      () => select(null),
+      (r) => r.succeed(),
+    );
+
+    expect(toast).toHaveBeenCalledWith("Deleted 2 hearings from September 15", {
+      id: "pb-calendar-entry-delete",
+    });
+  });
+
+  test("offers no delete when one of the entries can't be deleted", () => {
+    renderHarness([
+      fcf14,
+      {
+        ...businessMeeting25,
+        kind: { ...businessMeeting25.kind, deletable: false },
+      },
+    ]);
+
+    expect(
+      screen.queryByRole("button", { name: /Delete/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  test("changing the selection closes the question", () => {
+    const { select } = renderHarness([ccf15, scf15]);
+    fireEvent.click(screen.getByRole("button", { name: "Delete 2 hearings" }));
+
+    select([ccf15, scf15, fcf14]);
+
+    expect(screen.queryByRole("group")).not.toBeInTheDocument();
+    expect(mutation.mutateAsync).not.toHaveBeenCalled();
   });
 });

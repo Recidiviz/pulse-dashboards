@@ -34,12 +34,12 @@ import {
 import type { CalendarErrorCode } from "../errors";
 import {
   useAddEntry,
-  useCancelEntry,
+  useCancelEntries,
   useCreateMonths,
-  useDeleteEntry,
+  useDeleteEntries,
   useMoveEntries,
   usePublishMonth,
-  useUncancelEntry,
+  useUncancelEntries,
   useUnpublishMonth,
 } from "../mutations";
 import { useMonth, useMonthsList, usePublishPreview } from "../queries";
@@ -170,11 +170,11 @@ const MONTH_WRITES = [
     { entry: writtenEntry, monthRevision: 2, month: writtenMonth },
   ],
   [
-    "useDeleteEntry",
-    useDeleteEntry,
+    "useDeleteEntries",
+    useDeleteEntries,
     "admin.entries.delete",
-    { entryId: "entry-1", expectedVersion: 1 },
-    { deletedEntryId: "entry-1", monthRevision: 2, month: writtenMonth },
+    { entries: [{ entryId: "entry-1", expectedVersion: 1 }] },
+    { deletedEntryIds: ["entry-1"], monthRevision: 2, month: writtenMonth },
   ],
   [
     "useMoveEntries",
@@ -187,18 +187,18 @@ const MONTH_WRITES = [
     { entries: [writtenEntry], monthRevision: 2, month: writtenMonth },
   ],
   [
-    "useCancelEntry",
-    useCancelEntry,
+    "useCancelEntries",
+    useCancelEntries,
     "admin.entries.cancel",
-    { entryId: "entry-1", expectedVersion: 1 },
-    { entry: writtenEntry, monthRevision: 2, month: writtenMonth },
+    { entries: [{ entryId: "entry-1", expectedVersion: 1 }] },
+    { entries: [writtenEntry], monthRevision: 2, month: writtenMonth },
   ],
   [
-    "useUncancelEntry",
-    useUncancelEntry,
+    "useUncancelEntries",
+    useUncancelEntries,
     "admin.entries.uncancel",
-    { entryId: "entry-1", expectedVersion: 1 },
-    { entry: writtenEntry, monthRevision: 2, month: writtenMonth },
+    { entries: [{ entryId: "entry-1", expectedVersion: 1 }] },
+    { entries: [writtenEntry], monthRevision: 2, month: writtenMonth },
   ],
   [
     "usePublishMonth",
@@ -451,11 +451,11 @@ describe("writes that return the month", () => {
         throw error;
       },
     });
-    const { result } = renderWrite(() => useDeleteEntry());
+    const { result } = renderWrite(() => useDeleteEntries());
 
     await act(() =>
       result.current
-        .mutateAsync({ entryId: "entry-1", expectedVersion: 1 })
+        .mutateAsync({ entries: [{ entryId: "entry-1", expectedVersion: 1 }] })
         .catch(() => undefined),
     );
 

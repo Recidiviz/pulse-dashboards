@@ -22,11 +22,11 @@ import type { EntryDto } from "~@parole-board/common";
 import {
   getCalendarErrorCode,
   getCalendarErrorMessage,
-  useCancelEntry,
-  useUncancelEntry,
+  useCancelEntries,
+  useUncancelEntries,
 } from "~@parole-board/common";
 
-import { formatMonthDay } from "../model/month";
+import { describeEntries, selectionKey } from "../model/entrySelection";
 import type { CancelToggleProps } from "./CancelToggle";
 
 /** The toast's id, so a second cancel or undo replaces the first one's toast. */
@@ -39,20 +39,28 @@ export type ToggleCancelProps = Pick<
 >;
 
 /**
- * Runs "Cancel" and "Undo" for the selected Full Board or Business Meeting
- * through entries.cancel and entries.uncancel. They're separate requests, so
- * a retried one can't undo itself (Spec D). Each sends the entry's
- * version as it was on the click, so the server rejects a change to an entry
- * the editor hasn't seen. Neither changes the selection.
+ * Runs "Cancel" and "Undo" for the selected Full Board and Business Meetings
+ * through entries.cancel and entries.uncancel, one request for the whole
+ * selection, which the server applies to every entry or none. They're
+ * separate requests, so a retried one can't undo itself (Spec D). Each sends
+ * the entries' versions as they were on the click, so the server rejects a
+ * change to an entry the editor hasn't seen. Neither changes the selection.
  *
- * On success useCancelEntry and useUncancelEntry store the month the server
- * returned before the request resolves, and a failure that means the
+ * The toggle shows only when every selected entry's kind is cancellable,
+ * from its cancellable flag in the calendar API rather than a list of kind
+ * codes, and the selected meetings are all cancelled or none are. A mixed
+ * selection gets no toggle, as a hearing does.
+ *
+ * On success useCancelEntries and useUncancelEntries store the month the
+ * server returned before the request resolves, and a failure that means the
  * editor's copy is stale (STALE_CALENDAR_CODES), or an unknown one, refetches
  * the month first, so when the outcome below runs the button already reads
  * its new label and the grid shows the server's state.
  *
  * - Success toasts "Cancelled Full Board on September 11" or "Full Board on
- *   September 11 is back on".
+ *   September 11 is back on". Several read "Cancelled 2 meetings" or "2
+ *   meetings are back on", with " on September 11" only when they share
+ *   the day.
  * - Any failure toasts the server's message, such as CONFLICT's, or a
  *   generic one when the server's isn't written for editors. The request
  *   can be tried again from the button.
@@ -61,45 +69,52 @@ export type ToggleCancelProps = Pick<
  *   Click Edit month to change it.", onMonthLocked runs, because the
  *   refetched month is read-only and the button is about to go away.
  *
- * Whether the entry can be cancelled comes from its kind's cancellable flag
- * in the calendar API, never from a list of kind codes.
- *
  * Args:
- *   selected: The one selected entry, or null with none or several selected.
+ *   selected: The selected entries, or none when the month can't be changed.
  *   onMonthLocked: Called after PRECONDITION_FAILED's toast, since the month
  *     is now locked: it should clear the selection and move focus to the
  *     month's title, as the button is about to go away.
  *
- * Returns the CancelToggle props for selected, or null when it's null.
+ * Returns the CancelToggle props for selected, or null when nothing is
+ * selected.
  */
 export function useToggleCancel(
-  selected: EntryDto | null,
+  selected: readonly EntryDto[],
   onMonthLocked: () => void,
 ): ToggleCancelProps | null {
-  const cancelEntry = useCancelEntry();
-  const uncancelEntry = useUncancelEntry();
-  // The entry the running request is for, so only its button waits.
-  const [targetId, setTargetId] = useState<string | null>(null);
-  const pending = cancelEntry.isPending || uncancelEntry.isPending;
+  const cancelEntries = useCancelEntries();
+  const uncancelEntries = useUncancelEntries();
+  // The selection the running request is for, so only its button waits.
+  const [targetKey, setTargetKey] = useState<string | null>(null);
+  const pending = cancelEntries.isPending || uncancelEntries.isPending;
 
-  if (!selected) return null;
+  if (selected.length === 0) return null;
+
+  const key = selectionKey(selected);
+  const cancelled = selected.every((entry) => entry.cancelled);
 
   const run = (cancel: boolean) => {
     if (pending) return;
-    const { id: entryId, version: expectedVersion, label, date } = selected;
-    const day = formatMonthDay(date);
-    setTargetId(entryId);
+    const targets = [...selected];
+    const input = {
+      entries: targets.map((entry) => ({
+        entryId: entry.id,
+        expectedVersion: entry.version,
+      })),
+    };
+    const what = describeEntries(targets, "meeting", "on");
+    setTargetKey(key);
     // mutateAsync rather than mutate's callbacks, which React Query skips
     // once the calling component has unmounted.
     const request = cancel
-      ? cancelEntry.mutateAsync({ entryId, expectedVersion })
-      : uncancelEntry.mutateAsync({ entryId, expectedVersion });
+      ? cancelEntries.mutateAsync(input)
+      : uncancelEntries.mutateAsync(input);
     request.then(
       () =>
         toast(
           cancel
-            ? `Cancelled ${label} on ${day}`
-            : `${label} on ${day} is back on`,
+            ? `Cancelled ${what}`
+            : `${what} ${targets.length === 1 ? "is" : "are"} back on`,
           { id: CANCEL_TOAST_ID },
         ),
       (error: unknown) => {
@@ -112,9 +127,11 @@ export function useToggleCancel(
   };
 
   return {
-    canCancel: selected.kind.cancellable,
-    cancelled: selected.cancelled,
-    submitting: pending && targetId === selected.id,
+    canCancel:
+      selected.every((entry) => entry.kind.cancellable) &&
+      (cancelled || selected.every((entry) => !entry.cancelled)),
+    cancelled,
+    submitting: pending && targetKey === key,
     onCancel: () => run(true),
     onUndo: () => run(false),
   };

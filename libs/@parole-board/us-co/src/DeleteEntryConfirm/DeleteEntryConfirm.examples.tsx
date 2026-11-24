@@ -68,6 +68,18 @@ export const Deleting = () => (
   </Bar>
 );
 
+// Three selected hearings: "Delete 3 hearings?".
+export const SeveralHearings = () => (
+  <Bar>
+    <DeleteEntryConfirm
+      count={3}
+      deleting={false}
+      onConfirm={noop}
+      onCancel={noop}
+    />
+  </Bar>
+);
+
 export const GenericError = () => (
   <Bar>
     <DeleteEntryConfirm

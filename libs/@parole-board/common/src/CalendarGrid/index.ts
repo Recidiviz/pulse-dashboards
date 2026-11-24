@@ -19,4 +19,5 @@ export { CalendarGrid } from "./CalendarGrid";
 export type { ChipsOn } from "./CalendarGridSkeleton";
 export { CalendarGridSkeleton } from "./CalendarGridSkeleton";
 export * from "./dates";
+export * from "./keepsSelection";
 export type * from "./types";

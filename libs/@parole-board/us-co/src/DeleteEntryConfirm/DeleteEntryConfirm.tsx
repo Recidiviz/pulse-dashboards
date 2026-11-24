@@ -20,8 +20,10 @@ import { KeyboardEvent, useEffect, useId, useRef } from "react";
 import styled from "styled-components";
 
 import { ParoleBoardButton, semantics } from "~@parole-board/common";
+import { pluralize } from "~utils";
 
 import { moveFocusWithArrows } from "../ActionBar/moveFocusWithArrows";
+import type { EntrySelection } from "../model/entrySelection";
 import { formatMonthDay } from "../model/month";
 
 const { space, status, type } = semantics;
@@ -59,11 +61,8 @@ const ErrorText = styled.p`
   text-align: end;
 `;
 
-export interface DeleteEntryConfirmProps {
-  /** The entry's name as the grid shows it, such as "FCF" or "Full Board". */
-  label: string;
-  /** The entry's day, as YYYY-MM-DD. */
-  date: string;
+/** What the question deletes: one entry, or several selected hearings. */
+export type DeleteEntryConfirmProps = EntrySelection & {
   /** True while the delete request runs. */
   deleting: boolean;
   /** A message to show under the buttons when the delete failed. */
@@ -75,12 +74,13 @@ export interface DeleteEntryConfirmProps {
    * deleting.
    */
   onCancel(): void;
-}
+};
 
 /**
  * The inline "Delete FCF from September 14?" question that replaces the
  * action bar's buttons after "Delete hearing", as in the Public Calendar
- * screen of the Calendar Unit Dashboard design.
+ * screen of the Calendar Unit Dashboard design. With several selected it
+ * reads "Delete 3 hearings?".
  *
  * Focus starts on "Cancel", so Enter right after opening never deletes.
  * While the request runs, both buttons are disabled and Escape does nothing,
@@ -89,12 +89,11 @@ export interface DeleteEntryConfirmProps {
  * "Cancel" if the request fails.
  */
 export function DeleteEntryConfirm({
-  label,
-  date,
   deleting,
   error,
   onConfirm,
   onCancel,
+  ...selection
 }: DeleteEntryConfirmProps) {
   const questionId = useId();
   const errorId = useId();
@@ -128,7 +127,9 @@ export function DeleteEntryConfirm({
       onKeyDown={handleKeyDown}
     >
       <Question id={questionId}>
-        Delete {label} from {formatMonthDay(date)}?
+        {"count" in selection
+          ? `Delete ${pluralize(selection.count, "hearing")}?`
+          : `Delete ${selection.label} from ${formatMonthDay(selection.date)}?`}
       </Question>
       <ParoleBoardButton
         kind="secondary"

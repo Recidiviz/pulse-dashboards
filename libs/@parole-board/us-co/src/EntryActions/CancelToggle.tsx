@@ -19,7 +19,9 @@ import { useEffect, useRef } from "react";
 import styled from "styled-components";
 
 import { ParoleBoardButton, semantics } from "~@parole-board/common";
+import { pluralize } from "~utils";
 
+import type { EntrySelection } from "../model/entrySelection";
 import { formatMonthDay } from "../model/month";
 
 const { border, radius, stroke } = semantics;
@@ -41,16 +43,17 @@ const FocusHolder = styled.span`
   }
 `;
 
-export interface CancelToggleProps {
-  /** The meeting's name as the grid shows it, such as "Full Board". */
-  label: string;
-  /** The meeting's day, as YYYY-MM-DD. */
-  date: string;
-  /** True when the meeting is cancelled, which turns "Cancel" into "Undo". */
+/** The selected meeting, or how many are selected, and the toggle's state. */
+export type CancelToggleProps = EntrySelection & {
+  /**
+   * True when the selected meetings are cancelled, which turns "Cancel" into
+   * "Undo", or "Cancel 2 meetings" into "Undo cancel".
+   */
   cancelled: boolean;
   /**
-   * The kind's cancellable flag. False for hearings, which render nothing
-   * because they can only be deleted.
+   * False when any selected entry's kind can't be cancelled, such as a
+   * hearing's, or when only some of the selected meetings are cancelled.
+   * The toggle renders nothing then.
    */
   canCancel: boolean;
   /**
@@ -63,27 +66,27 @@ export interface CancelToggleProps {
   onCancel(): void;
   /** Called by "Undo". */
   onUndo(): void;
-}
+};
 
 /**
  * The "Cancel" and "Undo" button for a selected Full Board or Business
  * Meeting, shown in the action bar before "Delete hearing", as in the Public
  * Calendar screen of the Calendar Unit Dashboard design. Both labels use the
  * design's red, and "Cancel" turns into "Undo" right away, with no
- * confirmation.
+ * confirmation. With several meetings selected it reads "Cancel 2 meetings"
+ * and "Undo cancel".
  *
  * Render it in EntryActions' children. The button disables itself while
  * waiting, so after a click focus moves to a holder around it and returns to
  * the button, which by then reads the other label, when the request ends.
  */
 export function CancelToggle({
-  label,
-  date,
   cancelled,
   canCancel,
   submitting,
   onCancel,
   onUndo,
+  ...selection
 }: CancelToggleProps) {
   const holderRef = useRef<HTMLSpanElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -109,7 +112,12 @@ export function CancelToggle({
 
   if (!canCancel) return null;
 
-  const day = formatMonthDay(date);
+  const several = "count" in selection;
+  const what = several
+    ? pluralize(selection.count, "meeting")
+    : `${selection.label} on ${formatMonthDay(selection.date)}`;
+  const undoText = several ? "Undo cancel" : "Undo";
+  const cancelText = several ? `Cancel ${what}` : "Cancel";
 
   const handleClick = () => {
     clicked.current = true;
@@ -127,13 +135,11 @@ export function CancelToggle({
         ref={buttonRef}
         waiting={submitting}
         aria-label={
-          cancelled
-            ? `Undo the cancellation of ${label} on ${day}`
-            : `Cancel ${label} on ${day}`
+          cancelled ? `Undo the cancellation of ${what}` : `Cancel ${what}`
         }
         onClick={handleClick}
       >
-        {cancelled ? "Undo" : "Cancel"}
+        {cancelled ? undoText : cancelText}
       </ParoleBoardButton>
     </FocusHolder>
   );

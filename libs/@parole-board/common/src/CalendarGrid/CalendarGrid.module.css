@@ -88,8 +88,12 @@
   outline-offset: var(--pb-cal-drop-outline-offset);
 }
 
+/* A read-only chip, as on the public calendar or a published month, does
+   nothing when clicked, so it keeps the default cursor. A chip that can be
+   dragged gets FullCalendar's pointer, which its skeleton sets with
+   !important. */
 .entry {
-  cursor: pointer;
+  cursor: default;
   margin-bottom: var(--pb-cal-chip-gap);
 }
 

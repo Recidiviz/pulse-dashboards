@@ -20,12 +20,12 @@ import type { UsCoParoleBoardKindCode } from "~@modules/Calendar/rules/us_co/par
 import type {
   CalendarConfig,
   CurrentPatternRow,
-  DeleteEntryResult,
+  DeleteEntriesResult,
+  EntriesMutationResult,
   EntryDto,
   EntryMutationResult,
   KindDto,
   MonthDetail,
-  MoveEntriesResult,
   PublicDay,
   PublicMonth,
   PublishPreview,
@@ -41,12 +41,12 @@ import type {
 export type UsCoKindCode = UsCoParoleBoardKindCode;
 export type UsCoCalendarConfig = CalendarConfig<UsCoKindCode>;
 export type UsCoCurrentPatternRow = CurrentPatternRow<UsCoKindCode>;
-export type UsCoDeleteEntryResult = DeleteEntryResult<UsCoKindCode>;
+export type UsCoDeleteEntriesResult = DeleteEntriesResult<UsCoKindCode>;
 export type UsCoEntryDto = EntryDto<UsCoKindCode>;
+export type UsCoEntriesMutationResult = EntriesMutationResult<UsCoKindCode>;
 export type UsCoEntryMutationResult = EntryMutationResult<UsCoKindCode>;
 export type UsCoKindDto = KindDto<UsCoKindCode>;
 export type UsCoMonthDetail = MonthDetail<UsCoKindCode>;
-export type UsCoMoveEntriesResult = MoveEntriesResult<UsCoKindCode>;
 export type UsCoPublicDay = PublicDay<UsCoKindCode>;
 export type UsCoPublicMonth = PublicMonth<UsCoKindCode>;
 export type UsCoPublishPreview = PublishPreview<UsCoKindCode>;

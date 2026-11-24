@@ -215,12 +215,17 @@ export function useAddEntry() {
   );
 }
 
-export function useDeleteEntry() {
+/** The entry ids a list write's input names. */
+const entryIdsOf = ({ entries }: { entries: { entryId: string }[] }) =>
+  entries.map(({ entryId }) => entryId);
+
+/** Deletes one or more entries of a month, all or nothing. */
+export function useDeleteEntries() {
   const { querier } = useCalendarTrpc();
   return useMutation(
     querier.admin.entries.delete.mutationOptions(
-      useMonthWriteOptions<AdminInputs["entries"]["delete"]>(({ entryId }) =>
-        hasEntry(entryId),
+      useMonthWriteOptions<AdminInputs["entries"]["delete"]>((input) =>
+        hasEntry(...entryIdsOf(input)),
       ),
     ),
   );
@@ -231,30 +236,32 @@ export function useMoveEntries() {
   const { querier } = useCalendarTrpc();
   return useMutation(
     querier.admin.entries.move.mutationOptions(
-      useMonthWriteOptions<AdminInputs["entries"]["move"]>(({ entries }) =>
-        hasEntry(...entries.map(({ entryId }) => entryId)),
+      useMonthWriteOptions<AdminInputs["entries"]["move"]>((input) =>
+        hasEntry(...entryIdsOf(input)),
       ),
     ),
   );
 }
 
-export function useCancelEntry() {
+/** Cancels one or more entries of a month, all or nothing. */
+export function useCancelEntries() {
   const { querier } = useCalendarTrpc();
   return useMutation(
     querier.admin.entries.cancel.mutationOptions(
-      useMonthWriteOptions<AdminInputs["entries"]["cancel"]>(({ entryId }) =>
-        hasEntry(entryId),
+      useMonthWriteOptions<AdminInputs["entries"]["cancel"]>((input) =>
+        hasEntry(...entryIdsOf(input)),
       ),
     ),
   );
 }
 
-export function useUncancelEntry() {
+/** Uncancels one or more entries of a month, all or nothing. */
+export function useUncancelEntries() {
   const { querier } = useCalendarTrpc();
   return useMutation(
     querier.admin.entries.uncancel.mutationOptions(
-      useMonthWriteOptions<AdminInputs["entries"]["uncancel"]>(({ entryId }) =>
-        hasEntry(entryId),
+      useMonthWriteOptions<AdminInputs["entries"]["uncancel"]>((input) =>
+        hasEntry(...entryIdsOf(input)),
       ),
     ),
   );

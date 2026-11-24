@@ -21,9 +21,9 @@ import { notImplemented } from "../../calendar.errors";
 import { createMonths, listAddMonthOptions } from "../../services/createMonths";
 import {
   addEntry,
-  deleteEntry,
+  deleteEntries,
   moveEntries,
-  setEntryCancelled,
+  setEntriesCancelled,
 } from "../../services/entries";
 import {
   getPublishPreview,
@@ -44,7 +44,7 @@ import {
 import {
   addEntryInput,
   createMonthsInput,
-  entryVersionInput,
+  entriesInput,
   getMonthInput,
   listMonthsInput,
   monthIdInput,
@@ -58,10 +58,10 @@ import type {
   MonthListPage,
   UsCoCalendarConfig,
   UsCoCurrentPatternRow,
-  UsCoDeleteEntryResult,
+  UsCoDeleteEntriesResult,
+  UsCoEntriesMutationResult,
   UsCoEntryMutationResult,
   UsCoMonthDetail,
-  UsCoMoveEntriesResult,
   UsCoPublicMonth,
   UsCoPublishPreview,
   UsCoPublishResult,
@@ -165,12 +165,15 @@ const entriesRouter = router({
         addEntry(ctx.prisma, ctx.calendar, ctx.user.email, input),
     ),
 
-  /** Business Meetings can only be cancelled, never deleted. */
+  /**
+   * Deletes one or more entries of one month, all or nothing. An entry whose
+   * kind isn't deletable can only be cancelled.
+   */
   delete: editor
-    .input(entryVersionInput)
+    .input(entriesInput)
     .mutation(
-      async ({ ctx, input }): Promise<UsCoDeleteEntryResult> =>
-        deleteEntry(ctx.prisma, ctx.calendar, ctx.user.email, input),
+      async ({ ctx, input }): Promise<UsCoDeleteEntriesResult> =>
+        deleteEntries(ctx.prisma, ctx.calendar, ctx.user.email, input),
     ),
 
   /**
@@ -181,20 +184,21 @@ const entriesRouter = router({
   move: editor
     .input(moveEntriesInput)
     .mutation(
-      async ({ ctx, input }): Promise<UsCoMoveEntriesResult> =>
+      async ({ ctx, input }): Promise<UsCoEntriesMutationResult> =>
         moveEntries(ctx.prisma, ctx.calendar, ctx.user.email, input),
     ),
 
   /**
-   * Full Board and Business Meetings can be cancelled; hearings can't.
-   * Cancelling a cancelled entry changes nothing, but on a PUBLISHED month it
-   * is still PRECONDITION_FAILED.
+   * Cancels one or more entries of one month, all or nothing. Full Board and
+   * Business Meetings can be cancelled; hearings can't. Cancelling a
+   * cancelled entry changes nothing, but on a PUBLISHED month it is still
+   * PRECONDITION_FAILED.
    */
   cancel: editor
-    .input(entryVersionInput)
+    .input(entriesInput)
     .mutation(
-      async ({ ctx, input }): Promise<UsCoEntryMutationResult> =>
-        setEntryCancelled(
+      async ({ ctx, input }): Promise<UsCoEntriesMutationResult> =>
+        setEntriesCancelled(
           ctx.prisma,
           ctx.calendar,
           ctx.user.email,
@@ -205,10 +209,10 @@ const entriesRouter = router({
 
   /** Like cancel: a repeat on a PUBLISHED month is still PRECONDITION_FAILED. */
   uncancel: editor
-    .input(entryVersionInput)
+    .input(entriesInput)
     .mutation(
-      async ({ ctx, input }): Promise<UsCoEntryMutationResult> =>
-        setEntryCancelled(
+      async ({ ctx, input }): Promise<UsCoEntriesMutationResult> =>
+        setEntriesCancelled(
           ctx.prisma,
           ctx.calendar,
           ctx.user.email,

@@ -145,6 +145,33 @@ describe("Calendar inputs", () => {
         }),
     ],
     [
+      "entries.delete with no entries",
+      (c: Client) =>
+        c.Calendar.usCo.paroleBoard.admin.entries.delete.mutate({
+          entries: [],
+        }),
+    ],
+    [
+      "entries.cancel with the same entry twice",
+      (c: Client) =>
+        c.Calendar.usCo.paroleBoard.admin.entries.cancel.mutate({
+          entries: [
+            { entryId: "entry-1", expectedVersion: 1 },
+            { entryId: "entry-1", expectedVersion: 1 },
+          ],
+        }),
+    ],
+    [
+      "entries.uncancel with 101 entries",
+      (c: Client) =>
+        c.Calendar.usCo.paroleBoard.admin.entries.uncancel.mutate({
+          entries: Array.from({ length: 101 }, (_, i) => ({
+            entryId: `entry-${i}`,
+            expectedVersion: 1,
+          })),
+        }),
+    ],
+    [
       "entries.add with a kind Colorado doesn't have",
       (c: Client) =>
         c.Calendar.usCo.paroleBoard.admin.entries.add.mutate({

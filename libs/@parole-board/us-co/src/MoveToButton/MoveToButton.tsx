@@ -20,22 +20,11 @@ import { forwardRef } from "react";
 import { ParoleBoardButton } from "~@parole-board/common";
 import { pluralize } from "~utils";
 
+import type { EntrySelection } from "../model/entrySelection";
 import { formatMonthDay } from "../model/month";
 
 /** What "Move to…" moves: one entry, or several selected hearings. */
-export type MoveToSelection =
-  | {
-      /** The selected entry's name as the grid shows it, such as "FCF". */
-      label: string;
-      /** The selected entry's day, "YYYY-MM-DD". */
-      date: string;
-    }
-  | {
-      /** How many hearings are selected, two or more. */
-      count: number;
-    };
-
-export type MoveToButtonProps = MoveToSelection & {
+export type MoveToButtonProps = EntrySelection & {
   /** True while a move is in flight, so a second one can't start. */
   disabled?: boolean;
   /** Opens the "Move to…" dialog. */

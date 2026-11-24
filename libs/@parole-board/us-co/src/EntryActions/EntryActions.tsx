@@ -20,9 +20,11 @@ import { ReactNode, useEffect, useRef } from "react";
 import styled from "styled-components";
 
 import { ParoleBoardButton, semantics } from "~@parole-board/common";
+import { pluralize } from "~utils";
 
 import { moveFocusWithArrows } from "../ActionBar/moveFocusWithArrows";
 import { DeleteEntryConfirm } from "../DeleteEntryConfirm";
+import type { EntrySelection } from "../model/entrySelection";
 import { formatMonthDay } from "../model/month";
 
 const { space } = semantics;
@@ -35,12 +37,9 @@ const Actions = styled.div`
   gap: ${rem(space.sm)};
 `;
 
-export interface EntryActionsProps {
-  /** The selected entry's name as the grid shows it, such as "FCF". */
-  label: string;
-  /** The selected entry's day, as YYYY-MM-DD. */
-  date: string;
-  /** False for entries that can only be cancelled, such as Business Meetings. */
+/** The selected entry, or how many are selected, and the delete's state. */
+export type EntryActionsProps = EntrySelection & {
+  /** False when any selected entry's kind can only be cancelled. */
   canDelete: boolean;
   /** True while the delete question is open in place of the buttons. */
   confirming: boolean;
@@ -48,7 +47,7 @@ export interface EntryActionsProps {
   deleting: boolean;
   /** A message to show with the question when the delete failed. */
   deleteError?: string;
-  /** Called by "Delete hearing" to open the question. */
+  /** Called by "Delete hearing" or "Delete 3 hearings" to open the question. */
   onDeleteRequest(): void;
   /** Called by the question's "Delete". */
   onDeleteConfirm(): void;
@@ -59,19 +58,17 @@ export interface EntryActionsProps {
    * They're hidden while the delete question is open.
    */
   children?: ReactNode;
-}
+};
 
 /**
- * The buttons for the one selected entry, in the action bar above the
- * calendar. "Delete hearing" opens an inline question in place of the
- * buttons. Whenever confirming turns false while this stays mounted, focus
- * returns to "Delete hearing". After a successful delete the container
- * clears the selection, which removes this component, and moves focus to the
- * month title itself.
+ * The buttons for the selected entries, in the action bar above the
+ * calendar. "Delete hearing", or "Delete 3 hearings" with several selected,
+ * opens an inline question in place of the buttons. Whenever confirming
+ * turns false while this stays mounted, focus returns to the delete button.
+ * After a successful delete the container clears the selection, which
+ * removes this component, and moves focus to the month title itself.
  */
 export function EntryActions({
-  label,
-  date,
   canDelete,
   confirming,
   deleting,
@@ -80,6 +77,7 @@ export function EntryActions({
   onDeleteConfirm,
   onDeleteCancel,
   children,
+  ...selection
 }: EntryActionsProps) {
   const deleteRef = useRef<HTMLButtonElement>(null);
   const wasConfirming = useRef(confirming);
@@ -94,8 +92,7 @@ export function EntryActions({
   if (confirming && canDelete) {
     return (
       <DeleteEntryConfirm
-        label={label}
-        date={date}
+        {...selection}
         deleting={deleting}
         error={deleteError}
         onConfirm={onDeleteConfirm}
@@ -111,10 +108,16 @@ export function EntryActions({
         <ParoleBoardButton
           kind="destructive"
           ref={deleteRef}
-          aria-label={`Delete hearing: ${label} on ${formatMonthDay(date)}`}
+          aria-label={
+            "count" in selection
+              ? undefined
+              : `Delete hearing: ${selection.label} on ${formatMonthDay(selection.date)}`
+          }
           onClick={onDeleteRequest}
         >
-          Delete hearing
+          {"count" in selection
+            ? `Delete ${pluralize(selection.count, "hearing")}`
+            : "Delete hearing"}
         </ParoleBoardButton>
       )}
     </Actions>

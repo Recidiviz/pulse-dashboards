@@ -146,11 +146,11 @@ export function entryNotDeletableError(label: string): TRPCError {
   });
 }
 
-/** BAD_REQUEST for a move whose entries aren't all in one month. */
+/** BAD_REQUEST for a list write whose entries aren't all in one month. */
 export function entriesInSeveralMonthsError(): TRPCError {
   return new TRPCError({
     code: "BAD_REQUEST",
-    message: "Pick entries from one month to move together.",
+    message: "Pick entries from one month.",
   });
 }
 

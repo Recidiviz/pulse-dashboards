@@ -24,6 +24,7 @@ import {
   ChipTarget,
   VisuallyHidden,
 } from "./CalendarGrid.styles";
+import { KEEPS_SELECTION_PROPS } from "./keepsSelection";
 import type { CalendarGridEntry, CalendarGridProps } from "./types";
 
 type EntryTargetProps = {
@@ -86,6 +87,7 @@ export function EntryTarget({
 
   return (
     <ChipTarget
+      {...KEEPS_SELECTION_PROPS}
       role="button"
       tabIndex={0}
       title={title}

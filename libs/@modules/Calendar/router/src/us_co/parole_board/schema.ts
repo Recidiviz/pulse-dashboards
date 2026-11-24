@@ -107,28 +107,26 @@ export const addEntryInput = z
   })
   .strict();
 
-/** The input of delete, cancel and uncancel. */
-export const entryVersionInput = z
-  .object({ entryId: id, expectedVersion })
-  .strict();
-
 function noDuplicateEntries(entries: { entryId: string }[]): boolean {
   return new Set(entries.map((e) => e.entryId)).size === entries.length;
 }
 
 /**
- * The input of move: one entry, or several the editor selected, all going to
- * newDate together. 100 is well above the entries one month holds.
+ * One entry, or several the editor selected, each with the version the
+ * editor saw. 100 is well above the entries one month holds.
  */
+const entryVersions = z
+  .array(z.object({ entryId: id, expectedVersion }).strict())
+  .min(1)
+  .max(100)
+  .refine(noDuplicateEntries, "Pick each entry once.");
+
+/** The input of delete, cancel and uncancel. */
+export const entriesInput = z.object({ entries: entryVersions }).strict();
+
+/** The input of move: the entries, all going to newDate together. */
 export const moveEntriesInput = z
-  .object({
-    entries: z
-      .array(z.object({ entryId: id, expectedVersion }).strict())
-      .min(1)
-      .max(100)
-      .refine(noDuplicateEntries, "Each entry can move once."),
-    newDate: z.string().date(),
-  })
+  .object({ entries: entryVersions, newDate: z.string().date() })
   .strict();
 
 export const updatePatternInput = z

@@ -15,7 +15,13 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import { EntryActions } from "../EntryActions/EntryActions";
+import { MoveToButton } from "../MoveToButton/MoveToButton";
 import { ActionBar } from "./ActionBar";
+
+const noop = () => {
+  // intentionally empty for the static example
+};
 
 export default {};
 
@@ -34,14 +40,30 @@ export const LongLabel = () => (
   <ActionBar selected={[{ label: "ISP Grfld/Mesa", date: "2026-09-24" }]} />
 );
 
-// Three hearings on two days. The bar has no label or day with several
-// selected, and renders nothing until CO-835 adds "Move to…" to its slot.
-export const SeveralSelected = () => (
-  <ActionBar
-    selected={[
-      { label: "FCF", date: "2026-09-14" },
-      { label: "CCF", date: "2026-09-15" },
-      { label: "SCF", date: "2026-09-15" },
-    ]}
-  />
+const SEVERAL = [
+  { label: "FCF", date: "2026-09-14" },
+  { label: "CCF", date: "2026-09-15" },
+  { label: "SCF", date: "2026-09-15" },
+];
+
+// Three hearings on two days with no actions. The bar has no label or day
+// with several selected, so it renders an empty slot.
+export const SeveralSelected = () => <ActionBar selected={SEVERAL} />;
+
+// Three hearings with the actions that apply to all of them: "Delete 3
+// hearings" and "Move to…". The buttons do nothing here.
+export const SeveralSelectedWithActions = () => (
+  <ActionBar selected={SEVERAL}>
+    <EntryActions
+      key="entry-actions"
+      count={SEVERAL.length}
+      canDelete
+      confirming={false}
+      deleting={false}
+      onDeleteRequest={noop}
+      onDeleteConfirm={noop}
+      onDeleteCancel={noop}
+    />
+    <MoveToButton key="move-to" count={SEVERAL.length} onClick={noop} />
+  </ActionBar>
 );

@@ -68,10 +68,11 @@ export type PublishPreview = AdminOutputs["months"]["publishPreview"];
 export type CreateMonthsResult = AdminOutputs["months"]["create"];
 export type PublishResult = AdminOutputs["months"]["publish"];
 export type UnpublishResult = AdminOutputs["months"]["unpublish"];
-/** The output of entries.add, cancel and uncancel. */
+/** The output of entries.add. */
 export type EntryMutationResult = AdminOutputs["entries"]["add"];
-export type MoveEntriesResult = AdminOutputs["entries"]["move"];
-export type DeleteEntryResult = AdminOutputs["entries"]["delete"];
+/** The output of entries.move, cancel and uncancel. */
+export type EntriesMutationResult = AdminOutputs["entries"]["move"];
+export type DeleteEntriesResult = AdminOutputs["entries"]["delete"];
 
 /**
  * The calendar's settings and reference data from config.get, such as

@@ -28,11 +28,13 @@ import { useLocation, useNavigate } from "react-router-dom";
 import styled from "styled-components";
 
 import type {
+  EntryDto,
   MonthDetail,
   MonthStatus,
   YearMonthOption,
 } from "~@parole-board/common";
 import {
+  KEEPS_SELECTION_PROPS,
   semantics,
   useCalendarConfig,
   useMonth,
@@ -59,7 +61,9 @@ import { EntryActions } from "./EntryActions/EntryActions";
 import { useEntryDelete } from "./EntryActions/useEntryDelete";
 import { useToggleCancel } from "./EntryActions/useToggleCancel";
 import { MONTH_LOAD_ERROR_TITLE, renderCalendarError } from "./loadErrors";
+import { selectionKey, toEntrySelection } from "./model/entrySelection";
 import { canEditMonth, formatMonthYear, toYearMonthParam } from "./model/month";
+import { useClearSelectionOnOutside } from "./model/useClearSelectionOnOutside";
 import { useCurrentYearMonth } from "./model/useCurrentYearMonth";
 import type { MonthSelection } from "./model/useMonthSelection";
 import { useMonthSelection } from "./model/useMonthSelection";
@@ -81,6 +85,9 @@ import { useMoveToDialog } from "./MoveEntryModal/useMoveToDialog";
 import { MoveToButton } from "./MoveToButton/MoveToButton";
 
 const { size, space, surface } = semantics;
+
+// A month editors can't change offers no actions on its selection.
+const NO_ENTRIES: readonly EntryDto[] = [];
 
 // The page and its body grow to the host's height, as AdminPageSkeleton's
 // do, so swapping the skeleton for the page keeps the same background.
@@ -115,6 +122,18 @@ const Notices = styled.div`
   }
 `;
 
+const NoBox = styled.div`
+  display: contents;
+`;
+
+/**
+ * Marks its children as part of the selection's controls, so pressing them
+ * keeps the selection. It adds no box of its own.
+ */
+function KeepsSelection({ children }: { children: ReactNode }) {
+  return <NoBox {...KEEPS_SELECTION_PROPS}>{children}</NoBox>;
+}
+
 // The counts on the left and the action bar at the right end, as in the
 // design. The row keeps a control's height whether or not anything is
 // selected, and stays on one line above the narrow breakpoint, so selecting
@@ -145,11 +164,16 @@ const CountsRow = styled.div`
  * status message tells screen readers. The counts change when the server
  * answers.
  *
- * With exactly one entry selected in a month editors may change, the action
- * bar also holds that entry's other actions: "Cancel" or "Undo" for a
- * meeting whose kind is cancellable, and "Delete hearing" for one whose kind
- * is deletable. After a delete the selection clears and the action bar goes
- * away, so focus moves to the month's title.
+ * In a month editors may change, the action bar also holds the actions that
+ * apply to every selected entry: "Cancel" or "Undo" when every one's kind is
+ * cancellable and they're all cancelled or none are, and "Delete hearing"
+ * when every one's kind is deletable. With several selected they read
+ * "Cancel 2 meetings", "Undo cancel" and "Delete 3 hearings", and each runs
+ * as one request for all of them. After a delete the selection clears and
+ * the action bar goes away, so focus moves to the month's title.
+ *
+ * Pressing anywhere outside the chips and the action bar, or pressing Escape,
+ * clears the selection.
  */
 function MonthBody({
   month,
@@ -169,18 +193,25 @@ function MonthBody({
   const { selected, clear } = selection;
   const { data: config } = useCalendarConfig();
   const sectionRef = useRef<HTMLDivElement>(null);
-  const single = editable && selected.length === 1 ? selected[0] : null;
+  const actionable = editable ? selected : NO_ENTRIES;
   const deleteProps = useEntryDelete({
     month,
-    selected: single,
+    selected: actionable,
     clearSelection: clear,
     focusTitle: () => titleRef.current?.focus(),
   });
-  const cancelProps = useToggleCancel(single, () => {
+  const cancelProps = useToggleCancel(actionable, () => {
     clear();
     titleRef.current?.focus();
   });
+  const summary = toEntrySelection(selected);
   const flow = useMoveEntryFlow({ month, clearSelection: clear });
+  const focusTitle = useCallback(() => titleRef.current?.focus(), [titleRef]);
+  useClearSelectionOnOutside(
+    selected.length > 0 && !deleteProps?.confirming,
+    clear,
+    focusTitle,
+  );
   const moveTo = useMoveToDialog({
     month,
     selected,
@@ -207,37 +238,31 @@ function MonthBody({
           entryCount={month.counts.entryCount}
         />
         {editable && (
-          <ActionBar selected={selected} hint="Drag a session to move it">
-            {single &&
-              deleteProps &&
-              cancelProps &&
-              (deleteProps.canDelete || cancelProps.canCancel) && (
-                <EntryActions
-                  key={single.id}
-                  label={single.label}
-                  date={single.date}
-                  {...deleteProps}
-                >
-                  <CancelToggle
-                    label={single.label}
-                    date={single.date}
-                    {...cancelProps}
-                  />
-                </EntryActions>
+          <KeepsSelection>
+            <ActionBar selected={selected} hint="Drag a session to move it">
+              {deleteProps &&
+                cancelProps &&
+                (deleteProps.canDelete || cancelProps.canCancel) && (
+                  <EntryActions
+                    key={selectionKey(selected)}
+                    {...summary}
+                    {...deleteProps}
+                  >
+                    <CancelToggle {...summary} {...cancelProps} />
+                  </EntryActions>
+                )}
+              {/* The delete question replaces the entries' buttons, so "Move
+                  to…" hides while it's open. */}
+              {selected.length > 0 && !deleteProps?.confirming && (
+                <MoveToButton
+                  key="move-to"
+                  {...summary}
+                  disabled={flow.moving}
+                  onClick={moveTo.open}
+                />
               )}
-            {/* The delete question replaces the entry's buttons, so "Move
-                to…" hides while it's open. */}
-            {selected.length > 0 && !deleteProps?.confirming && (
-              <MoveToButton
-                key="move-to"
-                {...(selected.length === 1
-                  ? { label: selected[0].label, date: selected[0].date }
-                  : { count: selected.length })}
-                disabled={flow.moving}
-                onClick={moveTo.open}
-              />
-            )}
-          </ActionBar>
+            </ActionBar>
+          </KeepsSelection>
         )}
       </CountsRow>
       <VisuallyHidden role="status">{flow.pendingStatus}</VisuallyHidden>
@@ -419,9 +444,13 @@ export function ParoleCalendarAdminView({
                 on: a published month is locked until Edit month, and past
                 months are read-only. */}
             {month && canEditMonth(month, current) && (
-              <Button kind="secondary" onClick={() => setAddingHearing(true)}>
-                + Add hearing
-              </Button>
+              // The dialog opens on the selected entry's day, so pressing
+              // the button keeps the selection.
+              <KeepsSelection>
+                <Button kind="secondary" onClick={() => setAddingHearing(true)}>
+                  + Add hearing
+                </Button>
+              </KeepsSelection>
             )}
           </MonthActions>
         }

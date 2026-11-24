@@ -573,6 +573,71 @@ describe("month body", () => {
     expect(screen.queryByText(/· September/)).not.toBeInTheDocument();
   });
 
+  test("pressing outside the chips and the action bar clears the selection", async () => {
+    const user = userEvent.setup();
+    await renderSeptember();
+    await user.click(fcf14());
+    await user.click(ccf15());
+
+    await user.click(screen.getByRole("toolbar"));
+    expect(pressed()).toHaveLength(2);
+
+    await user.click(dayCell("2026-09-16"));
+    expect(pressed()).toHaveLength(0);
+
+    await user.click(fcf14());
+    await user.click(await title("September 2026"));
+    expect(pressed()).toHaveLength(0);
+  });
+
+  test("Escape clears the selection, and focus moves to the title when the action bar it was in goes", async () => {
+    const user = userEvent.setup();
+    await renderSeptember();
+    await user.click(fcf14());
+
+    within(screen.getByRole("toolbar"))
+      .getByRole("button", { name: /Move/ })
+      .focus();
+    await user.keyboard("{Escape}");
+
+    expect(pressed()).toHaveLength(0);
+    expect(screen.queryByRole("toolbar")).not.toBeInTheDocument();
+    const heading = await title("September 2026");
+    await waitFor(() => expect(heading).toHaveFocus());
+  });
+
+  test("Escape on a focused chip clears the selection and leaves focus on the chip", async () => {
+    const user = userEvent.setup();
+    await renderSeptember();
+
+    fcf14().focus();
+    await user.keyboard("{Enter}");
+    await user.keyboard("{Escape}");
+
+    expect(pressed()).toHaveLength(0);
+    expect(fcf14()).toHaveFocus();
+  });
+
+  test("Escape in the delete question closes it and keeps the selection", async () => {
+    const user = userEvent.setup();
+    await renderSeptember();
+    await user.click(fcf14());
+
+    await user.click(
+      screen.getByRole("button", {
+        name: "Delete hearing: FCF on September 14",
+      }),
+    );
+    await user.keyboard("{Escape}");
+
+    expect(
+      screen.getByRole("button", {
+        name: "Delete hearing: FCF on September 14",
+      }),
+    ).toBeInTheDocument();
+    expect(fcf14()).toHaveAttribute("aria-pressed", "true");
+  });
+
   test("a published month is read-only: no selection and no action bar", async () => {
     const user = userEvent.setup();
     vi.mocked(useMonth).mockReturnValue(
@@ -879,8 +944,7 @@ describe("month body", () => {
       const heading = await title("September 2026");
       await waitFor(() => expect(heading).toHaveFocus());
       expect(deleteProcedure).toHaveBeenCalledWith({
-        entryId: "2026-09-14:HEARING:FCF",
-        expectedVersion: 1,
+        entries: [{ entryId: "2026-09-14:HEARING:FCF", expectedVersion: 1 }],
       });
       expect(
         host.analyticsStore.trackPbPublicCalendarHearingDeleted,
@@ -987,11 +1051,13 @@ describe("month body", () => {
       vi.mocked(useMonth).mockImplementation(actualHooks.useMonth);
       let month = september2026MonthDetail;
       const setCancelled = (input: unknown, cancelled: boolean) => {
-        const { entryId } = input as { entryId: string };
+        const ids = (input as { entries: { entryId: string }[] }).entries.map(
+          ({ entryId }) => entryId,
+        );
         month = {
           ...month,
           entries: month.entries.map((entry) =>
-            entry.id === entryId
+            ids.includes(entry.id)
               ? { ...entry, cancelled, version: entry.version + 1 }
               : entry,
           ),
@@ -1049,6 +1115,73 @@ describe("month body", () => {
       ).toBeInTheDocument();
       expect(toolbarButtons()).toEqual(["Cancel", "Move to…"]);
     });
+
+    test("two meetings show Cancel 2 meetings, which cancels both in one request and turns into Undo cancel", async () => {
+      const user = userEvent.setup();
+      const { cancelProcedure, uncancelProcedure } = renderWithServer();
+      await septemberGrid();
+
+      await user.click(fullBoard11());
+      await user.click(chip("2026-09-18", "Full Board"));
+      expect(toolbarButtons()).toEqual([
+        "Cancel 2 meetings",
+        "Delete 2 hearings",
+        "Move to…",
+      ]);
+
+      await user.click(
+        screen.getByRole("button", { name: "Cancel 2 meetings" }),
+      );
+
+      const undo = await screen.findByRole("button", {
+        name: "Undo the cancellation of 2 meetings",
+      });
+      expect(undo).toHaveTextContent("Undo cancel");
+      expect(cancelProcedure).toHaveBeenCalledExactlyOnceWith({
+        entries: [
+          { entryId: FULL_BOARD, expectedVersion: 1 },
+          { entryId: "2026-09-18:FULL_BOARD:Full Board", expectedVersion: 1 },
+        ],
+      });
+      expect(toast).toHaveBeenCalledWith("Cancelled 2 meetings", {
+        id: "pb-calendar-entry-cancel",
+      });
+
+      await user.click(undo);
+
+      expect(
+        await screen.findByRole("button", { name: "Cancel 2 meetings" }),
+      ).toBeInTheDocument();
+      expect(uncancelProcedure).toHaveBeenCalledOnce();
+      expect(toast).toHaveBeenLastCalledWith("2 meetings are back on", {
+        id: "pb-calendar-entry-cancel",
+      });
+    });
+
+    test.each([
+      ["a meeting and a hearing", false],
+      ["a cancelled meeting and one that isn't", true],
+    ])(
+      "%s show no Cancel, only the actions that apply to both",
+      async (_label, cancelFirst) => {
+        const user = userEvent.setup();
+        renderWithServer();
+        await septemberGrid();
+        if (cancelFirst) {
+          await user.click(fullBoard11());
+          await user.click(
+            screen.getByRole("button", { name: CANCEL_FULL_BOARD }),
+          );
+          await screen.findByRole("button", { name: UNDO_FULL_BOARD });
+          await user.click(chip("2026-09-18", "Full Board"));
+        } else {
+          await user.click(fullBoard11());
+          await user.click(fcf14());
+        }
+
+        expect(toolbarButtons()).toEqual(["Delete 2 hearings", "Move to…"]);
+      },
+    );
 
     test("a published month is read-only: no Cancel", async () => {
       const user = userEvent.setup();
@@ -1122,8 +1255,7 @@ describe("month body", () => {
       });
       await waitFor(() => expect(undo).toHaveFocus());
       expect(cancelProcedure).toHaveBeenCalledExactlyOnceWith({
-        entryId: FULL_BOARD,
-        expectedVersion: 1,
+        entries: [{ entryId: FULL_BOARD, expectedVersion: 1 }],
       });
       expect(toast).toHaveBeenCalledWith(
         "Cancelled Full Board on September 11",
@@ -1143,8 +1275,7 @@ describe("month body", () => {
         await screen.findByRole("button", { name: CANCEL_FULL_BOARD }),
       ).toBeInTheDocument();
       expect(uncancelProcedure).toHaveBeenCalledExactlyOnceWith({
-        entryId: FULL_BOARD,
-        expectedVersion: 2,
+        entries: [{ entryId: FULL_BOARD, expectedVersion: 2 }],
       });
       expect(toast).toHaveBeenLastCalledWith(
         "Full Board on September 11 is back on",
@@ -1522,7 +1653,7 @@ describe("moving entries", () => {
     });
   });
 
-  test("with several selected, the bar holds only Move to…, which moves them all in one request", async () => {
+  test("with several selected, Move to… moves them all in one request", async () => {
     const user = userEvent.setup();
     const { moveProcedure } = renderMovable();
     await screen.findByText("Hearing days");
@@ -1532,7 +1663,11 @@ describe("moving entries", () => {
     const toolbar = screen.getByRole("toolbar", {
       name: "Actions for 2 selected hearings",
     });
-    expect(within(toolbar).getAllByRole("button")).toHaveLength(1);
+    expect(
+      within(toolbar)
+        .getAllByRole("button")
+        .map((button) => button.textContent),
+    ).toEqual(["Delete 2 hearings", "Move to…"]);
     await user.click(
       within(toolbar).getByRole("button", { name: "Move to…: 2 hearings" }),
     );

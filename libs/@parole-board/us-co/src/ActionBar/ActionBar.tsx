@@ -106,10 +106,10 @@ type ActionBarProps = {
  * The bar shown while entries are selected. With one, it reads the entry's
  * label and day, such as "FCF · September 14", then the actions for that
  * entry. With several, it holds only the actions that apply to all of them,
- * with no label or day; "Move to…" is the only one, so several hearings can
- * move without dragging. With none selected it shows hint, and with several
- * selected and no actions it's empty, in a slot of the same height either
- * way, so the grid below never moves as the selection changes.
+ * with no label or day, such as "Move to…" and "Delete 3 hearings", so
+ * several hearings can change together. With none selected it shows hint,
+ * and with several selected and no actions it's empty, in a slot of the same
+ * height either way, so the grid below never moves as the selection changes.
  *
  * With actions it's the ~design-system Toolbar, so screen readers announce
  * what the actions apply to and the arrow keys move between them. Matches

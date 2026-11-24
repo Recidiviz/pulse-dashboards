@@ -23,6 +23,7 @@ import { semantics } from "~@parole-board/common";
 import { september2026 } from "~@parole-board/common/fixtures";
 
 import { ActionBar } from "../ActionBar/ActionBar";
+import { toEntrySelection } from "../model/entrySelection";
 import { CancelToggle } from "./CancelToggle";
 import { EntryActions } from "./EntryActions";
 
@@ -43,33 +44,36 @@ const Band = styled.div`
   background: ${semantics.surface.muted};
 `;
 
-// The action bar with the entry selected, as the Public Calendar screen shows
-// it. It opens and closes the question like useEntryDelete and flips Cancel
-// and Undo like the container does, so the example can be clicked through.
-// Delete, Cancel and Undo send no request.
-function SelectedEntry({
-  id,
+// The action bar with the entries selected, as the Public Calendar screen
+// shows it. It opens and closes the question like useEntryDelete and flips
+// Cancel and Undo like the container does, so the example can be clicked
+// through. Delete, Cancel and Undo send no request.
+function SelectedEntries({
+  ids,
   canDelete,
   canCancel = false,
   entries,
   submitting = false,
+  initiallyConfirming = false,
 }: {
-  id: string;
+  ids: string[];
   canDelete: boolean;
   canCancel?: boolean;
   entries?: typeof september2026.entries;
   submitting?: boolean;
+  initiallyConfirming?: boolean;
 }) {
-  const entry = fixtureEntry(id, entries);
-  const { label, date } = entry;
-  const [confirming, setConfirming] = useState(false);
-  const [cancelled, setCancelled] = useState(entry.cancelled);
+  const selected = ids.map((id) => fixtureEntry(id, entries));
+  const summary = toEntrySelection(selected);
+  const [confirming, setConfirming] = useState(initiallyConfirming);
+  const [cancelled, setCancelled] = useState(
+    selected.every((entry) => entry.cancelled),
+  );
   return (
     <Band>
-      <ActionBar selected={[{ label, date }]}>
+      <ActionBar selected={selected}>
         <EntryActions
-          label={label}
-          date={date}
+          {...summary}
           canDelete={canDelete}
           confirming={confirming}
           deleting={false}
@@ -78,8 +82,7 @@ function SelectedEntry({
           onDeleteCancel={() => setConfirming(false)}
         >
           <CancelToggle
-            label={label}
-            date={date}
+            {...summary}
             cancelled={cancelled}
             canCancel={canCancel}
             submitting={submitting}
@@ -90,6 +93,13 @@ function SelectedEntry({
       </ActionBar>
     </Band>
   );
+}
+
+function SelectedEntry({
+  id,
+  ...props
+}: { id: string } & Omit<Parameters<typeof SelectedEntries>[0], "ids">) {
+  return <SelectedEntries ids={[id]} {...props} />;
 }
 
 const FULL_BOARD = "2026-09-11:FULL_BOARD:Full Board";
@@ -138,4 +148,51 @@ export const CancelledBusinessMeetingSelected = () => (
 
 export const CancellingFullBoard = () => (
   <SelectedEntry id={FULL_BOARD} canDelete canCancel submitting />
+);
+
+const SEVERAL_HEARINGS = [
+  "2026-09-14:HEARING:FCF",
+  "2026-09-15:HEARING:CCF",
+  "2026-09-15:HEARING:SCF",
+];
+
+// Three hearings on two days: hearings can't be cancelled, so the bar has
+// only "Delete 3 hearings".
+export const SeveralHearingsSelected = () => (
+  <SelectedEntries ids={SEVERAL_HEARINGS} canDelete />
+);
+
+// "Delete 3 hearings" opened its question, "Delete 3 hearings?".
+export const SeveralHearingsConfirming = () => (
+  <SelectedEntries ids={SEVERAL_HEARINGS} canDelete initiallyConfirming />
+);
+
+// Two Full Board meetings, neither cancelled: "Cancel 2 meetings" and
+// "Delete 2 hearings".
+export const SeveralMeetingsSelected = () => (
+  <SelectedEntries
+    ids={[FULL_BOARD, "2026-09-18:FULL_BOARD:Full Board"]}
+    canDelete
+    canCancel
+  />
+);
+
+// A Full Board and a Business Meeting, both cancelled: "Undo cancel", and no
+// Delete, since a Business Meeting can only be cancelled.
+export const SeveralCancelledMeetingsSelected = () => (
+  <SelectedEntries
+    ids={[FULL_BOARD, BUSINESS_MEETING]}
+    canDelete={false}
+    canCancel
+    entries={entriesWithCancelledBusinessMeeting.map((e) =>
+      e.id === FULL_BOARD ? { ...e, cancelled: true } : e,
+    )}
+  />
+);
+
+// A hearing and a Full Board meeting: hearings can't be cancelled, so the
+// container passes canCancel false and the bar has only "Delete 2 hearings".
+// A cancelled meeting with one that isn't gets no Cancel either.
+export const MixedSelection = () => (
+  <SelectedEntries ids={["2026-09-14:HEARING:FCF", FULL_BOARD]} canDelete />
 );
