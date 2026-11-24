@@ -1,0 +1,37 @@
+// Typography mixins for the staff app's legacy SCSS, ported from
+// @recidiviz/design-system's scss/typography. New styles should use
+// `typography` from ~design-system in styled-components instead.
+@use "sass:math";
+
+@function rem($size) {
+  @return #{math.div($size, 16)}rem;
+}
+
+$sans-serif: "Public Sans", sans-serif;
+$serif: "Libre Baskerville", serif;
+$ui-line-height: 1.2;
+
+@mixin sans-14 {
+  font: 500 rem(14) / $ui-line-height $sans-serif;
+  letter-spacing: -0.01em;
+}
+
+@mixin sans-16 {
+  font: 500 rem(16) / $ui-line-height $sans-serif;
+  letter-spacing: -0.01em;
+}
+
+@mixin sans-24 {
+  font: 400 rem(24) / $ui-line-height $sans-serif;
+  letter-spacing: -0.02em;
+}
+
+@mixin serif-24 {
+  font: 400 rem(24) / $ui-line-height $serif;
+  letter-spacing: -0.03em;
+}
+
+@mixin serif-34 {
+  font: 400 rem(34) / $ui-line-height $serif;
+  letter-spacing: -0.04em;
+}

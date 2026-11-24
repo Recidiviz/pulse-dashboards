@@ -1,5 +1,4 @@
-
-@use "@recidiviz/design-system/dist/scss/typography/mixins" as mixins;
+@use "../typographyMixins" as mixins;
 @use "../CoreConstants.module.scss" as constants;
 
 $border-styles: 1px solid constants.$slate-20;
@@ -226,7 +225,8 @@ $border-styles: 1px solid constants.$slate-20;
         border-color: transparent transparent constants.$slate-30 transparent;
 
         &.VitalsSummaryTable__sort__button--active {
-          border-color: transparent transparent constants.$signal-links transparent;
+          border-color: transparent transparent constants.$signal-links
+            transparent;
         }
       }
 
@@ -235,7 +235,8 @@ $border-styles: 1px solid constants.$slate-20;
         border-color: rgba(53, 83, 98, 0.3) transparent transparent transparent;
 
         &.VitalsSummaryTable__sort__button--active {
-          border-color: constants.$signal-links transparent transparent transparent;
+          border-color: constants.$signal-links transparent transparent
+            transparent;
         }
       }
     }

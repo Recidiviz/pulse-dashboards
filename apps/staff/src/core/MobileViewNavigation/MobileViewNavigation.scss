@@ -1,5 +1,4 @@
-
-@use "@recidiviz/design-system/dist/scss/typography/mixins" as mixins;
+@use "../typographyMixins" as mixins;
 @use "../CoreConstants.module.scss" as constants;
 @use "../../assets/styles/spec/tools/mixins/ie11.scss";
 
@@ -47,7 +46,9 @@
         & svg g {
           opacity: 1;
         }
-        &:focus, &:focus-within, &:active {
+        &:focus,
+        &:focus-within,
+        &:active {
           opacity: 1;
         }
       }
@@ -75,7 +76,9 @@
         opacity: 1;
       }
     }
-    &:focus, &:focus-within, &:active {
+    &:focus,
+    &:focus-within,
+    &:active {
       opacity: 1;
     }
     &:hover {
@@ -120,7 +123,9 @@
     border-radius: 0.25rem;
     letter-spacing: -0.01em;
     opacity: 0;
-    transition: opacity 0.2s, visibility 0.2s;
+    transition:
+      opacity 0.2s,
+      visibility 0.2s;
     transition-delay: 0.2s;
     &:hover {
       visibility: visible;

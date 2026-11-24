@@ -18,9 +18,8 @@
 /*
  * Typography styles for Public Pathways using Proxima Nova.
  *
- * Uses typography from @recidiviz/design-system (the pre-built external
- * package, where SCSS :export values are compiled) and overrides the
- * font-family to Proxima Nova.
+ * Uses typography from ~design-system and overrides the font-family to
+ * Proxima Nova.
  *
  *   const BodyText = styled.div`
  *     ${publicPathwaysTypography.Body16}
@@ -30,14 +29,9 @@
  *     ${publicPathwaysTypography.Sans14}
  *   `;
  */
-// Import from the pre-built external package, not ~design-system.
-// The monorepo design-system uses SCSS :export to expose typography values,
-// but Vite only processes :export in .module.scss files, so the values
-// are undefined when imported via ~design-system.
-import { typography } from "@recidiviz/design-system";
 import { css, CSSProp } from "styled-components";
 
-import { TypographyStyles } from "~design-system";
+import { typography, TypographyStyles } from "~design-system";
 
 type PublicPathwaysTypographyStyles = TypographyStyles & {
   Header22: CSSProp;
