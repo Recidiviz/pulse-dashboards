@@ -82,6 +82,7 @@ const supervisedStaff = officers.filter(
 
 const mockUpdatedSelectedSearchIds = vi.fn();
 const mockTrackCaseloadSearch = vi.fn();
+const mockGetShouldMaskPII = vi.fn();
 
 beforeEach(() => {
   workflowsStore = observable({
@@ -96,6 +97,9 @@ beforeEach(() => {
       },
       analyticsStore: {
         trackCaseloadSearch: mockTrackCaseloadSearch,
+      },
+      userStore: {
+        getShouldMaskPII: mockGetShouldMaskPII,
       },
     },
     featureVariants: { workflowsSupervisorSearch: false },
@@ -145,6 +149,31 @@ describe("in demo mode", () => {
     expect(searchStore.isTypesenseSearchEnabled).toBe(false);
     expect(searchStore.isTypesenseHomepageEnabled).toBe(false);
     expect(searchStore.searchEngine).toBe("FIRESTORE");
+  });
+});
+
+describe("with PII masked", () => {
+  beforeEach(() => {
+    workflowsStore.featureVariants = {
+      typesenseCaseloadSearch: true,
+      typesenseHomepage: true,
+    };
+  });
+
+  test("turns off Typesense search even with its feature variants enabled", () => {
+    mockGetShouldMaskPII.mockReturnValue(true);
+
+    expect(searchStore.isTypesenseSearchEnabled).toBe(false);
+    expect(searchStore.isTypesenseHomepageEnabled).toBe(false);
+    expect(searchStore.searchEngine).toBe("FIRESTORE");
+  });
+
+  test("leaves Typesense search on when PII is not masked", () => {
+    mockGetShouldMaskPII.mockReturnValue(false);
+
+    expect(searchStore.isTypesenseSearchEnabled).toBe(true);
+    expect(searchStore.isTypesenseHomepageEnabled).toBe(true);
+    expect(searchStore.searchEngine).toBe("TYPESENSE");
   });
 });
 

@@ -82,6 +82,36 @@ const testAuthSettings = {
   redirect_url: window.location.href,
 };
 
+type RawFeatureVariants = Partial<
+  Record<
+    FeatureVariant,
+    {
+      activeDate?: string;
+      variant?: string;
+      activeTenants?: string[];
+    }
+  >
+>;
+
+function getMockUserObject({
+  featureVariants,
+  demoModeFeatureVariants,
+  stateCode = "US_XX",
+}: {
+  featureVariants?: RawFeatureVariants;
+  demoModeFeatureVariants?: RawFeatureVariants;
+  stateCode?: string;
+} = {}): User {
+  return {
+    email: "test@example.gov",
+    [`${METADATA_NAMESPACE}app_metadata`]: {
+      stateCode,
+      featureVariants,
+      demoModeFeatureVariants,
+    },
+  };
+}
+
 beforeEach(() => {
   mockGetUser.mockResolvedValue(metadata);
   mockCreateAuth0Client.mockResolvedValue({
@@ -1428,36 +1458,6 @@ describe("recidivizAllowedStates", () => {
 describe("feature variants", () => {
   let store: UserStore;
 
-  type RawFeatureVariants = Partial<
-    Record<
-      FeatureVariant,
-      {
-        activeDate?: string;
-        variant?: string;
-        activeTenants?: string[];
-      }
-    >
-  >;
-
-  function getMockUserObject({
-    featureVariants,
-    demoModeFeatureVariants,
-    stateCode = "US_XX",
-  }: {
-    featureVariants?: RawFeatureVariants;
-    demoModeFeatureVariants?: RawFeatureVariants;
-    stateCode?: string;
-  } = {}): User {
-    return {
-      email: "test@example.gov",
-      [`${METADATA_NAMESPACE}app_metadata`]: {
-        stateCode,
-        featureVariants,
-        demoModeFeatureVariants,
-      },
-    };
-  }
-
   beforeEach(() => {
     vi.useFakeTimers();
     sessionStorage.clear();
@@ -2039,70 +2039,90 @@ describe("feature variants", () => {
     // Ensure the overrides are loaded into the new store
     expect(newStore.getFeatureVariantOverrides()).toEqual(overrides);
   });
+});
 
-  describe("masking PII", () => {
-    const reload = vi.fn();
+describe("masking PII", () => {
+  let store: UserStore;
+  const reload = vi.fn();
 
-    beforeEach(() => {
-      store.user = getMockUserObject({
-        featureVariants: { showMaskPIIToggle: {} },
-      });
-      reload.mockClear();
-      vi.stubGlobal("location", { ...window.location, reload });
+  beforeEach(() => {
+    vi.useFakeTimers();
+    sessionStorage.clear();
+    store = new UserStore({
+      rootStore: {
+        currentTenantId: tenantId,
+        tenantStore: {
+          tenantFeatureVariants: {},
+        },
+      } as unknown as typeof RootStore,
+    });
+    runInAction(() => {
+      store.isAuthorized = true;
+      store.userIsLoading = false;
+    });
+    store.user = getMockUserObject({
+      featureVariants: { showMaskPIIToggle: {} },
+    });
+    reload.mockClear();
+    vi.stubGlobal("location", { ...window.location, reload });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+    // Guards against leaking feature variant overrides into whichever test
+    // file runs next in this worker; see the similar localStorage guard in
+    // WorkflowsStore.test.ts (PR #13846).
+    sessionStorage.clear();
+  });
+
+  test("is unmasked by default", () => {
+    expect(store.getShouldMaskPII()).toBe(false);
+  });
+
+  test("is unmasked without the showMaskPIIToggle feature variant", () => {
+    store.user = getMockUserObject({
+      featureVariants: {},
+    });
+    store.setShouldMaskPII(true);
+
+    expect(store.getShouldMaskPII()).toBeFalse();
+  });
+
+  test("saves the new value and reloads the page", () => {
+    store.setShouldMaskPII(true);
+
+    expect(store.getShouldMaskPII()).toBe(true);
+    expect(sessionStorage.getItem(SESSION_SHOULD_MASK_PII)).toBe("true");
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  test("can turn masking back off", () => {
+    store.setShouldMaskPII(true);
+    store.setShouldMaskPII(false);
+
+    expect(store.getShouldMaskPII()).toBe(false);
+    expect(sessionStorage.getItem(SESSION_SHOULD_MASK_PII)).toBe("false");
+    expect(reload).toHaveBeenCalledTimes(2);
+  });
+
+  test("does not reload when the value is unchanged", () => {
+    store.setShouldMaskPII(false);
+
+    expect(sessionStorage.getItem(SESSION_SHOULD_MASK_PII)).toBeNull();
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  test("setShouldMaskPII does nothing without the showMaskPIIToggle feature variant", () => {
+    store.user = getMockUserObject({
+      featureVariants: {},
     });
 
-    afterEach(() => {
-      vi.unstubAllGlobals();
-    });
+    store.setShouldMaskPII(true);
 
-    test("is unmasked by default", () => {
-      expect(store.getShouldMaskPII()).toBe(false);
-    });
-
-    test("is unmasked without the showMaskPIIToggle feature variant", () => {
-      store.user = getMockUserObject({
-        featureVariants: {},
-      });
-      store.setShouldMaskPII(true);
-
-      expect(store.getShouldMaskPII()).toBeFalse();
-    });
-
-    test("saves the new value and reloads the page", () => {
-      store.setShouldMaskPII(true);
-
-      expect(store.getShouldMaskPII()).toBe(true);
-      expect(sessionStorage.getItem(SESSION_SHOULD_MASK_PII)).toBe("true");
-      expect(reload).toHaveBeenCalledTimes(1);
-    });
-
-    test("can turn masking back off", () => {
-      store.setShouldMaskPII(true);
-      store.setShouldMaskPII(false);
-
-      expect(store.getShouldMaskPII()).toBe(false);
-      expect(sessionStorage.getItem(SESSION_SHOULD_MASK_PII)).toBe("false");
-      expect(reload).toHaveBeenCalledTimes(2);
-    });
-
-    test("does not reload when the value is unchanged", () => {
-      store.setShouldMaskPII(false);
-
-      expect(sessionStorage.getItem(SESSION_SHOULD_MASK_PII)).toBeNull();
-      expect(reload).not.toHaveBeenCalled();
-    });
-
-    test("setShouldMaskPII does nothing without the showMaskPIIToggle feature variant", () => {
-      store.user = getMockUserObject({
-        featureVariants: {},
-      });
-
-      store.setShouldMaskPII(true);
-
-      expect(store.getShouldMaskPII()).toBeFalse();
-      expect(sessionStorage.getItem(SESSION_SHOULD_MASK_PII)).toBeNull();
-      expect(reload).not.toHaveBeenCalled();
-    });
+    expect(store.getShouldMaskPII()).toBeFalse();
+    expect(sessionStorage.getItem(SESSION_SHOULD_MASK_PII)).toBeNull();
+    expect(reload).not.toHaveBeenCalled();
   });
 });
 

@@ -49,6 +49,7 @@ beforeEach(() => {
       currentTenantId: "US_ND",
       userStore: {
         getToken: vi.fn(),
+        getShouldMaskPII: vi.fn(),
       },
       firestoreStore: {
         updateSelectedSearchIds: vi.fn(),

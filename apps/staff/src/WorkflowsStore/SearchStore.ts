@@ -652,6 +652,8 @@ export class SearchStore {
   // TODO(COS-136): remove the demo-mode check once the demo collections exist.
   get isTypesenseSearchEnabled(): boolean {
     if (isDemoMode()) return false;
+    if (this.workflowsStore.rootStore.userStore.getShouldMaskPII())
+      return false;
     return Boolean(this.workflowsStore.featureVariants.typesenseCaseloadSearch);
   }
 
