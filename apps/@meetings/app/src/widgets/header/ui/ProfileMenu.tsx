@@ -38,7 +38,6 @@ import {
 } from "~@meetings/app/features/impersonation";
 import { useAnalytics } from "~@meetings/app/shared/analytics";
 import BgAvatarImage from "~@meetings/app/shared/assets/images/bg-avatar.png";
-import { IS_PROD } from "~@meetings/app/shared/config";
 import { getInitials } from "~@meetings/app/shared/lib/format";
 import { Typography } from "~@meetings/app/shared/ui/Typography";
 
@@ -139,14 +138,12 @@ export const ProfileMenu = () => {
                   helperText={`Current state: ${currentStateName}`}
                 />
               )}
-              {!IS_PROD && (
-                <ProfileMenuItem
-                  pressable={{
-                    onPress: () => navigation.navigate("Onboarding"),
-                  }}
-                  label="Set Up"
-                />
-              )}
+              <ProfileMenuItem
+                pressable={{
+                  onPress: () => navigation.navigate("Onboarding"),
+                }}
+                label="Set Up"
+              />
               {hasSupervisionAssistantAccess && (
                 <ProfileMenuItem
                   pressable={{

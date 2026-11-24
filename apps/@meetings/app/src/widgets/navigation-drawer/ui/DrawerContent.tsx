@@ -34,7 +34,6 @@ import {
 } from "~@meetings/app/features/impersonation";
 import { useAnalytics } from "~@meetings/app/shared/analytics";
 import BgAvatarImage from "~@meetings/app/shared/assets/images/bg-avatar.png";
-import { IS_PROD } from "~@meetings/app/shared/config";
 import { getInitials } from "~@meetings/app/shared/lib/format";
 import { usePlatform } from "~@meetings/app/shared/lib/platform";
 import { Typography } from "~@meetings/app/shared/ui/Typography";
@@ -132,12 +131,10 @@ export const DrawerContent = (props: DrawerContentComponentProps) => {
                 Current state: {currentStateName}
               </Typography>
             )}
-            {!IS_PROD && (
-              <MobileMenuTextItem
-                title="Set Up"
-                onPress={() => navigation.navigate("Onboarding")}
-              />
-            )}
+            <MobileMenuTextItem
+              title="Set Up"
+              onPress={() => navigation.navigate("Onboarding")}
+            />
           </>
         )}
         {/* Web only: the admin screens are not registered on native. They are
