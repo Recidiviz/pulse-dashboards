@@ -26,6 +26,8 @@ import {
 } from "~datatypes";
 import { palette } from "~design-system";
 
+import { ParoleBoardReportMode } from "../../../../ParoleStore/presenters/ParoleBoardReportPresenter";
+import { ResolvedHealthAssessments } from "../../../../ParoleStore/report/institutionalHistory";
 import { statusStyles } from "../../../BadgePill/BadgePill";
 import { AssessmentScore } from "../AssessmentScore";
 import {
@@ -41,6 +43,7 @@ import {
 } from "../RiskAssessmentSection.utils";
 import { FactRow, FactValue, formatDate, MutedText } from "../shared";
 import { SubcategoryBreakdownChart } from "../SubcategoryBreakdownChart";
+import { ReportLongTextField } from "./report/ReportLongTextField";
 
 const MENTAL_HEALTH_FACTOR = "Mental Health";
 const NOT_REPORTED = "None reported";
@@ -132,8 +135,19 @@ const ChartBlock = styled.div`
   }
 `;
 
-/** Returns the resident's mental health level of care, or undefined. */
-function mentalHealthLevelOfCare(
+// The Physical box and the mental health level of care share a row, in two
+// equal columns that stack when the card is narrow.
+const HealthFactRow = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(${rem(240)}, 1fr));
+  gap: ${rem(spacing.lg)};
+`;
+
+/**
+ * Returns the resident's mental health level of care, such as "3/M — High",
+ * or undefined when the profile has none.
+ */
+export function usIdMentalHealthLevelOfCare(
   riskAndNeedsFactors: Array<ParoleRiskNeedFactor>,
 ): string | undefined {
   const factor = riskAndNeedsFactors.find(
@@ -141,6 +155,33 @@ function mentalHealthLevelOfCare(
   );
   return factor && [factor.score, factor.scale].filter(Boolean).join(" — ");
 }
+
+/**
+ * Returns the assessments the subsection shows: each tool's latest, for the
+ * tools the tenant tracks, in the tenant's order. The PHI report resolves its
+ * assessments from this same list.
+ *
+ * @param riskAssessments - Every assessment on the resident, across tools.
+ * @param tools - Tools this tenant tracks, in display order.
+ */
+export function usIdAssessmentsOnFile(
+  riskAssessments: Array<ParoleRiskAssessment>,
+  tools: Array<ParoleRiskTool>,
+): Array<ParoleRiskAssessment> {
+  const latestByTool = new Map(
+    latestAssessmentsByTool(riskAssessments).map((a) => [a.tool, a]),
+  );
+  return tools
+    .map((tool) => latestByTool.get(tool))
+    .filter((a): a is ParoleRiskAssessment => a !== undefined);
+}
+
+/** What the subsection needs to show the PHI report's Health section. */
+export type UsIdHealthAndAssessmentsReport = {
+  mode: ParoleBoardReportMode;
+  section: ResolvedHealthAssessments;
+  onSavePhysicalHealth: (value: string | null) => Promise<void>;
+};
 
 /**
  * One tool's latest assessment, as a compact card with its subcategory
@@ -186,40 +227,59 @@ function AssessmentSummaryCard({
 
 /**
  * US_ID's Health and Assessments subsection: the mental health level of care,
- * then one compact card per assessment tool the tenant tracks.
+ * then one compact card per assessment tool the tenant tracks. With the PHI
+ * report, it shows the report's level of care and assessments, and a Physical
+ * box beside the level of care.
  *
  * @param riskAssessments - Every assessment on the resident, across tools.
  * @param riskAndNeedsFactors - The resident's latest health classifications.
  * @param tools - Tools this tenant tracks, in display order.
+ * @param report - The PHI report's Health and Assessments section and how to
+ *   save its Physical box, or undefined when the profile shows no report.
  */
 export function UsIdHealthAndAssessmentsSection({
   riskAssessments,
   riskAndNeedsFactors,
   tools,
+  report,
 }: {
   riskAssessments: Array<ParoleRiskAssessment>;
   riskAndNeedsFactors: Array<ParoleRiskNeedFactor>;
   tools: Array<ParoleRiskTool>;
+  report?: UsIdHealthAndAssessmentsReport;
 }) {
-  const latestByTool = new Map(
-    latestAssessmentsByTool(riskAssessments).map((a) => [a.tool, a]),
+  const onFileAssessments = report
+    ? report.section.fields.assessments.value ?? []
+    : usIdAssessmentsOnFile(riskAssessments, tools);
+  const levelOfCare = report
+    ? report.section.fields.mentalHealthLevelOfCare.value
+    : usIdMentalHealthLevelOfCare(riskAndNeedsFactors);
+  const levelOfCareFact = (
+    <ParoleFactStack>
+      <MentalHealthLabel>Mental health level of care</MentalHealthLabel>
+      <FactValue>{levelOfCare ?? NOT_REPORTED}</FactValue>
+    </ParoleFactStack>
   );
-  const onFileAssessments = tools
-    .map((tool) => latestByTool.get(tool))
-    .filter((a): a is ParoleRiskAssessment => a !== undefined);
 
   return (
     <ParoleSubsection>
       <ParoleSubsectionTitle>Health and Assessments</ParoleSubsectionTitle>
 
-      <FactRow>
-        <ParoleFactStack>
-          <MentalHealthLabel>Mental health level of care</MentalHealthLabel>
-          <FactValue>
-            {mentalHealthLevelOfCare(riskAndNeedsFactors) ?? NOT_REPORTED}
-          </FactValue>
-        </ParoleFactStack>
-      </FactRow>
+      {report ? (
+        <HealthFactRow>
+          <ReportLongTextField
+            mode={report.mode}
+            label="Physical"
+            value={report.section.fields.physicalHealth.value}
+            onSave={report.onSavePhysicalHealth}
+            maxLength={1000}
+            placeholder="Enter notes"
+          />
+          {levelOfCareFact}
+        </HealthFactRow>
+      ) : (
+        <FactRow>{levelOfCareFact}</FactRow>
+      )}
 
       {onFileAssessments.length > 0 && (
         <CardRow>

@@ -51,6 +51,7 @@ import {
 } from "../components/CaseProfileSidebar";
 import { SectionAnchor } from "../components/SectionAnchor";
 import { PAROLE_SECTION_IDS } from "../components/shared";
+import { institutionalHistoryReport } from "../components/US_ID/institutionalHistoryReport";
 import { UsIdCommunityReentryPlanSection } from "../components/US_ID/UsIdCommunityReentryPlanSection";
 import { UsIdCriminalHistorySection } from "../components/US_ID/UsIdCriminalHistorySection";
 import { UsIdDescriptionOfCrimesSection } from "../components/US_ID/UsIdDescriptionOfCrimesSection";
@@ -238,6 +239,10 @@ const UsIdParoleCaseProfileContents = observer(
           <UsIdInstitutionalHistorySection
             caseDetail={caseDetail}
             config={config}
+            report={
+              mode &&
+              institutionalHistoryReport(mode, presenter, caseDetail, config)
+            }
           />
         </SectionAnchor>
 

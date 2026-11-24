@@ -15,7 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 
 import {
   ParoleRiskAssessment,
@@ -23,7 +23,12 @@ import {
   ParoleRiskTool,
 } from "~datatypes";
 
-import { UsIdHealthAndAssessmentsSection } from "../UsIdHealthAndAssessmentsSection";
+import { resolveHealthAssessments } from "../../../../../ParoleStore/report/institutionalHistory";
+import { AUTOSAVE_DELAY_MS } from "../report/useAutosavedText";
+import {
+  usIdAssessmentsOnFile,
+  UsIdHealthAndAssessmentsSection,
+} from "../UsIdHealthAndAssessmentsSection";
 
 const TOOLS: Array<ParoleRiskTool> = ["LSIR", "VRAG", "STATIC_99"];
 
@@ -168,5 +173,74 @@ describe("UsIdHealthAndAssessmentsSection", () => {
 
     expect(screen.getByText("Health and Assessments")).toBeInTheDocument();
     expect(screen.queryByText("Subcategory breakdown")).not.toBeInTheDocument();
+  });
+});
+
+describe("usIdAssessmentsOnFile", () => {
+  it("keeps each tracked tool's latest assessment, in the tenant's order", () => {
+    const olderLsir = assessment({ date: "2025-01-10", score: 20 });
+    const latestLsir = assessment({ date: "2026-05-12", score: 14 });
+    const vrag = assessment({ tool: "VRAG", date: "2024-03-01" });
+    const untracked = assessment({ tool: "PIT" });
+
+    expect(
+      usIdAssessmentsOnFile([vrag, olderLsir, untracked, latestLsir], TOOLS),
+    ).toEqual([latestLsir, vrag]);
+  });
+});
+
+describe("UsIdHealthAndAssessmentsSection with the PHI report", () => {
+  function renderReport() {
+    const onSavePhysicalHealth = vi.fn().mockResolvedValue(undefined);
+    render(
+      <UsIdHealthAndAssessmentsSection
+        // Today's Atlas data, which the report's section replaces.
+        riskAssessments={[assessment({ tool: "STATIC_99" })]}
+        riskAndNeedsFactors={[
+          { factor: "Mental Health", score: "1/A", scale: "Today" },
+        ]}
+        tools={TOOLS}
+        report={{
+          mode: "EDIT",
+          section: resolveHealthAssessments(
+            {
+              mentalHealthLevelOfCare: "3/M — Low to moderate",
+              assessments: [assessment({ tool: "VRAG" })],
+            },
+            undefined,
+          ),
+          onSavePhysicalHealth,
+        }}
+      />,
+    );
+    return onSavePhysicalHealth;
+  }
+
+  it("shows the report's level of care and assessments", () => {
+    renderReport();
+
+    expect(screen.getByText("3/M — Low to moderate")).toBeInTheDocument();
+    expect(screen.getByText("VRAG")).toBeInTheDocument();
+    expect(screen.queryByText("STATIC_99")).not.toBeInTheDocument();
+    expect(screen.queryByText("1/A — Today")).not.toBeInTheDocument();
+  });
+
+  it("saves the Physical notes, up to 1,000 characters, after a pause in typing", async () => {
+    vi.useFakeTimers();
+    try {
+      const onSavePhysicalHealth = renderReport();
+
+      const box = screen.getByLabelText("Physical");
+      expect(box).toHaveAttribute("maxLength", "1000");
+      fireEvent.focus(box);
+      fireEvent.change(box, { target: { value: "Managed hypertension." } });
+      await act(() => vi.advanceTimersByTimeAsync(AUTOSAVE_DELAY_MS));
+
+      expect(onSavePhysicalHealth).toHaveBeenCalledWith(
+        "Managed hypertension.",
+      );
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

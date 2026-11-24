@@ -16,6 +16,7 @@
 // =============================================================================
 
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -26,8 +27,13 @@ import { subYears } from "date-fns";
 
 import { ParoleConductRecord } from "~datatypes";
 
+import { resolveDisciplinaryReports } from "../../../../../ParoleStore/report/institutionalHistory";
 import { PaletteKey } from "../../../../BadgePill/BadgePill";
-import { UsIdDisciplinaryReportsSection } from "../UsIdDisciplinaryReportsSection";
+import { AUTOSAVE_DELAY_MS } from "../report/useAutosavedText";
+import {
+  UsIdDisciplinaryReportsSection,
+  usIdVisibleDisciplinaryReports,
+} from "../UsIdDisciplinaryReportsSection";
 
 const CLASSIFICATION_COLORS: Record<string, PaletteKey> = {
   "Class B": "PURPLE",
@@ -181,5 +187,71 @@ describe("UsIdDisciplinaryReportsSection", () => {
     await waitForElementToBeRemoved(dialog);
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+});
+
+describe("usIdVisibleDisciplinaryReports", () => {
+  it("keeps the last three years' DORs, newest first", () => {
+    const older = record({ date: iso(subYears(new Date(), 2)) });
+    const newer = record({ date: iso(subYears(new Date(), 1)) });
+    const stale = record({ date: iso(subYears(new Date(), 4)) });
+
+    expect(usIdVisibleDisciplinaryReports([older, stale, newer])).toEqual([
+      newer,
+      older,
+    ]);
+  });
+});
+
+describe("UsIdDisciplinaryReportsSection with the PHI report", () => {
+  function renderReport(reports: Array<ParoleConductRecord>) {
+    const onSaveComments = vi.fn().mockResolvedValue(undefined);
+    render(
+      <UsIdDisciplinaryReportsSection
+        // Today's DORs, which the report's section replaces.
+        conductHistory={[record({ violation: "Today's DOR" })]}
+        conductClassificationColors={CLASSIFICATION_COLORS}
+        report={{
+          mode: "EDIT",
+          section: resolveDisciplinaryReports(reports, undefined),
+          onSaveComments,
+        }}
+      />,
+    );
+    return onSaveComments;
+  }
+
+  it("shows the report's DORs", () => {
+    renderReport([record({ violation: "Possession of tobacco" })]);
+
+    expect(screen.getByText("Possession of tobacco")).toBeInTheDocument();
+    expect(screen.queryByText("Today's DOR")).not.toBeInTheDocument();
+  });
+
+  it("says Atlas recorded no DORs when the report has none", () => {
+    renderReport([]);
+
+    expect(
+      screen.getByText(
+        "No disciplinary offense reports recorded in Atlas in the last 3 years",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("saves the resident's comments, up to 1,500 characters, after a pause in typing", async () => {
+    vi.useFakeTimers();
+    try {
+      const onSaveComments = renderReport([record({})]);
+
+      const box = screen.getByLabelText("Resident's Comments");
+      expect(box).toHaveAttribute("maxLength", "1500");
+      fireEvent.focus(box);
+      fireEvent.change(box, { target: { value: "Says it was self-defense." } });
+      await act(() => vi.advanceTimersByTimeAsync(AUTOSAVE_DELAY_MS));
+
+      expect(onSaveComments).toHaveBeenCalledWith("Says it was self-defense.");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

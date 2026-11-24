@@ -186,6 +186,46 @@ export const paroleBoardReportsFixture = {
           },
         },
       },
+      institutionalWorkHistory: {
+        fields: {
+          workHistory: {
+            value:
+              "Kitchen crew since 2024, promoted to lead cook in 2025. " +
+              "Worked in the facility laundry before that.",
+            updatedBy: PHI_EMAIL,
+            updatedAt: EDITED_AT,
+          },
+        },
+      },
+      disciplinaryReports: {
+        fields: {
+          residentComments: {
+            value:
+              "Says the most recent DOR started over a seat in the dayroom, " +
+              "and that they've had no write-ups since.",
+            updatedBy: PHI_EMAIL,
+            updatedAt: EDITED_AT,
+          },
+        },
+      },
+      securityThreatGroup: {
+        fields: {
+          residentComments: {
+            value: "Denies any gang affiliation.",
+            updatedBy: PHI_EMAIL,
+            updatedAt: EDITED_AT,
+          },
+        },
+      },
+      healthAssessments: {
+        fields: {
+          physicalHealth: {
+            value: "Managed hypertension, no mobility restrictions.",
+            updatedBy: PHI_EMAIL,
+            updatedAt: EDITED_AT,
+          },
+        },
+      },
       criminalHistory: {
         fields: {
           detainersWarrantsNoContactOrders: {

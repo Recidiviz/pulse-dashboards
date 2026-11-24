@@ -15,27 +15,72 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import { ParoleBoardReportMode } from "../../../../ParoleStore/presenters/ParoleBoardReportPresenter";
+import { ResolvedSecurityThreatGroup } from "../../../../ParoleStore/report/institutionalHistory";
 import {
+  ParoleFactLabel,
+  ParoleFactStack,
   ParoleSmallFactValue,
   ParoleSubsection,
   ParoleSubsectionCaption,
   ParoleSubsectionHeading,
   ParoleSubsectionTitle,
 } from "../ParoleCaseProfileStyles";
+import { ReportLongTextField } from "./report/ReportLongTextField";
+
+const TITLE = "Gang / Security Threat Group (STG)";
+
+/** What the subsection needs to show the PHI report's Gang/STG section. */
+export type UsIdStgReport = {
+  mode: ParoleBoardReportMode;
+  section: ResolvedSecurityThreatGroup;
+  onSaveComments: (value: string | null) => Promise<void>;
+};
 
 /**
- * US_ID's Gang / Security Threat Group (STG) subsection.
+ * US_ID's Gang / Security Threat Group (STG) subsection. With the PHI report,
+ * it shows the report's read-only status and a Resident's Comments box below
+ * it. The box shows even with no affiliation on record, because a resident
+ * may raise one that Atlas doesn't have.
  *
  * @param stg - The resident's current STG affiliations, as the backend sends
  *   them: group names joined by "; ". Undefined when there are none.
+ * @param report - The PHI report's Gang/STG section and how to save its
+ *   comments, or undefined when the profile shows no report.
  */
-export function UsIdStgSection({ stg }: { stg: string | undefined }) {
+export function UsIdStgSection({
+  stg,
+  report,
+}: {
+  stg: string | undefined;
+  report?: UsIdStgReport;
+}) {
+  if (report) {
+    return (
+      <ParoleSubsection>
+        <ParoleSubsectionTitle>{TITLE}</ParoleSubsectionTitle>
+        <ParoleFactStack>
+          <ParoleFactLabel>Status</ParoleFactLabel>
+          <ParoleSmallFactValue>
+            {report.section.fields.affiliations.value ?? "None reported"}
+          </ParoleSmallFactValue>
+        </ParoleFactStack>
+        <ReportLongTextField
+          mode={report.mode}
+          label="Resident's Comments"
+          value={report.section.fields.residentComments.value}
+          onSave={report.onSaveComments}
+          maxLength={1000}
+          placeholder="Enter notes"
+        />
+      </ParoleSubsection>
+    );
+  }
+
   return (
     <ParoleSubsection>
       <ParoleSubsectionHeading>
-        <ParoleSubsectionTitle>
-          Gang / Security Threat Group (STG)
-        </ParoleSubsectionTitle>
+        <ParoleSubsectionTitle>{TITLE}</ParoleSubsectionTitle>
         {!stg && (
           <ParoleSubsectionCaption>
             No STG affiliation on record.

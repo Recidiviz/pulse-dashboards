@@ -30,6 +30,7 @@ import { paroleCasesFixtureByState } from "~datatypes";
 import * as StoreProvider from "../../../../components/StoreProvider";
 import { RootStore } from "../../../../RootStore";
 import US_ID_CONFIG from "../../../../tenants/US_ID";
+import { PAROLE_SECTION_IDS } from "../../components/shared";
 import { UsIdParoleCaseProfile } from "../UsIdParoleCaseProfile";
 
 vi.mock("../../../../components/StoreProvider");
@@ -104,6 +105,14 @@ describe("UsIdParoleCaseProfile", () => {
   it("shows no sentencing dates or Case Details with usIdParoleBoardReports off", () => {
     expect(screen.queryByText("Sentencing Date")).not.toBeInTheDocument();
     expect(screen.queryByText("Case Details")).not.toBeInTheDocument();
+  });
+
+  it("shows no Institutional History boxes with usIdParoleBoardReports off", () => {
+    expect(
+      screen.queryByText("Institutional Work History"),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Resident's Comments")).not.toBeInTheDocument();
+    expect(screen.queryByText("Physical")).not.toBeInTheDocument();
   });
 });
 
@@ -305,6 +314,89 @@ describe("UsIdParoleCaseProfile with the PHI report", () => {
         "YES",
       ),
     );
+  });
+
+  it("saves the Institutional Work History the PHI types to the report", async () => {
+    render(
+      <MemoryRouter>
+        <UsIdParoleCaseProfile
+          caseDetail={{
+            ...CASE,
+            recordId: "us_id_000001",
+            hearingDate: "2026-12-01",
+          }}
+          config={US_ID_CONFIG.paroleConfig}
+        />
+      </MemoryRouter>,
+    );
+
+    const box = await screen.findByLabelText("Institutional Work History");
+    fireEvent.focus(box);
+    fireEvent.change(box, { target: { value: "Kitchen crew since 2024." } });
+    fireEvent.blur(box);
+
+    await waitFor(() =>
+      expect(setParoleBoardReportFieldValue).toHaveBeenCalledWith(
+        { recordId: "us_id_000001", reportId: "new_report" },
+        "institutionalWorkHistory",
+        "workHistory",
+        "Kitchen crew since 2024.",
+      ),
+    );
+  });
+
+  it("saves the resident's comments on their DORs, Gang/STG, and the Physical notes to their sections", async () => {
+    render(
+      <MemoryRouter>
+        <UsIdParoleCaseProfile
+          caseDetail={{
+            ...CASE,
+            recordId: "us_id_000001",
+            hearingDate: "2026-12-01",
+          }}
+          config={US_ID_CONFIG.paroleConfig}
+        />
+      </MemoryRouter>,
+    );
+    await screen.findByLabelText("Institutional Work History");
+
+    const institutionalHistory = document.getElementById(
+      PAROLE_SECTION_IDS.institutionalHistory,
+    ) as HTMLElement;
+    const type = (box: HTMLElement, text: string) => {
+      fireEvent.focus(box);
+      fireEvent.change(box, { target: { value: text } });
+      fireEvent.blur(box);
+    };
+    // DORs' box comes before Gang/STG's in the card.
+    const [dorComments, stgComments] = within(
+      institutionalHistory,
+    ).getAllByLabelText("Resident's Comments");
+    type(dorComments, "Says it was self-defense.");
+    type(stgComments, "Denies any affiliation.");
+    type(screen.getByLabelText("Physical"), "Managed hypertension.");
+
+    const report = { recordId: "us_id_000001", reportId: "new_report" };
+    await waitFor(() => {
+      expect(setParoleBoardReportFieldValue).toHaveBeenCalledWith(
+        report,
+        "disciplinaryReports",
+        "residentComments",
+        "Says it was self-defense.",
+      );
+      expect(setParoleBoardReportFieldValue).toHaveBeenCalledWith(
+        report,
+        "securityThreatGroup",
+        "residentComments",
+        "Denies any affiliation.",
+      );
+      expect(setParoleBoardReportFieldValue).toHaveBeenCalledWith(
+        report,
+        "healthAssessments",
+        "physicalHealth",
+        "Managed hypertension.",
+      );
+    });
   });
 
   it("saves a cleared sentencing date to the offense's row, with its label", async () => {

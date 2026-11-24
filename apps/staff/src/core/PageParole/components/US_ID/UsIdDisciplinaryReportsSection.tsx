@@ -26,6 +26,8 @@ import {
 } from "~datatypes";
 import { palette } from "~design-system";
 
+import { ParoleBoardReportMode } from "../../../../ParoleStore/presenters/ParoleBoardReportPresenter";
+import { ResolvedDisciplinaryReports } from "../../../../ParoleStore/report/institutionalHistory";
 import { PaletteKey } from "../../../BadgePill/BadgePill";
 import { conductClassificationPalette } from "../ConductRecordCard";
 import {
@@ -44,6 +46,7 @@ import {
   SectionStack,
   toSafeDate,
 } from "../shared";
+import { ReportLongTextField } from "./report/ReportLongTextField";
 import {
   dorSeverityLabel,
   UsIdDisciplinaryReportModal,
@@ -78,29 +81,61 @@ const formatMonthAndYear = (date: string): string =>
   });
 
 /**
+ * Returns the DORs the subsection shows: the last US_ID_DOR_VISIBLE_YEARS
+ * years' reports, newest first. The PHI report resolves its DORs from this
+ * same list, so the report keeps what the PHI saw.
+ *
+ * @param conductHistory - Every disciplinary record on the resident.
+ */
+export function usIdVisibleDisciplinaryReports(
+  conductHistory: Array<ParoleConductRecord>,
+): Array<ParoleConductRecord> {
+  return partitionConductHistoryByRecency(
+    conductHistory,
+    US_ID_DOR_VISIBLE_YEARS,
+  ).recentRecords;
+}
+
+/** What the subsection needs to show the PHI report's DORs section. */
+export type UsIdDisciplinaryReportsReport = {
+  mode: ParoleBoardReportMode;
+  section: ResolvedDisciplinaryReports;
+  onSaveComments: (value: string | null) => Promise<void>;
+};
+
+/**
  * US_ID's Disciplinary Offense Reports subsection. Each report is a card
  * headed by its date, offense and institution, with its severity class badged
- * on the right and the narrative below.
+ * on the right and the narrative below. With the PHI report, it shows the
+ * report's DORs and a Resident's Comments box below them.
  *
  * @param conductHistory - Every disciplinary record on the resident.
  * @param conductClassificationColors - Badge palette per severity, from the
  *   tenant's config.
+ * @param report - The PHI report's DORs section and how to save its comments,
+ *   or undefined when the profile shows no report.
  */
 export function UsIdDisciplinaryReportsSection({
   conductHistory,
   conductClassificationColors,
+  report,
 }: {
   conductHistory: Array<ParoleConductRecord>;
   conductClassificationColors: Record<string, PaletteKey>;
+  report?: UsIdDisciplinaryReportsReport;
 }) {
   const [selectedReport, setSelectedReport] = useState<
     ParoleConductRecord | undefined
   >(undefined);
 
-  const { recentRecords } = partitionConductHistoryByRecency(
-    conductHistory,
-    US_ID_DOR_VISIBLE_YEARS,
-  );
+  const recentRecords = report
+    ? report.section.fields.reports.value ?? []
+    : usIdVisibleDisciplinaryReports(conductHistory);
+  // The report says where the empty list comes from, because commissioners
+  // read no DORs as a good sign rather than missing data.
+  const emptyCaption = report
+    ? `No disciplinary offense reports recorded in Atlas in the last ${US_ID_DOR_VISIBLE_YEARS} years`
+    : `No DORs in the last ${US_ID_DOR_VISIBLE_YEARS} years`;
 
   return (
     <ParoleSubsection>
@@ -110,7 +145,7 @@ export function UsIdDisciplinaryReportsSection({
         </ParoleSubsectionTitle>
         <ParoleSubsectionCaption>
           {recentRecords.length === 0
-            ? `No DORs in the last ${US_ID_DOR_VISIBLE_YEARS} years`
+            ? emptyCaption
             : `Showing all DORs from the last ${US_ID_DOR_VISIBLE_YEARS} years`}
         </ParoleSubsectionCaption>
       </ParoleSubsectionHeading>
@@ -144,6 +179,17 @@ export function UsIdDisciplinaryReportsSection({
             </ReportCard>
           ))}
         </SectionStack>
+      )}
+
+      {report && (
+        <ReportLongTextField
+          mode={report.mode}
+          label="Resident's Comments"
+          value={report.section.fields.residentComments.value}
+          onSave={report.onSaveComments}
+          maxLength={1500}
+          placeholder="Enter notes"
+        />
       )}
 
       <UsIdDisciplinaryReportModal

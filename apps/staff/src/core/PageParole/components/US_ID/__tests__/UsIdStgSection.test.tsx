@@ -15,9 +15,44 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 
+import { SecurityThreatGroupInput } from "~datatypes";
+
+import { resolveSecurityThreatGroup } from "../../../../../ParoleStore/report/institutionalHistory";
+import { MISSING_VALUE_TEXT } from "../report/constants";
+import { AUTOSAVE_DELAY_MS } from "../report/useAutosavedText";
 import { UsIdStgSection } from "../UsIdStgSection";
+
+const phiEdit = <T,>(value: T) => ({
+  value,
+  updatedBy: "phi@us_id.gov",
+  updatedAt: new Date("2026-11-19T15:00:00Z"),
+});
+
+function renderReport({
+  mode = "EDIT",
+  affiliations,
+  input,
+}: {
+  mode?: "EDIT" | "READ";
+  affiliations?: string;
+  input?: SecurityThreatGroupInput;
+}) {
+  const onSaveComments = vi.fn().mockResolvedValue(undefined);
+  render(
+    <UsIdStgSection
+      // Today's Atlas value, which the report's section replaces.
+      stg="Today's Group"
+      report={{
+        mode,
+        section: resolveSecurityThreatGroup(affiliations, input),
+        onSaveComments,
+      }}
+    />,
+  );
+  return onSaveComments;
+}
 
 describe("UsIdStgSection", () => {
   it("renders the STG affiliations when present", () => {
@@ -41,5 +76,55 @@ describe("UsIdStgSection", () => {
     expect(
       screen.getByText("No STG affiliation on record."),
     ).toBeInTheDocument();
+  });
+});
+
+describe("UsIdStgSection with the PHI report", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("shows the report's affiliations as the status", () => {
+    renderReport({ affiliations: "Northsiders; Westside Crew" });
+
+    expect(screen.getByText("Status")).toBeInTheDocument();
+    expect(screen.getByText("Northsiders; Westside Crew")).toBeInTheDocument();
+    expect(screen.queryByText("Today's Group")).not.toBeInTheDocument();
+  });
+
+  it("shows None reported, and still offers the comments box, when Atlas records no affiliation", () => {
+    renderReport({});
+
+    expect(screen.getByText("None reported")).toBeInTheDocument();
+    const box = screen.getByLabelText("Resident's Comments");
+    expect(box).toHaveAttribute("maxLength", "1000");
+    expect(box).toHaveAttribute("placeholder", "Enter notes");
+  });
+
+  it("saves the resident's comments after a pause in typing", async () => {
+    const onSaveComments = renderReport({});
+
+    const box = screen.getByLabelText("Resident's Comments");
+    fireEvent.focus(box);
+    fireEvent.change(box, { target: { value: "Left the group in 2022." } });
+    await act(() => vi.advanceTimersByTimeAsync(AUTOSAVE_DELAY_MS));
+
+    expect(onSaveComments).toHaveBeenCalledWith("Left the group in 2022.");
+  });
+
+  it("shows the comments as text in read mode", () => {
+    renderReport({
+      mode: "READ",
+      input: {
+        fields: { residentComments: phiEdit("Left the group in 2022.") },
+      },
+    });
+
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(screen.getByText("Left the group in 2022.")).toBeInTheDocument();
+    expect(screen.queryByText(MISSING_VALUE_TEXT)).not.toBeInTheDocument();
   });
 });
