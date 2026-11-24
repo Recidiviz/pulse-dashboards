@@ -194,12 +194,11 @@ export class SingleResidentContextPresenter {
    * release type.
    */
   get tprReleaseType(): "TPR" | "DTP" | undefined {
-    // In certain rare cases, we may be missing releaseProgramOpportunityType.
+    // In certain rare cases, we may be missing releaseProgramOpportunityType,
+    // or it disagrees with the person's dates.
     // We use the presence of a DTP or TPR date to infer which release program the
     // person should see.
-    if (this.metadata.releaseProgramOpportunityType) {
-      return this.metadata.releaseProgramOpportunityType;
-    } else if (this.activeDates.dtpDate) {
+    if (this.activeDates.dtpDate) {
       return "DTP";
     } else if (this.activeDates.tprDate) {
       return "TPR";

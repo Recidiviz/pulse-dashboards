@@ -15,7 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { spacing } from "@recidiviz/design-system";
 import { observer } from "mobx-react-lite";
 import { rem } from "polished";
 import { useTypedParams } from "react-router-typesafe-routes/dom";
@@ -23,14 +22,15 @@ import styled from "styled-components";
 
 import {
   BackLink,
-  CopyWrapper,
   GoButton,
   PageLinksFooter,
+  withCopyWrapperOverrides,
 } from "~@jii/common-ui";
 import { useResidentMetadata } from "~@jii/data";
 import { ScreenFillingWrapper } from "~@jii/layout";
 import { State } from "~@jii/paths";
 import { useCommonTranslations, useUsAzTranslations } from "~@jii/translation";
+import { palette, spacing } from "~design-system";
 import { withPresenterManager } from "~hydration-utils";
 
 import { useUsAzInfoPageFooterContents } from "../../hooks/useUsAzInfoPageFooterContents";
@@ -40,6 +40,21 @@ import { TPREligibilityPresenter } from "./TPREligibilityPresenter";
 const LearnMoreButton = styled(GoButton)`
   margin-top: ${rem(spacing.xxl)};
 `;
+
+const Callout = styled.div`
+  background-color: ${palette.marble3};
+  border-radius: ${rem(spacing.sm)};
+  margin: ${rem(spacing.sm)} 0;
+  padding: ${rem(spacing.lg)};
+
+  > :last-child {
+    margin: 0;
+  }
+`;
+
+const CopyWrapper = withCopyWrapperOverrides({
+  Callout: { component: Callout },
+});
 
 const ManagedComponent = observer(function TPREligibilityInfoPage({
   presenter,

@@ -15,6 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import { startOfToday } from "date-fns";
 import { TFunction } from "i18next";
 import { makeAutoObservable } from "mobx";
 
@@ -38,7 +39,8 @@ type TprEligibilityReason =
   | "NO_PROGRAM_REFUSALS_REMOVALS"
   | "NO_DISQUALIFYING_SEX_OFFENSES"
   | "NO_DISQUALIFYING_DCAC"
-  | "NO_ICE_DETAINER";
+  | "NO_ICE_DETAINER"
+  | "NO_RESTITUTION_OWED";
 
 /**
  * Manages information about the resident for the TPR Eligibility page,
@@ -65,7 +67,6 @@ export class TPREligibilityPresenter {
       "CUSTODY_LEVEL_IS_MINIMUM_OR_MEDIUM",
       "US_AZ_NO_MAJOR_NONVIOLENT_INCARCERATION_VIOLATION_WITHIN_6_MONTHS_OF_CSBD",
       "NO_PROGRAM_REFUSALS_REMOVALS",
-      // TODO: Re-add "US_AZ_NO_UNSATISFACTORY_PROGRAM_RATINGS_WITHIN_3_MONTHS" if we decide to include it
       "US_AZ_NO_ACTIVE_FELONY_DETAINERS",
       "US_AZ_TPR_DATE_AT_LEAST_24_MONTHS_SINCE_LAST_CSED",
       "NO_DISQUALIFYING_SEX_OFFENSES",
@@ -79,12 +80,12 @@ export class TPREligibilityPresenter {
       "CUSTODY_LEVEL_IS_MINIMUM_OR_MEDIUM",
       "US_AZ_NO_MAJOR_NONVIOLENT_INCARCERATION_VIOLATION_WITHIN_6_MONTHS_OF_CSBD",
       "NO_PROGRAM_REFUSALS_REMOVALS",
-      // TODO: Re-add "US_AZ_NO_UNSATISFACTORY_PROGRAM_RATINGS_WITHIN_3_MONTHS" if we decide to include it
       "US_AZ_NO_ACTIVE_FELONY_DETAINERS",
       "US_AZ_TPR_DATE_AT_LEAST_24_MONTHS_SINCE_LAST_CSED",
       "NO_DISQUALIFYING_SEX_OFFENSES",
       "NO_DISQUALIFYING_DCAC",
       "NO_ICE_DETAINER",
+      "NO_RESTITUTION_OWED",
     ];
 
     return this.releaseType === "DTP" ? dtpCriteria : tprCriteria;
@@ -179,6 +180,10 @@ export class TPREligibilityPresenter {
     return dateDistanceTranslation(this.releaseDate, this.commonT);
   }
 
+  private get isPast(): boolean {
+    return this.releaseDate < startOfToday();
+  }
+
   /**
    * The name of the program this person qualifies for:
    * "Standard Transition Program" or "Drug Transition Program"
@@ -238,41 +243,72 @@ export class TPREligibilityPresenter {
         returnObjects: true,
         ...this.copySubstitutions,
       });
+      const prefaceCopy = this.isPast ? copy.prefacePast : copy.prefaceUpcoming;
 
       return [
-        copy.preface[this.releaseType],
-        copy.preface.nextStep,
+        prefaceCopy[this.releaseType],
+        prefaceCopy.nextStep,
         copy.metCriteriaHeader,
         this.metCriteriaMarkdown,
         copy.postscript,
       ].join("\n\n");
     }
 
-    // Tentative date: all criteria may be met, or some criteria may be unmet
+    // Tentative date: We have four different versions of the page, depending on:
+    // (1) are all criteria met, or some criteria unmet?
+    // (2) is the Tentative date in the past or not?
     const copy = this.t(($) => $.tprEligibility.page.tentative, {
       returnObjects: true,
       ...this.copySubstitutions,
     });
 
+    const dateDescription = this.isPast
+      ? copy.pastDate[this.releaseType]
+      : copy.upcomingDate.whatHappensNext;
+
+    const homePlanInfo = this.isPast
+      ? copy.pastDate.homePlan
+      : copy.upcomingDate.homePlan;
+
     // Tentative and all criteria have been met
     if (this.unmetCriteria.length === 0) {
+      if (this.isPast) {
+        return [
+          copy.whereYouStand[this.releaseType].heading,
+          dateDescription,
+
+          copy.metCriteriaHeader,
+          this.metCriteriaMarkdown,
+
+          homePlanInfo,
+          copy.postscript,
+        ].join("\n\n");
+      }
+
       return [
         copy.whereYouStand[this.releaseType].heading,
-        copy.whereYouStand[this.releaseType].allCriteriaMet,
+        copy.whereYouStand[this.releaseType].upcomingAndAllCriteriaMet,
 
         copy.metCriteriaHeader,
         this.metCriteriaMarkdown,
 
-        copy.whatHappensNext,
+        dateDescription,
+        homePlanInfo,
+
         copy.postscript,
       ].join("\n\n");
     }
 
     // Tentative and some criteria are still unmet
+
+    const intro = this.isPast
+      ? copy.whereYouStand[this.releaseType].pastAndSomeCriteriaUnmet
+      : copy.whereYouStand[this.releaseType].upcomingAndSomeCriteriaUnmet;
+
     return [
       copy.whereYouStand[this.releaseType].heading,
-      copy.whereYouStand[this.releaseType].someCriteriaUnmet,
-      copy.whatHappensNext,
+      intro,
+      dateDescription,
 
       copy.unmetCriteriaHeader,
       this.unmetCriteriaMarkdown,
@@ -280,6 +316,7 @@ export class TPREligibilityPresenter {
       copy.metCriteriaHeader,
       this.metCriteriaMarkdown,
 
+      homePlanInfo,
       copy.postscript,
     ].join("\n\n");
   }

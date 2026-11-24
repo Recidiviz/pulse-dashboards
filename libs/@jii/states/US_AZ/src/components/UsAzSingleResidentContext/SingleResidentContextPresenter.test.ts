@@ -384,29 +384,7 @@ describe("displayedDates", () => {
 });
 
 describe("tprReleaseType", () => {
-  it("is the same as releaseProgramOpportunityType from metadata when it exists", () => {
-    presenter = new SingleResidentContextPresenter(
-      {
-        stateCode: "US_AZ",
-        releaseProgramOpportunityType: "TPR",
-        ...additionalFields,
-      },
-      {},
-    );
-    expect(presenter.tprReleaseType).toBe("TPR");
-
-    presenter = new SingleResidentContextPresenter(
-      {
-        stateCode: "US_AZ",
-        releaseProgramOpportunityType: "DTP",
-        ...additionalFields,
-      },
-      {},
-    );
-    expect(presenter.tprReleaseType).toBe("DTP");
-  });
-
-  it("infers release type from dates when releaseProgramOpportunityType is missing", () => {
+  it("infers release type from dates", () => {
     presenter = new SingleResidentContextPresenter(
       {
         ...testData,
@@ -427,7 +405,7 @@ describe("tprReleaseType", () => {
     expect(presenter.tprReleaseType).toBe("TPR");
   });
 
-  it("returns undefined when there are no TPR dates and releaseProgramOpportunityType is missing", () => {
+  it("returns undefined when there are no TPR dates", () => {
     presenter = new SingleResidentContextPresenter(
       {
         stateCode: "US_AZ",
