@@ -23,14 +23,38 @@ import baseConfig, {
   designSystemRestrictedImports,
 } from "../../../../eslint.config.mjs";
 
-export default tseslint.config(baseConfig, {
-  files: ["**/*.*js", "**/*.*jsx", "**/*.*ts", "**/*.*tsx"],
-  rules: {
-    "no-restricted-imports": [
-      "error",
-      {
-        paths: [designSystemRestrictedImports],
-      },
-    ],
+export default tseslint.config(
+  baseConfig,
+  {
+    files: ["**/*.*js", "**/*.*jsx", "**/*.*ts", "**/*.*tsx"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [designSystemRestrictedImports],
+        },
+      ],
+    },
   },
-});
+  {
+    // Generic code must work for every state, so only a state's own folder
+    // and src/states.ts, which registers the states, import a us_<state> folder.
+    files: ["**/*.{ts,tsx,mts,cts}"],
+    ignores: ["**/us_*/**", "src/states.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [designSystemRestrictedImports],
+          patterns: [
+            {
+              regex: "(^|/)us_[a-z]{2}(/|$)",
+              message:
+                "Generic Time Calculation code must not import a state's us_<state> folder.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+);
