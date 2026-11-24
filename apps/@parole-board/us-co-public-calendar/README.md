@@ -54,20 +54,24 @@ data, so anyone can still read staging's published months from the API.
 Each environment has its own Firebase project, as public-pathways does, and the page is the project's default
 Hosting site. `.firebaserc` names each project with an alias and maps the `live` target to its site.
 
-| Environment | Firebase project               | Alias                              | Site URL                                       | Sign-in gate |
-| ----------- | ------------------------------ | ---------------------------------- | ---------------------------------------------- | ------------ |
-| Staging     | `us-co-pb-public-calendar-stg` | `us-co-pb-public-calendar-staging` | `https://us-co-pb-public-calendar-stg.web.app` | On           |
+| Environment | Firebase project                | Alias                                 | Site URL                                        | Sign-in gate |
+| ----------- | ------------------------------- | ------------------------------------- | ----------------------------------------------- | ------------ |
+| Staging     | `us-co-pb-public-calendar-stg`  | `us-co-pb-public-calendar-staging`    | `https://us-co-pb-public-calendar-stg.web.app`  | On           |
+| Production  | `us-co-pb-public-calendar-prod` | `us-co-pb-public-calendar-production` | `https://us-co-pb-public-calendar-prod.web.app` | Off          |
 
-**One checked-in hosting config.** `firebase.us-co-pb-public-calendar.json` at the repo root holds the hosting
-config, as `firebase.public-pathways.json` does: one `live` target, the SPA rewrite and static headers. Its CSP
+The CDOC subdomain will point straight at the production site as a Firebase custom domain.
+
+**One checked-in hosting config.** `firebase.us-co-pb-public-calendar.json` at the repo root serves both projects
+unchanged, as `firebase.public-pathways.json` does: one `live` target, the SPA rewrite and static headers. Its CSP
 sets only `script-src 'self' https://cdn.segment.com`, `object-src 'none'`, `base-uri 'self'` and
 `frame-ancestors 'self'`, so it names no per-environment origin. With no `default-src` or `connect-src`, the page's
 requests to Modules and Segment and the staging Auth0 gate's requests and iframe aren't restricted, so the gate
 still loads. Staging sends no `noindex` header.
 
-- **Deploy by hand**, as public-pathways does: `nx deploy @parole-board/us-co-public-calendar` deploys staging.
-  It builds in staging mode first, so you need decrypt access to the repo's SOPS key and deploy access to the
-  staging Firebase project. Nothing deploys on merge.
+- **Deploy by hand**, as public-pathways does: `nx deploy @parole-board/us-co-public-calendar` for staging, or
+  `nx deploy @parole-board/us-co-public-calendar -c production`. It builds in that mode first, so you need
+  decrypt access to the repo's SOPS key and deploy access to that Firebase project. Nothing
+  deploys on merge.
 - **PR previews.** A PR that changes the app or a library it uses gets a 7-day preview channel on the staging
   site, posted as a PR comment and deleted when the PR closes (`build_and_preview_us_co_public_calendar` in
   `.github/workflows/firebase-hosting-pull-request.yml`, cleanup in `firebase-channel-deletion.yml`). The jobs
@@ -79,15 +83,20 @@ still loads. Staging sends no `noindex` header.
 
 ### Set up before the first deploy
 
-- **Firebase project.** Create `us-co-pb-public-calendar-stg` with Hosting turned on.
-- **SOPS env file.** Create `env.staging.enc.yaml` (the keys in the table above) in this folder with `sops`. It
-  uses the repo's default key and feeds only the Vite build.
+- **Firebase projects.** Create `us-co-pb-public-calendar-stg` and `us-co-pb-public-calendar-prod`, each with
+  Hosting turned on.
+- **SOPS env files.** Create `env.staging.enc.yaml` (the keys in the table above) and `env.production.enc.yaml`
+  in this folder with `sops`. They use the repo's default key and feed only the Vite build. The production file
+  holds `VITE_MODULE_BACKEND_URL` (`https://modules.recidiviz.org`) and
+  `VITE_US_CO_PUBLIC_CALENDAR_SEGMENT_WRITE_KEY` (the production Segment source's write key), and no Auth0 keys,
+  since the gate is off in production.
 - **PR previews.** A service account with Firebase Hosting Admin on `us-co-pb-public-calendar-stg`, which lets
   this repo's principal in the `github` Workload Identity pool impersonate it. Put its email in the repo
   variable `US_CO_PUBLIC_CALENDAR_HOSTING_SERVICE_ACCOUNT`.
 - **CORS.** Staging Modules' `CORS_ORIGINS` must allow `https://us-co-pb-public-calendar-stg.web.app` and its
   preview channels, which Firebase names `<site>--<channel>-<hash>.web.app`, so
-  `https://us-co-pb-public-calendar-stg--*.web.app`.
+  `https://us-co-pb-public-calendar-stg--*.web.app`. Production Modules must allow
+  `https://us-co-pb-public-calendar-prod.web.app` and the CDOC subdomain.
 
 ## How it works
 

@@ -52,6 +52,9 @@
       "configurations": {
         "staging": {
           "mode": "staging"
+        },
+        "production": {
+          "mode": "production"
         }
       },
       "defaultConfiguration": "staging"
@@ -62,6 +65,9 @@
       "configurations": {
         "staging": {
           "args": "--project us-co-pb-public-calendar-staging --only hosting:live"
+        },
+        "production": {
+          "args": "--project us-co-pb-public-calendar-production --only hosting:live"
         }
       },
       "defaultConfiguration": "staging"
@@ -72,6 +78,9 @@
       "configurations": {
         "staging": {
           "args": "--project us-co-pb-public-calendar-staging --only live"
+        },
+        "production": {
+          "args": "--project us-co-pb-public-calendar-production --only live"
         }
       },
       "defaultConfiguration": "staging"

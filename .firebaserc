@@ -12,7 +12,8 @@
     "meetings-production": "recidiviz-meetings",
     "public-pathways-staging": "public-pathways-staging",
     "public-pathways-production": "public-pathways-production",
-    "us-co-pb-public-calendar-staging": "us-co-pb-public-calendar-stg"
+    "us-co-pb-public-calendar-staging": "us-co-pb-public-calendar-stg",
+    "us-co-pb-public-calendar-production": "us-co-pb-public-calendar-prod"
   },
   "targets": {
     "recidiviz-jii-staging": {
@@ -56,6 +57,13 @@
       "hosting": {
         "live": [
           "us-co-pb-public-calendar-stg"
+        ]
+      }
+    },
+    "us-co-pb-public-calendar-prod": {
+      "hosting": {
+        "live": [
+          "us-co-pb-public-calendar-prod"
         ]
       }
     }
