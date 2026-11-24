@@ -60,8 +60,10 @@ export type ProgramCatalogProps = {
    */
   showStars: boolean;
 
-  /** Pre-built href for the "Learn more" ButtonLink. */
-  learnMoreHref: string;
+  /** If present, a "Learn more" ButtonLink is rendered below the intro.
+   * The label comes from t(($) => $.programs.learnMoreLink).
+   */
+  learnMoreHref?: string;
 
   /**
    * If present, a BackLink is rendered above the page header.

@@ -123,10 +123,12 @@ const ManagedComponent: FC<{ presenter: ProgramCatalogPresenter }> = observer(
           <Description options={{ forceBlock: true }}>
             {t(($) => $.programs.pageDescription)}
           </Description>
-          <ButtonLink to={learnMoreHref}>
-            {t(($) => $.programs.learnMoreLink)}
-            <Icon kind="Arrow" size={12} />
-          </ButtonLink>
+          {learnMoreHref && (
+            <ButtonLink to={learnMoreHref}>
+              {t(($) => $.programs.learnMoreLink)}
+              <Icon kind="Arrow" size={12} />
+            </ButtonLink>
+          )}
         </Header>
 
         <FilterSection

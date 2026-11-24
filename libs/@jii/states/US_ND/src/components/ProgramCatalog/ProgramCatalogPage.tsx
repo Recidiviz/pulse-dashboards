@@ -23,7 +23,7 @@ export function ProgramCatalogPage() {
       stateCode="US_ND"
       showCredits={false}
       showStars={true}
-      learnMoreHref="#"
+      backHref="../"
       v2Data
     />
   );
