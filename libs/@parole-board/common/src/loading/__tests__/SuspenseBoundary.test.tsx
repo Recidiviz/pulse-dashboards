@@ -19,7 +19,12 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-import { createFakeHost, renderWithHost } from "../../testing";
+import { calendarApiError } from "../../fixtures";
+import {
+  createFakeCalendarTrpc,
+  createFakeHost,
+  renderWithHost,
+} from "../../testing";
 import { SuspenseBoundary } from "../SuspenseBoundary";
 
 function Months({ queryFn }: { queryFn: () => Promise<string[]> }) {
@@ -92,6 +97,91 @@ describe("SuspenseBoundary", () => {
     );
 
     await screen.findByRole("alert");
+    expect(host.reportError).toHaveBeenCalledWith(error);
+  });
+
+  test("reports a render error it catches to the host", async () => {
+    const host = createFakeHost({ reportError: vi.fn() });
+
+    renderWithHost(
+      <SuspenseBoundary fallback={fallback}>
+        <Thrower fail />
+      </SuspenseBoundary>,
+      { host },
+    );
+
+    await screen.findByRole("alert");
+    expect(host.reportError).toHaveBeenCalledWith(
+      expect.objectContaining({ message: "boom" }),
+    );
+  });
+
+  function hostWithFailingMonth(error: Error) {
+    const calendarTrpc = createFakeCalendarTrpc({
+      procedures: {
+        "admin.months.get": () => {
+          throw error;
+        },
+      },
+    });
+    const host = createFakeHost({ calendarTrpc, reportError: vi.fn() });
+    function Month() {
+      const { data } = useSuspenseQuery(
+        calendarTrpc.querier.admin.months.get.queryOptions({
+          year: 2026,
+          month: 11,
+        }),
+      );
+      return <p>{data?.month}</p>;
+    }
+    return { host, Month };
+  }
+
+  test("leaves a failed calendar query to the provider, so it's reported once", async () => {
+    const error = calendarApiError("INTERNAL_SERVER_ERROR", "Database error");
+    const { host, Month } = hostWithFailingMonth(error);
+
+    renderWithHost(
+      <SuspenseBoundary fallback={fallback}>
+        <Month />
+      </SuspenseBoundary>,
+      { host },
+    );
+
+    await screen.findByRole("alert");
+    expect(host.reportError).toHaveBeenCalledTimes(1);
+    expect(host.reportError).toHaveBeenCalledWith(error);
+  });
+
+  test("doesn't report a calendar query error the server wrote for editors", async () => {
+    const { host, Month } = hostWithFailingMonth(
+      calendarApiError("PRECONDITION_FAILED", "This month is published."),
+    );
+
+    renderWithHost(
+      <SuspenseBoundary fallback={fallback}>
+        <Month />
+      </SuspenseBoundary>,
+      { host },
+    );
+
+    await screen.findByRole("alert");
+    expect(host.reportError).not.toHaveBeenCalled();
+  });
+
+  test("reports an API error from a query outside the calendar's admin path", async () => {
+    const error = calendarApiError("INTERNAL_SERVER_ERROR", "Database error");
+    const host = createFakeHost({ reportError: vi.fn() });
+
+    renderWithHost(
+      <SuspenseBoundary fallback={fallback}>
+        <Months queryFn={() => Promise.reject(error)} />
+      </SuspenseBoundary>,
+      { host },
+    );
+
+    await screen.findByRole("alert");
+    expect(host.reportError).toHaveBeenCalledTimes(1);
     expect(host.reportError).toHaveBeenCalledWith(error);
   });
 

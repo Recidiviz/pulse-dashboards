@@ -18,12 +18,18 @@
 import { createContext, ReactNode, useContext } from "react";
 import { Link as RouterLink } from "react-router-dom";
 
+import { useReportCalendarQueryErrors } from "../api/reportQueryErrors";
 import { ParoleBoardHost } from "./types";
 
 const ParoleBoardHostContext = createContext<ParoleBoardHost | undefined>(
   undefined,
 );
 
+/**
+ * Gives the calendar's components the host, and sends the calendar's failed
+ * queries to the host's reportError. Render one per app, so each failure is
+ * reported once.
+ */
 export function ParoleBoardHostProvider({
   host,
   children,
@@ -31,6 +37,7 @@ export function ParoleBoardHostProvider({
   host: ParoleBoardHost;
   children: ReactNode;
 }) {
+  useReportCalendarQueryErrors(host.calendarTrpc, host.reportError);
   return (
     <ParoleBoardHostContext.Provider value={host}>
       {children}

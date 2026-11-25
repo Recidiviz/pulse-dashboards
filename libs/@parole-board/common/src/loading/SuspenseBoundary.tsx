@@ -20,6 +20,7 @@ import { ReactNode, Suspense } from "react";
 
 import { Button } from "~design-system";
 
+import { isHandledCalendarQueryError } from "../api/reportQueryErrors";
 import { StatusMessage } from "../components/StatusMessage";
 import { useReportError } from "../host/ParoleBoardHostContext";
 import { ErrorBoundary } from "./ErrorBoundary";
@@ -54,8 +55,11 @@ export function LoadError({
  * a query or a lazy import, and LoadError if they throw. "Try again" resets
  * the failed queries (QueryErrorResetBoundary) and renders children again, so
  * they refetch. A change to any of resetKeys, such as the route, clears the
- * error too. Each error goes to the host's reportError, since the host's own
- * error boundary never sees an error caught here.
+ * error too. An error caught here, such as a failed lazy import or a render
+ * error, goes to the host's reportError, since the host's own error boundary
+ * never sees it. A failed calendar query's error is the exception:
+ * ParoleBoardHostProvider has already reported it, or left it out because
+ * the server wrote it for editors.
  *
  * renderError replaces LoadError for the errors a screen explains in its own
  * words, such as FORBIDDEN. It gets the caught error and the retry, and
@@ -79,7 +83,9 @@ export function SuspenseBoundary({
     <QueryErrorResetBoundary>
       {({ reset }) => (
         <ErrorBoundary
-          onError={reportError}
+          onError={(error) => {
+            if (!isHandledCalendarQueryError(error)) reportError(error);
+          }}
           onReset={reset}
           resetKeys={resetKeys}
           renderFallback={(error, retry) => {

@@ -27,7 +27,9 @@ import type {
 } from "~@modules/Calendar/rules";
 import { getModuleProcedures } from "~@modules-server/trpc-base";
 import { resolveHasRouteAccess } from "~@modules-server/trpc-base";
+import { protectedModuleRouteMiddleware } from "~@modules-server/trpc-base/middleware";
 
+import { auditCalendarAuthDenial } from "./audit";
 import {
   CalendarNotFoundError,
   CalendarWithConfig,
@@ -35,7 +37,7 @@ import {
 } from "./db/calendar";
 import { cacheControl } from "./middleware";
 
-const { publicProcedure: basePublicProcedure, protectedProcedure } =
+const { publicProcedure: basePublicProcedure } =
   getModuleProcedures("Calendar");
 
 /**
@@ -124,23 +126,52 @@ async function resolveCalendar<Code extends string>(
 }
 
 /**
- * A signed-in staff user who may act in the given state, which comes from the
- * route the procedure serves. It builds on the Calendar module's protected
- * procedure, which reads the TenantId header into ctx.tenantId and applies the
- * module registry's tenant and feature-variant gating. The header must also
- * name the given state, so a Recidiviz user acting in another state is
- * refused too. ctx.stateCode is the given state.
+ * Writes an audit entry, with the route's state, for every call the steps
+ * after it deny with FORBIDDEN or UNAUTHORIZED (see auditCalendarAuthDenial).
+ * It builds on the Calendar module's public procedure, which carries the
+ * module's registry metadata, so the registry's middleware can run after it.
  */
-export function calendarAuthedProcedure(stateCode: string) {
-  return protectedProcedure.use(async ({ ctx, next }) => {
-    if (ctx.tenantId !== stateCode) {
-      throw new TRPCError({
-        code: "FORBIDDEN",
-        message: `This calendar belongs to ${stateCode}`,
+function auditedProcedure(stateCode: string) {
+  return basePublicProcedure.use(async ({ ctx, path, next }) => {
+    const result = await next();
+    if (!result.ok) {
+      auditCalendarAuthDenial({
+        path,
+        stateCode,
+        email: ctx.isAuth0Authorized ? ctx.user?.email : undefined,
+        error: result.error,
       });
     }
-    return next({ ctx: { stateCode } });
+    return result;
   });
+}
+
+/**
+ * A signed-in staff user who may act in the given state, which comes from the
+ * route the procedure serves. It runs the same middleware as the Calendar
+ * module's protected procedure from getModuleProcedures, which reads the
+ * TenantId header into ctx.tenantId and applies the module registry's tenant
+ * and feature-variant gating, with the audit step in front of it. The header
+ * must also name the given state, so a Recidiviz user acting in another state
+ * is refused too. ctx.stateCode is the given state. Every denial, the
+ * registry's included, writes an audit entry.
+ *
+ * It applies protectedModuleRouteMiddleware itself rather than building on
+ * protectedProcedure, because the audit step must run before the registry's
+ * checks to record a call with no valid token or another tenant.
+ */
+export function calendarAuthedProcedure(stateCode: string) {
+  return auditedProcedure(stateCode)
+    .use(protectedModuleRouteMiddleware)
+    .use(async ({ ctx, next }) => {
+      if (ctx.tenantId !== stateCode) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: `This calendar belongs to ${stateCode}`,
+        });
+      }
+      return next({ ctx: { stateCode } });
+    });
 }
 
 /**
