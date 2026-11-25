@@ -136,8 +136,8 @@ export function entryNotFoundError(): TRPCError {
 }
 
 /**
- * BAD_REQUEST for deleting an entry whose kind isn't deletable, such as
- * "Business Mtg can't be deleted. Cancel it instead."
+ * BAD_REQUEST for deleting an entry whose kind isn't deletable. The message
+ * names the entry and tells the editor to cancel it instead.
  */
 export function entryNotDeletableError(label: string): TRPCError {
   return new TRPCError({

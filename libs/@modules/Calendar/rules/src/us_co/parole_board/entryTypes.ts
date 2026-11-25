@@ -29,10 +29,8 @@ export type UsCoParoleBoardKindCode =
 
 /**
  * How each Parole Board entry kind behaves. A hearing is at a location,
- * counts toward the month's totals and can only be deleted. Full Board
- * meetings can be cancelled or deleted. A Business Meeting can be cancelled
- * but never deleted, so the Board's monthly business stays on the calendar.
- * All three are public.
+ * counts toward the month's totals and can only be deleted. Full Board and
+ * Business Meetings can be cancelled or deleted. All three are public.
  */
 export const US_CO_PAROLE_BOARD_ENTRY_TYPES: readonly CalendarEntryType<UsCoParoleBoardKindCode>[] =
   [
@@ -56,7 +54,7 @@ export const US_CO_PAROLE_BOARD_ENTRY_TYPES: readonly CalendarEntryType<UsCoParo
       code: "BUSINESS_MEETING",
       requiresResource: false,
       cancellable: true,
-      deletable: false,
+      deletable: true,
       isPublic: true,
       countsTowardTotal: false,
     },

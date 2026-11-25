@@ -68,7 +68,7 @@ describe("EntryActions", () => {
   });
 
   it("hides Delete hearing when the entry can't be deleted", () => {
-    renderActions({ label: "Business Meeting", canDelete: false });
+    renderActions({ canDelete: false });
 
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });

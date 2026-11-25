@@ -29,13 +29,12 @@ const entryOfKind = (code: string): EntryDto => {
 };
 
 describe("canDeleteEntry", () => {
-  test.each(["HEARING", "FULL_BOARD"])("is true for %s", (code) => {
-    expect(canDeleteEntry(entryOfKind(code))).toBe(true);
-  });
-
-  test("is false for a Business Meeting", () => {
-    expect(canDeleteEntry(entryOfKind("BUSINESS_MEETING"))).toBe(false);
-  });
+  test.each(["HEARING", "FULL_BOARD", "BUSINESS_MEETING"])(
+    "is true for %s",
+    (code) => {
+      expect(canDeleteEntry(entryOfKind(code))).toBe(true);
+    },
+  );
 
   test.each([true, false])(
     "returns the kind's deletable flag (%s) for a kind code it has never seen",

@@ -121,8 +121,8 @@ export const FullBoardSelected = () => (
   <SelectedEntry id={FULL_BOARD} canDelete canCancel />
 );
 
-// A cancelled Full Board meeting can still be deleted, so the bar keeps
-// Delete next to Undo.
+// A cancelled meeting can still be deleted, so the bar keeps Delete next to
+// Undo.
 export const CancelledFullBoardSelected = () => (
   <SelectedEntry
     id={FULL_BOARD}
@@ -132,15 +132,14 @@ export const CancelledFullBoardSelected = () => (
   />
 );
 
-// Business Meetings can only be cancelled, so the bar has no Delete.
 export const BusinessMeetingSelected = () => (
-  <SelectedEntry id={BUSINESS_MEETING} canDelete={false} canCancel />
+  <SelectedEntry id={BUSINESS_MEETING} canDelete canCancel />
 );
 
 export const CancelledBusinessMeetingSelected = () => (
   <SelectedEntry
     id={BUSINESS_MEETING}
-    canDelete={false}
+    canDelete
     canCancel
     entries={entriesWithCancelledBusinessMeeting}
   />
@@ -177,12 +176,12 @@ export const SeveralMeetingsSelected = () => (
   />
 );
 
-// A Full Board and a Business Meeting, both cancelled: "Undo cancel", and no
-// Delete, since a Business Meeting can only be cancelled.
+// A Full Board and a Business Meeting, both cancelled: "Undo cancel" and
+// "Delete 2 hearings".
 export const SeveralCancelledMeetingsSelected = () => (
   <SelectedEntries
     ids={[FULL_BOARD, BUSINESS_MEETING]}
-    canDelete={false}
+    canDelete
     canCancel
     entries={entriesWithCancelledBusinessMeeting.map((e) =>
       e.id === FULL_BOARD ? { ...e, cancelled: true } : e,

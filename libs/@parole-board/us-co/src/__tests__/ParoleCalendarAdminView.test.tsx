@@ -885,7 +885,7 @@ describe("month body", () => {
       expect(screen.queryByRole("toolbar")).not.toBeInTheDocument();
     });
 
-    test("Full Board shows Delete hearing and a Business Meeting doesn't", async () => {
+    test("Full Board and a Business Meeting both show Delete hearing", async () => {
       const user = userEvent.setup();
       renderEditableSeptember();
       await septemberGrid();
@@ -899,10 +899,11 @@ describe("month body", () => {
 
       await user.click(chip("2026-09-11", "Full Board"));
       await user.click(chip("2026-09-25", "Business Mtg"));
-      expect(screen.getByText("· September 25")).toBeInTheDocument();
       expect(
-        screen.queryByRole("button", { name: /Delete hearing/ }),
-      ).not.toBeInTheDocument();
+        screen.getByRole("button", {
+          name: "Delete hearing: Business Mtg on September 25",
+        }),
+      ).toBeInTheDocument();
     });
 
     test("several selected show no Delete hearing", async () => {
@@ -1101,7 +1102,7 @@ describe("month body", () => {
       expect(toolbarButtons()).toEqual(["Delete hearing", "Move to…"]);
     });
 
-    test("a Business Meeting shows Cancel and no Delete hearing", async () => {
+    test("a Business Meeting shows Cancel before Delete hearing", async () => {
       const user = userEvent.setup();
       renderWithServer();
       await septemberGrid();
@@ -1113,7 +1114,11 @@ describe("month body", () => {
           name: "Cancel Business Mtg on September 25",
         }),
       ).toBeInTheDocument();
-      expect(toolbarButtons()).toEqual(["Cancel", "Move to…"]);
+      expect(toolbarButtons()).toEqual([
+        "Cancel",
+        "Delete hearing",
+        "Move to…",
+      ]);
     });
 
     test("two meetings show Cancel 2 meetings, which cancels both in one request and turns into Undo cancel", async () => {

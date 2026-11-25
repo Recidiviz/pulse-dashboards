@@ -90,7 +90,7 @@ describe("Calendar.usCo.paroleBoard.admin.config.get", () => {
         label: "Business Mtg",
         requiresResource: false,
         cancellable: true,
-        deletable: false,
+        deletable: true,
         isPublic: true,
         countsTowardTotal: false,
         sortOrder: 3,

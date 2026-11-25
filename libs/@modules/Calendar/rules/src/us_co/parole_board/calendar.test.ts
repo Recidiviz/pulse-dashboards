@@ -57,7 +57,7 @@ describe("Colorado's week numbering", () => {
 });
 
 describe("US_CO_PAROLE_BOARD_RULES", () => {
-  it("lists each entry type's behaviour, with Business Meetings cancel-only", () => {
+  it("lists each entry type's behaviour, with both meeting kinds cancellable and deletable", () => {
     expect(
       US_CO_PAROLE_BOARD_RULES.entryTypes.map((type) => [
         type.code,
@@ -70,7 +70,7 @@ describe("US_CO_PAROLE_BOARD_RULES", () => {
     ).toEqual([
       ["HEARING", true, false, true, true, true],
       ["FULL_BOARD", false, true, true, true, false],
-      ["BUSINESS_MEETING", false, true, false, true, false],
+      ["BUSINESS_MEETING", false, true, true, true, false],
     ]);
   });
 });

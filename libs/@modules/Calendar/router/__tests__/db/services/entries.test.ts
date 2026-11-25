@@ -16,7 +16,11 @@
 // =============================================================================
 
 import type { ResolvedCalendar } from "../../../src/procedures";
-import { addEntry, moveEntries } from "../../../src/services/entries";
+import {
+  addEntry,
+  deleteEntries,
+  moveEntries,
+} from "../../../src/services/entries";
 import { runMonthMutation } from "../../../src/services/entryMutations";
 import { testPrismaClient } from "../../setup";
 import { TEST_RULES } from "../../setup/calendarConfig";
@@ -152,6 +156,43 @@ describe("addEntry and moveEntries on a calendar whose settings allow every day"
     expect(entries[0]).toMatchObject({ date: "2026-09-12", version: 2 });
     expect(updated).toMatchObject({ id: month.id, revision: 3 });
     expect(updated.entries).toEqual([entries[0]]);
+  });
+});
+
+describe("deleteEntries for a kind that isn't deletable", () => {
+  it("is BAD_REQUEST and keeps the entry", async () => {
+    const { calendar: resolved, month } = await resolvedTestCalendar();
+    const calendar: ResolvedCalendar = {
+      ...resolved,
+      kinds: resolved.kinds.map((kind) =>
+        kind.code === "STAFF_MEETING" ? { ...kind, deletable: false } : kind,
+      ),
+    };
+    const { entry } = await addEntry(
+      testPrismaClient,
+      calendar,
+      "editor-1@example.com",
+      {
+        monthId: month.id,
+        date: "2026-09-11",
+        kindCode: "STAFF_MEETING",
+        resourceId: null,
+      },
+    );
+
+    await expect(
+      deleteEntries(testPrismaClient, calendar, "editor-1@example.com", {
+        entries: [{ entryId: entry.id, expectedVersion: 1 }],
+      }),
+    ).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      message: "Staff meeting can't be deleted. Cancel it instead.",
+    });
+    expect(
+      await testPrismaClient.calendarEntry.count({
+        where: { monthId: month.id },
+      }),
+    ).toBe(1);
   });
 });
 

@@ -100,7 +100,7 @@ const KINDS: KindDto[] = [
     label: "Business Mtg",
     requiresResource: false,
     cancellable: true,
-    deletable: false,
+    deletable: true,
     isPublic: true,
     countsTowardTotal: false,
     sortOrder: 3,

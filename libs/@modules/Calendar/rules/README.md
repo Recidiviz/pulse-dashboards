@@ -65,7 +65,7 @@ A calendar's settings (timezone, week start, week numbering, holiday region and 
 | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `US_CO_PAROLE_BOARD`                                        | The Calendar row Colorado's API is fixed to: `US_CO`, `PAROLE_BOARD_PUBLIC`.                                                                      |
 | `US_CO_PAROLE_BOARD_SETTINGS`, `US_CO_PAROLE_BOARD_RULES`   | Its settings (America/Denver, Monday weeks, NTH_WEEKDAY_IN_MONTH, US-CO with WARN, `publicCalendar` route, Monday to Friday only) plus its rules. |
-| `US_CO_PAROLE_BOARD_ENTRY_TYPES`, `UsCoParoleBoardKindCode` | HEARING, FULL_BOARD and BUSINESS_MEETING with their behaviour; a Business Meeting can be cancelled but never deleted.                             |
+| `US_CO_PAROLE_BOARD_ENTRY_TYPES`, `UsCoParoleBoardKindCode` | HEARING, FULL_BOARD and BUSINESS_MEETING with their behaviour; a hearing can be deleted, and a meeting can be cancelled or deleted.               |
 | `adjustUsCoParoleBoardDraft`                                | Colorado's changes to a generated draft: the 3rd Thursday is a Full Board day unless a Monday holiday moves hearings onto it.                     |
 | `US_CO_REFERENCE_DATA`                                      | The calendar's initial rows as a typed test fixture: identity, resource types, kind rows, the 37 hearing locations and their patterns.            |
 

@@ -604,7 +604,7 @@ describe("Calendar.usCo.paroleBoard.admin.entries.delete", () => {
     },
   );
 
-  it("is BAD_REQUEST for a Business Meeting, which can only be cancelled, and writes nothing", async () => {
+  it("deletes a Business Meeting and bumps the revision", async () => {
     const entry = await createEntry(
       seeded,
       draft.id,
@@ -614,15 +614,13 @@ describe("Calendar.usCo.paroleBoard.admin.entries.delete", () => {
     );
     const client = await initUsCoClient(coEditor);
 
-    await expect(remove(client, entry.id, 1)).rejects.toMatchObject({
-      message: "Business Mtg can't be deleted. Cancel it instead.",
-      data: { code: "BAD_REQUEST" },
+    const result = await remove(client, entry.id, 1);
+
+    expect(result).toMatchObject({
+      deletedEntryId: entry.id,
+      monthRevision: 4,
     });
-    expect(await entryDates(draft.id)).toEqual([
-      "2026-09-14 HEARING:SITE_A",
-      "2026-09-18 BUSINESS_MEETING",
-    ]);
-    expect((await readMonth(draft.id)).revision).toBe(3);
+    expect(await entryDates(draft.id)).toEqual(["2026-09-14 HEARING:SITE_A"]);
   });
 
   it("lets one of two deletes with the same version win and the other is NOT_FOUND", async () => {
