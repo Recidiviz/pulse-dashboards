@@ -207,6 +207,17 @@ export function dateOutsideMonthError(year: number, month: number): TRPCError {
 }
 
 /**
+ * BAD_REQUEST for an entry date before today in the calendar's timezone, such
+ * as "November 1 has already passed. Pick today or a later day."
+ */
+export function dateInPastError(isoDate: string): TRPCError {
+  return new TRPCError({
+    code: "BAD_REQUEST",
+    message: `${formatDayLabel(isoDate)} has already passed. Pick today or a later day.`,
+  });
+}
+
+/**
  * BAD_REQUEST for an entry date on a weekday outside the calendar's
  * allowedWeekdays, such as "This calendar has no entries on Saturdays. Pick
  * another day."

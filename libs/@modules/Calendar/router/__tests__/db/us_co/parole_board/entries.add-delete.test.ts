@@ -38,6 +38,8 @@ const calendarCode = "PAROLE_BOARD_PUBLIC";
 const audit = { createdByEmail: AUDIT_EMAIL, updatedByEmail: AUDIT_EMAIL };
 /** coEditor's email, lowercased as the procedures store it. */
 const EDITOR_EMAIL = "co.editor@example.com";
+/** A fixed clock before the September draft, so every day in it is open. */
+const NOW = new Date("2026-08-20T16:00:00Z");
 
 async function calendarId(code = calendarCode): Promise<string> {
   const calendar = await testPrismaClient.calendar.findUniqueOrThrow({
@@ -100,6 +102,7 @@ let published: Awaited<ReturnType<typeof createMonth>>;
 let existing: Awaited<ReturnType<typeof createEntry>>;
 
 beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ["Date"], now: NOW });
   id = await calendarId();
   seeded = await seedCalendarConfig(testPrismaClient, id, US_CO_TEST_CONFIG);
   draft = await createMonth(id, 2026, 9);
@@ -111,6 +114,10 @@ beforeEach(async () => {
     "HEARING",
     "SITE_A",
   );
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe("Calendar.usCo.paroleBoard.admin.entries.add", () => {
@@ -480,6 +487,61 @@ describe("Calendar.usCo.paroleBoard.admin.entries.add", () => {
     });
 
     expect(entry.holidayName).toBe("Labor Day");
+  });
+
+  describe("on a day that has passed", () => {
+    // Noon on Tuesday, September 15 in Denver.
+    beforeEach(() => vi.setSystemTime(new Date("2026-09-15T18:00:00Z")));
+
+    it("is BAD_REQUEST for yesterday and writes nothing", async () => {
+      const client = await initUsCoClient(coEditor);
+
+      await expect(
+        add(client, {
+          date: "2026-09-14",
+          kindCode: "FULL_BOARD",
+          resourceId: null,
+        }),
+      ).rejects.toMatchObject({
+        message: "September 14 has already passed. Pick today or a later day.",
+        data: { code: "BAD_REQUEST" },
+      });
+      expect((await readMonth(draft.id)).revision).toBe(3);
+      expect(await entryDates(draft.id)).toEqual(["2026-09-14 HEARING:SITE_A"]);
+    });
+
+    it.each([
+      ["today", "2026-09-15"],
+      ["a later day", "2026-09-16"],
+    ])("adds on %s", async (_label, date) => {
+      const client = await initUsCoClient(coEditor);
+
+      await expect(
+        add(client, { date, kindCode: "FULL_BOARD", resourceId: null }),
+      ).resolves.toMatchObject({ entry: { date } });
+    });
+
+    it("goes by the day in Denver, not in UTC", async () => {
+      // 10:30 PM on September 15 in Denver, when it's already September 16
+      // in UTC.
+      vi.setSystemTime(new Date("2026-09-16T04:30:00Z"));
+      const client = await initUsCoClient(coEditor);
+
+      await expect(
+        add(client, {
+          date: "2026-09-15",
+          kindCode: "FULL_BOARD",
+          resourceId: null,
+        }),
+      ).resolves.toMatchObject({ entry: { date: "2026-09-15" } });
+      await expect(
+        add(client, {
+          date: "2026-09-14",
+          kindCode: "FULL_BOARD",
+          resourceId: null,
+        }),
+      ).rejects.toMatchObject({ data: { code: "BAD_REQUEST" } });
+    });
   });
 });
 

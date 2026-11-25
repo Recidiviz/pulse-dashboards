@@ -285,7 +285,7 @@ describe("Calendar.usCo.paroleBoard.public.months.get", () => {
         EDITOR_EMAIL,
         {
           monthId: month.id,
-          date: "2026-10-06",
+          date: "2026-10-20",
           kindCode: "HEARING",
           resourceId: config.resources["SITE_B"].id,
         },
@@ -298,7 +298,7 @@ describe("Calendar.usCo.paroleBoard.public.months.get", () => {
 
       const result = await read({ month: "2026-10" });
 
-      expect(result?.days[5].entries).toEqual([
+      expect(result?.days[19].entries).toEqual([
         { label: "Site B", kind: "HEARING", cancelled: false, name: null },
       ]);
     });

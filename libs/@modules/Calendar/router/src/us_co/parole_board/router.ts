@@ -155,8 +155,8 @@ const monthsRouter = router({
  */
 const entriesRouter = router({
   /**
-   * Adds a MANUAL entry on a weekday Colorado allows, Monday to Friday. A
-   * holiday never blocks it.
+   * Adds a MANUAL entry on today or a later day in Denver, on a weekday
+   * Colorado allows, Monday to Friday. A holiday never blocks it.
    */
   add: editor
     .input(addEntryInput)
@@ -177,9 +177,10 @@ const entriesRouter = router({
     ),
 
   /**
-   * Moves one or more entries of one month to another weekday in it, all or
-   * nothing. A move to the entries' own day changes nothing, but on a
-   * PUBLISHED month it is still PRECONDITION_FAILED.
+   * Moves one or more entries of one month to another weekday in it, today
+   * or later in Denver, all or nothing. A move to the entries' own day
+   * changes nothing, but on a PUBLISHED month it is still
+   * PRECONDITION_FAILED.
    */
   move: editor
     .input(moveEntriesInput)

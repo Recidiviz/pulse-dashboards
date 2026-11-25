@@ -452,6 +452,84 @@ describe("Calendar.usCo.paroleBoard.admin.entries.move", () => {
     });
     if (row) expect(fromDbDate(row.date)).toBe("2026-09-15");
   });
+
+  describe("onto a day that has passed", () => {
+    // Noon on Tuesday, September 15 in Denver.
+    beforeEach(() => vi.setSystemTime(new Date("2026-09-15T18:00:00Z")));
+
+    it("is BAD_REQUEST for yesterday and leaves the date alone", async () => {
+      const client = await initUsCoClient(coEditor);
+
+      await expect(
+        move(client, meeting.id, 1, "2026-09-14"),
+      ).rejects.toMatchObject({
+        message: "September 14 has already passed. Pick today or a later day.",
+        data: { code: "BAD_REQUEST" },
+      });
+      expect(await readEntry(meeting.id)).toMatchObject({
+        date: toDbDate("2026-09-11"),
+        version: 1,
+      });
+      expect((await readMonth(draft.id)).revision).toBe(3);
+    });
+
+    it("moves none of several entries onto yesterday", async () => {
+      const client = await initUsCoClient(coEditor);
+
+      await expect(
+        moveMany(
+          client,
+          [
+            [meeting.id, 1],
+            [siteB.id, 1],
+          ],
+          "2026-09-14",
+        ),
+      ).rejects.toMatchObject({ data: { code: "BAD_REQUEST" } });
+      expect(fromDbDate((await readEntry(meeting.id)).date)).toBe("2026-09-11");
+      expect(fromDbDate((await readEntry(siteB.id)).date)).toBe("2026-09-08");
+      expect((await readMonth(draft.id)).revision).toBe(3);
+    });
+
+    it.each([
+      ["today", "2026-09-15"],
+      ["a later day", "2026-09-16"],
+    ])("moves onto %s", async (_label, date) => {
+      const client = await initUsCoClient(coEditor);
+
+      const { entry } = await move(client, meeting.id, 1, date);
+
+      expect(entry).toMatchObject({ date, version: 2 });
+    });
+
+    it("returns an entry already on a past day unchanged", async () => {
+      const client = await initUsCoClient(coEditor);
+
+      const { entry, monthRevision } = await move(
+        client,
+        siteASecond.id,
+        1,
+        "2026-09-14",
+      );
+
+      expect(entry).toMatchObject({ date: "2026-09-14", version: 1 });
+      expect(monthRevision).toBe(3);
+    });
+
+    it("goes by the day in Denver, not in UTC", async () => {
+      // 10:30 PM on September 15 in Denver, when it's already September 16
+      // in UTC.
+      vi.setSystemTime(new Date("2026-09-16T04:30:00Z"));
+      const client = await initUsCoClient(coEditor);
+
+      await expect(
+        move(client, siteB.id, 1, "2026-09-14"),
+      ).rejects.toMatchObject({ data: { code: "BAD_REQUEST" } });
+      const { entry } = await move(client, siteB.id, 1, "2026-09-15");
+
+      expect(entry).toMatchObject({ date: "2026-09-15", version: 2 });
+    });
+  });
 });
 
 describe("Calendar.usCo.paroleBoard.admin.entries.move with several entries", () => {

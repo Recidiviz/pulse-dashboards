@@ -25,10 +25,12 @@ import {
   entrySlotKey,
   InvalidEntryError,
   isDateInMonth,
+  todayIn,
   weekdayOf,
 } from "~@modules/Calendar/rules";
 
 import {
+  dateInPastError,
   dateOutsideMonthError,
   duplicateEntryError,
   entriesInSeveralMonthsError,
@@ -79,6 +81,20 @@ function entryInMonth<Kind extends string>(
 /** The "YYYY-MM-" prefix every date in the month starts with. */
 function monthDatePrefix(month: { year: number; month: number }): string {
   return `${month.year}-${String(month.month).padStart(2, "0")}-`;
+}
+
+/**
+ * Throws BAD_REQUEST when date is before today in the calendar's timezone, so
+ * editors can't add or move entries onto a day that has passed. Today stays
+ * open. "YYYY-MM-DD" strings sort in date order, so they compare directly.
+ */
+function assertNotInPast(
+  calendar: Pick<ResolvedCalendar, "rules">,
+  date: string,
+): void {
+  if (date < todayIn(calendar.rules.settings.timezone)) {
+    throw dateInPastError(date);
+  }
 }
 
 /**
@@ -305,12 +321,13 @@ export interface AddEntryInput<Kind extends string = string> {
 }
 
 /**
- * Adds a MANUAL entry to a DRAFT month, on one of the weekdays the
- * calendar's settings allow. Holidays never block it; the returned entry
- * carries holidayName. It copies startTime and endTime from the slot's current
- * pattern, or leaves them null without one. A PUBLISHED month is locked, so
- * the add is PRECONDITION_FAILED until an editor clicks Edit month. It
- * returns the month after the add along with the new entry.
+ * Adds a MANUAL entry to a DRAFT month, on today or a later day in the
+ * calendar's timezone and on one of the weekdays the calendar's settings
+ * allow. Holidays never block it; the returned entry carries holidayName. It
+ * copies startTime and endTime from the slot's current pattern, or leaves
+ * them null without one. A PUBLISHED month is locked, so the add is
+ * PRECONDITION_FAILED until an editor clicks Edit month. It returns the
+ * month after the add along with the new entry.
  */
 export async function addEntry<Kind extends string>(
   prisma: CalendarPrismaClient,
@@ -327,6 +344,7 @@ export async function addEntry<Kind extends string>(
   if (!isDateInMonth(input.date, month)) {
     throw dateOutsideMonthError(month.year, month.month);
   }
+  assertNotInPast(calendar, input.date);
   if (
     !calendar.rules.settings.allowedWeekdays.includes(weekdayOf(input.date))
   ) {
@@ -482,13 +500,14 @@ export async function deleteEntries<Kind extends string>(
  * Moves one entry, or several the editor selected, to newDate in their month,
  * in one transaction: every entry moves or none does. Each
  * expectedVersion must be its entry's version. Everything but the date
- * stays as it was, including source and cancellation. newDate must be one of
- * the weekdays the calendar's settings allow. Holidays never block a move;
- * the returned entries carry holidayName. Entries already on newDate
- * are returned unchanged, and a move that changes nothing writes nothing. The
- * month must be DRAFT: a move in a PUBLISHED month is PRECONDITION_FAILED,
- * even one that would change nothing. It returns the month after the move,
- * or as it is when nothing moved.
+ * stays as it was, including source and cancellation. newDate must be today
+ * or a later day in the calendar's timezone, and one of the weekdays the
+ * calendar's settings allow. Holidays never block a move; the returned
+ * entries carry holidayName. Entries already on newDate are returned
+ * unchanged, and a move that changes nothing writes nothing. The month must
+ * be DRAFT: a move in a PUBLISHED month is PRECONDITION_FAILED, even one
+ * that would change nothing. It returns the month after the move, or as it
+ * is when nothing moved.
  */
 export async function moveEntries<Kind extends string>(
   prisma: CalendarPrismaClient,
@@ -521,9 +540,10 @@ export async function moveEntries<Kind extends string>(
       month: current,
     };
   }
-  // Checked before anything is written, so a multi-entry move to a disallowed
-  // day moves none of them. A move that changes nothing returns above, so
-  // entries already on such a day aren't refused.
+  // Checked before anything is written, so a multi-entry move to a past or
+  // disallowed day moves none of them. A move that changes nothing returns
+  // above, so entries already on such a day aren't refused.
+  assertNotInPast(calendar, newDate);
   if (!calendar.rules.settings.allowedWeekdays.includes(weekdayOf(newDate))) {
     throw weekdayNotAllowedError(newDate);
   }

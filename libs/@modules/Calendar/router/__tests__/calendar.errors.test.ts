@@ -16,6 +16,7 @@
 // =============================================================================
 
 import {
+  dateInPastError,
   duplicateEntryError,
   formatMonthLabel,
   monthPublishedError,
@@ -49,6 +50,17 @@ describe("duplicateEntryError", () => {
       });
     },
   );
+});
+
+describe("dateInPastError", () => {
+  it.each(["UTC", "America/Denver"])("names the same day in %s", (timeZone) => {
+    vi.stubEnv("TZ", timeZone);
+
+    expect(dateInPastError("2026-11-01")).toMatchObject({
+      code: "BAD_REQUEST",
+      message: "November 1 has already passed. Pick today or a later day.",
+    });
+  });
 });
 
 describe("weekdayNotAllowedError", () => {

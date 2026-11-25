@@ -102,6 +102,15 @@ function failingClient(): CalendarPrismaClient {
   });
 }
 
+// Before the September draft, so every day in it is open to adds and moves.
+beforeEach(() => {
+  vi.useFakeTimers({
+    toFake: ["Date"],
+    now: new Date("2026-08-20T16:00:00Z"),
+  });
+});
+afterEach(() => vi.useRealTimers());
+
 beforeEach(async () => {
   const row = await testPrismaClient.calendar.findUniqueOrThrow({
     where: { code: "TEST_CALENDAR" },

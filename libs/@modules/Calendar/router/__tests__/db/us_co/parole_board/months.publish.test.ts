@@ -138,6 +138,15 @@ let calendarId: string;
 let seeded: SeededCalendar;
 let draft: Awaited<ReturnType<typeof createMonth>>;
 
+// Before the September draft, so every day in it is open to adds and moves.
+beforeEach(() => {
+  vi.useFakeTimers({
+    toFake: ["Date"],
+    now: new Date("2026-08-20T16:00:00Z"),
+  });
+});
+afterEach(() => vi.useRealTimers());
+
 beforeEach(async () => {
   // Colorado's holiday region, US-CO, puts Labor Day on 2026-09-07.
   calendarId = (await calendarRow()).id;

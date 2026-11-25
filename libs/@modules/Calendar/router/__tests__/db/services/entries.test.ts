@@ -62,6 +62,15 @@ async function resolvedTestCalendar() {
   return { calendar, month };
 }
 
+// Before the September draft, so every day in it is open to adds and moves.
+beforeEach(() => {
+  vi.useFakeTimers({
+    toFake: ["Date"],
+    now: new Date("2026-08-20T16:00:00Z"),
+  });
+});
+afterEach(() => vi.useRealTimers());
+
 /**
  * The engine's entry writes with a synthetic calendar's rules, for settings
  * no state's API uses today.
