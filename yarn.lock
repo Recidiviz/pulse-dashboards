@@ -56570,7 +56570,7 @@ __metadata:
     assemblyai: "npm:^4.35.0"
     assert-never: "npm:^1.2.1"
     auth0: "npm:^5.14.0"
-    axios: "npm:^1.20.0"
+    axios: "npm:^1.21.1"
     axios-mock-adapter: "npm:^2.1.0"
     babel-jest: "npm:^30.0.2"
     babel-plugin-styled-components: "npm:^2.1.4"
