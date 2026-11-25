@@ -157,14 +157,14 @@ export const mockApiOpportunityConfigurationResponse = {
       deniedTabTitle: "",
       displayName: "Review Classification [2026 Policy]",
       dynamicEligibilityText:
-        "resident[|s] may be eligible for a Review Classification [2026 Policy]",
+        "resident[|s] [is|are] due for a Review Classification [2026 Policy]",
       eligibilityDateText: null,
       eligibleCriteriaCopy: [
         {
           key: "usMiAnnualClassificationReview2026PolicyEligibility",
-          text: "{{#if mostRecentAssessmentDate}}Within 2 weeks of annual review assessment due date ({{date record.metadata.annualClassificationDueDate}}){{else}}In custody greater than 4 months with no initial or review assessment done yet this custody session{{/if}}",
+          text: "{{#if mostRecentAssessmentDate}}Within 2 weeks of annual review assessment due date ({{date record.metadata.annualClassificationDueDate}}){{else}}In custody greater than 4 months with no initial or review assessment done yet this incarceration period{{/if}}",
           tooltip:
-            "{{#if mostRecentAssessmentDate}}Latest classification assessment date this custody session: {{date mostRecentAssessmentDate}}{{else}}Because length of time in custody without a classification has now exceeded 4 months, the Review classification form should be completed (instead of the Initial classification form){{/if}}",
+            "{{#if mostRecentAssessmentDate}}Latest classification assessment date this incarceration period: {{date mostRecentAssessmentDate}}{{else}}Because length of time in custody without a classification has now exceeded 4 months, the Review classification form should be completed (instead of the Initial classification form){{/if}}",
         },
       ],
       emptyTabCopy: [],
@@ -186,12 +186,6 @@ export const mockApiOpportunityConfigurationResponse = {
           columnHeader: "Classification Due Date",
           columnId: "CLASSIFICATION_DUE_DATE",
           sortingFn: "datetime",
-        },
-        {
-          cellValue: "{{record.metadata.tabName}}",
-          columnHeader: "Status",
-          columnId: "STATUS_CUSTOM",
-          sortingFn: "text",
         },
         {
           cellValue: null,
@@ -238,10 +232,7 @@ export const mockApiOpportunityConfigurationResponse = {
       isAlert: false,
       markSubmittedOnFormDownload: false,
       markSubmittedOptionsByTab: [
-        {
-          tab: "Due",
-          texts: ["IN_PROGRESS", "READY_FOR_SUPERVISOR"],
-        },
+        { tab: "Due", texts: ["IN_PROGRESS", "READY_FOR_SUPERVISOR"] },
         { tab: "In Progress", texts: ["READY_FOR_SUPERVISOR"] },
         { tab: "Ready for Supervisor Approval", texts: ["IN_PROGRESS"] },
         {
@@ -253,7 +244,7 @@ export const mockApiOpportunityConfigurationResponse = {
           texts: ["IN_PROGRESS", "READY_FOR_SUPERVISOR"],
         },
       ],
-      methodologyUrl: "https://example.com",
+      methodologyUrl: "https://recidiviz.org",
       nonOmsCriteria: [],
       nonOmsCriteriaHeader: null,
       notifications: [],
@@ -268,7 +259,14 @@ export const mockApiOpportunityConfigurationResponse = {
       snoozeCompanionOpportunityTypes: [],
       snoozeReviewStatusMessage: null,
       stateCode: "US_MI",
-      strictlyIneligibleCriteriaCopy: [],
+      strictlyIneligibleCriteriaCopy: [
+        {
+          key: "usMiAnnualClassificationReview2026PolicyEligibility",
+          text: "Not within 2 weeks of annual review assessment due date",
+          tooltip:
+            "Latest classification assessment date this incarceration period: {{date mostRecentAssessmentDate}}",
+        },
+      ],
       subcategoryHeadings: [
         { subcategory: "IN_PROGRESS", text: "In Progress" },
         {
@@ -620,42 +618,105 @@ export const mockApiOpportunityConfigurationResponse = {
       zeroGrantsTooltip: null,
     },
     usMiCustodyLevelDowngrade2026Policy: {
-      callToAction: "Complete a Review Classification for eligible residents.",
+      callToAction: null,
       caseNotesTitle: null,
       compareBy: null,
       denialAdjective: null,
       denialNoun: null,
-      denialReasons: [{ key: "Other", text: "Other (please specify)" }],
+      denialReasons: [
+        {
+          key: "Less than 4 months",
+          text: "In MDOC custody less than 4 months ",
+        },
+        {
+          key: "Not higher",
+          text: "Custody level is not higher than latest assessment score",
+        },
+        {
+          key: "Received",
+          text: "Received 2026 Pilot policy assessment in past 6 months",
+        },
+        {
+          key: "Waiver",
+          text: "Latest assessment includes a WAIVER that continues to prevent movement to a lower level",
+        },
+        {
+          key: "Departure",
+          text: "Latest assessment includes a DEPARTURE that continues to prevent movement to a lower level",
+        },
+        { key: "Other", text: "Other (please specify)" },
+      ],
       denialText: null,
       deniedTabTitle: null,
-      displayName: "Custody Level Downgrade [2026 Policy]",
+      displayName:
+        "Special Reclassification – Security Level Downgrade [2026 Policy]",
       dynamicEligibilityText:
-        "resident[|s] may be eligible for a custody level downgrade [2026 Policy]",
+        "resident[|s] may be eligible for a Special Reclassification – Security Level Downgrade [2026 Policy]",
       eligibilityDateText: null,
       eligibleCriteriaCopy: [
         {
-          key: "inStatePrisonCustodyAtLeast4Months",
-          text: "Has been in state prison custody for at least 4 months",
+          key: "usMiCustodyLevelHigherThanRecommended2026Policy",
+          text: "Current custody level is {{custodyLevel}} and latest calculated level is {{recommendedCustodyLevel}}",
         },
         {
-          key: "usMiIneligibleForAnnualReclassification",
-          text: "Not due for an annual classification review",
+          key: "inStatePrisonCustodyAtLeast4Months",
+          text: "In MDOC custody greater than 4 months",
         },
         {
           key: "usMiNotHas2026PolicyAssessmentInStatePrisonCustodyInPast6Months",
-          text: "No classification under the 2026 policy in the past 6 months",
-        },
-        {
-          key: "usMiCustodyLevelHigherThanRecommended2026Policy",
-          text: "Current custody level ({{custodyLevel}}) is higher than the recommended level ({{recommendedCustodyLevel}})",
+          text: "Has not received 2026 Pilot policy assessment in past 6 months",
         },
         {
           key: "usMiNoWaiverOrBedspaceWaiverAbove2026PolicyRecommended",
-          text: "{{#if waiverReason}}Has a bed space waiver on the latest security assessment{{else}}No waiver on the latest security assessment{{/if}}",
+          text: "Latest assessment did not include a waiver (bedspace excepted if calculated level is significantly lower)",
+          tooltip: "",
         },
       ],
       emptyTabCopy: [],
-      enabledColumns: [],
+      enabledColumns: [
+        {
+          cellValue: null,
+          columnHeader: null,
+          columnId: "PERSON_NAME",
+          sortingFn: null,
+        },
+        {
+          cellValue: null,
+          columnHeader: null,
+          columnId: "PERSON_DISPLAY_ID",
+          sortingFn: null,
+        },
+        {
+          cellValue: "{{opportunity.eligibilityDate}}",
+          columnHeader: null,
+          columnId: "ELIGIBILITY_DATE",
+          sortingFn: "datetime",
+        },
+        {
+          cellValue: null,
+          columnHeader: null,
+          columnId: "RELEASE_DATE",
+          sortingFn: null,
+        },
+        {
+          cellValue: null,
+          columnHeader: null,
+          columnId: "US_MI_UNIT_ID",
+          sortingFn: null,
+        },
+        {
+          cellValue: null,
+          columnHeader: null,
+          columnId: "LAST_VIEWED",
+          sortingFn: null,
+        },
+        {
+          cellValue: null,
+          columnHeader: null,
+          columnId: "ASSIGNED_STAFF_NAME",
+          sortingFn: null,
+        },
+      ],
       firestoreCollection: "US_MI-custodyLevelDowngrade2026Policy",
       grantApprovedStatusMessage: null,
       grantApprovedTabTitle: null,
@@ -668,13 +729,10 @@ export const mockApiOpportunityConfigurationResponse = {
       ineligibleCriteriaCopy: [],
       initialHeader: null,
       isAlert: false,
-      markSubmittedOnFormDownload: false,
+      markSubmittedOnFormDownload: true,
       markSubmittedOptionsByTab: [
-        {
-          tab: "Eligible Now",
-          texts: ["IN_PROGRESS", "READY_FOR_SUPERVISOR"],
-        },
-        { tab: "In Progress", texts: ["READY_FOR_SUPERVISOR"] },
+        { tab: "Eligible Now", texts: ["IN_PROGRESS", "READY_FOR_SUPERVISOR"] },
+        { tab: "In Progress", texts: ["READY_FOR_SUPERIVSOR"] },
         { tab: "Ready for Supervisor Approval", texts: ["IN_PROGRESS"] },
         {
           tab: "Marked Ineligible",
@@ -682,10 +740,10 @@ export const mockApiOpportunityConfigurationResponse = {
         },
         {
           tab: "Not Currently Eligible",
-          texts: ["IN_PROGRESS", "READY_FOR_SUPERVISOR"],
+          texts: ["IN_PROGRESS", "READY_FOR_SUPERVISOR_REVIEW"],
         },
       ],
-      methodologyUrl: "https://example.com",
+      methodologyUrl: "https://recidiviz.org",
       nonOmsCriteria: [],
       nonOmsCriteriaHeader: null,
       notifications: [],
@@ -694,16 +752,32 @@ export const mockApiOpportunityConfigurationResponse = {
       priority: "NORMAL",
       reasonsRequiringApproval: [],
       reviewerFeatureVariant: null,
-      sidebarComponents: ["Incarceration", "CaseNotes"],
+      sidebarComponents: [],
       skipFormPreview: false,
-      snooze: { defaultSnoozeDays: 30, maxSnoozeDays: 90 },
+      snooze: { defaultSnoozeDays: 30, maxSnoozeDays: 365 },
       snoozeCompanionOpportunityTypes: [],
       snoozeReviewStatusMessage: null,
       stateCode: "US_MI",
       strictlyIneligibleCriteriaCopy: [
         {
+          key: "inStatePrisonCustodyAtLeast4Months",
+          text: "In MDOC custody fewer than 4 months",
+        },
+        {
+          key: "usMiNotHas2026PolicyAssessmentInStatePrisonCustodyInPast6Months",
+          text: "Has received 2026 Pilot policy assessment in past 6 months",
+        },
+        {
           key: "usMiCustodyLevelHigherThanRecommended2026Policy",
-          text: "Current custody level is not higher than the recommended level",
+          text: "Current custody level is {{custodyLevel}} and latest calculated level is {{recommendedCustodyLevel}}, therefore not flagged for downgrade",
+        },
+        {
+          key: "usMiNoWaiverOrBedspaceWaiverAbove2026PolicyRecommended",
+          text: "Latest assessment included a <strong>waiver</strong> that may prevent movement to lower level",
+        },
+        {
+          key: "Departure is prohibitive",
+          text: "Latest assessment included a departure that may prevent movement to lower level",
         },
       ],
       subcategoryHeadings: [
@@ -715,7 +789,7 @@ export const mockApiOpportunityConfigurationResponse = {
       ],
       subcategoryOrderings: [],
       subheading:
-        "Identifies residents whose current custody level is higher than the level recommended by their latest classification under the 2026 policy.",
+        "Identifies residents whose calculated level on the 2026 Pilot policy screen is lower than their current level, and who haven’t had a 2026 Pilot policy screen in the past 6 months",
       submittedTabTitle: "In Progress",
       supervisorReviewTabTitle: null,
       supportsIneligible: true,
@@ -974,7 +1048,7 @@ export const mockApiOpportunityConfigurationResponse = {
       deniedTabTitle: "",
       displayName: "Initial Classification [2026 Policy]",
       dynamicEligibilityText:
-        "resident[|s] may be eligible for an Initial Classification [2026 Policy]",
+        "resident[|s] [is|are] due for an Initial Classification [2026 Policy]",
       eligibilityDateText: null,
       eligibleCriteriaCopy: [
         {
@@ -983,7 +1057,7 @@ export const mockApiOpportunityConfigurationResponse = {
         },
         {
           key: "notHasInitialClassificationInStatePrisonCustody",
-          text: "Initial assessment not done yet this custody session",
+          text: "Initial assessment not done yet this incarceration period",
         },
       ],
       emptyTabCopy: [],
@@ -1011,12 +1085,6 @@ export const mockApiOpportunityConfigurationResponse = {
           columnHeader: null,
           columnId: "US_MI_DAYS_TILL_CLASSIFICATION_DUE",
           sortingFn: null,
-        },
-        {
-          cellValue: "{{record.metadata.tabName}}",
-          columnHeader: "Status",
-          columnId: "STATUS_CUSTOM",
-          sortingFn: "text",
         },
         {
           cellValue: null,
@@ -1057,10 +1125,7 @@ export const mockApiOpportunityConfigurationResponse = {
       isAlert: false,
       markSubmittedOnFormDownload: false,
       markSubmittedOptionsByTab: [
-        {
-          tab: "Due",
-          texts: ["IN_PROGRESS", "READY_FOR_SUPERVISOR"],
-        },
+        { tab: "Due", texts: ["IN_PROGRESS", "READY_FOR_SUPERVISOR"] },
         { tab: "In Progress", texts: ["READY_FOR_SUPERVISOR"] },
         { tab: "Ready for Supervisor Approval", texts: ["IN_PROGRESS"] },
         {
@@ -1072,7 +1137,7 @@ export const mockApiOpportunityConfigurationResponse = {
           texts: ["IN_PROGRESS", "READY_FOR_SUPERVISOR"],
         },
       ],
-      methodologyUrl: "https://example.com",
+      methodologyUrl: "https://recidiviz.org",
       nonOmsCriteria: [],
       nonOmsCriteriaHeader: null,
       notifications: [],
@@ -1087,7 +1152,16 @@ export const mockApiOpportunityConfigurationResponse = {
       snoozeCompanionOpportunityTypes: [],
       snoozeReviewStatusMessage: null,
       stateCode: "US_MI",
-      strictlyIneligibleCriteriaCopy: [],
+      strictlyIneligibleCriteriaCopy: [
+        {
+          key: "notHasInitialClassificationInStatePrisonCustody",
+          text: "Already has initial classification on record",
+        },
+        {
+          key: "notInStatePrisonCustodyAtLeast4Months",
+          text: "In MDOC custody greater than 4 months; Review form should be used for re-assessment except in case of new sentence",
+        },
+      ],
       subcategoryHeadings: [
         { subcategory: "IN_PROGRESS", text: "In Progress" },
         {
@@ -1097,7 +1171,7 @@ export const mockApiOpportunityConfigurationResponse = {
       ],
       subcategoryOrderings: [],
       subheading:
-        "Identifies residents in their first 4 months of MDOC custody who have not yet had an Initial Classification. Residents' Classification Due Date is 14 days after entering MDOC custody, and are assessments considered OVERDUE after this date. ",
+        "Identifies residents in their first 4 months of MDOC custody who have not yet had an Initial Classification. Residents' Classification Due Date is 14 days after entering MDOC custody, and are assessments considered overdue after this date. ",
       submittedTabTitle: "In Progress",
       supervisorReviewTabTitle: null,
       supportsIneligible: true,
@@ -1521,46 +1595,104 @@ export const mockApiOpportunityConfigurationResponse = {
       zeroGrantsTooltip: null,
     },
     usMiSpecialCustodyLevelUpgrade2026Policy: {
-      callToAction: "Complete a Review Classification for eligible residents.",
+      callToAction: null,
       caseNotesTitle: null,
       compareBy: null,
       denialAdjective: null,
       denialNoun: null,
-      denialReasons: [{ key: "Other", text: "Other (please specify)" }],
+      denialReasons: [
+        {
+          key: "Less than 4 months",
+          text: "In MDOC custody less than 4 months ",
+        },
+        {
+          key: "Not lower",
+          text: "Custody level is not lower than latest assessment score",
+        },
+        {
+          key: "Received",
+          text: "Received 2026 Pilot policy assessment in past 6 months",
+        },
+        {
+          key: "Waiver",
+          text: "Latest assessment includes a WAIVER that continues to prevent movement to a higher level",
+        },
+        {
+          key: "Departure",
+          text: "Latest assessment includes a DEPARTURE that continues to prevent movement to a higher level",
+        },
+        { key: "Other", text: "Other (please specify)" },
+      ],
       denialText: null,
       deniedTabTitle: null,
-      displayName: "Special Custody Level Upgrade [2026 Policy]",
+      displayName:
+        "Special Reclassification – Security Level Upgrade [2026 Policy]",
       dynamicEligibilityText:
-        "resident[|s] may need a custody level upgrade [2026 Policy]",
+        "resident[|s] may be eligible for a Special Reclassification – Security Level Upgrade [2026 Policy]",
       eligibilityDateText: null,
       eligibleCriteriaCopy: [
         {
-          key: "inStatePrisonCustodyAtLeast4Months",
-          text: "Has been in state prison custody for at least 4 months",
+          key: "usMiCustodyLevelLowerThanRecommended2026Policy",
+          text: "Current custody level is {{custodyLevel}} and latest calculated level is {{recommendedCustodyLevel}}",
         },
         {
-          key: "usMiIneligibleForAnnualReclassification",
-          text: "Not due for an annual classification review",
+          key: "inStatePrisonCustodyAtLeast4Months",
+          text: "In MDOC custody greater than 4 months",
         },
         {
           key: "usMiNotHas2026PolicyAssessmentInStatePrisonCustody",
-          text: "Not yet classified under the 2026 policy during this custody stay",
-        },
-        {
-          key: "usMiCustodyLevelLowerThanRecommended2026Policy",
-          text: "Current custody level ({{custodyLevel}}) is lower than the recommended level ({{recommendedCustodyLevel}})",
-        },
-        {
-          key: "usMiOriginallyAssessedLowerThan2026PolicyRecommendedAtAssessmentDate",
-          text: "Latest assessment placed them at a lower level than the 2026 policy would have recommended",
+          text: "Has not received 2026 Pilot policy assessment in past 6 months",
         },
         {
           key: "usMiNoWaiverOrBedspaceWaiverBelow2026PolicyRecommended",
-          text: "{{#if waiverReason}}Has a bed space waiver on the latest security assessment{{else}}No waiver on the latest security assessment{{/if}}",
+          text: "Latest assessment did not include a waiver (bedspace excepted if calculated score is significantly higher) ",
         },
       ],
       emptyTabCopy: [],
-      enabledColumns: [],
+      enabledColumns: [
+        {
+          cellValue: null,
+          columnHeader: null,
+          columnId: "PERSON_NAME",
+          sortingFn: null,
+        },
+        {
+          cellValue: null,
+          columnHeader: null,
+          columnId: "PERSON_DISPLAY_ID",
+          sortingFn: null,
+        },
+        {
+          cellValue: "{{opportunity.eligibilityDate}}",
+          columnHeader: null,
+          columnId: "ELIGIBILITY_DATE",
+          sortingFn: "datetime",
+        },
+        {
+          cellValue: null,
+          columnHeader: null,
+          columnId: "RELEASE_DATE",
+          sortingFn: null,
+        },
+        {
+          cellValue: null,
+          columnHeader: null,
+          columnId: "US_MI_UNIT_ID",
+          sortingFn: null,
+        },
+        {
+          cellValue: null,
+          columnHeader: null,
+          columnId: "LAST_VIEWED",
+          sortingFn: null,
+        },
+        {
+          cellValue: null,
+          columnHeader: null,
+          columnId: "ASSIGNED_STAFF_NAME",
+          sortingFn: null,
+        },
+      ],
       firestoreCollection: "US_MI-specialCustodyLevelUpgrade2026Policy",
       grantApprovedStatusMessage: null,
       grantApprovedTabTitle: null,
@@ -1573,12 +1705,9 @@ export const mockApiOpportunityConfigurationResponse = {
       ineligibleCriteriaCopy: [],
       initialHeader: null,
       isAlert: false,
-      markSubmittedOnFormDownload: false,
+      markSubmittedOnFormDownload: true,
       markSubmittedOptionsByTab: [
-        {
-          tab: "Eligible Now",
-          texts: ["IN_PROGRESS", "READY_FOR_SUPERVISOR"],
-        },
+        { tab: "Eligible Now", texts: ["IN_PROGRESS", "READY_FOR_SUPERVISOR"] },
         { tab: "In Progress", texts: ["READY_FOR_SUPERVISOR"] },
         { tab: "Ready for Supervisor Approval", texts: ["IN_PROGRESS"] },
         {
@@ -1590,7 +1719,7 @@ export const mockApiOpportunityConfigurationResponse = {
           texts: ["IN_PROGRESS", "READY_FOR_SUPERVISOR"],
         },
       ],
-      methodologyUrl: "https://example.com",
+      methodologyUrl: "https://recidiviz.org",
       nonOmsCriteria: [],
       nonOmsCriteriaHeader: null,
       notifications: [],
@@ -1599,16 +1728,28 @@ export const mockApiOpportunityConfigurationResponse = {
       priority: "NORMAL",
       reasonsRequiringApproval: [],
       reviewerFeatureVariant: null,
-      sidebarComponents: ["Incarceration", "CaseNotes"],
+      sidebarComponents: [],
       skipFormPreview: false,
-      snooze: { defaultSnoozeDays: 30, maxSnoozeDays: 90 },
+      snooze: { defaultSnoozeDays: 30, maxSnoozeDays: 365 },
       snoozeCompanionOpportunityTypes: [],
       snoozeReviewStatusMessage: null,
       stateCode: "US_MI",
       strictlyIneligibleCriteriaCopy: [
         {
           key: "usMiCustodyLevelLowerThanRecommended2026Policy",
-          text: "Current custody level is not lower than the recommended level",
+          text: "Current custody level is not lower than latest calculated level",
+        },
+        {
+          key: "inStatePrisonCustodyAtLeast4Months",
+          text: "In MDOC custody fewer than 4 months",
+        },
+        {
+          key: "usMiNotHas2026PolicyAssessmentInStatePrisonCustody",
+          text: "Has already received 2026 Pilot policy assessment",
+        },
+        {
+          key: "usMiNoWaiverOrBedspaceWaiverBelow2026PolicyRecommended",
+          text: "Latest assessment included a waiver that may prevent movement to a higher bed",
         },
       ],
       subcategoryHeadings: [
@@ -1620,7 +1761,7 @@ export const mockApiOpportunityConfigurationResponse = {
       ],
       subcategoryOrderings: [],
       subheading:
-        "Identifies residents whose current custody level is lower than the level recommended by their latest classification under the 2026 policy.",
+        "Identifies residents whose calculated level on the 2026 Pilot policy screen is higher than their current level, and who haven’t had a 2026 Pilot policy screen in the past 6 months",
       submittedTabTitle: "In Progress",
       supervisorReviewTabTitle: null,
       supportsIneligible: true,

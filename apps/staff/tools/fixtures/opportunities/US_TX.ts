@@ -793,6 +793,7 @@ export const mockApiOpportunityConfigurationResponse = {
           key: "Other",
           text: "Per the PO’s discretion, it is not in the best interest of society for the client to have special condition T withdrawn",
         },
+        { key: "DRUGS", text: "Client has recently tested positive. " },
       ],
       denialText: null,
       deniedTabTitle: null,
@@ -810,8 +811,8 @@ export const mockApiOpportunityConfigurationResponse = {
           text: "Has not had a rejection for removal of special condition T in the last 30 days. ",
         },
         {
-          key: "atLeast3MonthsSinceMostRecentPositiveDrugTest",
-          text: "Has not had positive drug test results for at least 90 days, approximately the amount of time it takes to complete a required Phase 2 class.",
+          key: "usTxNoPendingCharges",
+          text: "Does not have a pending charge. ",
         },
         {
           key: "noSupervisionViolationWithin30Days",
@@ -820,6 +821,10 @@ export const mockApiOpportunityConfigurationResponse = {
         {
           key: "usTxNotInterstateCompactIn",
           text: "Is not a client from another state.",
+        },
+        {
+          key: "latestDrugTestIsNegativeOrMissing",
+          text: "Latest drug test result was negative.",
         },
       ],
       emptyTabCopy: [],
@@ -899,10 +904,6 @@ export const mockApiOpportunityConfigurationResponse = {
           key: "usTxElectronicMonitoringForAtLeast60Days",
           text: "Less than one month until 60 days on electronic monitoring.",
         },
-        {
-          key: "usTxAtLeast60DaysSinceFacilityOrTemporaryHousingEnded",
-          text: "Less than one month until 60 days out of a residential treatment facility or other correctional facility.",
-        },
       ],
       initialHeader:
         "Search above to review and refer people eligible for opportunities like Annual Report Status, Early Release from Supervision, and Withdrawal of Special Condition T",
@@ -914,7 +915,8 @@ export const mockApiOpportunityConfigurationResponse = {
       nonOmsCriteria: [
         { text: "Employment status" },
         { text: "Any pending charges or new arrests" },
-        { text: "Status of compliance with special conditions" },
+        { text: "Program attendance or completion" },
+        { text: "Compliance with special conditions" },
       ],
       nonOmsCriteriaHeader: "Requirements to check",
       notifications: [
@@ -933,7 +935,7 @@ export const mockApiOpportunityConfigurationResponse = {
       reviewerFeatureVariant: null,
       sidebarComponents: ["ClientProfileDetails", "CaseNotes", "ActionHistory"],
       skipFormPreview: false,
-      snooze: { defaultSnoozeDays: 30, maxSnoozeDays: 90 },
+      snooze: { defaultSnoozeDays: 14, maxSnoozeDays: 30 },
       snoozeCompanionOpportunityTypes: [],
       snoozeReviewStatusMessage: null,
       stateCode: "US_TX",
