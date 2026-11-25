@@ -35,22 +35,32 @@ const SelectWrapper = styled.div`
   margin-bottom: ${rem(spacing.lg)};
 `;
 
+// Its value is never a real facility id.
+const ALL_FACILITIES_OPTION: SelectOption = {
+  label: "All facilities",
+  value: "__allFacilities__",
+};
+
 /**
- * Multi-select of the tenant's facilities. Styled to match the Workflows
- * caseload search, which the residents list is modeled on.
+ * Multi-select of the tenant's facilities, led by an "All facilities"
+ * option. Styled to match the Workflows caseload search, which the residents
+ * list is modeled on.
  */
 export const ParoleFacilitySelect = observer(function ParoleFacilitySelect({
   presenter,
 }: {
   presenter: ParoleResidentsPresenter;
 }) {
-  const options: Array<SelectOption> = presenter.facilities.map((facility) => ({
-    label: facility.name,
-    value: facility.facilityId,
-  }));
-  const optionsByFacilityId = new Map(
-    options.map((option) => [option.value, option]),
+  const facilityOptions: Array<SelectOption> = presenter.facilities.map(
+    (facility) => ({ label: facility.name, value: facility.facilityId }),
   );
+  const optionsByFacilityId = new Map(
+    facilityOptions.map((option) => [option.value, option]),
+  );
+  const options =
+    facilityOptions.length > 0
+      ? [ALL_FACILITIES_OPTION, ...facilityOptions]
+      : [];
 
   return (
     <SelectWrapper>
@@ -65,17 +75,32 @@ export const ParoleFacilitySelect = observer(function ParoleFacilitySelect({
           MultiValueRemove: ValueRemover,
         }}
         isMulti
-        onChange={(selected) =>
+        // As in the Workflows caseload search, choosing "All facilities"
+        // replaces any facilities already chosen, and choosing a facility
+        // while "All facilities" is chosen replaces it.
+        onChange={(selected) => {
+          const values = selected.map((option) => option.value);
+          if (
+            values.includes(ALL_FACILITIES_OPTION.value) &&
+            !presenter.allFacilitiesSelected
+          ) {
+            presenter.selectAllFacilities();
+            return;
+          }
           presenter.setSelectedFacilityIds(
-            selected.map((option) => option.value),
-          )
-        }
+            values.filter((value) => value !== ALL_FACILITIES_OPTION.value),
+          );
+        }}
         options={options}
         placeholder="Search for one or more facilities …"
         styles={caseloadSelectStyles(false, false)}
-        value={presenter.selectedFacilityIds.flatMap(
-          (facilityId) => optionsByFacilityId.get(facilityId) ?? [],
-        )}
+        value={
+          presenter.allFacilitiesSelected
+            ? [ALL_FACILITIES_OPTION]
+            : presenter.selectedFacilityIds.flatMap(
+                (facilityId) => optionsByFacilityId.get(facilityId) ?? [],
+              )
+        }
       />
     </SelectWrapper>
   );

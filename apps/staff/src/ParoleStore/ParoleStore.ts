@@ -46,6 +46,13 @@ export class ParoleStore {
    */
   selectedFacilityIds: Array<string> = [];
 
+  /**
+   * Whether the residents list has "All facilities" picked. While it is,
+   * selectedFacilityIds is empty. Kept here for the same reason as
+   * selectedFacilityIds.
+   */
+  allFacilitiesSelected = false;
+
   constructor(public rootStore: RootStore) {
     makeAutoObservable(this);
     resetOnTenantOrUserChange(this.rootStore, () => this.clearCaches());
@@ -64,11 +71,18 @@ export class ParoleStore {
     this.facilities = undefined;
     this.residentsByFacilityId.clear();
     this.selectedFacilityIds = [];
+    this.allFacilitiesSelected = false;
     this.cacheGeneration += 1;
   }
 
   setSelectedFacilityIds(facilityIds: Array<string>): void {
     this.selectedFacilityIds = facilityIds;
+    this.allFacilitiesSelected = false;
+  }
+
+  selectAllFacilities(): void {
+    this.selectedFacilityIds = [];
+    this.allFacilitiesSelected = true;
   }
 
   /**

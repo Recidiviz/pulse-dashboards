@@ -80,6 +80,17 @@ const config = {
   viteFinal: async (viteConfig) =>
     mergeConfig(viteConfig, {
       plugins: [macros(), svgr()],
+      // The staff RootStore builds the JII tRPC client at import, and that
+      // client needs a URL. Examples never call it, so a fake one will do.
+      ...(process.env.VITE_JII_API_URL
+        ? {}
+        : {
+            define: {
+              "import.meta.env.VITE_JII_API_URL": JSON.stringify(
+                "http://examples.invalid",
+              ),
+            },
+          }),
     }),
 } satisfies StorybookConfig;
 

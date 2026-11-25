@@ -347,6 +347,29 @@ describe("ParoleStore", () => {
       expect(paroleStore.residentsByFacilityId.size).toBe(0);
     });
 
+    it("drops an All facilities selection when the tenant changes", () => {
+      const paroleStore = storeForTenant("US_CO");
+      paroleStore.selectAllFacilities();
+
+      paroleStore.rootStore.tenantStore.currentTenantId = "US_ID";
+
+      expect(paroleStore.allFacilitiesSelected).toBe(false);
+    });
+
+    it("holds either All facilities or a list of facilities, never both", () => {
+      const paroleStore = storeForTenant("US_CO");
+      const [facility] = paroleFacilitiesFixtureByState.US_CO;
+
+      paroleStore.setSelectedFacilityIds([facility.facilityId]);
+      paroleStore.selectAllFacilities();
+      expect(paroleStore.allFacilitiesSelected).toBe(true);
+      expect(paroleStore.selectedFacilityIds).toEqual([]);
+
+      paroleStore.setSelectedFacilityIds([facility.facilityId]);
+      expect(paroleStore.allFacilitiesSelected).toBe(false);
+      expect(paroleStore.selectedFacilityIds).toEqual([facility.facilityId]);
+    });
+
     // A retry would run the previous tenant's facility ids against the new
     // tenant and cache whatever came back under them.
     it("drops a residents fetch that resolves after a tenant change, without retrying", async () => {

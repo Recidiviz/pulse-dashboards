@@ -15,10 +15,14 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 
-import { paroleFacilitiesFixtureByState } from "~datatypes";
+import {
+  paroleFacilitiesFixtureByState,
+  paroleResidentsFixtureByState,
+} from "~datatypes";
 
 import * as StoreProvider from "../../../../components/StoreProvider";
 import useIsMobile from "../../../../hooks/useIsMobile";
@@ -94,5 +98,118 @@ describe("ParoleResidentsView", () => {
 
     const docIds = await screen.findAllByText(/^DOC-/);
     expect(docIds.length).toBeGreaterThan(0);
+  });
+
+  describe("All facilities", () => {
+    const residents = paroleResidentsFixtureByState.US_CO;
+
+    async function openFacilityMenu() {
+      await userEvent.click(
+        await screen.findByRole("combobox", {
+          name: "Search for one or more facilities",
+        }),
+      );
+    }
+
+    async function chooseOption(label: string) {
+      await openFacilityMenu();
+      await userEvent.click(await screen.findByRole("option", { name: label }));
+    }
+
+    function residentNamesInTableOrder() {
+      return screen
+        .getAllByRole("row")
+        .slice(1)
+        .map((row) => within(row).getAllByRole("cell")[0].textContent);
+    }
+
+    it("is the first option in the facility picker", async () => {
+      renderView();
+
+      await openFacilityMenu();
+
+      expect((await screen.findAllByRole("option"))[0]).toHaveTextContent(
+        "All facilities",
+      );
+    });
+
+    it("is not offered when the tenant has no facilities", async () => {
+      vi.spyOn(
+        ParoleOfflineAPIClient.prototype,
+        "facilities",
+      ).mockResolvedValue([]);
+      renderView();
+
+      await openFacilityMenu();
+
+      expect(await screen.findByText("No options")).toBeInTheDocument();
+      expect(
+        screen.queryByRole("option", { name: "All facilities" }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("lists the residents of every facility, sorted by name", async () => {
+      renderView();
+
+      await chooseOption("All facilities");
+
+      expect(
+        await screen.findByText(
+          `Showing ${residents.length} of ${residents.length} residents`,
+        ),
+      ).toBeInTheDocument();
+      paroleFacilitiesFixtureByState.US_CO.forEach((facility) => {
+        expect(screen.getAllByText(facility.name).length).toBeGreaterThan(0);
+      });
+      const names = residentNamesInTableOrder();
+      expect(names).toEqual(
+        residents
+          .map((r) => r.individualName)
+          // Compares like the table's "text" sorting: lowercased, by code unit.
+          .sort((a, b) => {
+            const [lowerA, lowerB] = [a.toLowerCase(), b.toLowerCase()];
+            if (lowerA === lowerB) return 0;
+            return lowerA < lowerB ? -1 : 1;
+          }),
+      );
+    });
+
+    it("is replaced by a facility picked after it", async () => {
+      const [facility] = paroleFacilitiesFixtureByState.US_CO;
+      const facilityResidents = residents.filter(
+        (r) => r.facilityId === facility.facilityId,
+      );
+      renderView();
+      await chooseOption("All facilities");
+      await screen.findByText(/^Showing/);
+
+      await chooseOption(facility.name);
+
+      expect(
+        await screen.findByText(
+          `Showing ${facilityResidents.length} of ${facilityResidents.length} residents`,
+        ),
+      ).toBeInTheDocument();
+      expect(screen.queryByText("All facilities")).not.toBeInTheDocument();
+      // One for the picker's chip, one per row's Facility cell.
+      expect(screen.getAllByText(facility.name)).toHaveLength(
+        facilityResidents.length + 1,
+      );
+    });
+
+    it("is removed by Clear all", async () => {
+      renderView();
+      await chooseOption("All facilities");
+      await screen.findByText(/^Showing/);
+
+      await userEvent.click(screen.getByText("Clear all"));
+
+      expect(
+        await screen.findByText(
+          "Search for facilities above to view their residents.",
+        ),
+      ).toBeInTheDocument();
+      expect(screen.queryByText("All facilities")).not.toBeInTheDocument();
+    });
   });
 });

@@ -55,7 +55,7 @@ export class ParoleResidentsPresenter implements Hydratable {
       populate: () => this.paroleStore.populateFacilities(),
     });
     this.residentsHydrator = this.buildResidentsHydrator(
-      paroleStore.selectedFacilityIds,
+      this.selectedFacilityIds,
     );
 
     makeAutoObservable(this);
@@ -91,17 +91,35 @@ export class ParoleResidentsPresenter implements Hydratable {
     return this.paroleStore.facilities ?? [];
   }
 
+  get allFacilitiesSelected(): boolean {
+    return this.paroleStore.allFacilitiesSelected;
+  }
+
+  /**
+   * The facilities whose residents the list shows. "All facilities" stands
+   * for every facility in the facility list, so its residents are fetched
+   * and cached per facility, the same way as a hand-picked selection.
+   */
   get selectedFacilityIds(): Array<string> {
-    return this.paroleStore.selectedFacilityIds;
+    return this.allFacilitiesSelected
+      ? this.facilities.map((facility) => facility.facilityId)
+      : this.paroleStore.selectedFacilityIds;
   }
 
   get hasSelectedFacilities(): boolean {
-    return this.selectedFacilityIds.length > 0;
+    return this.allFacilitiesSelected || this.selectedFacilityIds.length > 0;
   }
 
   setSelectedFacilityIds(facilityIds: Array<string>): void {
     this.paroleStore.setSelectedFacilityIds(facilityIds);
     this.residentsHydrator = this.buildResidentsHydrator(facilityIds);
+  }
+
+  selectAllFacilities(): void {
+    this.paroleStore.selectAllFacilities();
+    this.residentsHydrator = this.buildResidentsHydrator(
+      this.selectedFacilityIds,
+    );
   }
 
   setSearchQuery(query: string): void {

@@ -156,4 +156,115 @@ describe("ParoleResidentsPresenter", () => {
       status: "hydrated",
     });
   });
+
+  describe("All facilities", () => {
+    test("stands for every facility and lists all their residents", async () => {
+      await presenter.hydrate();
+
+      presenter.selectAllFacilities();
+      await presenter.residentsHydrator.hydrate();
+
+      expect(presenter.allFacilitiesSelected).toBe(true);
+      expect(presenter.selectedFacilityIds).toEqual(["FAC_A", "FAC_B"]);
+      expect(presenter.filteredResidents).toEqual([
+        { ...TEST_RESIDENTS[0], facility: "Facility A" },
+        { ...TEST_RESIDENTS[1], facility: "Facility B" },
+      ]);
+    });
+
+    test("fetches only the facilities not already cached", async () => {
+      const residentsSpy = vi.mocked(
+        ParoleOfflineAPIClient.prototype.residentsInFacilities,
+      );
+      await presenter.hydrate();
+      presenter.setSelectedFacilityIds(["FAC_A"]);
+      await presenter.residentsHydrator.hydrate();
+
+      presenter.selectAllFacilities();
+      expect(presenter.residentsHydrator.hydrationState).toEqual({
+        status: "needs hydration",
+      });
+      await presenter.residentsHydrator.hydrate();
+
+      expect(residentsSpy).toHaveBeenCalledTimes(2);
+      expect(residentsSpy).toHaveBeenLastCalledWith(["FAC_B"]);
+    });
+
+    test("picking one facility afterwards replaces it, from the cache", async () => {
+      await presenter.hydrate();
+      presenter.selectAllFacilities();
+      await presenter.residentsHydrator.hydrate();
+
+      presenter.setSelectedFacilityIds(["FAC_B"]);
+
+      expect(presenter.allFacilitiesSelected).toBe(false);
+      expect(presenter.selectedFacilityIds).toEqual(["FAC_B"]);
+      expect(presenter.residentsHydrator.hydrationState).toEqual({
+        status: "hydrated",
+      });
+      expect(presenter.filteredResidents.map((r) => r.pseudonymizedId)).toEqual(
+        ["2"],
+      );
+      expect(
+        ParoleOfflineAPIClient.prototype.residentsInFacilities,
+      ).toHaveBeenCalledTimes(1);
+    });
+
+    test("clearing the selection leaves nothing selected", async () => {
+      await presenter.hydrate();
+      presenter.selectAllFacilities();
+
+      presenter.setSelectedFacilityIds([]);
+
+      expect(presenter.allFacilitiesSelected).toBe(false);
+      expect(presenter.hasSelectedFacilities).toBe(false);
+      expect(presenter.headerText).toBe("All Residents");
+    });
+
+    test("search and the header count cover every facility", async () => {
+      await presenter.hydrate();
+      presenter.selectAllFacilities();
+      await presenter.residentsHydrator.hydrate();
+
+      presenter.setSearchQuery("brooks");
+
+      expect(presenter.filteredResidents.map((r) => r.pseudonymizedId)).toEqual(
+        ["2"],
+      );
+      expect(presenter.headerText).toBe("All Residents (2)");
+    });
+
+    test("a new presenter keeps it and its cached residents", async () => {
+      await presenter.hydrate();
+      presenter.selectAllFacilities();
+      await presenter.residentsHydrator.hydrate();
+
+      const returningPresenter = new ParoleResidentsPresenter(paroleStore);
+
+      expect(returningPresenter.allFacilitiesSelected).toBe(true);
+      expect(returningPresenter.selectedFacilityIds).toEqual([
+        "FAC_A",
+        "FAC_B",
+      ]);
+      expect(returningPresenter.residentsHydrator.hydrationState).toEqual({
+        status: "hydrated",
+      });
+    });
+
+    test("with no facilities, shows an empty list without fetching", async () => {
+      vi.mocked(ParoleOfflineAPIClient.prototype.facilities).mockResolvedValue(
+        [],
+      );
+      await presenter.hydrate();
+
+      presenter.selectAllFacilities();
+      await presenter.residentsHydrator.hydrate();
+
+      expect(presenter.hasSelectedFacilities).toBe(true);
+      expect(presenter.headerText).toBe("All Residents (0)");
+      expect(
+        ParoleOfflineAPIClient.prototype.residentsInFacilities,
+      ).not.toHaveBeenCalled();
+    });
+  });
 });
