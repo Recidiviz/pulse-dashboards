@@ -53,15 +53,26 @@ data, so anyone can still read staging's published months from the API.
 
 ## Hosting
 
-Each environment has its own Firebase project, as public-pathways does, and the page is the project's default
-Hosting site. `.firebaserc` names each project with an alias and maps the `live` target to its site.
+Terraform in Recidiviz/recidiviz-data owns the hosting, as it does for NY's public pathways. Its stacks
+`recidiviz/tools/deploy/atmos/stacks/us-co-pb-public-calendar-{stg,prod}.yaml` hold each environment's GCP project,
+Firebase Hosting and site, the PR preview service account, and a load balancer in front of the site with a
+Cloud Armor WAF and a TLS 1.2 minimum. This repo owns what gets served: the build,
+`firebase.us-co-pb-public-calendar.json` and the deploys. `.firebaserc` names each project with an alias and maps
+the `live` target to the project's default site.
 
-| Environment | Firebase project                | Alias                                 | Site URL                                        | Sign-in gate |
-| ----------- | ------------------------------- | ------------------------------------- | ----------------------------------------------- | ------------ |
-| Staging     | `us-co-pb-public-calendar-stg`  | `us-co-pb-public-calendar-staging`    | `https://us-co-pb-public-calendar-stg.web.app`  | On           |
-| Production  | `us-co-pb-public-calendar-prod` | `us-co-pb-public-calendar-production` | `https://us-co-pb-public-calendar-prod.web.app` | Off          |
+| Environment | Firebase project                | Alias                                 | Load balancer host                                       | Sign-in gate |
+| ----------- | ------------------------------- | ------------------------------------- | -------------------------------------------------------- | ------------ |
+| Staging     | `us-co-pb-public-calendar-stg`  | `us-co-pb-public-calendar-staging`    | `https://us-co-pb-public-calendar-staging.recidiviz.org` | On           |
+| Production  | `us-co-pb-public-calendar-prod` | `us-co-pb-public-calendar-production` | `https://us-co-pb-public-calendar.recidiviz.org`         | Off          |
 
-The CDOC subdomain will point straight at the production site as a Firebase custom domain.
+The CDOC subdomain also points at the production load balancer. CDOC adds only an A record for the load balancer's
+IP. The load balancer's Google-managed certificate covers the subdomain once it's in the certificate's domains and
+that record resolves. Add the subdomain to the domains after CDOC's record is in place, because the replacement
+certificate stays inactive until every domain on it points at the load balancer. Nobody adds a custom domain to the
+Firebase site. As on NY, the `web.app` hosts (`https://us-co-pb-public-calendar-stg.web.app` and
+`https://us-co-pb-public-calendar-prod.web.app`) stay reachable directly, without the WAF. In production, the page on
+the direct host can't load calendar data, because production Modules' CORS origins leave that host out (see CORS
+below).
 
 **One checked-in hosting config.** `firebase.us-co-pb-public-calendar.json` at the repo root serves both projects
 unchanged, as `firebase.public-pathways.json` does: one `live` target, the SPA rewrite and static headers. Its CSP
@@ -85,8 +96,6 @@ still loads. Staging sends no `noindex` header.
 
 ### Set up before the first deploy
 
-- **Firebase projects.** Create `us-co-pb-public-calendar-stg` and `us-co-pb-public-calendar-prod`, each with
-  Hosting turned on.
 - **SOPS env files.** Create `env.staging.enc.yaml` (the keys in the table above) and `env.production.enc.yaml`
   in this folder with `sops`. They use the repo's default key and feed only the Vite build. The production file
   holds `VITE_MODULE_BACKEND_URL` (`https://modules.recidiviz.org`),
@@ -95,13 +104,16 @@ still loads. Staging sends no `noindex` header.
 - **Sentry project.** Create a Sentry project for the site and turn on "Prevent Storing of IP Addresses" in its
   security settings. Its DSN goes in both SOPS files as `VITE_US_CO_PUBLIC_CALENDAR_SENTRY_DSN`. Staging and
   production share the project and differ by environment.
-- **PR previews.** A service account with Firebase Hosting Admin on `us-co-pb-public-calendar-stg`, which lets
-  this repo's principal in the `github` Workload Identity pool impersonate it. Put its email in the repo
+- **PR previews.** Put the email of the preview service account that Terraform creates in the repo
   variable `US_CO_PUBLIC_CALENDAR_HOSTING_SERVICE_ACCOUNT`.
-- **CORS.** Staging Modules' `CORS_ORIGINS` must allow `https://us-co-pb-public-calendar-stg.web.app` and its
-  preview channels, which Firebase names `<site>--<channel>-<hash>.web.app`, so
-  `https://us-co-pb-public-calendar-stg--*.web.app`. Production Modules must allow
-  `https://us-co-pb-public-calendar-prod.web.app` and the CDOC subdomain.
+- **Auth0.** The staging Auth0 application must list `https://us-co-pb-public-calendar-staging.recidiviz.org` in its
+  allowed callback, logout and web origin URLs, so the sign-in gate works on the load balancer host.
+- **CORS.** Staging Modules' `CORS_ORIGINS` must allow `https://us-co-pb-public-calendar-staging.recidiviz.org`,
+  `https://us-co-pb-public-calendar-stg.web.app` and its preview channels, which Firebase names
+  `<site>--<channel>-<hash>.web.app`, so `https://us-co-pb-public-calendar-stg--*.web.app`. Production Modules must
+  allow only `https://us-co-pb-public-calendar.recidiviz.org` and the CDOC subdomain. It leaves out
+  `https://us-co-pb-public-calendar-prod.web.app` on purpose: a browser there gets the page but no calendar data,
+  so visitors use the load balancer host, which has the WAF.
 
 ## How it works
 
