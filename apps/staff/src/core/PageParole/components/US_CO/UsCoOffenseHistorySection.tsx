@@ -20,13 +20,14 @@ import { rem } from "polished";
 import { ReactNode, useState } from "react";
 import styled from "styled-components";
 
+import type { ParoleBoardAnalytics } from "~@parole-board/common";
 import {
   isParoleUnknownDate,
   PAROLE_UNKNOWN_TEXT,
   ParoleCase,
   ParoleOffense,
 } from "~datatypes";
-import { Icon, IconSVG, palette } from "~design-system";
+import { Button, Icon, IconSVG, palette } from "~design-system";
 
 import {
   PAROLE_RECORD_CORNER_RADIUS,
@@ -178,16 +179,19 @@ function OffenseDetails({
  *
  * @param offenses - The offenses to show, in order.
  * @param onSelectOffense - Called with the offense whose description was clicked.
+ * @param id - The list's id, for a toggle that shows or hides it.
  */
 function OffenseCardList({
   offenses,
   onSelectOffense,
+  id,
 }: {
   offenses: ReadonlyArray<ParoleOffense>;
   onSelectOffense: (offense: ParoleOffense) => void;
+  id?: string;
 }) {
   return (
-    <SectionStack>
+    <SectionStack id={id}>
       {offenses.map((offense) => (
         <OffenseCard key={`${offense.docket}-${offense.conviction}`}>
           <OffenseDetails
@@ -211,15 +215,94 @@ function OffenseCardList({
   );
 }
 
+/** How many prior convictions show before the rest fold under a toggle. */
+const VISIBLE_PRIOR_CONVICTIONS = 5;
+
+// Referenced by the toggle's aria-controls so assistive tech can associate
+// the toggle with the cards it reveals.
+const MORE_PRIOR_CONVICTIONS_ID = "offense-history-more-prior-convictions";
+
+/**
+ * The first five prior convictions, then a toggle that shows the rest below
+ * it. All of them keep the order given.
+ *
+ * @param caseDetail - The case whose prior convictions to show.
+ * @param analytics - Reports each open and close of the toggle.
+ * @param onSelectOffense - Called with the offense whose description was clicked.
+ */
+function PriorConvictionCards({
+  caseDetail,
+  analytics,
+  onSelectOffense,
+}: {
+  caseDetail: ParoleCase;
+  analytics: ParoleBoardAnalytics;
+  onSelectOffense: (offense: ParoleOffense) => void;
+}) {
+  const [showMore, setShowMore] = useState(false);
+  const { priorOffenses } = caseDetail.offenseHistory;
+  const visiblePriors = priorOffenses.slice(0, VISIBLE_PRIOR_CONVICTIONS);
+  const morePriors = priorOffenses.slice(VISIBLE_PRIOR_CONVICTIONS);
+
+  return (
+    <>
+      <OffenseCardList
+        offenses={visiblePriors}
+        onSelectOffense={onSelectOffense}
+      />
+      {morePriors.length > 0 && (
+        // The block wrapper keeps the button as wide as its label and on the
+        // left. As a direct child of the subsection's flex column, it would
+        // stretch to full width and center the label.
+        <div>
+          <Button
+            kind="link"
+            type="button"
+            aria-expanded={showMore}
+            aria-controls={MORE_PRIOR_CONVICTIONS_ID}
+            onClick={() => {
+              analytics.trackPbPriorConvictionsToggled({
+                pseudonymizedId: caseDetail.pseudonymizedId,
+                priorConvictionCount: morePriors.length,
+                isExpanded: !showMore,
+              });
+              setShowMore(!showMore);
+            }}
+          >
+            <Icon
+              kind={IconSVG.Caret}
+              width={10}
+              rotate={showMore ? 180 : undefined}
+              aria-hidden="true"
+            />{" "}
+            See More Prior Convictions ({morePriors.length})
+          </Button>
+        </div>
+      )}
+      {showMore && (
+        <OffenseCardList
+          id={MORE_PRIOR_CONVICTIONS_ID}
+          offenses={morePriors}
+          onSelectOffense={onSelectOffense}
+        />
+      )}
+    </>
+  );
+}
+
 /**
  * Colorado's Offense & Criminal History section.
  *
  * @param caseDetail - The case whose offenses to show.
+ * @param analytics - Reports each open and close of the prior convictions
+ *   toggle.
  */
 export function UsCoOffenseHistorySection({
   caseDetail,
+  analytics,
 }: {
   caseDetail: ParoleCase;
+  analytics: ParoleBoardAnalytics;
 }) {
   const { offenseHistory } = caseDetail;
   const [selectedOffense, setSelectedOffense] = useState<
@@ -277,8 +360,9 @@ export function UsCoOffenseHistorySection({
       {offenseHistory.priorOffenses.length > 0 && (
         <ParoleSubsection>
           <ParoleSubsectionTitle>Prior Convictions</ParoleSubsectionTitle>
-          <OffenseCardList
-            offenses={offenseHistory.priorOffenses}
+          <PriorConvictionCards
+            caseDetail={caseDetail}
+            analytics={analytics}
             onSelectOffense={setSelectedOffense}
           />
         </ParoleSubsection>

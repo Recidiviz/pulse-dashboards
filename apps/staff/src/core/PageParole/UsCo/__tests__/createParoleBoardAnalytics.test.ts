@@ -209,6 +209,22 @@ describe("createParoleBoardAnalytics", () => {
     },
   );
 
+  it("sends a prior convictions toggle with the hidden count and state", () => {
+    const { track, analytics } = setup();
+    const metadata = {
+      pseudonymizedId: "pseudo-123",
+      priorConvictionCount: 7,
+      isExpanded: true,
+    };
+
+    analytics.trackPbPriorConvictionsToggled(metadata);
+
+    expect(track).toHaveBeenCalledWith(
+      "frontend.pb_prior_convictions_toggled",
+      metadata,
+    );
+  });
+
   it("sends a disciplinaries toggle with the record count and state", () => {
     const { track, analytics } = setup();
     const metadata = {
@@ -359,6 +375,16 @@ describe("createParoleBoardAnalytics", () => {
         a.trackPbEdovoProgramsToggled({
           pseudonymizedId: "pseudo-123",
           programCount: 2,
+          isExpanded: true,
+          ...extras,
+        }),
+    ],
+    [
+      "trackPbPriorConvictionsToggled",
+      (a) =>
+        a.trackPbPriorConvictionsToggled({
+          pseudonymizedId: "pseudo-123",
+          priorConvictionCount: 2,
           isExpanded: true,
           ...extras,
         }),

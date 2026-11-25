@@ -98,7 +98,10 @@ export function UsCoParoleCaseProfile({
       }
     >
       <SectionAnchor id={PAROLE_SECTION_IDS.offenseHistory}>
-        <UsCoOffenseHistorySection caseDetail={caseDetail} />
+        <UsCoOffenseHistorySection
+          caseDetail={caseDetail}
+          analytics={analytics}
+        />
       </SectionAnchor>
 
       <SectionAnchor id={PAROLE_SECTION_IDS.riskAssessment}>

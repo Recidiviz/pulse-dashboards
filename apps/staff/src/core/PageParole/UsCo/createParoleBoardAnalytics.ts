@@ -149,6 +149,16 @@ export function createParoleBoardAnalytics(
         programCount,
         isExpanded,
       }),
+    trackPbPriorConvictionsToggled: ({
+      pseudonymizedId,
+      priorConvictionCount,
+      isExpanded,
+    }) =>
+      analyticsStore.track("frontend.pb_prior_convictions_toggled", {
+        pseudonymizedId,
+        priorConvictionCount,
+        isExpanded,
+      }),
     trackPbDisciplinariesToggled: ({
       pseudonymizedId,
       disciplinaryCount,

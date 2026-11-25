@@ -36,6 +36,7 @@ function createFakeAnalytics(): ParoleBoardAnalytics {
     trackPbAssessmentAggregateClicked: () => undefined,
     trackPbCompletedProgramsToggled: () => undefined,
     trackPbEdovoProgramsToggled: () => undefined,
+    trackPbPriorConvictionsToggled: () => undefined,
     trackPbDisciplinariesToggled: () => undefined,
   };
 }

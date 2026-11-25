@@ -114,6 +114,14 @@ export interface PbProgramsToggledMetadata {
   isExpanded: boolean;
 }
 
+/** Whether the prior convictions past the first five opened or closed. */
+export interface PbPriorConvictionsToggledMetadata {
+  pseudonymizedId: string;
+  /** How many prior convictions the toggle shows or hides. */
+  priorConvictionCount: number;
+  isExpanded: boolean;
+}
+
 /** Whether the older disciplinaries list opened or closed. */
 export interface PbDisciplinariesToggledMetadata {
   pseudonymizedId: string;
@@ -147,5 +155,8 @@ export interface ParoleBoardAnalytics {
   ): void;
   trackPbCompletedProgramsToggled(metadata: PbProgramsToggledMetadata): void;
   trackPbEdovoProgramsToggled(metadata: PbProgramsToggledMetadata): void;
+  trackPbPriorConvictionsToggled(
+    metadata: PbPriorConvictionsToggledMetadata,
+  ): void;
   trackPbDisciplinariesToggled(metadata: PbDisciplinariesToggledMetadata): void;
 }
