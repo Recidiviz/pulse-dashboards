@@ -15,9 +15,22 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import { sum } from "lodash";
+
+import { PartialRecord } from "../../../../../../utils/typeUtils";
+import { OpportunityTab } from "../../../../types";
 import { ApiOpportunityConfiguration } from "../../ApiOpportunityConfigurationImpl";
 
 export class UsMiClassification2026Configuration extends ApiOpportunityConfiguration {
+  // Counts every resident shown in one of this opportunity's tabs except
+  // Finalized. Residents whose tab isn't configured, such as Not Currently
+  // Eligible, appear on no tab and so aren't counted.
+  countFromTabCounts = (counts: PartialRecord<OpportunityTab, number>) => {
+    const tabs = new Set(Object.values(this.tabGroups).flat());
+    tabs.delete("Finalized");
+    return sum([...tabs].map((tab) => counts[tab] ?? 0));
+  };
+
   get sidebarComponents() {
     return [...super.sidebarComponents, "PastClassifications"];
   }

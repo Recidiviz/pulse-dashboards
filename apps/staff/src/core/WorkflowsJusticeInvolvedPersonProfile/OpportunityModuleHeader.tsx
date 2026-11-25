@@ -66,6 +66,8 @@ export const OpportunityModuleHeader: React.FC<OpportunityModuleHeaderProps> =
       (isFullProfilePage &&
         !opportunity.config.hideIneligibleStatusPillOnProfile) ||
       opportunity.isSubmitted ||
+      // A finalized MI classification can complete an ineligible record.
+      opportunity.isCompleted ||
       !opportunity.isIneligible;
     return (
       <TitleText>

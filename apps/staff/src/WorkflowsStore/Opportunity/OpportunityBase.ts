@@ -185,6 +185,7 @@ export class OpportunityBase<
       isEligibleStaleViewed: computed,
       isDenied: computed,
       isCompleted: computed,
+      subcategoryCopy: computed,
       isInProgress: computed,
       submittedUpdate: computed,
       submittedButtonText: computed,
@@ -1500,6 +1501,12 @@ export class OpportunityBase<
   // Used to execute additional opportunity-specific actions when the "Revert Changes" confirmation is triggered
   async handleAdditionalUndoActions(): Promise<void> {
     return undefined;
+  }
+
+  // When true, the profile hides the status menu and "Revert Changes" link so
+  // officers can't move the opportunity out of its current status.
+  get statusChangesLocked(): boolean {
+    return false;
   }
 
   // Used to supplement the default revert link display logic and show the "Revert Changes" link based on opportunity-specific

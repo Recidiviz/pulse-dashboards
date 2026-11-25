@@ -26,7 +26,11 @@ import { palette } from "~design-system";
 
 import { Denial, Submission } from "../../FirestoreStore";
 import { appendDateSuffixIfMissing } from "../../utils";
-import { ActedOnTextAddition, Opportunity } from "../../WorkflowsStore";
+import {
+  ActedOnOverride,
+  ActedOnTextAddition,
+  Opportunity,
+} from "../../WorkflowsStore";
 import { reasonsIncludesOtherKey } from "../utils/workflowsUtils";
 import { DetailsShadedBox } from "./styles";
 import { formatSupervisionEndDatePhrase } from "./utils";
@@ -57,6 +61,10 @@ const StyledMarkdownView = styled(MarkdownView)`
   }
 `;
 
+function formatActedOnDate(date: Date): string {
+  return format(date, "LLLL d, yyyy");
+}
+
 export function buildActedOnText({
   denial,
   isSubmitted,
@@ -67,6 +75,7 @@ export function buildActedOnText({
   submittedUpdate,
   subcategoryCopy,
   actedOnTextAddition,
+  actedOnOverride,
   isIndefinitelySnoozed,
 }: {
   denial?: Denial;
@@ -78,8 +87,14 @@ export function buildActedOnText({
   submittedUpdate?: Submission;
   subcategoryCopy?: string;
   actedOnTextAddition?: ActedOnTextAddition;
+  actedOnOverride?: ActedOnOverride;
   isIndefinitelySnoozed: boolean;
 }): string | undefined {
+  if (actedOnOverride) {
+    const { text, by, date } = actedOnOverride;
+    return `${text} by ${by} on ${formatActedOnDate(date)}.`;
+  }
+
   if (!isSubmitted && !denial) return;
 
   const status = denial ? deniedTabTitle : submittedTabTitle;
@@ -106,10 +121,9 @@ export function buildActedOnText({
     actionText = `${status}${subcategorySubstr}`;
   }
 
-  return `${actionText} by ${actionBy} on ${format(
-    actionDate,
-    "LLLL d, yyyy",
-  )}${textAddition ?? "."}`;
+  return `${actionText} by ${actionBy} on ${formatActedOnDate(actionDate)}${
+    textAddition ?? "."
+  }`;
 }
 
 export function getusAzTprDtpAdditionalInformation(

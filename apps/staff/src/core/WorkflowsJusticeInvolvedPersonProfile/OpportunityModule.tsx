@@ -131,7 +131,8 @@ export const OpportunityModule: React.FC<OpportunityModuleProps> = observer(
     const showUpdateStatusButton =
       (opportunity.config.supportsDenial ||
         opportunity.config.supportsSubmitted) && // Does this opportunity allow for Submitted and Denial menu options?
-      !opportunity.config.enableSupervisorReviewChain; // Do we want the Submitted and Denial menu options to show in the OpportunityModule (as opposed to the ReviewChainButtons)?
+      !opportunity.config.enableSupervisorReviewChain && // Do we want the Submitted and Denial menu options to show in the OpportunityModule (as opposed to the ReviewChainButtons)?
+      !opportunity.statusChangesLocked; // Has the opportunity reached a status officers can't change, such as a finalized classification?
 
     const snoozeUntil: Date | undefined =
       opportunity.manualSnoozeUntilDate ??
@@ -152,6 +153,7 @@ export const OpportunityModule: React.FC<OpportunityModuleProps> = observer(
 
     const showRevertLink =
       denialRevertEnabled &&
+      !opportunity.statusChangesLocked &&
       (opportunity.isSubmitted ||
         opportunity.isInSupervisorReview ||
         opportunity.showRevertLinkFallback ||

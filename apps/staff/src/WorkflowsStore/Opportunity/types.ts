@@ -103,6 +103,9 @@ export type FormVariant = "deferred";
 
 export type ActedOnTextAddition = PartialRecord<OpportunityStatus, string>;
 
+// The action, actor, and date for the profile's "<text> by <by> on <date>" line.
+export type ActedOnOverride = { text: string; by: string; date: Date };
+
 /**
  * Pages that have notifications that are not specific to a single opportunity.
  * Therefore, the notification handlebars cannot be hydrated with the opportunity context.
@@ -134,6 +137,8 @@ export interface Opportunity<
   config: OpportunityConfiguration;
   record: DocumentData | undefined;
   actedOnTextAddition?: ActedOnTextAddition;
+  // Replaces the default denial or submission line in the profile when set.
+  actedOnOverride?: ActedOnOverride;
   almostEligible: boolean;
   isIneligible: boolean;
   // TODO: move this to status component once almost-eligible is standardized on TES
@@ -198,6 +203,7 @@ export interface Opportunity<
   showEligibilityStatus: (component: Component) => boolean;
   readonly denialConfirmationModalName?: DenialConfirmationModalName;
   isSubmitted: boolean;
+  isCompleted: boolean;
   isPendingOverdue: boolean;
   isEligibleStaleViewed: boolean;
   readonly submittedTabTitle: string;
@@ -235,6 +241,7 @@ export interface Opportunity<
   revertConfirmationCopy: RevertConfirmationCopy;
   handleAdditionalUndoActions: () => Promise<void>;
   showRevertLinkFallback: boolean;
+  statusChangesLocked: boolean;
   caseNoteHeaders: string[];
   generateCaseNoteText?: string;
   notificationsByPage: OpportunityNotificationsByPage | undefined;
@@ -295,6 +302,7 @@ export type OpportunityTab =
   | "Due now"
   | "Assessment Complete"
   | "In Progress"
+  | "Finalized"
   | "Submitted"
   | "Supervisor Review"
   | "Approved by Supervisor"

@@ -362,6 +362,7 @@ export const FormContainer = observer(function FormContainer({
     hideDenialRevert && opportunity.config.hideDenialRevert;
   const showRevertLink =
     !shouldHideDenialRevert &&
+    !opportunity.statusChangesLocked &&
     (opportunity.isInSupervisorReview ||
       opportunity.isInRevisionsRequested ||
       opportunity.showRevertLinkFallback);

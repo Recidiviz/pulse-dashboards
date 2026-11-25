@@ -20,9 +20,13 @@ import { DocumentData } from "firebase/firestore";
 
 import { isHydrated } from "~hydration-utils";
 
+import {
+  OPPORTUNITY_STATUS_COLORS,
+  StatusPalette,
+} from "../../../core/utils/workflowsUtils";
 import { Resident } from "../../Resident";
 import { OpportunityBase } from "../OpportunityBase";
-import { OpportunityTab, OpportunityTabGroup } from "../types";
+import { ActedOnOverride, OpportunityTab, OpportunityTabGroup } from "../types";
 
 /**
  * Shared tab and due-date behavior for the US_MI 2026 policy classification
@@ -53,12 +57,21 @@ export abstract class UsMiClassification2026OpportunityBase<
     return due ? differenceInCalendarDays(due, startOfToday()) : undefined;
   }
 
+  // These opportunities have no Almost Eligible tab, so a record the backend
+  // still flags as almost eligible is treated as ineligible instead.
+  get almostEligible(): boolean {
+    return false;
+  }
+
   // The tab for eligible residents no one has acted on yet.
   get eligibleTabTitle(): OpportunityTab {
     return "Eligible Now";
   }
 
+  // Finalizing outranks a denial, so a resident marked ineligible and then
+  // finalized leaves the denied tab.
   tabTitle(): OpportunityTab {
+    if (this.isCompleted) return "Finalized";
     if (this.denied) return this.deniedTabTitle;
     if (this.isSubmitted) {
       switch (this.submittedUpdate?.subcategory) {
@@ -70,19 +83,45 @@ export abstract class UsMiClassification2026OpportunityBase<
           return this.submittedTabTitle;
       }
     }
-    if (this.isInSupervisorReview) return this.supervisorReviewTabTitle;
-    if (this.isGrantApproved) return this.grantApprovedTabTitle;
-    if (this.almostEligible) return "Almost Eligible";
     if (this.isIneligible) return "Not Currently Eligible";
     return this.eligibleTabTitle;
+  }
+
+  // A finalized classification credits whoever finalized it. A submitted one
+  // names its tab, such as "Ready for Supervisor Approval", rather than the
+  // configured submitted title. Denials keep the default line.
+  get actedOnOverride(): ActedOnOverride | undefined {
+    const completed = this.updates?.completed?.update;
+    if (completed) {
+      // The date is null until Firestore confirms the serverTimestamp write.
+      if (!completed.date) return undefined;
+      return {
+        text: "Finalized",
+        by: completed.by,
+        date: completed.date.toDate(),
+      };
+    }
+
+    const submitted = this.submittedUpdate;
+    if (this.isSubmitted && !this.denial && submitted?.date) {
+      return {
+        text: this.tabTitle(),
+        by: submitted.by,
+        date: submitted.date.toDate(),
+      };
+    }
+
+    return undefined;
   }
 
   eligibilityStatusLabel(
     includeReasons?: boolean,
     category?: OpportunityTabGroup,
   ): string | null {
-    // Submitted residents show their own submitted tab ("In Progress" or
-    // "Ready for Supervisor Approval"), not the configured submittedTabTitle.
+    if (this.isCompleted) {
+      return "Finalized";
+    }
+
     if (
       isHydrated(this) &&
       this.isSubmitted &&
@@ -91,6 +130,29 @@ export abstract class UsMiClassification2026OpportunityBase<
     ) {
       return this.tabTitle();
     }
+    // Untouched eligible residents show their tab, such as "Due". Denied and
+    // overdue residents fall through to the base labels.
+    if (
+      isHydrated(this) &&
+      this.isEligible &&
+      !this.denial &&
+      !this.isSubmitted
+    ) {
+      return this.tabTitle();
+    }
     return super.eligibilityStatusLabel(includeReasons, category);
+  }
+
+  // A finalized classification is final. Reverting would only clear the
+  // submitted update and leave the resident in the Finalized tab.
+  get statusChangesLocked(): boolean {
+    return this.isCompleted;
+  }
+
+  // The record stays eligible until the backend picks up the finalized
+  // classification, so finalized residents get the submitted colors meanwhile.
+  get customStatusPalette(): StatusPalette | undefined {
+    if (this.isCompleted) return OPPORTUNITY_STATUS_COLORS.submitted;
+    return super.customStatusPalette;
   }
 }

@@ -173,8 +173,17 @@ export function calculateRemaining(
 }
 
 export class UsMiInitialClassificationForm extends FormBase<UsMiInitialClassification2026DraftData> {
+  /**
+   * Keys the draft by opportunity instance, so a resident's next
+   * classification starts from a blank form while a completed one keeps its
+   * answers for the read-only view, the PDF, and the ingest export.
+   */
+  get formId(): string {
+    return `${this.formType}-${this.opportunity.firestoreUpdateDocId}`;
+  }
+
   get navigateToFormText(): string {
-    return this.opportunity.isSubmitted
+    return this.opportunity.isCompleted
       ? "Review classification"
       : "Auto-fill classification";
   }

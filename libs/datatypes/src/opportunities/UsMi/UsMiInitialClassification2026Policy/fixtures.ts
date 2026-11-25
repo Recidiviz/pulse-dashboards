@@ -42,6 +42,7 @@ export const usMiInitialClassificationReview2026PolicyFixtures = {
   eligibleDueSoon: makeRecordFixture(usMiInitialClassificationSchema, {
     stateCode: "US_MI",
     externalId: "RES019",
+    opportunityId: relativeFixtureDate({ days: -30 }),
     eligibleDate: relativeFixtureDate({ days: -7 }),
     eligibleCriteria: {
       notHasInitialClassificationInStatePrisonCustody: null,
@@ -57,6 +58,7 @@ export const usMiInitialClassificationReview2026PolicyFixtures = {
   eligibleNoDueDate: makeRecordFixture(usMiInitialClassificationSchema, {
     stateCode: "US_MI",
     externalId: "RES020",
+    opportunityId: relativeFixtureDate({ days: -10 }),
     eligibleDate: relativeFixtureDate({ days: -3 }),
     eligibleCriteria: {
       notHasInitialClassificationInStatePrisonCustody: null,
@@ -70,6 +72,7 @@ export const usMiInitialClassificationReview2026PolicyFixtures = {
   ineligible: makeRecordFixture(usMiInitialClassificationSchema, {
     stateCode: "US_MI",
     externalId: "RES021",
+    opportunityId: relativeFixtureDate({ days: -90 }),
     eligibleCriteria: {},
     ineligibleCriteria: {
       notHasInitialClassificationInStatePrisonCustody: null,

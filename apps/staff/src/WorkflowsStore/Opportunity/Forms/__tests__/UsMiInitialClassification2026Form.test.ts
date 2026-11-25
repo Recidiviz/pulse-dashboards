@@ -24,7 +24,47 @@ import {
   usMiOverrideSelections,
 } from "~datatypes";
 
-import { overridesCompleted } from "../UsMiInitialClassification2026Form";
+import {
+  overridesCompleted,
+  UsMiInitialClassificationForm,
+} from "../UsMiInitialClassification2026Form";
+import { UsMiReviewClassificationForm } from "../UsMiReviewClassification2026Form";
+
+describe("formId", () => {
+  // Builds the form from its prototype, since the constructor opens a
+  // Firestore subscription.
+  function formFor(
+    formClass: { prototype: { formId: string } },
+    firestoreUpdateDocId: string,
+  ): { formId: string } {
+    return Object.assign(Object.create(formClass.prototype), {
+      opportunity: { firestoreUpdateDocId },
+    });
+  }
+
+  test.each`
+    formClass                        | docId
+    ${UsMiInitialClassificationForm} | ${"usMiInitialClassificationReview2026Policy"}
+    ${UsMiReviewClassificationForm}  | ${"usMiAnnualClassificationReview2026Policy_2026-11-01"}
+  `(
+    "keys the draft by the opportunity document $docId",
+    ({ formClass, docId }) => {
+      expect(formFor(formClass, docId).formId).toBe(`-${docId}`);
+    },
+  );
+
+  test("gives each review cycle its own draft", () => {
+    const lastYear = formFor(
+      UsMiReviewClassificationForm,
+      "usMiAnnualClassificationReview2026Policy_2025-11-01",
+    );
+    const thisYear = formFor(
+      UsMiReviewClassificationForm,
+      "usMiAnnualClassificationReview2026Policy_2026-11-01",
+    );
+    expect(lastYear.formId).not.toBe(thisYear.formId);
+  });
+});
 
 describe("calculateUsMiAgeOptionSelection", () => {
   // Options: 25 or Younger, 25 or Younger with good behavior, 26-30, 31-35,

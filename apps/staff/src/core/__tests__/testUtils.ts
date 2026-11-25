@@ -127,6 +127,8 @@ export const mockOpportunity: Opportunity<Client> = {
   showEligibilityStatus: () => true,
   nonOMSRequirements: [],
   isSubmitted: false,
+  isCompleted: false,
+  statusChangesLocked: false,
   isPendingOverdue: false,
   isEligibleStaleViewed: false,
   submittedTabTitle: "Submitted",
