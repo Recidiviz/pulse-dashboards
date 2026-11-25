@@ -16,9 +16,8 @@
 // =============================================================================
 
 import * as Sentry from "@sentry/react";
-import { DocumentData } from "firebase/firestore";
 import { difference } from "lodash";
-import { makeAutoObservable, runInAction, set } from "mobx";
+import { makeAutoObservable, observable, runInAction } from "mobx";
 
 import {
   OpportunityRecordBase,
@@ -26,6 +25,7 @@ import {
   OpportunityType,
 } from "~datatypes";
 import {
+  castToError,
   compositeHydrationState,
   Hydratable,
   HydrationState,
@@ -37,63 +37,72 @@ import { RootStore } from "../../RootStore";
 import { JusticeInvolvedPerson } from "../types";
 import { OpportunityBase } from "./OpportunityBase";
 import { opportunityConstructors } from "./opportunityConstructors";
-import { OpportunityManagerInterface, OpportunityMapping } from "./types";
+import {
+  OpportunityLoadPlan,
+  planOpportunityLoad,
+} from "./opportunityLoadPlan";
+import {
+  Opportunity,
+  OpportunityManagerInterface,
+  OpportunityMapping,
+} from "./types";
 
 /**
- * Leverages the `Hydratable` interface to implement the hydration infrastructure
- * for a person's opportunities, which are instantiated with the corresponding
- * Firestore documents. The `activeOpportunityTypes` reflects all types that
- * we care about surfacing in the webtool, thus `hydrate` and `hydrationState`
- * take these values into account.
+ * Where the manager is with loading one opportunity type. A type comes back
+ * empty when the person has no records of it or none of them parse.
+ */
+type TypeLoad =
+  | { status: "loading" }
+  | { status: "loaded"; opportunities: Opportunity[] }
+  | { status: "empty" }
+  | { status: "failed"; error: Error };
+
+function typesPlanned(
+  plans: Map<OpportunityType, OpportunityLoadPlan>,
+  kind: OpportunityLoadPlan["kind"],
+): OpportunityType[] {
+  return [...plans]
+    .filter(([, plan]) => plan.kind === kind)
+    .map(([type]) => type);
+}
+
+/**
+ * Loads a person's opportunities from Firestore, one request per opportunity
+ * type, and reports their combined hydration state. Which types it loads, and
+ * whether it includes ineligible records, comes from planOpportunityLoad.
  */
 export class OpportunityManager<PersonType extends JusticeInvolvedPerson>
   implements OpportunityManagerInterface
 {
-  // The opportunity types the manager is told to care about from an external source
-  private selectedOpportunityTypes: OpportunityType[] = [];
+  // The opportunity types the manager is told to care about from an external
+  // source. Until one is set, the manager cares about all incoming types.
+  private selectedOpportunityTypes?: OpportunityType[];
 
-  // The opportunity types that have failed to instantiate
-  private failedOpportunityTypes: Set<OpportunityType> = new Set();
-
-  // When the OpportunityManager is hydrated, this should mean that this mapping
-  // contains the hydrated opportunities for all the active opportunity types
-  opportunityMapping: OpportunityMapping = {};
-
-  private hydrationStarted = false;
+  // Each type hydrate has requested. A type is absent until it is requested.
+  private loads = observable.map<OpportunityType, TypeLoad>(
+    {},
+    { deep: false },
+  );
 
   constructor(
     private rootStore: RootStore,
     private person: PersonType,
     private eligibleOpportunityTypes: OpportunityType[],
   ) {
-    makeAutoObservable(this);
+    makeAutoObservable<this, "rootStore" | "person">(this, {
+      rootStore: false,
+      person: false,
+    });
+  }
 
-    this.setSelectedOpportunityTypes([...this.incomingOpportunityTypes]);
+  private get configs() {
+    return this.rootStore.workflowsRootStore.opportunityConfigurationStore
+      .opportunities;
   }
 
   private get enabledOpportunityTypes(): OpportunityType[] {
     return this.rootStore.workflowsRootStore.opportunityConfigurationStore
       .enabledOpportunityTypes;
-  }
-
-  // The opportunity types that are enabled and that the person is eligible for
-  // or that should be hydrated even when the person is ineligible
-  get incomingOpportunityTypes(): OpportunityType[] {
-    return this.enabledOpportunityTypes.filter((opp) => {
-      const {
-        workflowsStore: {
-          opportunityConfigurationStore: { opportunities: configs },
-        },
-      } = this.rootStore;
-
-      const isIneligibleOppType =
-        configs[opp].hydrateIneligibleRecordsInOpportunityManager &&
-        this.ineligibleOpportunityTypes.indexOf(opp) !== -1;
-
-      const isEligibleOrAlmostOppType =
-        this.eligibleOpportunityTypes.indexOf(opp) !== -1;
-      return isIneligibleOppType || isEligibleOrAlmostOppType;
-    });
   }
 
   get ineligibleOpportunityTypes(): OpportunityType[] {
@@ -112,63 +121,118 @@ export class OpportunityManager<PersonType extends JusticeInvolvedPerson>
     );
   }
 
-  setSelectedOpportunityTypes(opportunityTypes: OpportunityType[]): void {
-    runInAction(() => (this.selectedOpportunityTypes = opportunityTypes));
+  /**
+   * The plan for each enabled opportunity type.
+   */
+  private get loadPlans(): Map<OpportunityType, OpportunityLoadPlan> {
+    const { submittedOpportunityUpdatesStore } =
+      this.rootStore.workflowsRootStore;
+    return new Map(
+      this.enabledOpportunityTypes.map((type) => [
+        type,
+        planOpportunityLoad({
+          isEligible: this.eligibleOpportunityTypes.includes(type),
+          isIneligible: this.ineligibleOpportunityTypes.includes(type),
+          ineligibleRecords:
+            this.configs[type].ineligibleRecordsInOpportunityManager,
+          hasSubmittedUpdate: () =>
+            submittedOpportunityUpdatesStore
+              .recordIdsFor(type)
+              ?.has(this.person.recordId),
+        }),
+      ]),
+    );
   }
 
-  // The opportunity types that we expect the manager to be hydrated with
-  private get activeOpportunityTypes() {
-    return this.selectedOpportunityTypes.filter(
-      (oppType) =>
-        this.incomingOpportunityTypes.includes(oppType) &&
-        !this.failedOpportunityTypes.has(oppType),
+  /**
+   * The enabled opportunity types whose records the manager loads for this
+   * person.
+   */
+  get incomingOpportunityTypes(): OpportunityType[] {
+    return typesPlanned(this.loadPlans, "load");
+  }
+
+  private get typesAwaitingSubmittedLookup(): OpportunityType[] {
+    return typesPlanned(this.loadPlans, "awaitingSubmittedLookup");
+  }
+
+  setSelectedOpportunityTypes(opportunityTypes: OpportunityType[]): void {
+    this.selectedOpportunityTypes = opportunityTypes;
+  }
+
+  /**
+   * The opportunity types that hydrate loads and hydrationState reports on.
+   */
+  private get activeOpportunityTypes(): OpportunityType[] {
+    return this.incomingOpportunityTypes.filter(
+      (type) => this.selectedOpportunityTypes?.includes(type) ?? true,
     );
   }
 
   async hydrate(): Promise<void> {
-    runInAction(() => (this.hydrationStarted = true));
-    // Instantiate the opportunities by type
-    await Promise.all(
-      this.activeOpportunityTypes.map(async (opportunityType) => {
-        if (!(opportunityType in this.opportunityMapping))
-          await this.instantiateOpportunitiesByType(opportunityType);
-      }),
+    const { submittedOpportunityUpdatesStore } =
+      this.rootStore.workflowsRootStore;
+    const lookups = this.typesAwaitingSubmittedLookup;
+    if (lookups.length)
+      await Promise.all(
+        lookups.map((type) => submittedOpportunityUpdatesStore.load(type)),
+      );
+
+    const typesToRequest = this.activeOpportunityTypes.filter((type) => {
+      const load = this.loads.get(type);
+      return !load || load.status === "failed";
+    });
+    runInAction(() =>
+      typesToRequest.forEach((type) =>
+        this.loads.set(type, { status: "loading" }),
+      ),
     );
+    await Promise.all(typesToRequest.map((type) => this.loadType(type)));
   }
 
-  async instantiateOpportunitiesByType(
+  private async loadType(opportunityType: OpportunityType): Promise<void> {
+    let load: TypeLoad;
+    try {
+      const opportunities = await this.fetchOpportunities(opportunityType);
+      load = opportunities.length
+        ? { status: "loaded", opportunities }
+        : { status: "empty" };
+    } catch (e) {
+      Sentry.captureException(e);
+      load = { status: "failed", error: castToError(e) };
+    }
+    runInAction(() => this.loads.set(opportunityType, load));
+  }
+
+  /**
+   * Fetches the person's records of the given type and returns an opportunity
+   * for each record that parses, having started its hydration.
+   */
+  private async fetchOpportunities(
     opportunityType: OpportunityType,
-  ): Promise<void> {
-    if (!this.rootStore.currentTenantId) return;
+  ): Promise<Opportunity[]> {
+    const tenantId = this.rootStore.currentTenantId;
+    if (!tenantId) throw new Error("No tenant to load opportunities for");
 
-    // Get the constructor from the defined mapping of type to constructor
-    const constructor = opportunityConstructors[opportunityType];
-
-    const {
-      firestoreCollection,
-      supportsAlmostEligible,
-      hydrateIneligibleRecordsInOpportunityManager,
-    } =
-      this.rootStore.workflowsRootStore.opportunityConfigurationStore
-        .opportunities[opportunityType];
-
-    const records: DocumentData[] =
+    const plan = this.loadPlans.get(opportunityType);
+    const { firestoreCollection, supportsAlmostEligible } =
+      this.configs[opportunityType];
+    const records =
       await this.rootStore.firestoreStore.getOpportunitiesForJIIAndOpportunityType(
         this.person.externalId,
         firestoreCollection,
-        this.rootStore.currentTenantId,
+        tenantId,
         {
           includeEligible: true,
           includeAlmostEligible: supportsAlmostEligible,
-          includeIneligible: hydrateIneligibleRecordsInOpportunityManager,
+          includeIneligible:
+            plan?.kind === "load" ? plan.includeIneligible : false,
         },
       );
 
-    const oppList: InstanceType<typeof constructor>[] = [];
-
-    records.map(async (record) => {
-      // Create an instance of the opportunity for the given record.
-      let opp;
+    const constructor = opportunityConstructors[opportunityType];
+    return records.flatMap((record) => {
+      let opp: Opportunity;
       try {
         opp = constructor
           ? new constructor(this.person as any, record, opportunityType)
@@ -183,50 +247,66 @@ export class OpportunityManager<PersonType extends JusticeInvolvedPerson>
         if (!(e instanceof FeatureGateError)) {
           Sentry.captureException(e);
         }
-
-        return;
+        return [];
       }
-
-      // Hydrate the opportunity instance, i.e. instantiate the subscriptions to Firestore
+      // Starts the opportunity's own Firestore subscriptions
       opp.hydrate();
-      oppList.push(opp as InstanceType<typeof constructor>);
+      return [opp];
     });
-
-    if (oppList.length > 0) {
-      runInAction(() => {
-        // If the opportunity type has previously failed, remove this type
-        // from the failures.
-        this.failedOpportunityTypes.delete(opportunityType);
-
-        set(this.opportunityMapping, opportunityType, oppList);
-      });
-    } else {
-      // If we couldn't instantiate any opportunities of this type,
-      // mark as failed so that we don't leave the loading state hanging
-      // or keep retrying forever
-      runInAction(() => this.failedOpportunityTypes.add(opportunityType));
-    }
   }
 
   get hydrationState(): HydrationState {
-    if (!this.hydrationStarted && this.activeOpportunityTypes.length)
-      return { status: "needs hydration" };
-    return compositeHydrationState(
-      this.activeOpportunityTypes.flatMap(
-        (type) =>
-          this.opportunityMapping[type] ??
-          ({ hydrationState: { status: "loading" } } as Hydratable),
-      ),
-    );
+    const typesAwaitingLookup = this.typesAwaitingSubmittedLookup;
+    if (typesAwaitingLookup.length) {
+      const lookupState =
+        this.rootStore.workflowsRootStore.submittedOpportunityUpdatesStore.hydrationStateFor(
+          typesAwaitingLookup,
+        );
+      if (lookupState.status !== "hydrated") return lookupState;
+    }
+
+    // A type can become active after hydrate has run, for example when a
+    // person is marked submitted, so the check covers every active type.
+    const hydratables: Hydratable[] = [];
+    for (const type of this.activeOpportunityTypes) {
+      const load = this.loads.get(type);
+      if (!load) return { status: "needs hydration" };
+      switch (load.status) {
+        case "loaded":
+          hydratables.push(...load.opportunities);
+          break;
+        case "empty":
+          break;
+        case "loading":
+        case "failed":
+          hydratables.push({
+            hydrationState: load,
+            hydrate: () => this.hydrate(),
+          });
+          break;
+      }
+    }
+    return compositeHydrationState(hydratables);
   }
 
   get opportunities(): OpportunityMapping {
-    return isHydrated(this)
-      ? Object.fromEntries(
-          Object.entries(this.opportunityMapping).filter(([key]) =>
-            this.activeOpportunityTypes.includes(key as OpportunityType),
-          ),
-        )
-      : {};
+    if (!isHydrated(this)) return {};
+    return Object.fromEntries(
+      this.activeOpportunityTypes.flatMap((type) => {
+        const load = this.loads.get(type);
+        if (load?.status !== "loaded") return [];
+        // The submitted update that loaded an ineligible record may belong to
+        // an earlier eligibility span, in which case the record's own update
+        // is not submitted and the person does not belong on the page.
+        const kept =
+          this.configs[type].ineligibleRecordsInOpportunityManager ===
+          "submitted"
+            ? load.opportunities.filter(
+                (opp) => !opp.isIneligible || opp.isSubmitted,
+              )
+            : load.opportunities;
+        return kept.length ? [[type, kept]] : [];
+      }),
+    );
   }
 }

@@ -35,6 +35,7 @@ import {
   limit,
   or,
   PartialWithFieldValue,
+  Query,
   query,
   QueryDocumentSnapshot,
   runTransaction,
@@ -337,6 +338,29 @@ export default class FirestoreStore {
         ...result.data(),
         clientRecordId: result.ref.parent.parent?.id,
       }),
+    );
+  }
+
+  /**
+   * Returns a query for the update documents of the people in a state who have
+   * a submitted update for the given opportunity type, whatever their
+   * eligibility. Each document's grandparent is the person's clientUpdatesV2
+   * document, whose id is the person's record id. Updates last written before
+   * update documents recorded opportunityType are not found.
+   */
+  submittedOpportunityUpdatesQuery(
+    stateCode: string,
+    opportunityType: OpportunityType,
+  ): Query {
+    return query(
+      collectionGroup(
+        this.db,
+        FIRESTORE_GENERAL_COLLECTION_MAP.clientOpportunityUpdates,
+      ),
+      where("stateCode", "==", stateCode),
+      where("opportunityType", "==", opportunityType),
+      // Matches every document that has a submitted date.
+      where("submitted.date", ">", Timestamp.fromMillis(0)),
     );
   }
 
@@ -1303,6 +1327,7 @@ export default class FirestoreStore {
       opportunityDocRef,
       {
         stateCode,
+        opportunityType: opportunity.type,
         ...update,
       },
     );

@@ -98,7 +98,7 @@ export const mockUsXxOppConfig: OpportunityConfiguration = {
   supportsAlmostEligible: false,
   supportsIneligible: false,
   showIneligibleFormButtons: false,
-  hydrateIneligibleRecordsInOpportunityManager: false,
+  ineligibleRecordsInOpportunityManager: "none",
   enabledColumns: [],
   apiEnabledColumnIds: [],
   apiEnabledColumnInfo: {},

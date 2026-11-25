@@ -72,10 +72,11 @@ function initializePresenter({
     rootStore.workflowsRootStore.opportunityConfigurationStore.opportunities;
   rootStore.workflowsRootStore.opportunityConfigurationStore.mockHydrated({
     ...configs,
-    pastFTRD: {
-      ...configs.pastFTRD,
-      supportsIneligible: pastFTRDSupportsIneligible,
-    },
+    // Inherits from the config rather than spreading it, which would drop
+    // the getters on its class.
+    pastFTRD: Object.create(configs.pastFTRD, {
+      supportsIneligible: { value: pastFTRDSupportsIneligible },
+    }),
   });
   opportunity = new LSUOpportunity(client, LSUReferralRecordFixture);
 

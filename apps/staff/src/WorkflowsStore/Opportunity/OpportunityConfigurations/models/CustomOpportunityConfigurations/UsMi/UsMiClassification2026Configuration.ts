@@ -19,6 +19,7 @@ import { sum } from "lodash";
 
 import { PartialRecord } from "../../../../../../utils/typeUtils";
 import { OpportunityTab } from "../../../../types";
+import { IneligibleRecordsInOpportunityManager } from "../../../interfaces/OpportunityConfiguration";
 import { ApiOpportunityConfiguration } from "../../ApiOpportunityConfigurationImpl";
 
 export class UsMiClassification2026Configuration extends ApiOpportunityConfiguration {
@@ -33,5 +34,11 @@ export class UsMiClassification2026Configuration extends ApiOpportunityConfigura
 
   get sidebarComponents() {
     return [...super.sidebarComponents, "PastClassifications"];
+  }
+
+  // Officers mark ineligible residents In Progress or Ready for Supervisor
+  // Approval from the resident's profile.
+  get ineligibleRecordsInOpportunityManager(): IneligibleRecordsInOpportunityManager {
+    return "submitted";
   }
 }

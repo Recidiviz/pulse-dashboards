@@ -80,7 +80,7 @@ export type OpportunitySearchPlanInput = {
   /** Active opportunity types with their system, in render order. */
   opportunityTypes: PlannedOpportunityType[];
   /**
-   * Types whose config sets `hydrateIneligibleRecordsInOpportunityManager`.
+   * Types whose config sets `ineligibleRecordsInOpportunityManager` to "all".
    * Their search drops the eligibility clause rather than widening it.
    */
   hydrateIneligibleTypes?: readonly string[];

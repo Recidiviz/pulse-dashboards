@@ -17,6 +17,8 @@
 
 import { FieldValue } from "@google-cloud/firestore";
 
+import { OpportunityType } from "~datatypes";
+
 import { UsTnExpirationDraftData } from "../../WorkflowsStore";
 import {
   ExternalRequestUpdate,
@@ -125,6 +127,9 @@ export type OpportunityUpdate = {
   };
   lastViewed?: UpdateLog;
   stateCode?: string;
+  // Absent on documents last written before the app started recording it.
+  // Stored here for easier firestore querying
+  opportunityType?: OpportunityType;
   // The most recent (or current) reviewer.
   // Equivalent to the most recent actionHistory reviewerId if it exists (when type is "APPROVAL")
   // Stored here for easier firestore querying

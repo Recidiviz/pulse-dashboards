@@ -15,7 +15,14 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { configure } from "mobx";
+import {
+  autorun,
+  configure,
+  IObservableValue,
+  observable,
+  runInAction,
+} from "mobx";
+import { MockInstance } from "vitest";
 
 import { ClientRecord, OpportunityType } from "~datatypes";
 import { isHydrated } from "~hydration-utils";
@@ -29,6 +36,7 @@ import { JusticeInvolvedPerson } from "../../types";
 import { ineligibleClientRecord } from "../__fixtures__";
 import { OpportunityBase } from "../OpportunityBase";
 import { OpportunityManager } from "../OpportunityManager";
+import { SubmittedOpportunityUpdatesStore } from "../SubmittedOpportunityUpdatesStore";
 import { LSUOpportunity } from "../UsId";
 import {
   EarnedDischargeReferralRecordFixture,
@@ -89,7 +97,7 @@ describe("instantiation", () => {
     const supportedIneligibleOpps = Object.entries(mockOpportunityConfigs)
       .filter(
         ([oppType, config]) =>
-          config.hydrateIneligibleRecordsInOpportunityManager &&
+          config.ineligibleRecordsInOpportunityManager === "all" &&
           person.record.allIneligibleOpportunities?.includes(
             oppType as OpportunityType,
           ) &&
@@ -175,6 +183,149 @@ describe("hydrate", () => {
     });
   });
 
+  describe("ineligible records loaded for people with a submitted update", () => {
+    let fetchSpy: MockInstance<
+      FirestoreStore["getOpportunitiesForJIIAndOpportunityType"]
+    >;
+    let isSubmittedSpy: MockInstance<() => boolean>;
+    let loadSpy: MockInstance<SubmittedOpportunityUpdatesStore["load"]>;
+    // The lookup's results, undefined until it finishes
+    let submittedRecordIds: IObservableValue<Set<string> | undefined>;
+    let finishLookup: () => void;
+
+    /** Finishes the lookup of submitted updates with the given record ids. */
+    function lookupFinds(recordIds: string[]) {
+      runInAction(() => submittedRecordIds.set(new Set(recordIds)));
+      finishLookup();
+    }
+
+    beforeEach(() => {
+      setTestEnabledOppTypes(["LSU", "pastFTRD"]);
+      rootStore.tenantStore.currentTenantId = "US_ID";
+      rootStore.workflowsRootStore.opportunityConfigurationStore.mockHydrated();
+      Object.defineProperty(
+        rootStore.workflowsRootStore.opportunityConfigurationStore
+          .opportunities["LSU"],
+        "ineligibleRecordsInOpportunityManager",
+        { value: "submitted", configurable: true },
+      );
+
+      submittedRecordIds = observable.box(undefined, { deep: false });
+      const lookup = new Promise<void>((resolve) => {
+        finishLookup = resolve;
+      });
+      const store =
+        rootStore.workflowsRootStore.submittedOpportunityUpdatesStore;
+      loadSpy = vi.spyOn(store, "load").mockReturnValue(lookup);
+      vi.spyOn(store, "recordIdsFor").mockImplementation(() =>
+        submittedRecordIds.get(),
+      );
+      vi.spyOn(store, "hydrationStateFor").mockImplementation((types) => {
+        if (!types.length || submittedRecordIds.get())
+          return { status: "hydrated" };
+        return {
+          status: loadSpy.mock.calls.length ? "loading" : "needs hydration",
+        };
+      });
+
+      person = new Client(mockIneligibleClient, rootStore);
+
+      fetchSpy = vi
+        .spyOn(
+          FirestoreStore.prototype,
+          "getOpportunitiesForJIIAndOpportunityType",
+        )
+        .mockResolvedValue([{ ...LSUReferralRecordFixture }]);
+      vi.spyOn(
+        OpportunityBase.prototype,
+        "hydrationState",
+        "get",
+      ).mockReturnValue({ status: "hydrated" });
+      vi.spyOn(
+        OpportunityBase.prototype,
+        "isIneligible",
+        "get",
+      ).mockReturnValue(true);
+      isSubmittedSpy = vi
+        .spyOn(OpportunityBase.prototype, "isSubmitted", "get")
+        .mockReturnValue(true);
+    });
+
+    afterEach(() => {
+      // The configs are a shared fixture.
+      delete (
+        mockOpportunityConfigs["LSU"] as Partial<
+          (typeof mockOpportunityConfigs)["LSU"]
+        >
+      ).ineligibleRecordsInOpportunityManager;
+    });
+
+    test("hydration waits for the lookup before fetching", async () => {
+      expect(person.opportunityManager.hydrationState).toEqual({
+        status: "needs hydration",
+      });
+
+      const hydrated = person.opportunityManager.hydrate();
+
+      expect(loadSpy).toHaveBeenCalledExactlyOnceWith("LSU");
+      expect(person.opportunityManager.hydrationState).toEqual({
+        status: "loading",
+      });
+      expect(fetchSpy).not.toHaveBeenCalled();
+
+      lookupFinds([person.recordId]);
+      await hydrated;
+
+      expect(fetchSpy).toHaveBeenCalledExactlyOnceWith(
+        person.externalId,
+        expect.anything(),
+        "US_ID",
+        expect.objectContaining({ includeIneligible: true }),
+      );
+      expect(isHydrated(person.opportunityManager)).toBeTrue();
+      expect(Object.keys(person.opportunities)).toEqual(["LSU"]);
+    });
+
+    test("no ineligible record is fetched for a person the lookup did not find", async () => {
+      const hydrated = person.opportunityManager.hydrate();
+      lookupFinds(["someone_else"]);
+      await hydrated;
+
+      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(isHydrated(person.opportunityManager)).toBeTrue();
+    });
+
+    test("an update submitted after hydration makes the manager hydrate again", async () => {
+      const hydrated = person.opportunityManager.hydrate();
+      lookupFinds([]);
+      await hydrated;
+      expect(isHydrated(person.opportunityManager)).toBeTrue();
+
+      const statuses: string[] = [];
+      const dispose = autorun(() =>
+        statuses.push(person.opportunityManager.hydrationState.status),
+      );
+      runInAction(() => submittedRecordIds.set(new Set([person.recordId])));
+      dispose();
+
+      expect(statuses).toEqual(["hydrated", "needs hydration"]);
+      await person.opportunityManager.hydrate();
+      expect(fetchSpy).toHaveBeenCalledOnce();
+      expect(Object.keys(person.opportunities)).toEqual(["LSU"]);
+    });
+
+    test("an ineligible opportunity whose own update is not submitted is left out", async () => {
+      isSubmittedSpy.mockReturnValue(false);
+      const hydrated = person.opportunityManager.hydrate();
+      lookupFinds([person.recordId]);
+      await hydrated;
+
+      expect(fetchSpy).toHaveBeenCalledOnce();
+      expect(isHydrated(person.opportunityManager)).toBeTrue();
+      expect(person.opportunities).toBeEmptyObject();
+    });
+  });
+
   describe("person has multiple eligible opportunities", () => {
     test("activeOpportunityTypes set to only one opportunity", async () => {
       setTestEnabledOppTypes(["LSU", "pastFTRD"]);
@@ -188,7 +339,8 @@ describe("hydrate", () => {
       person = new Client(clientRecord, rootStore);
       const spy = vi.spyOn(
         OpportunityManager.prototype,
-        "instantiateOpportunitiesByType",
+        // @ts-expect-error - spying on a private method
+        "fetchOpportunities",
       );
 
       vi.spyOn(
@@ -228,7 +380,8 @@ describe("hydrate", () => {
       person = new Client(clientRecord, rootStore);
       const spy = vi.spyOn(
         OpportunityManager.prototype,
-        "instantiateOpportunitiesByType",
+        // @ts-expect-error - spying on a private method
+        "fetchOpportunities",
       );
 
       vi.spyOn(
@@ -269,7 +422,7 @@ describe("hydrate", () => {
   });
 });
 
-describe("instantiateOpportunitiesByType", () => {
+describe("fetchOpportunities", () => {
   test("instantiation failed on bad record type", async () => {
     setTestEnabledOppTypes(["LSU"]);
     rootStore.tenantStore.currentTenantId = "US_ID";
@@ -343,8 +496,6 @@ describe("instantiateOpportunitiesByType", () => {
     expect(Object.keys(person.opportunityManager.opportunities)).toEqual([
       "LSU",
     ]);
-    // @ts-expect-error - Ensure that internal fields are populated correctly
-    expect(person.opportunityManager.failedOpportunityTypes).toBeEmpty();
     expect(person.opportunityManager.opportunities.LSU?.length).toEqual(1);
     expect(isHydrated(person.opportunityManager)).toBeTrue();
   });
@@ -426,32 +577,38 @@ describe("instantiateOpportunitiesByType", () => {
   });
 });
 
+/** Records a load for the type, as hydrate would. */
+function setLoad(
+  manager: JusticeInvolvedPerson["opportunityManager"],
+  type: OpportunityType,
+  load: unknown,
+) {
+  runInAction(() =>
+    (manager as unknown as { loads: Map<OpportunityType, unknown> }).loads.set(
+      type,
+      load,
+    ),
+  );
+}
+
 describe("hydrationState", () => {
   test("multiple opportunities for given type, but only one is hydrated", () => {
     setTestEnabledOppTypes(["LSU"]);
     rootStore.workflowsRootStore.opportunityConfigurationStore.mockHydrated();
     person = new Client(lsuEligibleClient, rootStore);
 
-    vi.spyOn(
-      person.opportunityManager,
-      // @ts-expect-error - Ensure that internal fields are populated correctly
-      "opportunityMapping",
-      "get",
-    ).mockReturnValue({
-      LSU: [
-        {
-          hydrationState: { status: "loading" },
-        } as LSUOpportunity,
-        {
-          hydrationState: { status: "hydrated" },
-        } as LSUOpportunity,
+    setLoad(person.opportunityManager, "LSU", {
+      status: "loaded",
+      opportunities: [
+        { hydrationState: { status: "loading" } } as LSUOpportunity,
+        { hydrationState: { status: "hydrated" } } as LSUOpportunity,
       ],
     });
 
     expect(isHydrated(person.opportunityManager)).toBeFalse();
   });
 
-  test("opportunityMapping has hydrated opportunity, but it's not active", () => {
+  test("a loaded type that is not active does not count", () => {
     setTestEnabledOppTypes(["pastFTRD"]);
 
     rootStore.workflowsRootStore.opportunityConfigurationStore.mockHydrated();
@@ -461,28 +618,75 @@ describe("hydrationState", () => {
     };
     person = new Client(clientRecord, rootStore);
 
-    vi.spyOn(
-      person.opportunityManager,
-      // @ts-expect-error - Ensure that internal fields are populated correctly
-      "opportunityMapping",
-      "get",
-    ).mockReturnValue({
-      LSU: [
-        {
-          hydrationState: { status: "hydrated" },
-        } as LSUOpportunity,
-      ],
-      pastFTRD: [
-        {
-          hydrationState: { status: "loading" },
-        } as LSUOpportunity,
-      ],
+    setLoad(person.opportunityManager, "LSU", {
+      status: "loaded",
+      opportunities: [{ hydrationState: { status: "hydrated" } }],
     });
+    setLoad(person.opportunityManager, "pastFTRD", { status: "loading" });
 
     // @ts-expect-error - Ensure that internal fields are populated correctly
     expect(person.opportunityManager.activeOpportunityTypes).toEqual([
       "pastFTRD",
     ]);
     expect(isHydrated(person.opportunityManager)).toBeFalse();
+  });
+
+  test("a type with no records counts as hydrated", () => {
+    setTestEnabledOppTypes(["LSU"]);
+    rootStore.workflowsRootStore.opportunityConfigurationStore.mockHydrated();
+    person = new Client(lsuEligibleClient, rootStore);
+
+    setLoad(person.opportunityManager, "LSU", { status: "empty" });
+
+    expect(isHydrated(person.opportunityManager)).toBeTrue();
+    expect(person.opportunities).toBeEmptyObject();
+  });
+});
+
+describe("a request for a person's opportunities that rejects", () => {
+  beforeEach(() => {
+    setTestEnabledOppTypes(["LSU"]);
+    rootStore.tenantStore.currentTenantId = "US_ID";
+    rootStore.workflowsRootStore.opportunityConfigurationStore.mockHydrated();
+    person = new Client(lsuEligibleClient, rootStore);
+    vi.spyOn(
+      OpportunityBase.prototype,
+      "hydrationState",
+      "get",
+    ).mockReturnValue({ status: "hydrated" });
+  });
+
+  test("reads as failed and is requested again by the next hydrate", async () => {
+    const fetchSpy = vi
+      .spyOn(
+        FirestoreStore.prototype,
+        "getOpportunitiesForJIIAndOpportunityType",
+      )
+      .mockRejectedValueOnce(new Error("unavailable"))
+      .mockResolvedValue([{ ...LSUReferralRecordFixture }]);
+
+    await person.opportunityManager.hydrate();
+    expect(person.opportunityManager.hydrationState.status).toBe("failed");
+
+    await person.opportunityManager.hydrate();
+
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    expect(isHydrated(person.opportunityManager)).toBeTrue();
+    expect(Object.keys(person.opportunities)).toEqual(["LSU"]);
+  });
+
+  test("a type that came back empty is not requested again", async () => {
+    const fetchSpy = vi
+      .spyOn(
+        FirestoreStore.prototype,
+        "getOpportunitiesForJIIAndOpportunityType",
+      )
+      .mockResolvedValue([]);
+
+    await person.opportunityManager.hydrate();
+    await person.opportunityManager.hydrate();
+
+    expect(fetchSpy).toHaveBeenCalledOnce();
+    expect(isHydrated(person.opportunityManager)).toBeTrue();
   });
 });

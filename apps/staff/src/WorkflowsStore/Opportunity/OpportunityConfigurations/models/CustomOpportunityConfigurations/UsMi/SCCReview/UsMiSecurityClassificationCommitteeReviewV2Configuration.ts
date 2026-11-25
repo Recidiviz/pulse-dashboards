@@ -17,6 +17,7 @@
 
 import { OpportunityTableColumnId } from "../../../../../../../core/OpportunityCaseloadView/HydratedOpportunityPersonList";
 import { DenialInputSettings } from "../../../../../types";
+import { IneligibleRecordsInOpportunityManager } from "../../../../interfaces/OpportunityConfiguration";
 import { ApiOpportunityConfiguration } from "../../../ApiOpportunityConfigurationImpl";
 
 export class UsMiSecurityClassificationCommitteeReviewV2Configuration extends ApiOpportunityConfiguration {
@@ -36,9 +37,11 @@ export class UsMiSecurityClassificationCommitteeReviewV2Configuration extends Ap
     return [...cols, ...colsToAdd].filter((c) => !colsToRemove.includes(c));
   }
 
-  get hydrateIneligibleRecordsInOpportunityManager() {
-    return !!this.userStore.activeFeatureVariants
-      .usMiRestrictiveHousingV2Ineligible;
+  get ineligibleRecordsInOpportunityManager(): IneligibleRecordsInOpportunityManager {
+    return this.userStore.activeFeatureVariants
+      .usMiRestrictiveHousingV2Ineligible
+      ? "all"
+      : "none";
   }
 
   get allSubcategoriesOfSubmitted() {

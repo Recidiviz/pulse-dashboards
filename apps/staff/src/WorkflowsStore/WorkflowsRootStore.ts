@@ -21,6 +21,7 @@ import { RootStore } from "../RootStore";
 import { resetOnTenantOrUserChange } from "../RootStore/resetOnTenantOrUserChange";
 import { JusticeInvolvedPersonsStore } from "./JusticeInvolvedPersonsStore";
 import { OpportunityConfigurationStore } from "./Opportunity/OpportunityConfigurations/OpportunityConfigurationStore";
+import { SubmittedOpportunityUpdatesStore } from "./Opportunity/SubmittedOpportunityUpdatesStore";
 
 /**
  * Modular version of a store for Workflows, which contains references to stores for more
@@ -29,11 +30,14 @@ import { OpportunityConfigurationStore } from "./Opportunity/OpportunityConfigur
 export class WorkflowsRootStore {
   justiceInvolvedPersonsStore?: JusticeInvolvedPersonsStore;
   opportunityConfigurationStore: OpportunityConfigurationStore;
+  submittedOpportunityUpdatesStore: SubmittedOpportunityUpdatesStore;
 
   constructor(public rootStore: RootStore) {
     this.opportunityConfigurationStore = new OpportunityConfigurationStore(
       rootStore,
     );
+    this.submittedOpportunityUpdatesStore =
+      new SubmittedOpportunityUpdatesStore(rootStore);
 
     makeAutoObservable(this);
 
@@ -45,6 +49,7 @@ export class WorkflowsRootStore {
   private reset() {
     this.justiceInvolvedPersonsStore = undefined;
     this.opportunityConfigurationStore.reset();
+    this.submittedOpportunityUpdatesStore.reset();
   }
 
   /**

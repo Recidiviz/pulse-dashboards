@@ -512,6 +512,28 @@ describe("FirestoreStore", () => {
       ]);
     });
 
+    describe("updateOpportunity", () => {
+      test("records the state code and opportunity type on the update document", async () => {
+        const updateDocSpy = vi.spyOn(store, "updateClientUpdatesV2Document");
+
+        await store.updateOpportunity(
+          { ...opp, type: "LSU" } as unknown as Opportunity,
+          {
+            lastViewed: { by: "user@domain.gov", date: mockServerTimestamp() },
+          },
+        );
+
+        expect(updateDocSpy).toHaveBeenCalledWith(
+          "us_id_123",
+          expect.anything(),
+          expect.objectContaining({
+            stateCode: "US_ID",
+            opportunityType: "LSU",
+          }),
+        );
+      });
+    });
+
     describe("updateOpportunityDenial", () => {
       const testEmail = "test-email";
       const expectedUpdateLog = { by: testEmail, date: "mock-timestamp" };
@@ -1313,6 +1335,33 @@ describe("FirestoreStore", () => {
           clientRecordId: "us_tx_001",
         }),
       ]);
+    });
+  });
+
+  describe("submittedOpportunityUpdatesQuery", () => {
+    test("queries the submitted updates for one opportunity type in one state", () => {
+      const mockCollectionGroupRef = "clientOpportunityUpdates";
+      mockCollectionGroup.mockReturnValue(mockCollectionGroupRef);
+      mockWhere.mockImplementation((field: string, op: string) => ({
+        field,
+        op,
+      }));
+      mockQuery.mockImplementation((...args: unknown[]) => args);
+
+      const result = store.submittedOpportunityUpdatesQuery("US_MI", "LSU");
+
+      expect(mockCollectionGroup).toHaveBeenCalledWith(
+        undefined,
+        "clientOpportunityUpdates",
+      );
+      expect(result).toEqual([
+        mockCollectionGroupRef,
+        { field: "stateCode", op: "==" },
+        { field: "opportunityType", op: "==" },
+        { field: "submitted.date", op: ">" },
+      ]);
+      expect(mockWhere).toHaveBeenCalledWith("stateCode", "==", "US_MI");
+      expect(mockWhere).toHaveBeenCalledWith("opportunityType", "==", "LSU");
     });
   });
 

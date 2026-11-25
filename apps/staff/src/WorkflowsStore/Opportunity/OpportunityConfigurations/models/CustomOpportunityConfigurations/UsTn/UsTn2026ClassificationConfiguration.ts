@@ -15,10 +15,11 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import { IneligibleRecordsInOpportunityManager } from "../../../interfaces/OpportunityConfiguration";
 import { ApiOpportunityConfiguration } from "../../ApiOpportunityConfigurationImpl";
 
 export class UsTn2026ClassificationConfiguration extends ApiOpportunityConfiguration {
-  get hydrateIneligibleRecordsInOpportunityManager() {
-    return true;
+  get ineligibleRecordsInOpportunityManager(): IneligibleRecordsInOpportunityManager {
+    return "all";
   }
 }

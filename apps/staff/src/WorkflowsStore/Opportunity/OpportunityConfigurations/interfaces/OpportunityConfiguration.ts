@@ -34,6 +34,17 @@ import {
 } from "../../types";
 import { SnoozeConfiguration } from "../modules/SnoozeConfiguration/interfaces/ISnoozeConfiguration";
 import { CriteriaCopy, SortParam } from "./shared";
+
+/**
+ * Which of a person's ineligible records the opportunity manager loads: none
+ * of them, all of them, or only those of people with a submitted update for
+ * the opportunity.
+ */
+export type IneligibleRecordsInOpportunityManager =
+  | "none"
+  | "all"
+  | "submitted";
+
 export interface OpportunityConfiguration {
   systemType: SystemId;
   stateCode: TenantId;
@@ -91,7 +102,7 @@ export interface OpportunityConfiguration {
   supportsIneligible: boolean;
   showIneligibleFormButtons: boolean;
   hideIneligibleStatusPillOnProfile?: boolean;
-  hydrateIneligibleRecordsInOpportunityManager: boolean;
+  ineligibleRecordsInOpportunityManager: IneligibleRecordsInOpportunityManager;
   highlightCasesOnHomepage: boolean;
   highlightedCaseCtaCopy: string;
   apiEnabledColumnIds: Array<OpportunityTableColumnId>;

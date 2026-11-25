@@ -18,6 +18,7 @@
 import { computed, makeObservable } from "mobx";
 
 import { OpportunityType } from "~datatypes";
+import { compositeHydrationState, HydrationState } from "~hydration-utils";
 
 import { OpportunityConfigurationStore } from "../Opportunity/OpportunityConfigurations/OpportunityConfigurationStore";
 import { JusticeInvolvedPerson } from "../types";
@@ -63,8 +64,52 @@ export class OpportunityCaseloadViewPresenter extends CaseloadOpportunitiesPrese
     );
   }
 
+  /**
+   * The surfaced types whose configuration loads ineligible records for
+   * people marked submitted.
+   */
+  private get typesHydratingSubmittedIneligible(): OpportunityType[] {
+    return this.surfacedOpportunityTypes.filter(
+      (type) =>
+        this.opportunityConfigurationStore.opportunities[type]
+          ?.ineligibleRecordsInOpportunityManager === "submitted",
+    );
+  }
+
+  private get submittedOpportunityUpdatesStore() {
+    return this.workflowsStore.rootStore.workflowsRootStore
+      .submittedOpportunityUpdatesStore;
+  }
+
+  override async populateCaseloads(): Promise<void> {
+    // Most opportunities have no lookup to wait for, and their managers must
+    // start hydrating before this method first yields.
+    const types = this.typesHydratingSubmittedIneligible;
+    if (types.length)
+      await Promise.all(
+        types.map((type) => this.submittedOpportunityUpdatesStore.load(type)),
+      );
+    return super.populateCaseloads();
+  }
+
   hydrate(): void {
     this.opportunityConfigurationStore.hydrate();
     super.hydrate();
+  }
+
+  override get hydrationState(): HydrationState {
+    if (this.isDebug) return { status: "hydrated" };
+
+    const lookupState = this.submittedOpportunityUpdatesStore.hydrationStateFor(
+      this.typesHydratingSubmittedIneligible,
+    );
+    if (lookupState.status === "hydrated") return super.hydrationState;
+
+    // Until the lookups finish, the people to hydrate may be missing those
+    // who are ineligible but submitted.
+    return compositeHydrationState([
+      this.workflowsStore,
+      { hydrationState: lookupState, hydrate: () => undefined },
+    ]);
   }
 }

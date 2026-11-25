@@ -252,7 +252,8 @@ export class OpportunitySearchManager implements Hydratable {
         stateCode: this.workflowsStore.rootStore.currentTenantId,
         opportunityTypes: types.map((type) => ({ type, system })),
         hydrateIneligibleTypes: types.filter(
-          (type) => configs[type]?.hydrateIneligibleRecordsInOpportunityManager,
+          (type) =>
+            configs[type]?.ineligibleRecordsInOpportunityManager === "all",
         ),
         alertThresholds: Object.fromEntries(
           types.map((type) => [
@@ -440,10 +441,10 @@ export class OpportunitySearchManager implements Hydratable {
   ): boolean {
     if (document["isEligible"] === true) return true;
     if (document["isAlmostEligible"] === true) return true;
-    return Boolean(
+    return (
       this.workflowsStore.opportunityConfigurationStore.opportunities[
         opportunityType as OpportunityType
-      ]?.hydrateIneligibleRecordsInOpportunityManager,
+      ]?.ineligibleRecordsInOpportunityManager === "all"
     );
   }
 

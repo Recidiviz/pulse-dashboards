@@ -18,6 +18,7 @@
 import { OpportunityTableColumnId } from "../../../../../../core/OpportunityCaseloadView/HydratedOpportunityPersonList";
 import { PartialRecord } from "../../../../../../utils/typeUtils";
 import { OpportunityTab, OpportunityTabGroups } from "../../../../types";
+import { IneligibleRecordsInOpportunityManager } from "../../../interfaces/OpportunityConfiguration";
 import { ApiOpportunityConfiguration } from "../../ApiOpportunityConfigurationImpl";
 
 export class UsTxArsErsV2Configuration extends ApiOpportunityConfiguration {
@@ -57,8 +58,8 @@ export class UsTxArsErsV2Configuration extends ApiOpportunityConfiguration {
   // Granted records (metadata.grantedAt set by ETL) have isEligible: false in
   // Firestore. We need to fetch them so the "Approved in OIMS" tab is populated
   // for 90 days after the opportunity is granted.
-  get hydrateIneligibleRecordsInOpportunityManager() {
-    return true;
+  get ineligibleRecordsInOpportunityManager(): IneligibleRecordsInOpportunityManager {
+    return "all";
   }
 
   get hidePreviewModal(): boolean {

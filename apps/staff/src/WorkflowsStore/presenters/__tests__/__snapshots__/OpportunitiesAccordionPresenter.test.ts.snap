@@ -8,7 +8,7 @@ exports[`'does not show supported ineligible op…' > failed presenter when oppo
 
 exports[`'does not show supported ineligible op…' > initial hydration state 1`] = `
 {
-  "status": "hydrated",
+  "status": "needs hydration",
 }
 `;
 
@@ -20,7 +20,7 @@ exports[`'does not show unsupported ineligible …' > failed presenter when oppo
 
 exports[`'does not show unsupported ineligible …' > initial hydration state 1`] = `
 {
-  "status": "hydrated",
+  "status": "needs hydration",
 }
 `;
 

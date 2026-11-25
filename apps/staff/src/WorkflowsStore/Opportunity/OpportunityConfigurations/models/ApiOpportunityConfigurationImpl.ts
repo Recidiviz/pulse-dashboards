@@ -38,7 +38,10 @@ import {
   OpportunityTabGroups,
 } from "../../types";
 import { IApiOpportunityConfiguration } from "../interfaces";
-import { OpportunityConfiguration } from "../interfaces/OpportunityConfiguration";
+import {
+  IneligibleRecordsInOpportunityManager,
+  OpportunityConfiguration,
+} from "../interfaces/OpportunityConfiguration";
 import { tabHistogram } from "./utils";
 
 export function formatEligibilityText(dynamicText: string, count: number) {
@@ -354,14 +357,15 @@ export class ApiOpportunityConfiguration implements OpportunityConfiguration {
     return this.configurationObject.hideIneligibleStatusPillOnProfile;
   }
 
-  // This field controls if the opportunity manager will hydrate an opportunity
-  // record when we instantiate a JII instance even if the record says
-  // the person is ineligible.
-  //
-  // NOTE: Be wary when enabling this as it can vastly increase the number of
-  // requests made when a user first loads up a searchable (officer, facility, etc.)
-  get hydrateIneligibleRecordsInOpportunityManager() {
-    return false;
+  // Controls which ineligible records the opportunity manager loads for each
+  // person. "all" fetches a record for every ineligible person in a caseload,
+  // which can vastly increase the number of requests made when a user first
+  // loads a searchable (officer, facility, etc.). "submitted" loads only the
+  // records of people marked submitted, so they appear in the submitted tabs,
+  // at the cost of one query per opportunity per session plus one record fetch
+  // per such person.
+  get ineligibleRecordsInOpportunityManager(): IneligibleRecordsInOpportunityManager {
+    return "none";
   }
 
   // The columns explicitly named by the API config

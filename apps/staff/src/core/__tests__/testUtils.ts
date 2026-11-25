@@ -189,7 +189,7 @@ export const mockOpportunity: Opportunity<Client> = {
     supportsSubmitted: true,
     supportsIneligible: false,
     showIneligibleFormButtons: true,
-    hydrateIneligibleRecordsInOpportunityManager: false,
+    ineligibleRecordsInOpportunityManager: "none",
     get enabledColumns() {
       return new ApiOpportunityConfiguration(
         { systemType: this.systemType, stateCode: this.stateCode } as any,

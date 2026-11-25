@@ -19,6 +19,7 @@ import { OpportunityTableColumnId } from "../../../../../../core/OpportunityCase
 import { PartialRecord } from "../../../../../../utils/typeUtils";
 import { OpportunityTab, OpportunityTabGroups } from "../../../../types";
 import { US_TX_RECENT_BOARD_DECISIONS_TAB_TITLE } from "../../../../UsTx/UsTxRemovalFromElectronicMonitoringOpportunity/constants";
+import { IneligibleRecordsInOpportunityManager } from "../../../interfaces/OpportunityConfiguration";
 import { ApiOpportunityConfiguration } from "../../ApiOpportunityConfigurationImpl";
 
 export class UsTxRemovalFromElectronicMonitoringConfiguration extends ApiOpportunityConfiguration {
@@ -31,8 +32,8 @@ export class UsTxRemovalFromElectronicMonitoringConfiguration extends ApiOpportu
 
   // Clients with a recent Board decision can have isEligible and
   // isAlmostEligible both false, including approved clients already off EM
-  get hydrateIneligibleRecordsInOpportunityManager() {
-    return true;
+  get ineligibleRecordsInOpportunityManager(): IneligibleRecordsInOpportunityManager {
+    return "all";
   }
 
   // TODO(TX-1255): Remove the enabledColumns and tabGroups overrides once the

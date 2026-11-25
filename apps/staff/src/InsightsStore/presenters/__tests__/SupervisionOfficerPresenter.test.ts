@@ -74,6 +74,10 @@ beforeEach(() => {
   );
 
   vi.spyOn(store, "userCanAccessAllSupervisors", "get").mockReturnValue(true);
+  vi.spyOn(
+    rootStore.workflowsRootStore.submittedOpportunityUpdatesStore,
+    "hydrationStateFor",
+  ).mockReturnValue({ status: "hydrated" });
 });
 
 const initPresenter = async (

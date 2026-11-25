@@ -17,6 +17,7 @@
 
 import { OpportunityType } from "~datatypes";
 
+import { IneligibleRecordsInOpportunityManager } from "../../Opportunity/OpportunityConfigurations/interfaces/OpportunityConfiguration";
 import { OpportunityConfigurationStore } from "../../Opportunity/OpportunityConfigurations/OpportunityConfigurationStore";
 import { WorkflowsStore } from "../../WorkflowsStore";
 import { OpportunityCaseloadViewPresenter } from "../OpportunityCaseloadViewPresenter";
@@ -104,5 +105,94 @@ describe("which people the page hydrates", () => {
     }).populateCaseloads();
 
     expect(overdue.opportunityManager.hydrate).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("people marked submitted while ineligible", () => {
+  /**
+   * A stand-in for the store of submitted updates. Its lookup resolves when
+   * the test calls finishLookup, and finishing it makes the given person start
+   * surfacing the page's type, as their manager would.
+   */
+  function fakeSubmittedUpdatesStore() {
+    let finishLookup: () => void = () => undefined;
+    const lookup = new Promise<void>((resolve) => {
+      finishLookup = resolve;
+    });
+    return {
+      store: {
+        load: vi.fn(() => lookup),
+        hydrationStateFor: vi.fn(() => ({ status: "loading" })),
+      },
+      finishLookup: () => finishLookup(),
+    };
+  }
+
+  function ineligiblePerson() {
+    return {
+      opportunityManager: {
+        incomingOpportunityTypes: [] as string[],
+        hydrationState: { status: "needs hydration" },
+        hydrate: vi.fn().mockResolvedValue(undefined),
+      },
+    };
+  }
+
+  function presenterFor(
+    persons: ReturnType<typeof ineligiblePerson>[],
+    store: ReturnType<typeof fakeSubmittedUpdatesStore>["store"],
+    ineligibleRecordsInOpportunityManager: IneligibleRecordsInOpportunityManager,
+  ) {
+    return new OpportunityCaseloadViewPresenter(
+      {
+        caseloadPersons: persons,
+        hydrationState: { status: "hydrated" },
+        rootStore: {
+          workflowsRootStore: { submittedOpportunityUpdatesStore: store },
+        },
+      } as unknown as WorkflowsStore,
+      {
+        opportunities: {
+          type1: { ineligibleRecordsInOpportunityManager },
+        },
+      } as unknown as OpportunityConfigurationStore,
+      MOCK_OPPORTUNITY_TYPE as OpportunityType,
+    );
+  }
+
+  it("hydrates the people the lookup adds, once it finishes", async () => {
+    const { store, finishLookup } = fakeSubmittedUpdatesStore();
+    const submitted = ineligiblePerson();
+    const untouched = ineligiblePerson();
+
+    const populated = presenterFor(
+      [submitted, untouched],
+      store,
+      "submitted",
+    ).populateCaseloads();
+    expect(store.load).toHaveBeenCalledExactlyOnceWith("type1");
+
+    submitted.opportunityManager.incomingOpportunityTypes.push("type1");
+    finishLookup();
+    await populated;
+
+    expect(submitted.opportunityManager.hydrate).toHaveBeenCalledTimes(1);
+    expect(untouched.opportunityManager.hydrate).not.toHaveBeenCalled();
+  });
+
+  it("does not look up submitted updates when the configuration is off", async () => {
+    const { store } = fakeSubmittedUpdatesStore();
+
+    await presenterFor([ineligiblePerson()], store, "none").populateCaseloads();
+
+    expect(store.load).not.toHaveBeenCalled();
+  });
+
+  it("is loading while the lookup is", () => {
+    const { store } = fakeSubmittedUpdatesStore();
+    const presenter = presenterFor([], store, "submitted");
+    vi.spyOn(presenter, "isDebug", "get").mockReturnValue(false);
+
+    expect(presenter.hydrationState).toEqual({ status: "loading" });
   });
 });
