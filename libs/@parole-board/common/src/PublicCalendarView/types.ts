@@ -26,8 +26,16 @@ export interface PublicCalendarDay {
   date: string;
   /** The holiday on this date, or null. */
   holidayName: string | null;
-  /** Public entries only, already in display order. */
-  entries: { label: string; kind: string; cancelled: boolean }[];
+  /**
+   * Public entries only, already in display order. name is the place's full
+   * name, the chip's hover title, or null for a board meeting.
+   */
+  entries: {
+    label: string;
+    kind: string;
+    cancelled: boolean;
+    name: string | null;
+  }[];
 }
 
 /** One published month, as usCoPublicCalendar.public.months.get returns it. */

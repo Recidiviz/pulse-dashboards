@@ -74,7 +74,7 @@ model CalendarResource {
   code       String
   /// Text shown on the admin and public calendars, e.g. "FCF" or "Ft. Collins".
   label      String
-  /// Long internal name, e.g. "FREMONT". Never published.
+  /// Full name, e.g. "Fremont Correctional Facility", shown on hover over the label on the admin and public calendars.
   name       String?
   sortOrder  Int
   /// Resources are never deleted. Inactive ones get no new drafts or additions.

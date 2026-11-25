@@ -55,6 +55,8 @@ export function publicChipLabel(entry: CalendarGridEntry): string {
 /**
  * Turns a public month into CalendarGrid's month, entries and holidays. Public
  * entries have no ids, so each gets one from its date and place in the day.
+ * A chip's hover title is the place's full name, as on the admin calendar, or
+ * its chip text for an entry with no name, such as a board meeting.
  */
 export function toGridData(month: PublicCalendarMonth): {
   monthRef: CalendarMonthRef;
@@ -65,11 +67,10 @@ export function toGridData(month: PublicCalendarMonth): {
   return {
     monthRef: { year, month: monthNumber },
     entries: month.days.flatMap((day) =>
-      day.entries.map((entry, i) => ({
-        id: `${day.date}-${i}`,
-        date: day.date,
-        ...entry,
-      })),
+      day.entries.map(({ name, ...entry }, i) => {
+        const gridEntry = { id: `${day.date}-${i}`, date: day.date, ...entry };
+        return { ...gridEntry, title: name ?? publicChipLabel(gridEntry) };
+      }),
     ),
     holidays: month.days.flatMap((day) =>
       day.holidayName ? [{ date: day.date, name: day.holidayName }] : [],

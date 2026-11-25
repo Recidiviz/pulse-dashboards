@@ -34,6 +34,16 @@ describe("public months", () => {
     expect(dates).toHaveLength(lastDay);
   });
 
+  test.each(months)(
+    "$title names every hearing's place and no board meeting's",
+    (m) => {
+      const entries = m.days.flatMap((d) => d.entries);
+      expect(
+        entries.filter((e) => (e.kind === "HEARING") !== Boolean(e.name)),
+      ).toEqual([]);
+    },
+  );
+
   test("link to each other in order, with null at either end", () => {
     expect(months.map((m) => [m.previous, m.month, m.next])).toEqual([
       [null, "2026-11", "2026-12"],

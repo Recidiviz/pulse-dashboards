@@ -53,7 +53,14 @@ const januaryWithHolidayHearing = {
     day.date === "2027-01-18"
       ? {
           ...day,
-          entries: [{ label: "FCF", kind: "HEARING", cancelled: false }],
+          entries: [
+            {
+              label: "FCF",
+              kind: "HEARING",
+              cancelled: false,
+              name: "Fremont Correctional Facility",
+            },
+          ],
         }
       : day,
   ),

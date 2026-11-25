@@ -25,7 +25,8 @@ import {
 import type { PublicMonth } from "../../src/types";
 
 // Synthetic kinds and sites, shaped like a real calendar's: SESSION needs a
-// site, the two meeting kinds take none, and STAFF_MEETING isn't public.
+// site, the two meeting kinds take none, and STAFF_MEETING isn't public. Site
+// B has no full name.
 const session = {
   code: "SESSION",
   label: "Session",
@@ -50,8 +51,12 @@ const staffMeeting = {
   sortOrder: 4,
   isPublic: false,
 };
-const siteA = { label: "Site A", sortOrder: 10 };
-const siteB = { label: "Site B", sortOrder: 20 };
+const siteA = {
+  label: "Site A",
+  name: "Site A Correctional Facility",
+  sortOrder: 10,
+};
+const siteB = { label: "Site B", name: null, sortOrder: 20 };
 
 function entry(
   date: string,
@@ -112,7 +117,14 @@ describe("buildPublicDays", () => {
     expect(day(days, "2026-09-07")).toEqual({
       date: "2026-09-07",
       holidayName: "Labor Day",
-      entries: [{ label: "Site A", kind: "SESSION", cancelled: false }],
+      entries: [
+        {
+          label: "Site A",
+          kind: "SESSION",
+          cancelled: false,
+          name: "Site A Correctional Facility",
+        },
+      ],
     });
     expect(day(days, "2026-09-08")?.holidayName).toBeNull();
   });
@@ -126,9 +138,34 @@ describe("buildPublicDays", () => {
     });
 
     expect(day(days, "2026-09-18")?.entries).toEqual([
-      { label: "Full meeting", kind: "FULL_MEETING", cancelled: false },
+      {
+        label: "Full meeting",
+        kind: "FULL_MEETING",
+        cancelled: false,
+        name: null,
+      },
     ]);
     expect(JSON.stringify(days)).not.toContain("STAFF_MEETING");
+  });
+
+  it("names each entry by its site's full name, and leaves meetings and unnamed sites null", () => {
+    const days = build({
+      entries: [
+        entry("2026-09-18", session, siteA),
+        entry("2026-09-18", session, siteB),
+        entry("2026-09-18", fullMeeting),
+        entry("2026-09-18", planning),
+      ],
+    });
+
+    expect(
+      day(days, "2026-09-18")?.entries.map(({ label, name }) => [label, name]),
+    ).toEqual([
+      ["Site A", "Site A Correctional Facility"],
+      ["Site B", null],
+      ["Full meeting", null],
+      ["Planning mtg", null],
+    ]);
   });
 
   it("sorts by kind, then site, labels by site or kind, and marks cancelled entries", () => {
@@ -141,7 +178,13 @@ describe("buildPublicDays", () => {
       ],
     });
 
-    expect(day(days, "2026-09-18")?.entries).toEqual([
+    expect(
+      day(days, "2026-09-18")?.entries.map(({ label, kind, cancelled }) => ({
+        label,
+        kind,
+        cancelled,
+      })),
+    ).toEqual([
       { label: "Site A", kind: "SESSION", cancelled: false },
       { label: "Site B", kind: "SESSION", cancelled: false },
       { label: "Full meeting", kind: "FULL_MEETING", cancelled: false },
@@ -176,6 +219,7 @@ describe("buildPublicDays", () => {
       "label",
       "kind",
       "cancelled",
+      "name",
     ]);
     const keys = new Set<string>();
     JSON.parse(JSON.stringify(days), (key, value) => {
@@ -210,7 +254,14 @@ describe("publicMonthSchema and assertPublicMonth", () => {
       {
         date: "2026-09-07",
         holidayName: "Labor Day",
-        entries: [{ label: "Site A", kind: "SESSION", cancelled: false }],
+        entries: [
+          {
+            label: "Site A",
+            kind: "SESSION",
+            cancelled: false,
+            name: "Site A Correctional Facility",
+          },
+        ],
       },
     ],
     previous: null,

@@ -136,6 +136,14 @@ describe("PublicCalendarView with a published month", () => {
     ).toBeInTheDocument();
   });
 
+  test("titles a facility chip with its full name and a board meeting chip with its text", () => {
+    renderView();
+    expect(
+      chip("2026-12-07", "Fremont Correctional Facility"),
+    ).toHaveTextContent("FCF");
+    expect(chip("2026-12-18", "Full Board")).toHaveTextContent("Full Board");
+  });
+
   test("spells out the Business Meeting on its chip", () => {
     renderView();
     const meeting = chip("2026-12-18", "Business Meeting");
@@ -211,7 +219,9 @@ describe("PublicCalendarView for a month that's no longer live", () => {
   test("keeps the grid under a banner naming the month", () => {
     renderView({ noLongerLive: true });
     expect(screen.getByText(BANNER)).toBeInTheDocument();
-    expect(chip("2026-12-07", "FCF")).toBeInTheDocument();
+    expect(
+      chip("2026-12-07", "Fremont Correctional Facility"),
+    ).toBeInTheDocument();
   });
 
   // jsdom doesn't apply inert, so role queries and focus still reach the
@@ -223,7 +233,9 @@ describe("PublicCalendarView for a month that's no longer live", () => {
       name: "December 2026 calendar",
     });
     expect(region.parentElement).toBe(inert);
-    expect(inert).toContainElement(chip("2026-12-07", "FCF"));
+    expect(inert).toContainElement(
+      chip("2026-12-07", "Fremont Correctional Facility"),
+    );
     expect(document.querySelectorAll("[inert]")).toHaveLength(1);
     expect(screen.getByRole("main")).not.toHaveAttribute("inert");
   });

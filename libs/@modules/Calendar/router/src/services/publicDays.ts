@@ -49,6 +49,11 @@ export const publicMonthSchema = z
                 /** The kind code, such as "HEARING". */
                 kind: z.string().min(1),
                 cancelled: z.boolean(),
+                /**
+                 * The resource's full name, the chip's hover title, or null
+                 * for an entry with no resource or a resource with no name.
+                 */
+                name: z.string().min(1).nullable(),
               })
               .strict(),
           ),
@@ -70,7 +75,7 @@ export interface PublicDayEntry<Kind extends string = string> {
   slotKey: string;
   cancelledAt: Date | null;
   kind: { code: Kind; label: string; sortOrder: number; isPublic: boolean };
-  resource: { label: string; sortOrder: number } | null;
+  resource: { label: string; name: string | null; sortOrder: number } | null;
 }
 
 /**
@@ -80,7 +85,8 @@ export interface PublicDayEntry<Kind extends string = string> {
  * source and version never reach it. For example, two days of September 2026:
  *
  *   { date: "2026-09-07", holidayName: "Labor Day", entries: [
- *       { label: "Site A", kind: "SESSION", cancelled: false } ] },
+ *       { label: "Site A", kind: "SESSION", cancelled: false,
+ *         name: "Site A Correctional Facility" } ] },
  *   { date: "2026-09-08", holidayName: null, entries: [] },
  *
  * entries are the month's, in any order; holidays are the month's, keyed by
@@ -107,6 +113,7 @@ export function buildPublicDays<Kind extends string>({
       label: entryLabel(entry),
       kind: entry.kind.code,
       cancelled: entry.cancelledAt !== null,
+      name: entry.resource?.name ?? null,
     });
     entriesByDate.set(date, dayEntries);
   }

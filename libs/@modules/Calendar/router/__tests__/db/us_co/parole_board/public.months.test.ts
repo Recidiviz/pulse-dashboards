@@ -37,7 +37,8 @@ import {
 } from "../../../us_co/parole_board/setup";
 
 // Synthetic months and entries in Colorado's shape. A published month gets a
-// Site A hearing on the 1st and a cancelled Full Board on the 2nd.
+// Site A hearing on the 1st and a cancelled Full Board on the 2nd. Site A's
+// full name is "Site A full name"; Site B has none.
 const audit = { createdByEmail: AUDIT_EMAIL, updatedByEmail: AUDIT_EMAIL };
 const EDITOR_EMAIL = "editor-1@example.com";
 /** 2026-10-15 at noon in America/Denver. */
@@ -147,12 +148,26 @@ describe("Calendar.usCo.paroleBoard.public.months.get", () => {
       {
         date: "2026-10-01",
         holidayName: null,
-        entries: [{ label: "Site A", kind: "HEARING", cancelled: false }],
+        entries: [
+          {
+            label: "Site A",
+            kind: "HEARING",
+            cancelled: false,
+            name: "Site A full name",
+          },
+        ],
       },
       {
         date: "2026-10-02",
         holidayName: null,
-        entries: [{ label: "Full Board", kind: "FULL_BOARD", cancelled: true }],
+        entries: [
+          {
+            label: "Full Board",
+            kind: "FULL_BOARD",
+            cancelled: true,
+            name: null,
+          },
+        ],
       },
       { date: "2026-10-03", holidayName: null, entries: [] },
     ]);
@@ -284,7 +299,7 @@ describe("Calendar.usCo.paroleBoard.public.months.get", () => {
       const result = await read({ month: "2026-10" });
 
       expect(result?.days[5].entries).toEqual([
-        { label: "Site B", kind: "HEARING", cancelled: false },
+        { label: "Site B", kind: "HEARING", cancelled: false, name: null },
       ]);
     });
   });
@@ -352,6 +367,7 @@ describe("Calendar.usCo.paroleBoard.public.months.get", () => {
           "cancelled",
           "kind",
           "label",
+          "name",
         ]);
       }
     }

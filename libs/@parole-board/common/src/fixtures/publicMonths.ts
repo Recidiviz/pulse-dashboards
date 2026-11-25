@@ -25,6 +25,8 @@ import type {
 // its hearing locations by day, Full Board every Friday, a Business Meeting
 // on the 20th, and Veterans' Day and Thanksgiving with no entries.
 // Labels are the data's own, so the Business Meeting is "Business Mtg".
+// Hearings carry their place's full name, as in the calendar's reference data;
+// board meetings have none.
 
 type MonthSpec = {
   year: number;
@@ -40,6 +42,42 @@ type MonthSpec = {
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
+const FULL_NAMES: Record<string, string> = {
+  ACC: "Arrowhead Correctional Center",
+  AVCF: "Arkansas Valley Correctional Facility",
+  BCCF: "Bent County Correctional Facility",
+  Boulder: "Boulder",
+  BVCF: "Buena Vista Correctional Facility",
+  BVMC: "Buena Vista Minimum Center",
+  CCCF: "Crowley County Correctional Facility",
+  CCF: "Centennial Correctional Facility",
+  COSCOM: "Colorado Springs",
+  CSP: "Colorado State Penitentiary",
+  CTCF: "Colorado Territorial Correctional Facility",
+  "DENCOM WTM BDY": "Denver Community Westminster",
+  DWCF: "Denver Women's Correctional Facility",
+  FCF: "Fremont Correctional Facility",
+  FMCC: "Four Mile Correctional Center",
+  "Ft. Collins": "Ft. Collins",
+  Greeley: "Greeley",
+  Hilltop: "Hilltop",
+  "ICC/FED": "Federal Transfer / Interstate Compact Transfer",
+  "ISP Fremont": "Fremont",
+  "ISP/DEN ENG": "Denver Community Englewood",
+  "ISP/Montrose": "Montrose",
+  "ISPGRFLD/Mesa": "Garfield/Mesa",
+  Lamar: "Lamar",
+  LCF: "Limon Correctional Facility",
+  LVCF: "La Vista Correctional Facility",
+  RCC: "Rifle Correctional Center",
+  SCCF: "San Carlos Correctional Facility",
+  SCF: "Sterling Correctional Facility",
+  SLV: "San Luis Valley",
+  STERCOM: "Sterling",
+  TCF: "Trinidad Correctional Facility",
+  YOS: "Youthful Offender System",
+};
+
 function buildMonth(spec: MonthSpec): PublicCalendarMonth {
   const daysInMonth = new Date(Date.UTC(spec.year, spec.month, 0)).getUTCDate();
   const days: PublicCalendarDay[] = Array.from(
@@ -53,9 +91,17 @@ function buildMonth(spec: MonthSpec): PublicCalendarMonth {
           label,
           kind: "HEARING",
           cancelled: false,
+          name: FULL_NAMES[label],
         })),
         ...(spec.fullBoardDays.includes(day)
-          ? [{ label: "Full Board", kind: "FULL_BOARD", cancelled: false }]
+          ? [
+              {
+                label: "Full Board",
+                kind: "FULL_BOARD",
+                cancelled: false,
+                name: null,
+              },
+            ]
           : []),
         ...(spec.businessMeetingDay === day
           ? [
@@ -63,6 +109,7 @@ function buildMonth(spec: MonthSpec): PublicCalendarMonth {
                 label: "Business Mtg",
                 kind: "BUSINESS_MEETING",
                 cancelled: false,
+                name: null,
               },
             ]
           : []),

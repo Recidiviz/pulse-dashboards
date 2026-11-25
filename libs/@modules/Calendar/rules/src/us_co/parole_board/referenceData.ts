@@ -44,9 +44,9 @@ interface HearingLocation {
   /** What the calendar shows for the location. */
   label: string;
   /**
-   * The full name the editor shows on hover: CDOC's public name for a prison,
-   * or the parole office location the Calendar Unit gave for a community site.
-   * Never published.
+   * The full name shown on hover over the label, on both the admin and the
+   * public calendar: CDOC's public name for a prison, or the parole office
+   * location the Calendar Unit gave for a community site.
    */
   name: string;
   typeCode: "FACILITY" | "COMMUNITY";

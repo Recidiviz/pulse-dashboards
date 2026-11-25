@@ -174,8 +174,8 @@ export interface ResourceDto {
   id: string;
   code: string;
   /**
-   * The full name the editor sees on hover over the label, or null when the
-   * calendar has none. Editor-only: the public read leaves it out.
+   * The full name shown on hover over the label, on both the admin and the
+   * public calendar, or null when the calendar has none.
    */
   name: string | null;
   label: string;
@@ -337,7 +337,13 @@ export interface PublicDay<Kind extends string = string> {
   /** The holiday on this date, or null. */
   holidayName: string | null;
   /** Public entries only, in kind and then resource sortOrder. */
-  entries: { label: string; kind: Kind; cancelled: boolean }[];
+  entries: {
+    label: string;
+    kind: Kind;
+    cancelled: boolean;
+    /** The resource's full name, or null for an entry with no resource. */
+    name: string | null;
+  }[];
 }
 
 /**
