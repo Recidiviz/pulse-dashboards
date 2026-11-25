@@ -29,6 +29,8 @@ function createFakeAnalytics(): ParoleBoardAnalytics {
     trackPbPublicCalendarHearingAdded: () => undefined,
     trackPbPublicCalendarHearingDeleted: () => undefined,
     trackPbPublicCalendarHearingMoved: () => undefined,
+    trackPbPublicCalendarMeetingCanceled: () => undefined,
+    trackPbPublicCalendarMeetingUncanceled: () => undefined,
     trackPbPublicCalendarMonthPublished: () => undefined,
     trackPbPublicCalendarMonthUnpublished: () => undefined,
     trackPbPublicCalendarPatternEdited: () => undefined,

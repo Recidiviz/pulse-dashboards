@@ -144,6 +144,10 @@ export interface ParoleBoardAnalytics {
   trackPbPublicCalendarHearingAdded(metadata: PbCalendarEntryMetadata): void;
   trackPbPublicCalendarHearingDeleted(metadata: PbCalendarEntryMetadata): void;
   trackPbPublicCalendarHearingMoved(metadata: PbCalendarMovedMetadata): void;
+  trackPbPublicCalendarMeetingCanceled(metadata: PbCalendarEntryMetadata): void;
+  trackPbPublicCalendarMeetingUncanceled(
+    metadata: PbCalendarEntryMetadata,
+  ): void;
   trackPbPublicCalendarMonthPublished(
     metadata: PbCalendarPublishedMetadata,
   ): void;

@@ -101,6 +101,32 @@ describe("createParoleBoardAnalytics", () => {
     },
   );
 
+  it("sends Board meeting cancels and restores with their month and kind", () => {
+    const { track, analytics } = setup();
+
+    analytics.trackPbPublicCalendarMeetingCanceled({
+      year: 2026,
+      month: 11,
+      kind: "FULL_BOARD",
+    });
+    analytics.trackPbPublicCalendarMeetingUncanceled({
+      year: 2026,
+      month: 12,
+      kind: "BUSINESS_MEETING",
+    });
+
+    expect(track).toHaveBeenNthCalledWith(
+      1,
+      "frontend.pb_public_calendar_meeting_canceled",
+      { year: 2026, month: 11, kind: "FULL_BOARD" },
+    );
+    expect(track).toHaveBeenNthCalledWith(
+      2,
+      "frontend.pb_public_calendar_meeting_uncanceled",
+      { year: 2026, month: 12, kind: "BUSINESS_MEETING" },
+    );
+  });
+
   it("sends a publish with the month's counts and its pattern share", () => {
     const { track, analytics } = setup();
     const metadata = {
@@ -300,6 +326,26 @@ describe("createParoleBoardAnalytics", () => {
           kind: "HEARING",
           method: "drag",
           dayDelta: 1,
+          ...extras,
+        }),
+    ],
+    [
+      "trackPbPublicCalendarMeetingCanceled",
+      (a) =>
+        a.trackPbPublicCalendarMeetingCanceled({
+          year: 2026,
+          month: 11,
+          kind: "FULL_BOARD",
+          ...extras,
+        }),
+    ],
+    [
+      "trackPbPublicCalendarMeetingUncanceled",
+      (a) =>
+        a.trackPbPublicCalendarMeetingUncanceled({
+          year: 2026,
+          month: 11,
+          kind: "FULL_BOARD",
           ...extras,
         }),
     ],

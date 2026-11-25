@@ -200,7 +200,7 @@ function MonthBody({
     clearSelection: clear,
     focusTitle: () => titleRef.current?.focus(),
   });
-  const cancelProps = useToggleCancel(actionable, () => {
+  const cancelProps = useToggleCancel(month, actionable, () => {
     clear();
     titleRef.current?.focus();
   });

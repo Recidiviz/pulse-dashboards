@@ -17,11 +17,13 @@
 
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { axe } from "jest-axe";
+import { ReactNode } from "react";
 import toast from "react-hot-toast";
 
 import type { EntryDto } from "~@parole-board/common";
 import {
   GENERIC_CALENDAR_ERROR_MESSAGE,
+  ParoleBoardHostProvider,
   useCancelEntries,
   useUncancelEntries,
 } from "~@parole-board/common";
@@ -29,6 +31,7 @@ import {
   calendarApiError,
   september2026MonthDetail,
 } from "~@parole-board/common/fixtures";
+import { createFakeHost } from "~@parole-board/common/testing";
 
 import { toEntrySelection } from "../../model/entrySelection";
 import { CancelToggle } from "../CancelToggle";
@@ -54,6 +57,9 @@ const businessMeeting25 = entryById(
   "2026-09-25:BUSINESS_MEETING:Business Meeting",
 );
 const fcf14 = entryById("2026-09-14:HEARING:FCF");
+
+const SEPTEMBER_2026 = { year: 2026, month: 9 };
+const FULL_BOARD_EVENT = { year: 2026, month: 9, kind: "FULL_BOARD" };
 
 const CANCEL_NAME = "Cancel Full Board on September 11";
 const UNDO_NAME = "Undo the cancellation of Full Board on September 11";
@@ -95,18 +101,42 @@ function Harness({
   onMonthLocked: () => void;
 }) {
   const list = selected === null ? [] : [selected].flat();
-  const props = useToggleCancel(list, onMonthLocked);
+  const props = useToggleCancel(SEPTEMBER_2026, list, onMonthLocked);
   return props ? <CancelToggle {...toEntrySelection(list)} {...props} /> : null;
 }
 
 function renderHarness(selected: Selection = fullBoard11) {
+  const reportError = vi.fn();
+  const host = createFakeHost({ reportError });
+  const trackCanceled = vi.spyOn(
+    host.analyticsStore,
+    "trackPbPublicCalendarMeetingCanceled",
+  );
+  const trackUncanceled = vi.spyOn(
+    host.analyticsStore,
+    "trackPbPublicCalendarMeetingUncanceled",
+  );
   const onMonthLocked = vi.fn();
   const view = render(
     <Harness selected={selected} onMonthLocked={onMonthLocked} />,
+    {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <ParoleBoardHostProvider host={host}>
+          {children}
+        </ParoleBoardHostProvider>
+      ),
+    },
   );
   const select = (entry: Selection) =>
     view.rerender(<Harness selected={entry} onMonthLocked={onMonthLocked} />);
-  return { ...view, select, onMonthLocked };
+  return {
+    ...view,
+    select,
+    onMonthLocked,
+    reportError,
+    trackCanceled,
+    trackUncanceled,
+  };
 }
 
 /** Marks a request as running, as the mutation hook would, and rerenders. */
@@ -243,12 +273,13 @@ describe("useToggleCancel", () => {
     expect(cancelMutation.mutateAsync).toHaveBeenCalledTimes(1);
   });
 
-  test("a cancel that succeeds toasts it and keeps focus on the button, now Undo", async () => {
-    const { select } = renderHarness();
+  test("a cancel that succeeds tracks it once, toasts it and keeps focus on the button, now Undo", async () => {
+    const { select, trackCanceled, trackUncanceled } = renderHarness();
     const button = screen.getByRole("button", { name: CANCEL_NAME });
     button.focus();
     fireEvent.click(button);
     setPending(cancelMutation, () => select(fullBoard11));
+    expect(trackCanceled).not.toHaveBeenCalled();
 
     await settle(
       cancelMutation,
@@ -256,6 +287,8 @@ describe("useToggleCancel", () => {
       ({ succeed }) => succeed(),
     );
 
+    expect(trackCanceled).toHaveBeenCalledExactlyOnceWith(FULL_BOARD_EVENT);
+    expect(trackUncanceled).not.toHaveBeenCalled();
     expect(toast).toHaveBeenCalledExactlyOnceWith(
       "Cancelled Full Board on September 11",
       { id: CANCEL_TOAST_ID },
@@ -263,9 +296,9 @@ describe("useToggleCancel", () => {
     expect(screen.getByRole("button", { name: UNDO_NAME })).toHaveFocus();
   });
 
-  test("an undo that succeeds toasts that the meeting is back on", async () => {
+  test("an undo that succeeds tracks it once and toasts that the meeting is back on", async () => {
     const cancelled = { ...fullBoard11, cancelled: true };
-    const { select } = renderHarness(cancelled);
+    const { select, trackCanceled, trackUncanceled } = renderHarness(cancelled);
     fireEvent.click(screen.getByRole("button", { name: UNDO_NAME }));
     setPending(uncancelMutation, () => select(cancelled));
 
@@ -275,16 +308,63 @@ describe("useToggleCancel", () => {
       ({ succeed }) => succeed(),
     );
 
+    expect(trackUncanceled).toHaveBeenCalledExactlyOnceWith(FULL_BOARD_EVENT);
+    expect(trackCanceled).not.toHaveBeenCalled();
     expect(toast).toHaveBeenCalledExactlyOnceWith(
       "Full Board on September 11 is back on",
       { id: CANCEL_TOAST_ID },
     );
   });
 
+  test("sends the Business Meeting's kind code for a Business Meeting", async () => {
+    const { select, trackCanceled } = renderHarness(businessMeeting25);
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Cancel Business Mtg on September 25",
+      }),
+    );
+    setPending(cancelMutation, () => select(businessMeeting25));
+
+    await settle(
+      cancelMutation,
+      () => select({ ...businessMeeting25, cancelled: true }),
+      ({ succeed }) => succeed(),
+    );
+
+    expect(trackCanceled).toHaveBeenCalledExactlyOnceWith({
+      year: 2026,
+      month: 9,
+      kind: "BUSINESS_MEETING",
+    });
+  });
+
+  test("an analytics throw after a successful cancel is reported, not shown as a failure", async () => {
+    const { select, trackCanceled, reportError } = renderHarness();
+    const analyticsError = new Error("Segment is unavailable");
+    trackCanceled.mockImplementation(() => {
+      throw analyticsError;
+    });
+    fireEvent.click(screen.getByRole("button", { name: CANCEL_NAME }));
+    setPending(cancelMutation, () => select(fullBoard11));
+
+    await settle(
+      cancelMutation,
+      () => select({ ...fullBoard11, cancelled: true }),
+      ({ succeed }) => succeed(),
+    );
+
+    expect(reportError).toHaveBeenCalledExactlyOnceWith(analyticsError);
+    expect(toast).toHaveBeenCalledExactlyOnceWith(
+      "Cancelled Full Board on September 11",
+      { id: CANCEL_TOAST_ID },
+    );
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
   test("a CONFLICT toasts the server's message and leaves the button ready to try again", async () => {
     const message =
       "Someone else changed this entry. Refresh to see the latest calendar, then try again.";
-    const { select, onMonthLocked } = renderHarness();
+    const { select, onMonthLocked, trackCanceled } = renderHarness();
     fireEvent.click(screen.getByRole("button", { name: CANCEL_NAME }));
     setPending(cancelMutation, () => select(fullBoard11));
 
@@ -294,6 +374,7 @@ describe("useToggleCancel", () => {
       ({ fail }) => fail(calendarApiError("CONFLICT", message)),
     );
 
+    expect(trackCanceled).not.toHaveBeenCalled();
     expect(toast.error).toHaveBeenCalledExactlyOnceWith(message, {
       id: CANCEL_TOAST_ID,
     });
@@ -306,7 +387,7 @@ describe("useToggleCancel", () => {
   test("a PRECONDITION_FAILED, for a month published in another tab, toasts the server's message and calls onMonthLocked", async () => {
     const message =
       "September 2026 is published. Click Edit month to change it.";
-    const { select, onMonthLocked } = renderHarness();
+    const { select, onMonthLocked, trackCanceled } = renderHarness();
     fireEvent.click(screen.getByRole("button", { name: CANCEL_NAME }));
     setPending(cancelMutation, () => select(fullBoard11));
 
@@ -316,10 +397,27 @@ describe("useToggleCancel", () => {
       ({ fail }) => fail(calendarApiError("PRECONDITION_FAILED", message)),
     );
 
+    expect(trackCanceled).not.toHaveBeenCalled();
     expect(toast.error).toHaveBeenCalledExactlyOnceWith(message, {
       id: CANCEL_TOAST_ID,
     });
     expect(onMonthLocked).toHaveBeenCalledOnce();
+  });
+
+  test("a failed undo tracks nothing", async () => {
+    const cancelled = { ...fullBoard11, cancelled: true };
+    const { select, trackCanceled, trackUncanceled } = renderHarness(cancelled);
+    fireEvent.click(screen.getByRole("button", { name: UNDO_NAME }));
+    setPending(uncancelMutation, () => select(cancelled));
+
+    await settle(
+      uncancelMutation,
+      () => select(cancelled),
+      ({ fail }) => fail(new Error("Failed to fetch")),
+    );
+
+    expect(trackUncanceled).not.toHaveBeenCalled();
+    expect(trackCanceled).not.toHaveBeenCalled();
   });
 
   test("a failure with no message for editors toasts the generic one", async () => {
@@ -396,9 +494,9 @@ describe("useToggleCancel with several selected", () => {
     });
   });
 
-  test("a cancel on several days toasts the count", async () => {
+  test("a cancel on several days sends one analytics event per entry and toasts the count", async () => {
     const selected = [fullBoard11, fullBoard18];
-    const { select } = renderHarness(selected);
+    const { select, trackCanceled } = renderHarness(selected);
     fireEvent.click(screen.getByRole("button", { name: "Cancel 2 meetings" }));
 
     await settle(
@@ -407,6 +505,10 @@ describe("useToggleCancel with several selected", () => {
       ({ succeed }) => succeed(),
     );
 
+    expect(trackCanceled.mock.calls).toEqual([
+      [FULL_BOARD_EVENT],
+      [FULL_BOARD_EVENT],
+    ]);
     expect(toast).toHaveBeenCalledExactlyOnceWith("Cancelled 2 meetings", {
       id: CANCEL_TOAST_ID,
     });

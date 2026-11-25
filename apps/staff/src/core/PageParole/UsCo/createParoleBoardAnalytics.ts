@@ -69,6 +69,18 @@ export function createParoleBoardAnalytics(
         method,
         dayDelta,
       }),
+    trackPbPublicCalendarMeetingCanceled: ({ year, month, kind }) =>
+      analyticsStore.track("frontend.pb_public_calendar_meeting_canceled", {
+        year,
+        month,
+        kind,
+      }),
+    trackPbPublicCalendarMeetingUncanceled: ({ year, month, kind }) =>
+      analyticsStore.track("frontend.pb_public_calendar_meeting_uncanceled", {
+        year,
+        month,
+        kind,
+      }),
     trackPbPublicCalendarMonthPublished: ({
       year,
       month,

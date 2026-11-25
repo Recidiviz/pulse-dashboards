@@ -18,11 +18,13 @@
 import { useState } from "react";
 import toast from "react-hot-toast";
 
-import type { EntryDto } from "~@parole-board/common";
+import type { EntryDto, YearMonthOption } from "~@parole-board/common";
 import {
   getCalendarErrorCode,
   getCalendarErrorMessage,
   useCancelEntries,
+  useParoleBoardHost,
+  useReportError,
   useUncancelEntries,
 } from "~@parole-board/common";
 
@@ -57,10 +59,13 @@ export type ToggleCancelProps = Pick<
  * the month first, so when the outcome below runs the button already reads
  * its new label and the grid shows the server's state.
  *
- * - Success toasts "Cancelled Full Board on September 11" or "Full Board on
- *   September 11 is back on". Several read "Cancelled 2 meetings" or "2
- *   meetings are back on", with " on September 11" only when they share
- *   the day.
+ * - Success sends one trackPbPublicCalendarMeetingCanceled or
+ *   trackPbPublicCalendarMeetingUncanceled per entry with the month and the
+ *   entry's kind code, then toasts "Cancelled Full Board on September 11" or
+ *   "Full Board on September 11 is back on". Several read "Cancelled 2
+ *   meetings" or "2 meetings are back on", with " on September 11" only when
+ *   they share the day. A throw from the analytics calls goes to the host's
+ *   reportError, since the change itself has succeeded.
  * - Any failure toasts the server's message, such as CONFLICT's, or a
  *   generic one when the server's isn't written for editors. The request
  *   can be tried again from the button.
@@ -70,6 +75,7 @@ export type ToggleCancelProps = Pick<
  *   refetched month is read-only and the button is about to go away.
  *
  * Args:
+ *   month: The month shown, for the analytics events.
  *   selected: The selected entries, or none when the month can't be changed.
  *   onMonthLocked: Called after PRECONDITION_FAILED's toast, since the month
  *     is now locked: it should clear the selection and move focus to the
@@ -79,11 +85,14 @@ export type ToggleCancelProps = Pick<
  * selected.
  */
 export function useToggleCancel(
+  month: YearMonthOption,
   selected: readonly EntryDto[],
   onMonthLocked: () => void,
 ): ToggleCancelProps | null {
   const cancelEntries = useCancelEntries();
   const uncancelEntries = useUncancelEntries();
+  const { analyticsStore } = useParoleBoardHost();
+  const reportError = useReportError();
   // The selection the running request is for, so only its button waits.
   const [targetKey, setTargetKey] = useState<string | null>(null);
   const pending = cancelEntries.isPending || uncancelEntries.isPending;
@@ -110,13 +119,32 @@ export function useToggleCancel(
       ? cancelEntries.mutateAsync(input)
       : uncancelEntries.mutateAsync(input);
     request.then(
-      () =>
+      () => {
+        // The change has succeeded, so a throw here is reported rather than
+        // shown as a failure, which trying again would turn into a CONFLICT.
+        try {
+          for (const { kind } of targets) {
+            const metadata = {
+              year: month.year,
+              month: month.month,
+              kind: kind.code,
+            };
+            if (cancel) {
+              analyticsStore.trackPbPublicCalendarMeetingCanceled(metadata);
+            } else {
+              analyticsStore.trackPbPublicCalendarMeetingUncanceled(metadata);
+            }
+          }
+        } catch (error) {
+          reportError(error);
+        }
         toast(
           cancel
             ? `Cancelled ${what}`
             : `${what} ${targets.length === 1 ? "is" : "are"} back on`,
           { id: CANCEL_TOAST_ID },
-        ),
+        );
+      },
       (error: unknown) => {
         toast.error(getCalendarErrorMessage(error), { id: CANCEL_TOAST_ID });
         if (getCalendarErrorCode(error) === "PRECONDITION_FAILED") {
