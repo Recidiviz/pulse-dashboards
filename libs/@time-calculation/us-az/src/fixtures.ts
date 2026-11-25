@@ -1,0 +1,60 @@
+// Recidiviz - a data platform for criminal justice reform
+// Copyright (C) 2026 Recidiviz, Inc.
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+// =============================================================================
+
+import { UsAzResidentSearchResponse, UsAzResidentSummary } from "./types";
+
+/** Synthetic residents for tests. Every value is invented. */
+export const residentSummaryFixture: UsAzResidentSummary = {
+  pseudonymizedId: "fx-az-001",
+  fullName: { givenNames: "Test", surname: "Resident" },
+  adcNumber: "100001",
+  complex: "ASPC-Test",
+  unit: "North unit",
+  calculationStatus: "CALCULATED",
+  earliestRelease: {
+    type: "STP",
+    isDpr: false,
+    label: "Standard transition (STP)",
+    date: "2029-12-10",
+    status: "TENTATIVE",
+    note: "",
+  },
+  reviewReason: "Single count · fixture",
+};
+
+export const secondResidentSummaryFixture: UsAzResidentSummary = {
+  ...residentSummaryFixture,
+  pseudonymizedId: "fx-az-002",
+  fullName: { givenNames: "Other", surname: "Person" },
+  adcNumber: "100002",
+  earliestRelease: {
+    ...residentSummaryFixture.earliestRelease,
+    type: "SED",
+    label: "Sentence expiration (SED)",
+    date: "2027-03-01",
+    status: "PROJECTED_RELEASE",
+  },
+  reviewReason: "Violator · fixture",
+};
+
+export const searchResponseFixture: UsAzResidentSearchResponse = {
+  residents: [residentSummaryFixture, secondResidentSummaryFixture],
+  totalCount: 2,
+  page: 1,
+  pageSize: 10,
+  lastSyncedDate: "2026-11-12",
+};

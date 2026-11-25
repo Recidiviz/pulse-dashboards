@@ -166,6 +166,9 @@
       "~@sentencing/trpc": ["./libs/@sentencing/trpc/src/index.ts"],
       "~@sentencing/trpc-types": ["./libs/@sentencing/trpc-types/src/index.ts"],
       "~@sentencing/trpc/*": ["./libs/@sentencing/trpc/src/*"],
+      "~@time-calculation/us-az": [
+        "./libs/@time-calculation/us-az/src/index.ts"
+      ],
       "~@typesense/client": ["./libs/@typesense/client/src/index.ts"],
       "~auth": ["./libs/auth/src/index.ts"],
       "~auth-utils": ["./libs/auth-utils/src/index.ts"],
