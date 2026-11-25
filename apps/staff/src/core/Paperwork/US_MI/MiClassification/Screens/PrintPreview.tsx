@@ -50,6 +50,7 @@ import {
   PreviewNotesBox,
   QuestionNotesIndent,
   QuestionRow,
+  ScoreBox,
   SubtotalRow,
   TableCell,
 } from "./PreviewStyle";
@@ -137,6 +138,11 @@ function questionBlocks({
   ];
 }
 
+/** Returns the letter that labels the score at index, so 0 is "A". */
+function scoreLetter(index: number): string {
+  return String.fromCharCode("A".charCodeAt(0) + index);
+}
+
 /** Returns the printable blocks of the form, in order. */
 function formBlocks(
   summary: UsMiClassificationSummary,
@@ -157,6 +163,17 @@ function formBlocks(
     "Supervisor reviewing": "",
     "Assessed work unit": details.workUnit,
   };
+
+  // The section subtotals are A, B, C and so on, and the total takes the next
+  // letter, so a form with three sections prints "Total points [D] = A + B + C".
+  // Currently, as set up, when there are no subtotals, the Total is still labeled as A
+  const sectionLetters = summary.sections.map((_, index) => scoreLetter(index));
+  const totalPointsLabel = (
+    <>
+      Total points <ScoreBox>{scoreLetter(sectionLetters.length)}</ScoreBox>
+      {sectionLetters.length > 0 && ` = ${sectionLetters.join(" + ")}`}
+    </>
+  );
 
   const levelRows = [
     {
@@ -203,7 +220,9 @@ function formBlocks(
                     {Object.entries(section).map(([key, value]) => {
                       return (
                         <TableCell key={key}>
-                          <div>{key}</div>
+                          <div>
+                            {key === "Total points" ? totalPointsLabel : key}
+                          </div>
                           <BoldValue>
                             {value === undefined || value === null
                               ? "None"
@@ -231,7 +250,7 @@ function formBlocks(
     },
   ];
 
-  summary.sections.forEach((section) => {
+  summary.sections.forEach((section, sectionIndex) => {
     section.questions.forEach((question, q_index) => {
       const isFirstInSection = q_index === 0;
       const isLastInSection = q_index === section.questions.length - 1;
@@ -242,10 +261,7 @@ function formBlocks(
         <>
           {isFirstInSection && (
             <>
-              <CenteredSpaceBetweenRow>
-                <SectionTitle>{section.title}</SectionTitle>
-                <div>{section.points} Points</div>
-              </CenteredSpaceBetweenRow>
+              <SectionTitle>{section.title}</SectionTitle>
               <BlackHr />
             </>
           )}
@@ -271,7 +287,9 @@ function formBlocks(
           <BlackHr />
           {isLastInSection && (
             <SubtotalRow>
-              {section.title} subtotal {section.points} pts
+              {section.title} subtotal{" "}
+              <ScoreBox>{scoreLetter(sectionIndex)}</ScoreBox> {section.points}{" "}
+              pts
             </SubtotalRow>
           )}
         </>

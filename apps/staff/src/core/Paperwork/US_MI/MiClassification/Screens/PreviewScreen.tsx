@@ -73,24 +73,27 @@ export const UsMiClassificationPreviewScreen = observer(
     const steps = [
       {
         id: "coms-complete",
-        text: "The current COMS classification screen is complete.",
+        text: "Every field on the classification screen is filled in, up to the True Security Level field.",
+      },
+      {
+        id: "security-level-match",
+        text: "The True Security Level matches the one selected in this tool.",
       },
       {
         id: "departure-d12",
-        text: "True Security Level uses departure reason D12: Classification Pilot Based Departure.",
+        text: 'The Departure Reason is "Classification Pilot Based Departure."',
+      },
+      {
+        id: "actual-level-match",
+        text: "The Actual Placement Level matches the one entered in this tool.",
+      },
+      {
+        id: "waiver-reason-match",
+        text: "The Waiver Reason matches this tool. Either both have the same reason, or both are blank.",
       },
       {
         id: "supervisor-approval",
         text: "The classification has been submitted for supervisor approval in COMS.",
-      },
-      {
-        id: "past-classifications",
-        text: (
-          <>
-            The classification moves to {PAST_CLASSIFICATIONS_TITLE} on{" "}
-            {residentName}’s profile.
-          </>
-        ),
       },
     ];
 
@@ -165,12 +168,14 @@ export const UsMiClassificationPreviewScreen = observer(
               $color={palette.text.primary}
               $fontSize={16}
             >
-              Confirm that the classification has been entered in COMS
+              Before{" "}
+              {usMiCanFinalizeClassification
+                ? "finalizing"
+                : "submitting for supervisor approval"}
+              , confirm that the corresponding non-pilot classification screen
+              has been entered in COMS
             </ClassificationText>
-            <CompletionCardText>
-              The PC enters the classification in COMS. Check that COMS matches
-              the values here, then complete.
-            </CompletionCardText>
+            <CompletionCardText>In COMS, confirm:</CompletionCardText>
             <StepList>
               {steps.map((step, index) => (
                 <StepRow key={step.id}>
@@ -188,14 +193,22 @@ export const UsMiClassificationPreviewScreen = observer(
                 </StepRow>
               ))}
             </StepList>
-            <AfterCompleteHeading>After you complete</AfterCompleteHeading>
+            <AfterCompleteHeading>
+              After{" "}
+              {usMiCanFinalizeClassification
+                ? "you finalize"
+                : "your supervisor finalizes"}
+            </AfterCompleteHeading>
             <AfterCompleteList>
               <li>Answers and overrides are locked.</li>
               <li>
-                The classification moves to {PAST_CLASSIFICATIONS_TITLE} on{" "}
+                This classification moves to {PAST_CLASSIFICATIONS_TITLE} on{" "}
                 {residentName}’s profile.
               </li>
-              <li>You can still download the form.</li>
+              <li>
+                You can still download the form from{" "}
+                {PAST_CLASSIFICATIONS_TITLE} at any time.
+              </li>
             </AfterCompleteList>
           </CompletionCardBody>
         </CompletionCard>

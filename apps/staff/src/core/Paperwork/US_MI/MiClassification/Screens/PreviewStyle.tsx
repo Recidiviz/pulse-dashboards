@@ -138,6 +138,13 @@ export const BoldValue = styled.div`
   font-weight: 600;
 `;
 
+export const ScoreBox = styled.span`
+  display: inline-block;
+  padding: 0 4px;
+  border: 1px solid ${palette.text.primary};
+  font-weight: 600;
+`;
+
 export const InfoGrid = styled.div`
   display: grid;
   grid-template-columns: 25% 25% 25% 25%;
@@ -212,5 +219,8 @@ export const PreviewNotesBox = styled(NotesBox)<{
 export const SubtotalRow = styled.div`
   display: flex;
   justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+  margin: 0 5px;
   font-weight: 600;
 `;
