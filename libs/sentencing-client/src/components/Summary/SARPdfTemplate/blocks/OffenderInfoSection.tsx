@@ -22,14 +22,22 @@ import { formatDisplayDate } from "../../../../utils/utils";
 import { GenderToDisplayName } from "../../../CaseDetails/constants";
 import { SARSection } from "../../../SARDetails/constants";
 import { shouldShowInSARReport } from "../../../SARDetails/utils";
-import { formattedRace } from "../derive";
+import { formattedRace, sortedCharges } from "../derive";
 import { Chip } from "../primitives/Chip";
-import { UnderlinedHeading } from "../primitives/UnderlinedHeading";
+import { ContinuableSection } from "../primitives/ContinuableSection";
+import {
+  ContinuedUnderlinedHeading,
+  UnderlinedHeading,
+} from "../primitives/UnderlinedHeading";
 import { useSAR } from "../SARContext";
 import type { PdfStyle } from "../SARPdfTemplate.types";
 import { space } from "../tokens";
 import { valueOrDash as v } from "../utils";
+import { OffenseBlock } from "./OffenseBlock";
 
+const SECTION_TITLE = "Offender / Court Information";
+
+/** Client details plus one card per offense. */
 export const OffenderInfoSection: React.FC<{ style?: PdfStyle }> = ({
   style = {},
 }) => {
@@ -37,8 +45,11 @@ export const OffenderInfoSection: React.FC<{ style?: PdfStyle }> = ({
   if (!shouldShowInSARReport(SARSection.CASE_INFORMATION, sar)) return null;
   const gender = sar.client?.gender;
   return (
-    <View style={style}>
-      <UnderlinedHeading>Offender / Court Information</UnderlinedHeading>
+    <ContinuableSection
+      continuedHeading={<ContinuedUnderlinedHeading title={SECTION_TITLE} />}
+      style={style}
+      heading={<UnderlinedHeading>{SECTION_TITLE}</UnderlinedHeading>}
+    >
       <View
         style={{
           flexDirection: "row",
@@ -52,6 +63,11 @@ export const OffenderInfoSection: React.FC<{ style?: PdfStyle }> = ({
         <Chip>Date of Birth: {formatDisplayDate(sar.client?.birthDate)}</Chip>
         <Chip>DOC ID: {v(sar.client?.externalId)}</Chip>
       </View>
-    </View>
+      <View style={{ marginTop: space.blockGap }}>
+        {sortedCharges(sar).map((charge, i) => (
+          <OffenseBlock key={charge.id} charge={charge} index={i} />
+        ))}
+      </View>
+    </ContinuableSection>
   );
 };

@@ -24,7 +24,6 @@ import { HistoricalOutcomeBlock } from "./blocks/HistoricalOutcomeBlock";
 import { KeyConsiderationsBlock } from "./blocks/KeyConsiderationsBlock";
 import { LEARN_MORE_PILL_HEIGHT, LearnMorePill } from "./blocks/LearnMorePill";
 import { OffenderInfoSection } from "./blocks/OffenderInfoSection";
-import { Offenses } from "./blocks/Offenses";
 import { OrasAssessment } from "./blocks/OrasAssessment";
 import { PriorTreatmentSection } from "./blocks/PriorTreatmentSection";
 import { RecommendationAndPlan } from "./blocks/RecommendationAndPlan";
@@ -91,7 +90,6 @@ export const SARPdfTemplate: React.FC<SARPdfTemplateProps> = ({
         <TopHeaderRow style={blockSpacing} />
         <RequestedOfSection style={blockSpacing} />
         <OffenderInfoSection style={blockSpacing} />
-        <Offenses style={blockSpacing} />
         <KeyConsiderationsBlock style={blockSpacing} />
         <DefendantStatement style={blockSpacing} />
         <VictimImpact style={blockSpacing} />

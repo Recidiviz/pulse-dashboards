@@ -19,8 +19,8 @@ import { Text, View } from "@react-pdf/renderer";
 import React from "react";
 
 import type { PdfStyle } from "../SARPdfTemplate.types";
-import { border, color, font, space } from "../tokens";
 import { KeepWithNext } from "./KeepWithNext";
+import { styles } from "./UnderlinedHeading.styles";
 
 /**
  * Primary section heading — uppercase bold title with a 1pt full-width
@@ -36,41 +36,18 @@ export const UnderlinedHeading: React.FC<{
   style?: PdfStyle;
 }> = ({ children, meta, minPresenceAhead, style = {} }) => (
   <KeepWithNext minPresenceAhead={minPresenceAhead}>
-    <View
-      style={[
-        {
-          flexDirection: "row",
-          justifyContent: "space-between",
-          alignItems: "flex-end",
-          paddingBottom: space[4],
-          marginBottom: space[6],
-          borderBottomWidth: border.width.regular,
-          borderBottomColor: color.text.default,
-        },
-        style,
-      ]}
-    >
-      <Text
-        style={{
-          fontSize: font.size.md,
-          fontWeight: font.weight.bold,
-          textTransform: "uppercase",
-          letterSpacing: font.letterSpacing.wide,
-        }}
-      >
-        {children}
-      </Text>
-      {meta ? (
-        <Text
-          style={{
-            fontSize: font.size.base,
-            fontWeight: font.weight.medium,
-            color: color.text.default,
-          }}
-        >
-          {meta}
-        </Text>
-      ) : null}
+    <View style={[styles.row, style]}>
+      <Text style={styles.title}>{children}</Text>
+      {meta ? <Text style={styles.meta}>{meta}</Text> : null}
     </View>
   </KeepWithNext>
+);
+
+/** "{title} Continued..." in the UnderlinedHeading style, for a
+ * ContinuableSection's continuedHeading. Has no hooks or style arrays, so the
+ * render callback can draw it. */
+export const ContinuedUnderlinedHeading = ({ title }: { title: string }) => (
+  <View style={styles.row}>
+    <Text style={styles.title}>{`${title} Continued...`}</Text>
+  </View>
 );

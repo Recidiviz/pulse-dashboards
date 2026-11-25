@@ -26,12 +26,18 @@ import { SARSection } from "../../../SARDetails/constants";
 import { shouldShowInSARReport } from "../../../SARDetails/utils";
 import { docTreatmentGroups } from "../derive";
 import { BoldSubheading } from "../primitives/BoldSubheading";
+import { ContinuableSection } from "../primitives/ContinuableSection";
 import { Paragraph } from "../primitives/Paragraph";
-import { UnderlinedHeading } from "../primitives/UnderlinedHeading";
+import {
+  ContinuedUnderlinedHeading,
+  UnderlinedHeading,
+} from "../primitives/UnderlinedHeading";
 import { useSAR } from "../SARContext";
 import type { PdfStyle } from "../SARPdfTemplate.types";
 import { color, font, space } from "../tokens";
 import { CommunityTreatmentTable } from "./CommunityTreatmentTable";
+
+const SECTION_TITLE = "Prior Treatment and Programming History";
 
 export const PriorTreatmentSection: React.FC<{ style?: PdfStyle }> = ({
   style = {},
@@ -55,73 +61,87 @@ export const PriorTreatmentSection: React.FC<{ style?: PdfStyle }> = ({
   // subheading, so it needs room for that heading too.
   const heading = (
     <UnderlinedHeading minPresenceAhead={space.headingBeforeHeadingMinPresence}>
-      Prior Treatment and Programming History
+      {SECTION_TITLE}
     </UnderlinedHeading>
   );
 
-  return (
-    // The DOC block (heading + subheading + tile grid) lands on one page, since
-    // splitting the tile grid mid-column produces an orphan row across the
-    // page break. The community block can run longer than a page, so it
-    // wraps.
-    <View style={style}>
-      {groups.length ? (
-        <View wrap={false}>
-          {heading}
-          <BoldSubheading>
-            Department of Corrections Incarceration Program Completion History
-          </BoldSubheading>
-          <Text>
-            The defendant has participated in the following treatments/programs
-            while previously incarcerated. Records limited to DOC-tracked
-            programming only. This summary does not account for external,
-            private, or non-DOC-affiliated services completed by the defendant.
-          </Text>
+  // The DOC block (heading + subheading + tile grid) lands on one page, since
+  // splitting the tile grid mid-column produces an orphan row across the page
+  // break. The community block can run longer than a page, so it wraps.
+  const openingBlock = groups.length ? (
+    <View wrap={false}>
+      {heading}
+      <BoldSubheading>
+        Department of Corrections Incarceration Program Completion History
+      </BoldSubheading>
+      <Text>
+        The defendant has participated in the following treatments/programs
+        while previously incarcerated. Records limited to DOC-tracked
+        programming only. This summary does not account for external, private,
+        or non-DOC-affiliated services completed by the defendant.
+      </Text>
+      <View
+        style={{
+          flexDirection: "row",
+          gap: space[8],
+          marginTop: space[6],
+        }}
+      >
+        {groups.map((g, gi) => (
           <View
-            style={{ flexDirection: "row", gap: space[8], marginTop: space[6] }}
+            key={gi}
+            style={{
+              flex: 1,
+              backgroundColor: color.surface.section,
+              paddingVertical: space[8],
+              paddingHorizontal: space[10],
+            }}
           >
-            {groups.map((g, gi) => (
+            <Text
+              style={{
+                fontSize: font.size.md,
+                fontWeight: font.weight.bold,
+                marginBottom: space[6],
+              }}
+            >
+              {g.title}
+            </Text>
+            {g.entries.map((e, ei) => (
               <View
-                key={gi}
+                key={ei}
                 style={{
-                  flex: 1,
-                  backgroundColor: color.surface.section,
-                  paddingVertical: space[8],
-                  paddingHorizontal: space[10],
+                  marginBottom: space[6],
+                  fontSize: font.size.base,
                 }}
               >
-                <Text
-                  style={{
-                    fontSize: font.size.md,
-                    fontWeight: font.weight.bold,
-                    marginBottom: space[6],
-                  }}
-                >
-                  {g.title}
-                </Text>
-                {g.entries.map((e, ei) => (
-                  <View
-                    key={ei}
-                    style={{ marginBottom: space[6], fontSize: font.size.base }}
-                  >
-                    {e.date ? <Text>{e.date}</Text> : null}
-                    <Text>{e.name}</Text>
-                  </View>
-                ))}
-                {g.overflowCount > 0 ? (
-                  <Text
-                    style={{ fontSize: font.size.base, fontStyle: "italic" }}
-                  >
-                    and {g.overflowCount} more
-                  </Text>
-                ) : null}
+                {e.date ? <Text>{e.date}</Text> : null}
+                <Text>{e.name}</Text>
               </View>
             ))}
+            {g.overflowCount > 0 ? (
+              <Text
+                style={{
+                  fontSize: font.size.base,
+                  fontStyle: "italic",
+                }}
+              >
+                and {g.overflowCount} more
+              </Text>
+            ) : null}
           </View>
-        </View>
-      ) : (
-        heading
-      )}
+        ))}
+      </View>
+    </View>
+  ) : (
+    heading
+  );
+
+  return (
+    <ContinuableSection
+      continuedHeading={<ContinuedUnderlinedHeading title={SECTION_TITLE} />}
+      style={style}
+      heading={openingBlock}
+    >
       {hasCommunity ? (
         <View style={{ marginTop: space[8] }}>
           <BoldSubheading>Community Treatments and Programming</BoldSubheading>
@@ -143,6 +163,6 @@ export const PriorTreatmentSection: React.FC<{ style?: PdfStyle }> = ({
           ) : null}
         </View>
       ) : null}
-    </View>
+    </ContinuableSection>
   );
 };

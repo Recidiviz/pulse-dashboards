@@ -15,7 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { View } from "@react-pdf/renderer";
 import React from "react";
 
 import { formatLongDate, joinNonEmptyParts } from "../../../../utils/utils";
@@ -28,10 +27,14 @@ import {
 import { SARSection } from "../../../SARDetails/constants";
 import { shouldShowInSARReport } from "../../../SARDetails/utils";
 import { ageAtAssessment as getAgeAtAssessment } from "../derive";
+import { ContinuableSection } from "../primitives/ContinuableSection";
 import { HeadingMeta } from "../primitives/HeadingMeta";
 import { KeepWithNext } from "../primitives/KeepWithNext";
 import { Paragraph } from "../primitives/Paragraph";
-import { UnderlinedHeading } from "../primitives/UnderlinedHeading";
+import {
+  ContinuedUnderlinedHeading,
+  UnderlinedHeading,
+} from "../primitives/UnderlinedHeading";
 import { useActiveFeatureVariants, useSAR } from "../SARContext";
 import type { PdfStyle } from "../SARPdfTemplate.types";
 import { space } from "../tokens";
@@ -107,13 +110,16 @@ export const OrasAssessment: React.FC<{ style?: PdfStyle }> = ({
   );
 
   return (
-    <View style={style}>
-      {heading}
+    <ContinuableSection
+      continuedHeading={<ContinuedUnderlinedHeading title={title} />}
+      style={style}
+      heading={heading}
+    >
       {statement ? <Paragraph>{statement}</Paragraph> : null}
       {noOrasReason ? <Paragraph>{noOrasReason}</Paragraph> : null}
       {domains.map((domain) => (
         <OrasDomainSection key={domain.key} domain={domain} />
       ))}
-    </View>
+    </ContinuableSection>
   );
 };
