@@ -61,10 +61,12 @@ function renderBlock(
     submitAttempted,
     jurisdictionStatus = { status: "ELIGIBLE" },
     readOnly = false,
+    opportunityOverrides = {},
   }: {
     submitAttempted?: boolean;
     jurisdictionStatus?: UsIaEarlyDischargeStatusDetails;
     readOnly?: boolean;
+    opportunityOverrides?: Record<string, unknown>;
   } = {},
 ) {
   (useRootStore as Mock).mockReturnValue({
@@ -83,10 +85,13 @@ function renderBlock(
       latestIconCharge: vi
         .fn()
         .mockReturnValue(
-          jurisdictionStatus.status === "UNKNOWN"
+          !readOnly || jurisdictionStatus.status === "UNKNOWN"
             ? undefined
             : { chargeExternalId: "FECR002891", details: jurisdictionStatus },
         ),
+      chargesByJurisdiction: new Map([["BLACK HAWK", charges]]),
+      isChargeSendable: vi.fn().mockReturnValue(false),
+      ...opportunityOverrides,
     },
   } as unknown as UsIaEarlyDischargeForm;
 
@@ -106,6 +111,161 @@ function renderBlock(
 describe("FormJurisdictionBlock", () => {
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  describe("last report failed", () => {
+    const NOTICE =
+      "BLACK HAWK's last report failed in ICON and needs to be entered by hand. Editing this narrative discards the text from that report.";
+
+    it("warns above a draft's narrative when ICON's latest answer was a failure", () => {
+      renderBlock(
+        [charge("FECR002891")],
+        {},
+        {
+          opportunityOverrides: {
+            latestIconCharge: vi.fn().mockReturnValue({
+              chargeExternalId: "FECR002891",
+              details: {
+                status: "FAILURE",
+                errorMessage: "ATG: charge not found",
+              },
+            }),
+          },
+        },
+      );
+
+      const notice = screen.getByText(NOTICE);
+      expect(screen.getByText("ATG: charge not found")).toBeInTheDocument();
+      expect(notice.closest(".fs-exclude")).not.toBeNull();
+      expect(
+        notice.compareDocumentPosition(screen.getByRole("textbox")) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    it("links the warning to the narrative, so screen readers read it with the field", () => {
+      renderBlock(
+        [charge("FECR002891")],
+        {},
+        {
+          opportunityOverrides: {
+            latestIconCharge: vi.fn().mockReturnValue({
+              chargeExternalId: "FECR002891",
+              details: {
+                status: "FAILURE",
+                errorMessage: "ATG: charge not found",
+              },
+            }),
+          },
+        },
+      );
+
+      const narrative = screen.getByRole("textbox");
+      expect(narrative).toHaveAccessibleDescription(
+        expect.stringContaining(NOTICE),
+      );
+      expect(narrative).toHaveAccessibleDescription(
+        expect.stringContaining("ATG: charge not found"),
+      );
+    });
+
+    it("links both the missing-narrative error and the warning after Submit", () => {
+      renderBlock(
+        [charge("FECR002891")],
+        {},
+        {
+          submitAttempted: true,
+          opportunityOverrides: {
+            latestIconCharge: vi.fn().mockReturnValue({
+              chargeExternalId: "FECR002891",
+              details: { status: "FAILURE" },
+            }),
+          },
+        },
+      );
+
+      const narrative = screen.getByRole("textbox");
+      expect(narrative).toHaveAccessibleDescription(
+        expect.stringContaining("Narrative required for BLACK HAWK"),
+      );
+      expect(narrative).toHaveAccessibleDescription(
+        expect.stringContaining(NOTICE),
+      );
+    });
+
+    it("stays quiet when ICON's latest answer was not a failure", () => {
+      renderBlock(
+        [charge("FECR002891")],
+        {},
+        {
+          opportunityOverrides: {
+            latestIconCharge: vi.fn().mockReturnValue({
+              chargeExternalId: "FECR002891",
+              details: { status: "SUCCESS" },
+            }),
+          },
+        },
+      );
+
+      expect(screen.queryByText(NOTICE)).toBeNull();
+    });
+
+    it("isn't shown on a read-only block, which has its own failure warning", () => {
+      renderBlock(
+        [charge("FECR002891")],
+        {},
+        {
+          jurisdictionStatus: {
+            status: "FAILURE",
+            errorMessage: "ATG: charge not found",
+          },
+          readOnly: true,
+        },
+      );
+
+      expect(screen.queryByText(NOTICE)).toBeNull();
+    });
+  });
+
+  describe("narrative may have changed", () => {
+    it("says so on a read-only block whose jurisdiction still has a charge to send", () => {
+      renderBlock(
+        [charge("FECR002891")],
+        {},
+        {
+          jurisdictionStatus: { status: "FAILURE" },
+          readOnly: true,
+          opportunityOverrides: {
+            isChargeSendable: vi.fn().mockReturnValue(true),
+          },
+        },
+      );
+
+      expect(screen.getByRole("textbox")).toHaveAccessibleDescription(
+        "Narrative text may have changed since submission.",
+      );
+      expect(
+        screen.queryByText("Submitted as written. Not editable at this stage."),
+      ).toBeNull();
+    });
+
+    it("isn't shown for an unknown status, which doesn't show the report went out", () => {
+      renderBlock(
+        [charge("FECR002891")],
+        {},
+        {
+          jurisdictionStatus: { status: "UNKNOWN" },
+          readOnly: true,
+          opportunityOverrides: {
+            isChargeSendable: vi.fn().mockReturnValue(true),
+          },
+        },
+      );
+
+      expect(
+        screen.queryByText("Narrative text may have changed since submission."),
+      ).toBeNull();
+    });
   });
 
   describe("read-only", () => {

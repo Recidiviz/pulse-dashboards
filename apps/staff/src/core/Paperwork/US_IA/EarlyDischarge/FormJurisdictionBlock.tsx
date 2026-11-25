@@ -39,6 +39,7 @@ import { SecureDetailsContent } from "../../../WorkflowsJusticeInvolvedPersonPro
 import { useOpportunityFormContext } from "../../OpportunityFormContext";
 import { useReactiveInput } from "../../utils";
 import { ErrorMessage } from "./ErrorMessage";
+import { IconFailureNotice } from "./IconFailureNotice";
 import { STATUS_DISPLAY } from "./statusDisplay";
 import {
   FieldLabel,
@@ -97,15 +98,16 @@ const StatusLine = styled.span<{ $isError?: boolean }>`
     $isError ? palette.signal.error : palette.slate80};
 `;
 
-// ICON's error text may name the client, so FullStory excludes it.
-const IconError = styled.p.attrs({ className: "fs-exclude" })`
-  ${typography.Sans14}
-  margin: 0 0 0 ${rem(spacing.lg)};
-  color: ${palette.slate80};
-
-  code {
-    color: ${palette.pine1};
-  }
+const FailedReportNotice = styled.div.attrs({ className: "fs-exclude" })`
+  display: flex;
+  flex-direction: column;
+  gap: ${rem(spacing.xs)};
+  margin-top: ${rem(spacing.md)};
+  padding: ${rem(spacing.sm)};
+  border: 1px solid ${statusStyles.RED.borderColor};
+  border-radius: ${rem(4)};
+  background-color: ${statusStyles.RED.backgroundColor};
+  ${hideWhenPrintingStyle}
 `;
 
 const BlockBody = styled.div`
@@ -277,12 +279,42 @@ export const FormJurisdictionBlock = observer(function FormJurisdictionBlock({
     : form.opportunity.jurisdictionStatus(jurisdiction);
   const display = STATUS_DISPLAY[status];
   const statusLine = display.line(date && formatDate(date, "MMM d, yyyy"));
-  // An unknown status doesn't show the submission went out, so it gets no note.
-  const showSubmittedNote = readOnly && status !== "UNKNOWN";
+  // A draft's narrative still holds the text of the jurisdiction's most
+  // recent submission, so warn before it's edited when ICON rejected that one.
+  const latestOutcome = readOnly
+    ? undefined
+    : form.opportunity.latestIconCharge(jurisdiction)?.details;
+  const latestFailure =
+    latestOutcome?.status === "FAILURE" ? latestOutcome : undefined;
+
+  // A read-only block whose jurisdiction still has a charge that could be
+  // sent shares its narrative field with the draft, so the text may have been
+  // edited since it was submitted.
+  const narrativeMayHaveChanged =
+    readOnly &&
+    (form.opportunity.chargesByJurisdiction.get(jurisdiction) ?? []).some(
+      ({ chargeExternalId }) =>
+        form.opportunity.isChargeSendable(chargeExternalId),
+    );
+  let submittedNote: string | undefined;
+  // An unknown status doesn't show the submission went out, so it gets no
+  // note.
+  if (readOnly && status !== "UNKNOWN") {
+    submittedNote = narrativeMayHaveChanged
+      ? "Narrative text may have changed since submission."
+      : "Submitted as written. Not editable at this stage.";
+  }
+  const showSubmittedNote = !!submittedNote;
   const submittedNoteId = `narrative-${slug}-submitted-note`;
-  let narrativeDescribedBy: string | undefined;
-  if (showNarrativeError) narrativeDescribedBy = narrativeErrorId;
-  else if (showSubmittedNote) narrativeDescribedBy = submittedNoteId;
+  const failedNoticeId = `narrative-${slug}-failed-notice`;
+  // Screen readers read the error, note, or warning with the narrative, since
+  // a keyboard user tabs past them into the field. A block shows the note or
+  // the warning, not both, and only a draft block shows the error.
+  const narrativeDescriptionIds = [
+    showNarrativeError && narrativeErrorId,
+    showSubmittedNote ? submittedNoteId : latestFailure && failedNoticeId,
+  ].filter(Boolean);
+  const narrativeDescribedBy = narrativeDescriptionIds.join(" ") || undefined;
 
   return (
     <Block
@@ -312,16 +344,7 @@ export const FormJurisdictionBlock = observer(function FormJurisdictionBlock({
             )}
           </StatusRow>
           {status === "FAILURE" && (
-            <>
-              <ErrorMessage announce={false}>
-                ICON didn&apos;t accept this report. Enter it in ICON by hand.
-              </ErrorMessage>
-              {errorMessage && (
-                <IconError>
-                  <span>ICON error:</span> <code>{errorMessage}</code>
-                </IconError>
-              )}
-            </>
+            <IconFailureNotice errorMessage={errorMessage} />
           )}
         </StatusArea>
       )}
@@ -358,6 +381,14 @@ export const FormJurisdictionBlock = observer(function FormJurisdictionBlock({
             </tbody>
           </ChargeTable>
         </ChargeTableScroller>
+        {latestFailure && (
+          <FailedReportNotice id={failedNoticeId}>
+            <IconFailureNotice
+              message={`${jurisdiction}'s last report failed in ICON and needs to be entered by hand. Editing this narrative discards the text from that report.`}
+              errorMessage={latestFailure.errorMessage}
+            />
+          </FailedReportNotice>
+        )}
         <NarrativeField
           id={narrativeFieldId(jurisdiction)}
           label={NARRATIVE_LABEL}
@@ -377,9 +408,7 @@ export const FormJurisdictionBlock = observer(function FormJurisdictionBlock({
           </NarrativeErrorMessage>
         )}
         {showSubmittedNote && (
-          <SubmittedNote id={submittedNoteId}>
-            Submitted as written. Not editable at this stage.
-          </SubmittedNote>
+          <SubmittedNote id={submittedNoteId}>{submittedNote}</SubmittedNote>
         )}
         <PrintedNarrative>
           <FieldLabel>{NARRATIVE_LABEL}</FieldLabel>

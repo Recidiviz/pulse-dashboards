@@ -405,6 +405,25 @@ describe("selected charges", () => {
       ]);
     });
 
+    test("a jurisdiction with its new charges unchecked shows its latest ICON submission read-only", () => {
+      withStatuses({ "CHARGE-001": "FAILURE" });
+      deselect("CHARGE-002");
+      vi.spyOn(
+        form.opportunity,
+        "latestIconSubmissionChargeIds",
+      ).mockReturnValue(["CHARGE-001"]);
+
+      expect(form.submittedJurisdictions.get("POLK")).toEqual([polk1]);
+      expect(form.selectedChargesByJurisdiction.has("POLK")).toBe(false);
+    });
+
+    test("a jurisdiction with a checked new charge stays a draft", () => {
+      withStatuses({ "CHARGE-001": "FAILURE" });
+
+      expect(form.submittedJurisdictions.has("POLK")).toBe(false);
+      expect(form.selectedChargesByJurisdiction.get("POLK")).toEqual([polk2]);
+    });
+
     test("submittedJurisdictions shows every charge when one has an unknown status", () => {
       withStatuses({ "CHARGE-001": "SUCCESS", "CHARGE-002": "UNKNOWN" });
       vi.spyOn(

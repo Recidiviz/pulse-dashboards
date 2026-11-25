@@ -277,36 +277,42 @@ export class UsIaEarlyDischargeForm extends FormBase<
   }
 
   /**
-   * Returns the jurisdictions with nothing left to send, where every charge
-   * is with ICON or has an unknown status, keeping record order. Each maps to
-   * the charges in its most recent ICON submission, which shows read-only.
+   * Returns the jurisdictions with no charge chosen to send that already sent
+   * something, keeping record order. Each maps to the charges in its most
+   * recent ICON submission, which shows read-only.
    */
   get submittedJurisdictions(): Map<string, UsIaEarlyDischargeCharge[]> {
     const submitted = new Map<string, UsIaEarlyDischargeCharge[]>();
-    this.opportunity.chargesByJurisdiction.forEach((charges, jurisdiction) => {
-      const allLocked = charges.every(({ chargeExternalId }) =>
-        this.isChargeLocked(chargeExternalId),
-      );
-      if (!allLocked) return;
-      // Unknown statuses can't be placed in a submission, so they all show and
-      // the block's status reads unknown. Otherwise the block shows the most
-      // recent submission's charges.
-      const hasUnknown = charges.some(
-        ({ chargeExternalId }) =>
-          this.opportunity.chargeStatus(chargeExternalId) === "UNKNOWN",
-      );
-      const submissionIds = new Set(
-        this.opportunity.latestIconSubmissionChargeIds(jurisdiction),
-      );
-      submitted.set(
-        jurisdiction,
-        hasUnknown
-          ? charges
-          : charges.filter(({ chargeExternalId }) =>
-              submissionIds.has(chargeExternalId),
-            ),
-      );
-    });
+    const selected = this.selectedChargesByJurisdiction;
+    this.opportunity.chargesByJurisdiction.forEach(
+      (allCharges, jurisdiction) => {
+        // A jurisdiction with nothing chosen to send shows what it already
+        // sent, read-only, so its status, narrative and any ICON error stay on
+        // the page even while its new charges are unchecked.
+        const charges = allCharges.filter(({ chargeExternalId }) =>
+          this.isChargeLocked(chargeExternalId),
+        );
+        if (charges.length === 0 || selected.has(jurisdiction)) return;
+        // Unknown statuses can't be placed in a submission, so they all show
+        // and the block's status reads unknown. Otherwise the block shows the
+        // most recent submission's charges.
+        const hasUnknown = charges.some(
+          ({ chargeExternalId }) =>
+            this.opportunity.chargeStatus(chargeExternalId) === "UNKNOWN",
+        );
+        const submissionIds = new Set(
+          this.opportunity.latestIconSubmissionChargeIds(jurisdiction),
+        );
+        submitted.set(
+          jurisdiction,
+          hasUnknown
+            ? charges
+            : charges.filter(({ chargeExternalId }) =>
+                submissionIds.has(chargeExternalId),
+              ),
+        );
+      },
+    );
     return submitted;
   }
 
