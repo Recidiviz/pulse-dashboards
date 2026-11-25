@@ -69,6 +69,11 @@ function createEntry(
   date: string,
   kindCode: string,
   resourceCode: string | null,
+  overrides: {
+    source?: "PATTERN" | "MANUAL";
+    cancelledAt?: Date;
+    cancelledByEmail?: string;
+  } = {},
 ) {
   return testPrismaClient.calendarEntry.create({
     data: {
@@ -81,6 +86,7 @@ function createEntry(
       source: "PATTERN",
       startTime: "08:00",
       ...audit,
+      ...overrides,
     },
   });
 }
@@ -168,7 +174,12 @@ describe("Calendar.usCo.paroleBoard.admin.months.publishPreview", () => {
       month: 9,
       status: "DRAFT",
       revision: 3,
-      counts: { entryDays: 2, entryCount: 3 },
+      counts: {
+        entryDays: 2,
+        entryCount: 3,
+        generatedCount: 3,
+        manualCount: 0,
+      },
       holidayWarnings: [
         {
           entryId: expect.any(String),
@@ -179,6 +190,34 @@ describe("Calendar.usCo.paroleBoard.admin.months.publishPreview", () => {
         },
       ],
       latestPublication: null,
+    });
+  });
+
+  it("splits the counted entries into generated and manual, leaving out cancelled ones", async () => {
+    const client = await initUsCoClient(coEditor);
+    const cancelled = {
+      cancelledAt: new Date("2026-08-30T12:00:00Z"),
+      cancelledByEmail: AUDIT_EMAIL,
+    };
+    await createEntry(seeded, draft.id, "2026-09-21", "HEARING", "SITE_B", {
+      source: "MANUAL",
+    });
+    await createEntry(seeded, draft.id, "2026-09-22", "HEARING", "SITE_B", {
+      source: "MANUAL",
+      ...cancelled,
+    });
+    await createEntry(seeded, draft.id, "2026-09-23", "HEARING", "SITE_B", {
+      ...cancelled,
+    });
+    await addStaffMeeting(client, draft.id, "2026-09-24");
+
+    const { counts } = await preview(client, draft.id);
+
+    expect(counts).toEqual({
+      entryDays: 3,
+      entryCount: 4,
+      generatedCount: 3,
+      manualCount: 1,
     });
   });
 

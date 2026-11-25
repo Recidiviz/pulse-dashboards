@@ -42,7 +42,7 @@ import type {
 } from "../types";
 import {
   compareEntries,
-  computeMonthCounts,
+  computePublishCounts,
   entryInclude,
   entryLabel,
   getHolidaysInMonth,
@@ -150,7 +150,7 @@ export async function getPublishPreview<Kind extends string>(
     month,
     status: "DRAFT",
     revision: row.revision,
-    counts: computeMonthCounts(entries, kinds),
+    counts: computePublishCounts(entries, kinds),
     holidayWarnings: findHolidayEntries(entries, holidays),
     latestPublication: latest
       ? { publishedAt: latest.createdAt, publishedByEmail: latest.actorEmail }

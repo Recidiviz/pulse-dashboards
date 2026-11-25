@@ -142,6 +142,17 @@ export interface MonthCounts {
   entryCount: number;
 }
 
+/**
+ * A month's counts at publish review, with entryCount split by where each
+ * entry came from. generatedCount plus manualCount equals entryCount.
+ */
+export interface PublishCounts extends MonthCounts {
+  /** Counted entries the draft generator created from the patterns. */
+  generatedCount: number;
+  /** Every other counted entry, which today means one an editor added. */
+  manualCount: number;
+}
+
 export type MonthDetail<Kind extends string = string> = MonthSummary & {
   /** In date order, then kind sortOrder, then resource sortOrder. */
   entries: EntryDto<Kind>[];
@@ -268,7 +279,7 @@ export interface PublishPreview<Kind extends string = string> {
   status: "DRAFT";
   /** The client sends this back to months.publish as expectedRevision. */
   revision: number;
-  counts: MonthCounts;
+  counts: PublishCounts;
   holidayWarnings: {
     entryId: string;
     date: IsoDate;

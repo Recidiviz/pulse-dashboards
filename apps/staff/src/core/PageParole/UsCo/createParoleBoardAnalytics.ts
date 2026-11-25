@@ -77,6 +77,8 @@ export function createParoleBoardAnalytics(
       holidayWarningCount,
       isRepublish,
       daysBeforeMonthStart,
+      generatedCount,
+      manualCount,
     }) =>
       analyticsStore.track("frontend.pb_public_calendar_month_published", {
         year,
@@ -86,6 +88,8 @@ export function createParoleBoardAnalytics(
         holidayWarningCount,
         isRepublish,
         daysBeforeMonthStart,
+        generatedCount,
+        manualCount,
       }),
     trackPbPublicCalendarMonthUnpublished: ({ year, month }) =>
       analyticsStore.track("frontend.pb_public_calendar_month_unpublished", {

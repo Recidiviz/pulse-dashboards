@@ -61,6 +61,7 @@ export type {
   MonthListPage,
   MonthStatus,
   MonthSummary,
+  PublishCounts,
   ResourceDto,
   ResourceTypeDto,
   YearMonthOption,

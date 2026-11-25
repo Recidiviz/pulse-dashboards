@@ -101,7 +101,7 @@ describe("createParoleBoardAnalytics", () => {
     },
   );
 
-  it("sends a publish with the month's counts", () => {
+  it("sends a publish with the month's counts and its pattern share", () => {
     const { track, analytics } = setup();
     const metadata = {
       year: 2026,
@@ -111,6 +111,8 @@ describe("createParoleBoardAnalytics", () => {
       holidayWarningCount: 1,
       isRepublish: true,
       daysBeforeMonthStart: 23,
+      generatedCount: 205,
+      manualCount: 7,
     };
 
     analytics.trackPbPublicCalendarMonthPublished(metadata);
@@ -312,6 +314,8 @@ describe("createParoleBoardAnalytics", () => {
           holidayWarningCount: 0,
           isRepublish: false,
           daysBeforeMonthStart: 13,
+          generatedCount: 178,
+          manualCount: 2,
           ...extras,
         }),
     ],

@@ -68,7 +68,7 @@ const preview: PublishPreview = {
   month: 11,
   status: "DRAFT",
   revision: 1,
-  counts: openMonth.counts,
+  counts: { ...openMonth.counts, generatedCount: 1, manualCount: 0 },
   holidayWarnings: [],
   latestPublication: null,
 };

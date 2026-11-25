@@ -239,10 +239,19 @@ describe("PublishMonthModal", () => {
   });
 
   describe("publishing", () => {
-    it("publishes the revision the editor reviewed, then closes, toasts and tracks it once", async () => {
+    it("publishes the revision the editor reviewed, then closes, toasts and tracks it once with the pattern share", async () => {
       const { user, calls, track } = renderModal({
         procedures: {
-          "admin.months.publishPreview": () => publishPreview({ revision: 4 }),
+          "admin.months.publishPreview": () =>
+            publishPreview({
+              revision: 4,
+              counts: {
+                entryDays: 13,
+                entryCount: 37,
+                generatedCount: 35,
+                manualCount: 2,
+              },
+            }),
         },
       });
 
@@ -264,6 +273,8 @@ describe("PublishMonthModal", () => {
         holidayWarningCount: 0,
         isRepublish: false,
         daysBeforeMonthStart: 12,
+        generatedCount: 35,
+        manualCount: 2,
       });
     });
 
@@ -341,7 +352,12 @@ describe("PublishMonthModal", () => {
         .mockReturnValue(
           publishPreview({
             revision: 2,
-            counts: { entryDays: 14, entryCount: 38 },
+            counts: {
+              entryDays: 14,
+              entryCount: 38,
+              generatedCount: 37,
+              manualCount: 1,
+            },
           }),
         );
       const publish = vi

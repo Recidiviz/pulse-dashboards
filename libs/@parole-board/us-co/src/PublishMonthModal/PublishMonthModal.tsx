@@ -78,6 +78,8 @@ function publishedMetadata(
     holidayWarningCount: preview.holidayWarnings.length,
     isRepublish: preview.latestPublication !== null,
     daysBeforeMonthStart: daysBeforeMonthStart(preview, today),
+    generatedCount: preview.counts.generatedCount,
+    manualCount: preview.counts.manualCount,
   };
 }
 

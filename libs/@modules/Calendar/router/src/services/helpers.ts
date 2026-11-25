@@ -33,7 +33,12 @@ import { getDefaultHolidaySource } from "~@modules/Calendar/rules/holidays/defau
 
 import { fromDbDate } from "../db/dates";
 import type { CalendarKind } from "../procedures";
-import type { EntryDto, MonthCounts, MonthSummary } from "../types";
+import type {
+  EntryDto,
+  MonthCounts,
+  MonthSummary,
+  PublishCounts,
+} from "../types";
 
 /**
  * The engine's shared helpers. Every function here takes the calendar's id
@@ -164,22 +169,67 @@ export function compareEntries(a: SortableEntry, b: SortableEntry): number {
 }
 
 /**
+ * The entries a month's counts include: uncancelled entries whose kind has
+ * countsTowardTotal. Cancelled entries don't count, since they won't take
+ * place (Spec D, Counts).
+ */
+function countedEntries<
+  Entry extends { cancelledAt: Date | null; kindId: string },
+>(
+  entries: Entry[],
+  kinds: ReadonlyMap<string, { countsTowardTotal: boolean }>,
+): Entry[] {
+  return entries.filter(
+    (entry) =>
+      kinds.get(entry.kindId)?.countsTowardTotal && entry.cancelledAt === null,
+  );
+}
+
+/** entryDays and entryCount for entries already filtered by countedEntries. */
+function countsOf(counted: { date: Date }[]): MonthCounts {
+  const days = new Set(counted.map((entry) => fromDbDate(entry.date)));
+  return { entryDays: days.size, entryCount: counted.length };
+}
+
+/**
  * Counts the uncancelled entries whose kind has countsTowardTotal, and the
  * distinct dates they fall on (Spec D, Counts). A month with 3 counted entries
  * on 2 dates, 1 cancelled entry and 2 entries of a kind that doesn't count has
- * entryDays 2 and entryCount 3. Cancelled entries don't count, since they
- * won't take place (Spec D, Counts).
+ * entryDays 2 and entryCount 3.
  */
 export function computeMonthCounts(
   entries: { date: Date; cancelledAt: Date | null; kindId: string }[],
   kinds: ReadonlyMap<string, { countsTowardTotal: boolean }>,
 ): MonthCounts {
-  const counted = entries.filter(
-    (entry) =>
-      kinds.get(entry.kindId)?.countsTowardTotal && entry.cancelledAt === null,
-  );
-  const days = new Set(counted.map((entry) => fromDbDate(entry.date)));
-  return { entryDays: days.size, entryCount: counted.length };
+  return countsOf(countedEntries(entries, kinds));
+}
+
+/**
+ * The month's counts, plus how many of the counted entries came from the
+ * patterns. An entry with source PATTERN counts as generated; one with any
+ * other source, which today means MANUAL, counts as manual. Both cover the
+ * entries entryCount covers, so a month with 3 counted entries (2 generated,
+ * 1 manual) and 1 cancelled manual entry has entryCount 3, generatedCount 2
+ * and manualCount 1.
+ */
+export function computePublishCounts(
+  entries: {
+    date: Date;
+    cancelledAt: Date | null;
+    kindId: string;
+    source: Prisma.CalendarEntryGetPayload<true>["source"];
+  }[],
+  kinds: ReadonlyMap<string, { countsTowardTotal: boolean }>,
+): PublishCounts {
+  const counted = countedEntries(entries, kinds);
+  const generatedCount = counted.filter(
+    (entry) => entry.source === "PATTERN",
+  ).length;
+  return {
+    ...countsOf(counted),
+    generatedCount,
+    manualCount: counted.length - generatedCount,
+  };
 }
 
 /** Pads a month or day number to two digits, as in "2026-09-07". */

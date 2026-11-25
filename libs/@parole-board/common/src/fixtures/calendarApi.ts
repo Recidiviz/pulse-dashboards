@@ -106,8 +106,8 @@ export function monthDetail(overrides: Partial<MonthDetail> = {}): MonthDetail {
 
 /**
  * months.publishPreview for the September 2026 draft (see september2026): 13
- * hearing days, 37 hearings, never published and untouched since
- * months.create, with no entry on a holiday.
+ * hearing days, 37 hearings, all generated from the patterns, never published
+ * and untouched since months.create, with no entry on a holiday.
  */
 export function publishPreview(
   overrides: Partial<PublishPreview> = {},
@@ -118,7 +118,12 @@ export function publishPreview(
     month: 9,
     status: "DRAFT",
     revision: 1,
-    counts: { entryDays: 13, entryCount: 37 },
+    counts: {
+      entryDays: 13,
+      entryCount: 37,
+      generatedCount: 37,
+      manualCount: 0,
+    },
     holidayWarnings: [],
     latestPublication: null,
     ...overrides,

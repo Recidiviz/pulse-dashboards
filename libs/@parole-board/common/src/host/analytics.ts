@@ -61,6 +61,8 @@ export interface PbCalendarMovedMetadata extends PbCalendarEntryMetadata {
  * published before, then an editor clicked Edit month to change it.
  * daysBeforeMonthStart counts days from today, in the calendar's timezone, to
  * the 1st of the month, and is negative once the month has started.
+ * generatedCount and manualCount split hearingCount into the hearings the
+ * patterns generated and the rest, so they sum to hearingCount.
  */
 export interface PbCalendarPublishedMetadata {
   year: number;
@@ -70,6 +72,8 @@ export interface PbCalendarPublishedMetadata {
   holidayWarningCount: number;
   isRepublish: boolean;
   daysBeforeMonthStart: number;
+  generatedCount: number;
+  manualCount: number;
 }
 
 /** resourceCode is null for patterns of kinds that have no resource. */

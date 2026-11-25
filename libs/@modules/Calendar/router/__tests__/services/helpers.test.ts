@@ -19,6 +19,7 @@ import { toDbDate } from "../../src/db/dates";
 import {
   compareEntries,
   computeMonthCounts,
+  computePublishCounts,
   entryLabel,
   toMonthSummary,
 } from "../../src/services/helpers";
@@ -115,6 +116,49 @@ describe("computeMonthCounts", () => {
         kinds,
       ),
     ).toEqual({ entryDays: 0, entryCount: 0 });
+  });
+});
+
+describe("computePublishCounts", () => {
+  const kinds = new Map([
+    ["kind-counts", { countsTowardTotal: true }],
+    ["kind-meeting", { countsTowardTotal: false }],
+  ]);
+  const counts = "kind-counts";
+  const meeting = "kind-meeting";
+  const cancelledAt = new Date("2026-08-30T12:00:00Z");
+  const date = toDbDate("2026-09-01");
+
+  it("splits entryCount into generated and manual entries, leaving out cancelled ones and kinds that don't count", () => {
+    const result = computePublishCounts(
+      [
+        { date, cancelledAt: null, kindId: counts, source: "PATTERN" },
+        { date, cancelledAt: null, kindId: counts, source: "PATTERN" },
+        { date, cancelledAt: null, kindId: counts, source: "MANUAL" },
+        { date, cancelledAt, kindId: counts, source: "PATTERN" },
+        { date, cancelledAt, kindId: counts, source: "MANUAL" },
+        { date, cancelledAt: null, kindId: meeting, source: "PATTERN" },
+        { date, cancelledAt: null, kindId: meeting, source: "MANUAL" },
+      ],
+      kinds,
+    );
+
+    expect(result).toEqual({
+      entryDays: 1,
+      entryCount: 3,
+      generatedCount: 2,
+      manualCount: 1,
+    });
+    expect(result.generatedCount + result.manualCount).toBe(result.entryCount);
+  });
+
+  it("is zero for a month with no counted entries", () => {
+    expect(computePublishCounts([], kinds)).toEqual({
+      entryDays: 0,
+      entryCount: 0,
+      generatedCount: 0,
+      manualCount: 0,
+    });
   });
 });
 
