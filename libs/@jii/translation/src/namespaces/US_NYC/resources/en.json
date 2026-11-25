@@ -3,11 +3,11 @@
     "dates": {
       "projectedDischargeDate": {
         "label": "Projected Discharge Date",
-        "description": "The date you are expected to be released. This date counts the good time credit you have now, so it can move if your good time changes. If it doesn't match what your attorney or counselor told you, check with them."
+        "description": "This is the estimated date you are expected to be released. This date counts the good time credit you have now, so the date can move if your good time changes. The exact date of release may be impacted by holidays and weekends. If the date doesn't match what you expect, check with your attorney or social services to confirm the date."
       },
       "sentencedDate": {
         "label": "Sentenced Date",
-        "description": "The date the judge sentenced you."
+        "description": "The date the judge sentenced you. If you are serving multiple sentences, this is the earliest sentenced date from all your cases."
       }
     },
     "general": {
