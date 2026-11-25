@@ -19,6 +19,7 @@ import { TFunction } from "i18next";
 
 import {
   copyFixtureEnglishWithoutDescriptions,
+  copyFixtureEnglishWithScheduledCourtDates,
   prepareUsOzTranslations,
 } from "../../fixtures/copy";
 import {
@@ -160,6 +161,42 @@ describe("DatePresenter", () => {
           "supplemental": undefined,
         }
       `);
+    });
+
+    describe("with copyKey", () => {
+      async function getScheduledCourtDatesPresenter(
+        englishCopy: typeof copyFixtureEnglishWithScheduledCourtDates,
+      ) {
+        const i18n = prepareUsOzTranslations({ englishCopy });
+        await i18n.reloadResources(["en"], ["common"]);
+        const { dates } = getSentenceDatesFixtureData(getDatesWithMissing);
+        return new DatePresenter(
+          dates[0],
+          i18n.getFixedT("en", ["US_OZ", "common"]),
+          undefined,
+          "scheduledCourtDates",
+        );
+      }
+
+      it("shows the section's own missing date message", async () => {
+        presenter = await getScheduledCourtDatesPresenter({
+          ...copyFixtureEnglishWithScheduledCourtDates,
+          scheduledCourtDates: {
+            ...copyFixtureEnglishWithScheduledCourtDates.scheduledCourtDates,
+            dateFormats: { missingDateMessage: "Waiting for update" },
+          },
+        });
+
+        expect(presenter.cardValueText.primary).toBe("Waiting for update");
+      });
+
+      it("falls back to the sentenceDates message when the section has none", async () => {
+        presenter = await getScheduledCourtDatesPresenter(
+          copyFixtureEnglishWithScheduledCourtDates,
+        );
+
+        expect(presenter.cardValueText.primary).toBe("No date on record");
+      });
     });
   });
 

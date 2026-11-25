@@ -15,6 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import { isBefore, startOfToday } from "date-fns";
 import { makeAutoObservable } from "mobx";
 
 import type { UsNycResidentJiiData } from "~@jii/schemas";
@@ -61,6 +62,15 @@ export function docketDateId(docket: Docket, index: number): string {
   return docket.docketNumber ?? `unknown-docket-${index}`;
 }
 
+/**
+ * Returns whether the docket's next court date is before today. A past date
+ * means DOC has not yet received the adjournment, which can take days to
+ * arrive by mail after a virtual hearing, so the date on file is stale.
+ */
+function hasPastCourtDate({ nextCourtDate }: Docket): boolean {
+  return !!nextCourtDate && isBefore(nextCourtDate, startOfToday());
+}
+
 export function hasScheduledCourtDates(data: UsNycResidentJiiData): boolean {
   return data.preSentenceDockets.length > 0;
 }
@@ -73,11 +83,18 @@ export class ScheduledCourtDatesPresenter {
     makeAutoObservable(this, undefined, { autoBind: true });
   }
 
+  private get dockets(): Array<Docket> {
+    return this.stateSpecificData.preSentenceDockets;
+  }
+
   get scheduledCourtDatesData(): SentenceDatesData {
     return {
-      dates: this.stateSpecificData.preSentenceDockets.map((docket, i) => ({
+      dates: this.dockets.map((docket, i) => ({
         id: docketDateId(docket, i),
-        date: docket.nextCourtDate ?? undefined,
+        // Treat past dates like they are missing
+        date: hasPastCourtDate(docket)
+          ? undefined
+          : docket.nextCourtDate ?? undefined,
       })),
     };
   }
@@ -85,7 +102,23 @@ export class ScheduledCourtDatesPresenter {
   // The court dates have no entries in the translation resource, so SentenceDates takes each
   // card's id and label from here instead.
   get dateIdOverride(): DateLabels {
-    return this.stateSpecificData.preSentenceDockets.map((docket, i) => {
+    return this.dockets.map((docket, i) => {
+      const id = docketDateId(docket, i);
+      const label = this.t(($) => $.scheduledCourtDates.nextCourtDateLabel, {
+        docketNumber:
+          docket.docketNumber ??
+          this.t(($) => $.scheduledCourtDates.unknownDocketNumber),
+      });
+      if (hasPastCourtDate(docket)) {
+        return {
+          id,
+          label,
+          description: this.t(
+            ($) => $.scheduledCourtDates.pastCourtDateDescription,
+          ),
+        };
+      }
+
       const courtCode = docket.nextCourtLocation;
       const boroughCode = docket.nextCourtBorough;
       // Courts without a known address map to "" in the resource.
@@ -95,12 +128,8 @@ export class ScheduledCourtDatesPresenter {
         : undefined;
       const context = descriptionContext(docket, Boolean(address));
       return {
-        id: docketDateId(docket, i),
-        label: this.t(($) => $.scheduledCourtDates.nextCourtDateLabel, {
-          docketNumber:
-            docket.docketNumber ??
-            this.t(($) => $.scheduledCourtDates.unknownDocketNumber),
-        }),
+        id,
+        label,
         description: context
           ? this.t(($) => $.scheduledCourtDates.nextCourtDateDescription, {
               context,

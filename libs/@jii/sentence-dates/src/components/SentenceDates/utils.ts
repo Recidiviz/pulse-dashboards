@@ -25,7 +25,7 @@ import { TFn } from "./types";
 
 type SectionCopy = Pick<
   CombinedSentenceDatesResources["sentenceDates"],
-  "dates" | "general" | "toggle"
+  "dates" | "general" | "toggle" | "dateFormats"
 >;
 
 /**

@@ -46,6 +46,15 @@ const docket: UsNycResidentJiiData["preSentenceDockets"][number] = {
 };
 
 describe("UsNycHomePresenter", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 23, 12));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   describe("shouldShowNoDatesBanner", () => {
     it("is true with no dockets and no sentence dates", () => {
       const presenter = new UsNycHomePresenter(true, makeData());
@@ -65,6 +74,18 @@ describe("UsNycHomePresenter", () => {
         true,
         makeData({
           preSentenceDockets: [{ ...docket, nextCourtDate: null }],
+        }),
+      );
+      expect(presenter.shouldShowNoDatesBanner).toBe(false);
+    });
+
+    it("is false with a docket whose court date has passed", () => {
+      const presenter = new UsNycHomePresenter(
+        true,
+        makeData({
+          preSentenceDockets: [
+            { ...docket, nextCourtDate: new Date(2026, 10, 1) },
+          ],
         }),
       );
       expect(presenter.shouldShowNoDatesBanner).toBe(false);

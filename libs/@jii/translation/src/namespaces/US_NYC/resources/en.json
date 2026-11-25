@@ -35,7 +35,7 @@
       "hiddenMessage": "Your dockets are currently hidden"
     },
     "dateFormats": {
-      "missingDateMessage": "No date on file"
+      "missingDateMessage": "Waiting for update"
     },
     "toggle": {
       "hideLabel": "Hide my dockets",
@@ -138,7 +138,8 @@
     "nextCourtDateDescription_timeBorough": "{{time}} in {{borough}}.",
     "hiddenSubHeading": "Docket information is hidden so they don't show on your screen until you choose to see them. Use the switch to show or hide them.",
     "visibleSubHeading": "Court dates can move. Always confirm with your attorney or counselor.",
-    "unknownDocketNumber": "Unknown Docket Number"
+    "unknownDocketNumber": "Unknown Docket Number",
+    "pastCourtDateDescription": "Your next court date has not been updated yet for this docket. If you had a virtual court hearing recently, this information may take several days to update. Please check again later."
   },
   "personalInformation": {
     "dates": {

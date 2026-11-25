@@ -25,7 +25,7 @@ import {
 
 import { SentenceDate, SentenceDateText } from "../../data/types";
 import { TFn } from "./types";
-import { getDateCopy } from "./utils";
+import { getDateCopy, sectionCopy } from "./utils";
 
 export const dateCardModifierClassesEnum = z.enum([
   "DateCard--is-upcoming",
@@ -55,15 +55,17 @@ export class DatePresenter {
     return {
       label,
       description,
-      dateFormatted: t(
-        ($) =>
-          data.date
-            ? $.sentenceDates.dateFormats.dateFormatted
-            : $.sentenceDates.dateFormats.missingDateMessage,
-        {
-          date: data.date,
-        },
-      ),
+      dateFormatted: data.date
+        ? t(($) => $.sentenceDates.dateFormats.dateFormatted, {
+            date: data.date,
+          })
+        : // A section under copyKey may override the message; most don't
+          // define dateFormats at all, so fall back to the sentenceDates copy.
+          t(($) => sectionCopy($, copyKey).dateFormats.missingDateMessage, {
+            defaultValue: t(
+              ($) => $.sentenceDates.dateFormats.missingDateMessage,
+            ),
+          }),
       dateRelative: data.date
         ? (dateDistanceTranslation(
             data.date,

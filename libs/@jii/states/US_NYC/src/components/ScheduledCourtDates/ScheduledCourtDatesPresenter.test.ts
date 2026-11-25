@@ -43,9 +43,67 @@ describe("ScheduledCourtDatesPresenter", () => {
   let t: UsNycTFunction;
 
   beforeEach(async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 23, 12));
     const i18n = createI18nInstance([]);
     await i18n.reloadResources(["en"], ["US_NYC", "common"]);
     t = i18n.getFixedT("en", "US_NYC") as unknown as UsNycTFunction;
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  describe("past court dates", () => {
+    function docket(docketNumber: string, nextCourtDate: Date | null): Docket {
+      return {
+        docketNumber,
+        nextCourtDate,
+        nextCourtTime: null,
+        nextCourtLocation: null,
+        nextCourtBorough: null,
+      };
+    }
+
+    let presenter: ScheduledCourtDatesPresenter;
+
+    beforeEach(() => {
+      presenter = new ScheduledCourtDatesPresenter(
+        makeData([
+          {
+            ...docket("CR-000201-26NY", new Date(2026, 10, 22)),
+            nextCourtTime: "9:00 AM",
+            nextCourtBorough: "K",
+          },
+          docket("CR-000202-26NY", new Date(2026, 10, 23)),
+        ]),
+        t,
+      );
+    });
+
+    it("shows a past date as waiting for an update", () => {
+      expect(presenter.scheduledCourtDatesData.dates[0]).toEqual({
+        id: "CR-000201-26NY",
+        date: undefined,
+      });
+      expect(presenter.dateIdOverride[0]).toEqual({
+        id: "CR-000201-26NY",
+        label: "Scheduled court date for docket: CR-000201-26NY",
+        description:
+          "Your next court date has not been updated yet for this docket. If you had a virtual court hearing recently, this information may take several days to update. Please check again later.",
+      });
+      expect(presenter.hasDockets).toBe(true);
+    });
+
+    it("shows a court date of today as usual", () => {
+      expect(presenter.scheduledCourtDatesData.dates[1]).toEqual({
+        id: "CR-000202-26NY",
+        date: new Date(2026, 10, 23),
+      });
+      expect(presenter.dateIdOverride[1].description).not.toBe(
+        presenter.dateIdOverride[0].description,
+      );
+    });
   });
 
   describe("dockets without a docket number", () => {
