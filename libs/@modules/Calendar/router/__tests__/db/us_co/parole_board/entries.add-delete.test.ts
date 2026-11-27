@@ -679,7 +679,7 @@ describe("Calendar.usCo.paroleBoard.admin.entries.delete", () => {
     const result = await remove(client, entry.id, 1);
 
     expect(result).toMatchObject({
-      deletedEntryId: entry.id,
+      deletedEntryIds: [entry.id],
       monthRevision: 4,
     });
     expect(await entryDates(draft.id)).toEqual(["2026-09-14 HEARING:SITE_A"]);
