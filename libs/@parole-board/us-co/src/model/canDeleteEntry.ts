@@ -19,8 +19,8 @@ import type { EntryDto } from "~@parole-board/common";
 
 /**
  * Whether editors may delete the entry, from its kind's deletable flag in the
- * calendar API. Colorado's entry types make it true for hearings and Full
- * Board and false for Business Meetings, which can only be cancelled.
+ * calendar API. Colorado's entry types make it true for hearings, Full Board
+ * and Business Meetings.
  */
 export function canDeleteEntry(entry: Pick<EntryDto, "kind">): boolean {
   return entry.kind.deletable;
