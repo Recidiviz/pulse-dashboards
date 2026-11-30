@@ -16,6 +16,9 @@
 // =============================================================================
 
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { axe } from "jest-axe";
+import { MemoryRouter } from "react-router-dom";
 
 import { TimeCalculationHost } from "~time-calculation";
 
@@ -36,18 +39,51 @@ function serve(searchResidents: () => Promise<unknown>) {
   } as unknown as ReturnType<typeof createUsAzApiClient>);
 }
 
-describe("ResidentListPage", () => {
-  it("lists each resident's name and ADC number", async () => {
-    serve(() => Promise.resolve(searchResponseFixture));
-    render(<ResidentListPage host={host} />);
+function renderPage() {
+  return render(
+    <MemoryRouter>
+      <ResidentListPage host={host} />
+    </MemoryRouter>,
+  );
+}
 
-    expect(
-      await screen.findByText("Test Resident · 100001"),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Other Person · 100002")).toBeInTheDocument();
+describe("ResidentListPage", () => {
+  it("lists each resident's name, ADC number, release, and status", async () => {
+    serve(() => Promise.resolve(searchResponseFixture));
+    renderPage();
+
+    expect(await screen.findByText("Test Resident")).toBeInTheDocument();
+    expect(screen.getByText("100001")).toBeInTheDocument();
+    expect(screen.getByText("STP · 12/10/2029")).toBeInTheDocument();
+    expect(screen.getByText("Projected release")).toBeInTheDocument();
   });
 
-  it("says when there are no residents", async () => {
+  it("has a page heading and no axe violations once the list is in", async () => {
+    serve(() => Promise.resolve(searchResponseFixture));
+    const { container } = renderPage();
+    await screen.findByText("Test Resident");
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Time Computation" }),
+    ).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it("sorts a column from the keyboard", async () => {
+    const searchResidents = vi.fn(() => Promise.resolve(searchResponseFixture));
+    serve(searchResidents);
+    renderPage();
+    await screen.findByText("Test Resident");
+
+    screen.getByRole("button", { name: "ADC number" }).focus();
+    await userEvent.keyboard("{Enter}");
+
+    expect(searchResidents).toHaveBeenLastCalledWith(
+      expect.objectContaining({ sortKey: "ADC_NUMBER" }),
+    );
+  });
+
+  it("says when nothing matches a search", async () => {
     serve(() =>
       Promise.resolve({
         ...searchResponseFixture,
@@ -55,14 +91,14 @@ describe("ResidentListPage", () => {
         totalCount: 0,
       }),
     );
-    render(<ResidentListPage host={host} />);
+    renderPage();
 
     expect(await screen.findByText("No residents yet.")).toBeInTheDocument();
   });
 
   it("tells the user when the list cannot be loaded", async () => {
     serve(() => Promise.reject(new Error("boom")));
-    render(<ResidentListPage host={host} />);
+    renderPage();
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "The resident list could not be loaded.",

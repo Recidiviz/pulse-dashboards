@@ -1,10 +1,10 @@
 # @time-calculation/us-az
 
-The Arizona Time Comp pages. The staff app will mount this package's routes
+The Arizona Time Comp pages. The staff app mounts `UsAzTimeCalculationRoutes`
 under the shared `timeCalculation` route when the tenant is `US_AZ`; every
 other tenant gets the shared page in `libs/time-calculation`. Today the
-package holds the resident list as a bare list of names, wired into the staff
-app. The docket-style table and a resident's page follow.
+package holds the resident list, laid out like the parole docket. A
+resident's page follows.
 
 ## How it reads data
 

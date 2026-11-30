@@ -24,9 +24,21 @@ import {
   withPresenterManager,
 } from "~hydration-utils";
 import { TimeCalculationHost } from "~time-calculation";
+import useIsMobile from "~utils/react/useIsMobile";
 
 import { createUsAzApiClient } from "../client";
 import { ResidentListPresenter } from "./ResidentListPresenter";
+import { ResidentPagination } from "./ResidentPagination";
+import { ResidentSearchInput } from "./ResidentSearchInput";
+import { ResidentTable } from "./ResidentTable";
+import {
+  FilterBar,
+  HeaderBlock,
+  Message,
+  Subheading,
+  Title,
+  Wrapper,
+} from "./tableStyles";
 
 type Props = { host: TimeCalculationHost };
 
@@ -39,49 +51,63 @@ function usePresenter(
 
 function LoadFailed() {
   return (
-    <p role="alert">
+    <Message role="alert">
       The resident list could not be loaded. Try again in a moment.
-    </p>
+    </Message>
   );
 }
 
 /**
- * The page's title stays up while the list loads or fails. The presenter
+ * The page's header stays up while the list loads or fails. The presenter
  * reports its own errors to Sentry, so the Hydrator does not log them again.
  */
 const PageHydrator: FC<{ children: ReactNode; hydratable: Hydratable }> = ({
   children,
   hydratable,
-}) => (
-  <section>
-    <h1>Time Computation</h1>
-    <HydratorWithoutErrorLogging hydratable={hydratable} fallback={LoadFailed}>
-      {children}
-    </HydratorWithoutErrorLogging>
-  </section>
-);
+}) => {
+  const { isMobile } = useIsMobile(true);
+  return (
+    <Wrapper>
+      <HeaderBlock>
+        <Title $isMobile={isMobile}>Time Computation</Title>
+        <Subheading>
+          Search by name or ADC number to open a sentence calculation.
+        </Subheading>
+      </HeaderBlock>
+      <HydratorWithoutErrorLogging
+        hydratable={hydratable}
+        fallback={LoadFailed}
+      >
+        {children}
+      </HydratorWithoutErrorLogging>
+    </Wrapper>
+  );
+};
 
 /**
- * The Arizona resident list. A bare list of names for now, so the route
- * renders end to end; the docket-style table replaces it.
+ * The Arizona resident list: search by name or ADC number, open a resident's
+ * sentence calculation. Laid out like the parole docket; the page shell
+ * (background, width, nav) comes from the staff app.
  */
 const ManagedComponent = observer(function ResidentListPage({
   presenter,
 }: Props & { presenter: ResidentListPresenter }) {
   const { response } = presenter;
+  const { query } = presenter.request;
   if (!response) return null;
 
   return (
     <>
-      {response.totalCount === 0 && <p>No residents yet.</p>}
-      <ul>
-        {response.residents.map((resident) => (
-          <li key={resident.pseudonymizedId} className="fs-exclude">
-            {resident.fullName.givenNames} {resident.fullName.surname} ·{" "}
-            {resident.adcNumber}
-          </li>
-        ))}
-      </ul>
+      <FilterBar>
+        <ResidentSearchInput onSearch={presenter.setQuery} />
+      </FilterBar>
+      <ResidentTable presenter={presenter} />
+      {response.totalCount === 0 && (
+        <Message>
+          {query ? `No residents match “${query}”.` : "No residents yet."}
+        </Message>
+      )}
+      <ResidentPagination presenter={presenter} />
     </>
   );
 });
