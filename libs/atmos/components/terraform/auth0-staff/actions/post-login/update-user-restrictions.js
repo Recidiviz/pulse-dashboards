@@ -131,8 +131,15 @@ exports.onExecutePostLogin = async (event, api) => {
       const allowedStates = (contents.allowedStates ?? []).map((sc) =>
         sc.toUpperCase(),
       );
+      const isDemoApp =
+        event.client.client_id === event.secrets.DEMO_APP_CLIENT_ID;
+      // The demo app shows US_OZ to every Recidiviz user, and the Pathways
+      // backend rejects US_OZ requests unless allowedStates includes it.
+      if (isDemoApp && !allowedStates.includes("US_OZ")) {
+        allowedStates.push("US_OZ");
+      }
       if (
-        event.client.client_id !== event.secrets.DEMO_APP_CLIENT_ID &&
+        !isDemoApp &&
         (allowedStates.length === 0 ||
           (allowedStates.length === 1 && allowedStates[0] === "US_OZ"))
       ) {
