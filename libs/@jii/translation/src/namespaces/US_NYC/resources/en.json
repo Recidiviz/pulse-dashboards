@@ -147,7 +147,7 @@
         "label": "Commissary Balance",
         "subheading": "(as of {{asOfDate, datetime}})",
         "value": "{{commissaryBalance, currency(USD)}}",
-        "description": "This is the amount available in your commissary account.",
+        "description": "This is the amount available in your commissary account. This balance updates once per day, overnight. If you have commissary transactions within the last 24 hours, they may not be reflected yet.",
         "missingCommissaryBalance": "No Commissary Balance Available"
       },
       "emergencyContact": {
