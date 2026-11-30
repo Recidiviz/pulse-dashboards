@@ -424,6 +424,90 @@ describe("UsIdCaseNotesSection", () => {
       ).not.toBeInTheDocument();
     });
 
+    describe("keyword search", () => {
+      // Notes with contact modes and Atlas's codes for them.
+      const coded = makeNotes(12).map((note, i) => ({
+        ...note,
+        externalId: `92000${i}`,
+        contactTypes: i === 0 ? ["Work History"] : ["Positive"],
+        contactTypeCodes: i === 0 ? ["WRKHST"] : ["POS"],
+        body: i === 0 ? "Missed a work-release shift." : note.body,
+      }));
+
+      function renderCoded() {
+        render(
+          <UsIdCaseNotesSection
+            caseNotes={coded}
+            report={{
+              mode: "EDIT",
+              section: resolveCaseNotes(coded, undefined),
+              onTag: vi.fn(),
+              onUntag: vi.fn(),
+            }}
+          />,
+        );
+      }
+
+      const search = (text: string) =>
+        fireEvent.change(screen.getByLabelText("Keyword search"), {
+          target: { value: text },
+        });
+
+      it("narrows the list to notes matching the search, by text or contact mode", () => {
+        renderCoded();
+
+        search("work-release");
+        expect(
+          screen.getByText("Missed a work-release shift."),
+        ).toBeInTheDocument();
+        expect(screen.queryByText("Body of note 1.")).not.toBeInTheDocument();
+
+        search("work history");
+        expect(
+          screen.getByText("Missed a work-release shift."),
+        ).toBeInTheDocument();
+        expect(screen.queryByText("Body of note 1.")).not.toBeInTheDocument();
+      });
+
+      it("doesn't match a contact-mode code, which the list doesn't show", () => {
+        renderCoded();
+
+        search("wrkhst");
+
+        expect(
+          screen.getByText("No case notes match the search"),
+        ).toBeInTheDocument();
+      });
+
+      it("returns to the first page when the search changes", () => {
+        renderCoded();
+
+        fireEvent.click(screen.getByLabelText("Next page"));
+        expect(screen.getByText("11-12 of 12")).toBeInTheDocument();
+
+        search("body");
+        expect(screen.getByText("1-10 of 11")).toBeInTheDocument();
+      });
+
+      it("says when nothing matches the search", () => {
+        renderCoded();
+
+        search("escape");
+
+        expect(
+          screen.getByText("No case notes match the search"),
+        ).toBeInTheDocument();
+      });
+
+      it("has no search without the report", () => {
+        render(<UsIdCaseNotesSection caseNotes={coded} />);
+
+        expect(
+          screen.queryByLabelText("Keyword search"),
+        ).not.toBeInTheDocument();
+      });
+    });
+
     it("shows tags but no chips in read mode", () => {
       renderWithReport("READ");
 

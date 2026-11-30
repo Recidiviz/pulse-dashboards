@@ -49,7 +49,13 @@ import {
   ParoleSubsectionHeading,
   ParoleSubsectionTitle,
 } from "../ParoleCaseProfileStyles";
+import {
+  SearchIcon,
+  SearchInput,
+  SearchInputWrapper,
+} from "../ParoleListTableParts";
 import { formatDateLong, parseIsoDate } from "../shared";
+import { caseNoteMatchesQuery } from "./caseNoteSearch";
 import { usIdCaseNoteSource } from "./caseNoteSource";
 import { reportLinkButtonStyles } from "./report/reportFieldControls";
 import {
@@ -79,6 +85,14 @@ const HeaderActions = styled.div`
 const PreviewButton = styled.button.attrs({ type: "button" })`
   ${reportLinkButtonStyles}
   text-decoration: underline;
+`;
+
+// Holds the search box and filter above the list with the PHI report.
+const Toolbar = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: ${rem(spacing.md)};
 `;
 
 const NotesFrame = styled.div`
@@ -234,6 +248,8 @@ export function UsIdCaseNotesSection({
     undefined,
   );
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const withReport = report !== undefined;
 
   const notes = useMemo(() => {
     // A count of calendar years, not a duration: subYears lands on the same
@@ -265,7 +281,8 @@ export function UsIdCaseNotesSection({
   // Undefined means no filter yet, which shows everything -- the types are
   // derived from the notes, so there is no full set to seed state with. A note
   // with no contact type has nothing to match on, so the contact type filter
-  // never hides it.
+  // never hides it. The keyword search comes with the PHI report, so the list
+  // without it is unchanged.
   const visibleNotes = useMemo(
     () =>
       notes.filter(
@@ -275,9 +292,10 @@ export function UsIdCaseNotesSection({
             note.contactTypes.length === 0 ||
             note.contactTypes.some((contactType) =>
               activeContactTypes.has(contactType),
-            )),
+            )) &&
+          (!withReport || caseNoteMatchesQuery(note.caseNote, query)),
       ),
-    [notes, activeTypes, activeContactTypes],
+    [notes, activeTypes, activeContactTypes, withReport, query],
   );
 
   const totalPages = Math.ceil(visibleNotes.length / US_ID_NOTES_PER_PAGE);
@@ -288,6 +306,11 @@ export function UsIdCaseNotesSection({
   );
 
   // Any filter change can leave the reader past the end of a shorter list.
+  function applyQuery(text: string) {
+    setQuery(text);
+    setCurrentPage(0);
+  }
+
   function applyTypes(types: Set<string> | undefined) {
     setSelectedTypes(types);
     setCurrentPage(0);
@@ -352,6 +375,20 @@ export function UsIdCaseNotesSection({
     return `Showing case notes from the last ${CASE_NOTE_YEARS} years`;
   };
 
+  const filterMenu = filterGroups.length > 0 && (
+    <UsIdCaseNotesFilter
+      groups={filterGroups}
+      onSelectAll={() => {
+        applyTypes(undefined);
+        applyContactTypes(undefined);
+      }}
+      onClearAll={() => {
+        applyTypes(new Set());
+        applyContactTypes(new Set());
+      }}
+    />
+  );
+
   return (
     <ParoleSubsection>
       <SubsectionHeader>
@@ -367,24 +404,29 @@ export function UsIdCaseNotesSection({
               Preview Selected Notes
             </PreviewButton>
           )}
-          {filterGroups.length > 0 && (
-            <UsIdCaseNotesFilter
-              groups={filterGroups}
-              onSelectAll={() => {
-                applyTypes(undefined);
-                applyContactTypes(undefined);
-              }}
-              onClearAll={() => {
-                applyTypes(new Set());
-                applyContactTypes(new Set());
-              }}
-            />
-          )}
+          {!report && filterMenu}
         </HeaderActions>
       </SubsectionHeader>
+      {report && notes.length > 0 && (
+        <Toolbar>
+          <SearchInputWrapper>
+            <SearchIcon />
+            <SearchInput
+              className="fs-exclude"
+              value={query}
+              onChange={(event) => applyQuery(event.target.value)}
+              placeholder="Keyword search"
+              aria-label="Keyword search"
+            />
+          </SearchInputWrapper>
+          {filterMenu}
+        </Toolbar>
+      )}
       {notes.length > 0 && visibleNotes.length === 0 && (
         <ParoleSubsectionCaption>
-          No case notes match the selected filters
+          {query.trim()
+            ? "No case notes match the search"
+            : "No case notes match the selected filters"}
         </ParoleSubsectionCaption>
       )}
       {visibleNotes.length > 0 && (
