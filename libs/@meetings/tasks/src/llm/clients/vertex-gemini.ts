@@ -17,11 +17,20 @@
 
 import { GoogleGenAI, Part } from "@google/genai";
 import { Storage } from "@google-cloud/storage";
+import { startSpan } from "@sentry/node";
 import { traceable } from "langsmith/traceable";
 import { ZodSchema } from "zod";
 
 import { zodToGeminiResponseSchema } from "~@meetings/tasks/llm/clients/gemini";
 import type { LlmCallMeta } from "~@meetings/tasks/llm/evaluation-store";
+import {
+  GEN_AI_PROVIDER,
+  GenAiCaller,
+  parseGenAiJson,
+  recordGenAiValidationFailure,
+  recordVertexResponse,
+  vertexOutputTokens,
+} from "~@meetings/tasks/llm/metrics";
 
 /** The model the LLM judges run on. */
 export const VERTEX_JUDGE_MODEL = "gemini-3.8-flash";
@@ -29,6 +38,8 @@ export const VERTEX_JUDGE_MODEL = "gemini-3.8-flash";
 // Vertex serves Gemini 3.x only from the "us" and "global" multi-regions, not
 // from regional endpoints such as us-central1.
 const DEFAULT_VERTEX_LOCATION = "us";
+
+const TEMPERATURE = 1;
 
 /**
  * Returns a Gemini client that calls Vertex AI in GOOGLE_CLOUD_PROJECT.
@@ -60,6 +71,7 @@ export type VertexGenerateContentOptions<T extends ZodSchema> = {
   tracingEnabled?: boolean;
   /** Called once the provider responds, before the response is parsed. */
   onCall?: (call: LlmCallMeta) => void;
+  caller?: GenAiCaller;
 };
 
 const generateVertexContentInternal = async <T extends ZodSchema>({
@@ -70,39 +82,58 @@ const generateVertexContentInternal = async <T extends ZodSchema>({
   modelName = VERTEX_JUDGE_MODEL,
   timeout,
   onCall,
+  caller,
 }: VertexGenerateContentOptions<T>): Promise<T["_output"]> => {
-  const startedAt = Date.now();
-  const response = await client.models.generateContent({
-    model: modelName,
-    contents: typeof parts === "string" ? parts : [{ role: "user", parts }],
-    config: {
-      systemInstruction,
-      // Google recommends the default temperature of 1 for Gemini 3 models;
-      // lower values can cause looping or worse reasoning.
-      temperature: 1,
-      responseMimeType: "application/json",
-      responseJsonSchema: zodToGeminiResponseSchema(schema),
-      ...(timeout !== undefined ? { httpOptions: { timeout } } : {}),
+  return startSpan(
+    {
+      op: "gen_ai.chat",
+      name: `chat ${modelName}`,
+      attributes: {
+        "gen_ai.provider.name": GEN_AI_PROVIDER.VERTEX_AI,
+        "gen_ai.operation.name": "chat",
+        "gen_ai.request.model": modelName,
+        "gen_ai.request.temperature": TEMPERATURE,
+        "meetings.llm.caller": caller ?? "unknown",
+        "meetings.llm.multimodal": typeof parts !== "string",
+        ...(timeout !== undefined
+          ? { "meetings.llm.request_timeout_ms": timeout }
+          : {}),
+      },
     },
-  });
-  const usage = response.usageMetadata;
-  onCall?.({
-    model: modelName,
-    inputTokens: usage?.promptTokenCount,
-    // The total includes thinking tokens, which candidatesTokenCount leaves out
-    outputTokens:
-      usage?.totalTokenCount !== undefined
-        ? usage.totalTokenCount - (usage.promptTokenCount ?? 0)
-        : undefined,
-    latencyMs: Date.now() - startedAt,
-  });
+    async (span) => {
+      const startedAt = Date.now();
+      const response = await client.models.generateContent({
+        model: modelName,
+        contents: typeof parts === "string" ? parts : [{ role: "user", parts }],
+        config: {
+          systemInstruction,
+          // Google recommends the default temperature of 1 for Gemini 3 models;
+          // lower values can cause looping or worse reasoning.
+          temperature: TEMPERATURE,
+          responseMimeType: "application/json",
+          responseJsonSchema: zodToGeminiResponseSchema(schema),
+          ...(timeout !== undefined ? { httpOptions: { timeout } } : {}),
+        },
+      });
+      const usage = response.usageMetadata;
+      onCall?.({
+        model: modelName,
+        inputTokens: usage?.promptTokenCount,
+        outputTokens: vertexOutputTokens(usage),
+        latencyMs: Date.now() - startedAt,
+      });
 
-  const content = response.text;
-  if (content === undefined) {
-    throw new Error("Gemini returned a response with no text");
-  }
+      recordVertexResponse(span, response);
 
-  return schema.parse(JSON.parse(content));
+      const content = response.text;
+      if (content === undefined) {
+        recordGenAiValidationFailure(span, "empty_response");
+        throw new Error("Gemini returned a response with no text");
+      }
+
+      return parseGenAiJson(span, schema, content);
+    },
+  );
 };
 
 const generateVertexContentTraced = traceable(generateVertexContentInternal, {

@@ -44,6 +44,26 @@ import {
   mockVertexGemini as mockGemini,
 } from "~@meetings/tasks/test/setup";
 
+const { mockSpan, startSpan, setMeasurement } = vi.hoisted(() => {
+  const span = { setAttribute: vi.fn(), setStatus: vi.fn(), end: vi.fn() };
+  return {
+    mockSpan: span,
+    startSpan: vi.fn(
+      (_options: unknown, callback: (s: typeof span) => unknown) =>
+        callback(span),
+    ),
+    setMeasurement: vi.fn(),
+  };
+});
+
+vi.mock("@sentry/node", () => ({ startSpan, setMeasurement }));
+
+const spanAttributes = () =>
+  Object.fromEntries(mockSpan.setAttribute.mock.calls);
+
+const measurement = (name: string) =>
+  vi.mocked(setMeasurement).mock.calls.find(([key]) => key === name)?.[1];
+
 const EMPTY_STAFF_FEEDBACK: StaffFeedbackOutput = {
   whatYouDidWell: [],
   growthOpportunities: [],
@@ -1035,6 +1055,241 @@ describe("ProductionPipeline", () => {
         ),
       ).rejects.toThrow();
       expect(postRun).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("Sentry instrumentation", () => {
+    const SHORT_DRAFT: DraftingOutput = {
+      caseNote: "Too short",
+      staffFeedback: EMPTY_STAFF_FEEDBACK,
+    };
+
+    const VALID_DRAFT: DraftingOutput = {
+      caseNote:
+        "EMPLOYMENT: Client reported starting new position as line cook at local restaurant earning $15/hour.\n\nHOUSING: Client remains in stable housing with sister.\n\nACTION ITEMS: Client to provide employment verification at next meeting.".repeat(
+          5,
+        ),
+      staffFeedback: EMPTY_STAFF_FEEDBACK,
+    };
+
+    const EMPTY_EXTRACTION: ExtractionOutput = {
+      actionItems: [],
+      entities: [],
+    };
+
+    beforeEach(() => {
+      vi.clearAllMocks();
+      vi.spyOn(SpecialistCore.prototype, "runExtraction").mockResolvedValue(
+        EMPTY_EXTRACTION,
+      );
+      vi.spyOn(SpecialistCore.prototype, "runVerification").mockResolvedValue(
+        EMPTY_EXTRACTION,
+      );
+    });
+
+    test("wraps the run in an invoke_agent span", async () => {
+      vi.spyOn(SpecialistCore.prototype, "runDrafting").mockResolvedValue(
+        VALID_DRAFT,
+      );
+
+      await new ProductionPipeline(mockPrisma, mockCore).run(
+        mockAgency,
+        mockClient,
+        mockTranscript,
+        "meeting-span",
+      );
+
+      expect(startSpan).toHaveBeenCalledWith(
+        expect.objectContaining({
+          op: "gen_ai.invoke_agent",
+          name: "invoke_agent notetaking",
+          attributes: expect.objectContaining({
+            "gen_ai.operation.name": "invoke_agent",
+            "gen_ai.agent.name": "notetaking",
+            "meetings.notetaking.meeting_id": "meeting-span",
+            "meetings.notetaking.state_code": "US_NE",
+            "meetings.notetaking.pipeline_version": PIPELINE_VERSION,
+            "meetings.notetaking.max_drafting_attempts": 3,
+          }),
+        }),
+        expect.any(Function),
+      );
+    });
+
+    test("records the model experiment variant only when there is one", async () => {
+      vi.spyOn(SpecialistCore.prototype, "runDrafting").mockResolvedValue(
+        VALID_DRAFT,
+      );
+      const pipeline = new ProductionPipeline(mockPrisma, mockCore);
+      const spanOptions = () =>
+        vi.mocked(startSpan).mock.calls.at(-1)?.[0] as {
+          attributes: Record<string, unknown>;
+        };
+
+      await pipeline.run(mockAgency, mockClient, mockTranscript, "meeting-1", {
+        experimentId: "exp-1",
+        variant: "treatment",
+      });
+      expect(spanOptions().attributes).toMatchObject({
+        "meetings.notetaking.model_variant": "treatment",
+      });
+
+      await pipeline.run(mockAgency, mockClient, mockTranscript, "meeting-2");
+      expect(spanOptions().attributes).not.toHaveProperty(
+        "meetings.notetaking.model_variant",
+      );
+    });
+
+    test("counts a clean run as one attempt with no failures", async () => {
+      vi.spyOn(SpecialistCore.prototype, "runDrafting").mockResolvedValue(
+        VALID_DRAFT,
+      );
+
+      await new ProductionPipeline(mockPrisma, mockCore).run(
+        mockAgency,
+        mockClient,
+        mockTranscript,
+        "meeting-clean",
+      );
+
+      expect(measurement("notetaking.drafting.attempts")).toBe(1);
+      expect(measurement("notetaking.drafting.validation_failures")).toBe(0);
+      expect(measurement("notetaking.drafting.call_failures")).toBe(0);
+      expect(spanAttributes()).toMatchObject({
+        "meetings.notetaking.outcome": "success",
+        "meetings.notetaking.extraction.valid": true,
+        "meetings.notetaking.extraction.action_items_count": 0,
+        "meetings.notetaking.verification.succeeded": true,
+      });
+    });
+
+    test("counts drafting retries driven by validation failures", async () => {
+      vi.spyOn(SpecialistCore.prototype, "runDrafting")
+        .mockResolvedValueOnce(SHORT_DRAFT)
+        .mockResolvedValueOnce(SHORT_DRAFT)
+        .mockResolvedValueOnce(VALID_DRAFT);
+
+      await new ProductionPipeline(mockPrisma, mockCore).run(
+        mockAgency,
+        mockClient,
+        mockTranscript,
+        "meeting-retry",
+      );
+
+      expect(measurement("notetaking.drafting.attempts")).toBe(3);
+      expect(measurement("notetaking.drafting.validation_failures")).toBe(2);
+      expect(measurement("notetaking.drafting.call_failures")).toBe(0);
+    });
+
+    test("counts the last attempt's failure even though its draft is accepted", async () => {
+      vi.spyOn(SpecialistCore.prototype, "runDrafting").mockResolvedValue(
+        SHORT_DRAFT,
+      );
+
+      await new ProductionPipeline(mockPrisma, mockCore).run(
+        mockAgency,
+        mockClient,
+        mockTranscript,
+        "meeting-all-invalid",
+      );
+
+      expect(measurement("notetaking.drafting.attempts")).toBe(3);
+      expect(measurement("notetaking.drafting.validation_failures")).toBe(3);
+    });
+
+    test("counts drafting calls that threw separately from ones that failed validation", async () => {
+      vi.spyOn(SpecialistCore.prototype, "runDrafting")
+        .mockRejectedValueOnce(new Error("Drafting timeout"))
+        .mockRejectedValueOnce(new Error("Drafting timeout"))
+        .mockResolvedValueOnce(VALID_DRAFT);
+
+      await new ProductionPipeline(mockPrisma, mockCore).run(
+        mockAgency,
+        mockClient,
+        mockTranscript,
+        "meeting-transient",
+      );
+
+      expect(measurement("notetaking.drafting.attempts")).toBe(3);
+      expect(measurement("notetaking.drafting.call_failures")).toBe(2);
+      expect(measurement("notetaking.drafting.validation_failures")).toBe(0);
+    });
+
+    test("marks verification as failed when the agent reports an error", async () => {
+      vi.spyOn(SpecialistCore.prototype, "runDrafting").mockResolvedValue(
+        VALID_DRAFT,
+      );
+      vi.spyOn(SpecialistCore.prototype, "runVerification").mockImplementation(
+        async (_t, facts, _p, options) => {
+          options?.onError?.(new Error("Gemini timeout"));
+          return facts;
+        },
+      );
+
+      await new ProductionPipeline(mockPrisma, mockCore).run(
+        mockAgency,
+        mockClient,
+        mockTranscript,
+        "meeting-verification-failed",
+      );
+
+      expect(spanAttributes()).toMatchObject({
+        "meetings.notetaking.verification.succeeded": false,
+        "meetings.notetaking.outcome": "success",
+      });
+    });
+
+    test("records a failure by error name, never its message", async () => {
+      vi.spyOn(SpecialistCore.prototype, "runExtraction").mockRejectedValue(
+        new Error("Client disclosed a relapse during the home visit"),
+      );
+
+      await expect(
+        new ProductionPipeline(mockPrisma, mockCore).run(
+          mockAgency,
+          mockClient,
+          mockTranscript,
+          "meeting-failure",
+        ),
+      ).rejects.toThrow();
+
+      expect(spanAttributes()["meetings.notetaking.outcome"]).toBe("failure");
+      expect(spanAttributes()["meetings.notetaking.error_kind"]).toBe("Error");
+      expect(JSON.stringify(spanAttributes())).not.toContain("relapse");
+    });
+
+    test("records the transcript guard's error kind and still marks the run FAILURE", async () => {
+      const shortTranscript: TranscriptInput = {
+        rawText: "Too short",
+        startTime: "2025-01-15T15:00:00.000Z",
+        durationSeconds: 10,
+        poNotes: "",
+      };
+      const updatePipelineRunStatusSpy = vi.spyOn(
+        evaluationStore,
+        "updatePipelineRunStatus",
+      );
+
+      await expect(
+        new ProductionPipeline(mockPrisma, mockCore).run(
+          mockAgency,
+          mockClient,
+          shortTranscript,
+          "meeting-gatekeeper",
+        ),
+      ).rejects.toThrow();
+
+      expect(spanAttributes()).toMatchObject({
+        "meetings.notetaking.transcript.valid": false,
+        "meetings.notetaking.outcome": "failure",
+        "meetings.notetaking.error_kind": "Length",
+      });
+      expect(updatePipelineRunStatusSpy).toHaveBeenCalledWith(
+        mockPrisma,
+        "pipeline-run-123",
+        "FAILURE",
+        expect.anything(),
+      );
     });
   });
 });

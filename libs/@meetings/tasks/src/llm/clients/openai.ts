@@ -15,6 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import { startSpan } from "@sentry/node";
 import { omit } from "lodash-es";
 import OpenAI from "openai";
 import { ChatCompletionMessageParam } from "openai/resources/chat/completions/completions";
@@ -23,6 +24,13 @@ import { ZodSchema } from "zod";
 import { zodToJsonSchema } from "zod-to-json-schema";
 
 import type { LlmCallMeta } from "~@meetings/tasks/llm/evaluation-store";
+import {
+  GEN_AI_PROVIDER,
+  GenAiCaller,
+  parseGenAiJson,
+  recordGenAiValidationFailure,
+  recordOpenAiCompletion,
+} from "~@meetings/tasks/llm/metrics";
 
 type StructuredOutputSchemaOptions = {
   strict: boolean;
@@ -65,6 +73,7 @@ type ZodChatCompletionOptions<T extends ZodSchema> = {
   model: string;
   /** Called once the provider responds, before the response is parsed. */
   onCall?: (call: LlmCallMeta) => void;
+  caller?: GenAiCaller;
 };
 
 export async function completeChatWithZodSchema<T extends ZodSchema>({
@@ -73,28 +82,46 @@ export async function completeChatWithZodSchema<T extends ZodSchema>({
   schema,
   model,
   onCall,
+  caller,
 }: ZodChatCompletionOptions<T>): Promise<T["_output"]> {
-  const startedAt = Date.now();
-  const completion = await client.chat.completions.create({
-    model,
-    messages,
-    response_format: zodToOpenAIStructuredOutputSchema(schema, {
-      strict: true,
-      name: "extraction",
-    }),
-  });
-  onCall?.({
-    model: completion.model,
-    inputTokens: completion.usage?.prompt_tokens,
-    outputTokens: completion.usage?.completion_tokens,
-    latencyMs: Date.now() - startedAt,
-  });
+  return startSpan(
+    {
+      op: "gen_ai.chat",
+      name: `chat ${model}`,
+      attributes: {
+        "gen_ai.provider.name": GEN_AI_PROVIDER.OPENAI,
+        "gen_ai.operation.name": "chat",
+        "gen_ai.request.model": model,
+        "meetings.llm.caller": caller ?? "unknown",
+      },
+    },
+    async (span) => {
+      const startedAt = Date.now();
+      const completion = await client.chat.completions.create({
+        model,
+        messages,
+        response_format: zodToOpenAIStructuredOutputSchema(schema, {
+          strict: true,
+          name: "extraction",
+        }),
+      });
+      onCall?.({
+        model: completion.model,
+        inputTokens: completion.usage?.prompt_tokens,
+        outputTokens: completion.usage?.completion_tokens,
+        latencyMs: Date.now() - startedAt,
+      });
 
-  const content = completion.choices[0]?.message?.content;
-  if (!content) {
-    throw new Error("No response from OpenAI");
-  }
+      recordOpenAiCompletion(span, completion);
 
-  // Parse and validate with Zod
-  return schema.parse(JSON.parse(content));
+      const content = completion.choices[0]?.message?.content;
+      if (!content) {
+        recordGenAiValidationFailure(span, "empty_response");
+        throw new Error("No response from OpenAI");
+      }
+
+      // Parse and validate with Zod
+      return parseGenAiJson(span, schema, content);
+    },
+  );
 }

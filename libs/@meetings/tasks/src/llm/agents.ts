@@ -267,6 +267,7 @@ export class SpecialistCore {
         ],
         model: agency.models.extraction,
         onCall,
+        caller: "extraction",
       });
 
       agentLogger.info("Extraction agent completed", {
@@ -325,6 +326,7 @@ export class SpecialistCore {
         ],
         model: agency.models.drafting,
         onCall,
+        caller: "drafting",
       });
       // Additional outputs aren't stored separately, so fold each one onto
       // caseNote so it shows up wherever caseNote already renders.
@@ -397,6 +399,7 @@ export class SpecialistCore {
         schema: VerificationPayloadSchema,
         tracingEnabled: this.tracingEnabled,
         onCall,
+        caller: "verification",
       });
 
       // Re-attach evidence

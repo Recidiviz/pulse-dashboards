@@ -30,6 +30,23 @@ import {
 import { VerificationPayloadSchema } from "~@meetings/tasks/llm/schemas";
 import { mockVertexGemini as mockGemini } from "~@meetings/tasks/test/setup";
 
+const { mockSpan, startSpan, setMeasurement } = vi.hoisted(() => {
+  const span = { setAttribute: vi.fn(), setStatus: vi.fn(), end: vi.fn() };
+  return {
+    mockSpan: span,
+    startSpan: vi.fn(
+      (_options: unknown, callback: (s: typeof span) => unknown) =>
+        callback(span),
+    ),
+    setMeasurement: vi.fn(),
+  };
+});
+
+vi.mock("@sentry/node", () => ({ startSpan, setMeasurement }));
+
+const spanAttributes = () =>
+  Object.fromEntries(mockSpan.setAttribute.mock.calls);
+
 describe("Vertex Gemini Client", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -377,6 +394,303 @@ describe("Vertex Gemini Client", () => {
           schema: z.object({ test: z.string() }),
         }),
       ).rejects.toThrow("Gemini returned a response with no text");
+    });
+  });
+
+  describe("Sentry instrumentation", () => {
+    const generateContent = vi.mocked(mockGemini.models.generateContent);
+    const schema = z.object({ test: z.string() });
+    const validText = JSON.stringify({ test: "value" });
+
+    function mockResponse(response: Record<string, unknown>) {
+      generateContent.mockResolvedValue(response as never);
+    }
+
+    test("opens a gen_ai.chat span named for the model", async () => {
+      mockResponse({ text: validText });
+
+      await generateVertexContentWithZodSchema({
+        client: mockGemini,
+        systemInstruction: "Test",
+        parts: "Test",
+        schema,
+        caller: "verification",
+      });
+
+      expect(startSpan).toHaveBeenCalledWith(
+        expect.objectContaining({
+          op: "gen_ai.chat",
+          name: "chat gemini-3.8-flash",
+          attributes: expect.objectContaining({
+            "gen_ai.provider.name": "gcp.vertex_ai",
+            "gen_ai.operation.name": "chat",
+            "gen_ai.request.model": "gemini-3.8-flash",
+            "gen_ai.request.temperature": 1,
+            "meetings.llm.caller": "verification",
+            "meetings.llm.multimodal": false,
+          }),
+        }),
+        expect.any(Function),
+      );
+    });
+
+    test("labels an unlabeled call site as unknown", async () => {
+      mockResponse({ text: validText });
+
+      await generateVertexContentWithZodSchema({
+        client: mockGemini,
+        systemInstruction: "Test",
+        parts: "Test",
+        schema,
+      });
+
+      expect(vi.mocked(startSpan).mock.calls[0]?.[0]).toMatchObject({
+        attributes: expect.objectContaining({
+          "meetings.llm.caller": "unknown",
+        }),
+      });
+    });
+
+    test("names the span for a model override", async () => {
+      mockResponse({ text: validText });
+
+      await generateVertexContentWithZodSchema({
+        client: mockGemini,
+        systemInstruction: "Test",
+        parts: "Test",
+        schema,
+        modelName: "gemini-1.5-pro",
+      });
+
+      expect(startSpan).toHaveBeenCalledWith(
+        expect.objectContaining({ name: "chat gemini-1.5-pro" }),
+        expect.any(Function),
+      );
+    });
+
+    test("records the request timeout only when one is set", async () => {
+      mockResponse({ text: validText });
+      await generateVertexContentWithZodSchema({
+        client: mockGemini,
+        systemInstruction: "Test",
+        parts: "Test",
+        schema,
+        timeout: 1_800_000,
+      });
+
+      expect(vi.mocked(startSpan).mock.calls[0]?.[0]).toMatchObject({
+        attributes: expect.objectContaining({
+          "meetings.llm.request_timeout_ms": 1_800_000,
+        }),
+      });
+
+      vi.clearAllMocks();
+      mockResponse({ text: validText });
+      await generateVertexContentWithZodSchema({
+        client: mockGemini,
+        systemInstruction: "Test",
+        parts: "Test",
+        schema,
+      });
+
+      const attributes = (
+        vi.mocked(startSpan).mock.calls[0]?.[0] as {
+          attributes: Record<string, unknown>;
+        }
+      ).attributes;
+      expect(attributes).not.toHaveProperty("meetings.llm.request_timeout_ms");
+    });
+
+    test("flags a multimodal request", async () => {
+      mockResponse({ text: validText });
+
+      await generateVertexContentWithZodSchema({
+        client: mockGemini,
+        systemInstruction: "Test",
+        parts: [
+          { fileData: { mimeType: "audio/mpeg", fileUri: "gs://audio" } },
+          { text: "Compare these transcripts" },
+        ],
+        schema,
+        caller: "evaluator.transcript_comparison",
+      });
+
+      expect(vi.mocked(startSpan).mock.calls[0]?.[0]).toMatchObject({
+        attributes: expect.objectContaining({
+          "meetings.llm.multimodal": true,
+          "meetings.llm.caller": "evaluator.transcript_comparison",
+        }),
+      });
+    });
+
+    test("records token usage including thinking tokens", async () => {
+      mockResponse({
+        text: validText,
+        usageMetadata: {
+          promptTokenCount: 9000,
+          candidatesTokenCount: 400,
+          totalTokenCount: 9528,
+          cachedContentTokenCount: 2000,
+          thoughtsTokenCount: 128,
+        },
+        candidates: [{ finishReason: "STOP" }],
+      });
+
+      await generateVertexContentWithZodSchema({
+        client: mockGemini,
+        systemInstruction: "Test",
+        parts: "Test",
+        schema,
+      });
+
+      // Output tokens include thinking tokens, as OpenAI's completion_tokens include reasoning
+      expect(spanAttributes()).toMatchObject({
+        "gen_ai.usage.input_tokens": 9000,
+        "gen_ai.usage.output_tokens": 528,
+        "gen_ai.usage.total_tokens": 9528,
+        "gen_ai.usage.input_tokens.cached": 2000,
+        "gen_ai.usage.output_tokens.reasoning": 128,
+        "gen_ai.response.finish_reasons": ["STOP"],
+      });
+    });
+
+    test("counts candidate tokens alone as output when there are no thinking tokens", async () => {
+      mockResponse({
+        text: validText,
+        usageMetadata: {
+          promptTokenCount: 9000,
+          candidatesTokenCount: 400,
+          totalTokenCount: 9400,
+        },
+      });
+
+      await generateVertexContentWithZodSchema({
+        client: mockGemini,
+        systemInstruction: "Test",
+        parts: "Test",
+        schema,
+      });
+
+      expect(spanAttributes()["gen_ai.usage.output_tokens"]).toBe(400);
+      expect(Object.keys(spanAttributes())).not.toContain(
+        "gen_ai.usage.output_tokens.reasoning",
+      );
+    });
+
+    test("records the response model and id", async () => {
+      mockResponse({
+        text: validText,
+        modelVersion: "gemini-3.8-flash-001",
+        responseId: "resp-123",
+      });
+
+      await generateVertexContentWithZodSchema({
+        client: mockGemini,
+        systemInstruction: "Test",
+        parts: "Test",
+        schema,
+      });
+
+      expect(spanAttributes()).toMatchObject({
+        "gen_ai.response.model": "gemini-3.8-flash-001",
+        "gen_ai.response.id": "resp-123",
+      });
+    });
+
+    test("records no token or response attributes when the response carries none", async () => {
+      mockResponse({ text: validText });
+
+      await generateVertexContentWithZodSchema({
+        client: mockGemini,
+        systemInstruction: "Test",
+        parts: "Test",
+        schema,
+      });
+
+      expect(Object.keys(spanAttributes())).toEqual([]);
+    });
+
+    test("marks a response with no text as an empty_response", async () => {
+      mockResponse({
+        text: undefined,
+        candidates: [{ finishReason: "SAFETY" }],
+      });
+
+      await expect(
+        generateVertexContentWithZodSchema({
+          client: mockGemini,
+          systemInstruction: "Test",
+          parts: "Test",
+          schema,
+        }),
+      ).rejects.toThrow("Gemini returned a response with no text");
+
+      expect(spanAttributes()).toMatchObject({
+        "gen_ai.response.validation_error": "empty_response",
+        "gen_ai.response.finish_reasons": ["SAFETY"],
+      });
+      expect(mockSpan.setStatus).toHaveBeenCalledWith({
+        code: 2,
+        message: "invalid_argument",
+      });
+    });
+
+    test("marks malformed JSON as a json validation failure", async () => {
+      mockResponse({ text: "not json" });
+
+      await expect(
+        generateVertexContentWithZodSchema({
+          client: mockGemini,
+          systemInstruction: "Test",
+          parts: "Test",
+          schema,
+        }),
+      ).rejects.toThrow();
+
+      expect(spanAttributes()["gen_ai.response.validation_error"]).toBe("json");
+    });
+
+    test("marks a schema mismatch as a validation failure", async () => {
+      mockResponse({ text: JSON.stringify({ wrongField: "x" }) });
+
+      await expect(
+        generateVertexContentWithZodSchema({
+          client: mockGemini,
+          systemInstruction: "Test",
+          parts: "Test",
+          schema,
+        }),
+      ).rejects.toThrow();
+
+      expect(spanAttributes()["gen_ai.response.validation_error"]).toBe(
+        "schema",
+      );
+    });
+
+    test("never puts prompt or model output on the span", async () => {
+      const prompt = "Client disclosed a relapse during the home visit";
+      const output = "Client reported a relapse";
+      mockResponse({ text: JSON.stringify({ test: output }) });
+
+      await generateVertexContentWithZodSchema({
+        client: mockGemini,
+        systemInstruction: prompt,
+        parts: prompt,
+        schema,
+        caller: "verification",
+      });
+
+      const recorded = JSON.stringify([
+        spanAttributes(),
+        vi.mocked(startSpan).mock.calls.map(([options]) => options),
+      ]);
+      expect(recorded).not.toContain(prompt);
+      expect(recorded).not.toContain(output);
+      expect(
+        Object.keys(spanAttributes()).filter((key) =>
+          /messages|prompt|content|transcript|instruction/.test(key),
+        ),
+      ).toEqual([]);
     });
   });
 

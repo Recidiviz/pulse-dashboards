@@ -85,6 +85,7 @@ async function runTranscriptComparisonInternal(
       schema: TranscriptComparisonLlmOutputSchema,
       timeout,
       tracingEnabled,
+      caller: "evaluator.transcript_comparison",
     });
   }
 
@@ -104,6 +105,7 @@ async function runTranscriptComparisonInternal(
     schema: TranscriptQualityOutputSchema,
     timeout,
     tracingEnabled,
+    caller: "evaluator.transcript_quality",
   });
 
   return {
@@ -134,6 +136,7 @@ async function runCaseNoteInternal(
     schema: TextEvaluatorOutputSchema,
     timeout,
     tracingEnabled,
+    caller: "evaluator.case_note",
   });
 }
 
@@ -157,6 +160,7 @@ async function runActionItemsInternal(
     schema: TextEvaluatorOutputSchema,
     timeout,
     tracingEnabled,
+    caller: "evaluator.action_items",
   });
 }
 
@@ -181,6 +185,7 @@ async function runOverallInternal(
     schema: TextEvaluatorOutputSchema,
     timeout,
     tracingEnabled,
+    caller: "evaluator.overall",
   });
 }
 

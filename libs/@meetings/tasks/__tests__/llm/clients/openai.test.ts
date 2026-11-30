@@ -25,6 +25,43 @@ import {
 import { ExtractionOutputSchema } from "~@meetings/tasks/llm/schemas";
 import { mockOpenAI } from "~@meetings/tasks/test/setup";
 
+const { mockSpan, startSpan, setMeasurement } = vi.hoisted(() => {
+  const span = { setAttribute: vi.fn(), setStatus: vi.fn(), end: vi.fn() };
+  return {
+    mockSpan: span,
+    startSpan: vi.fn(
+      (_options: unknown, callback: (s: typeof span) => unknown) =>
+        callback(span),
+    ),
+    setMeasurement: vi.fn(),
+    getActiveSpan: vi.fn(() => span),
+  };
+});
+
+vi.mock("@sentry/node", () => ({ startSpan, setMeasurement }));
+
+const spanAttributes = () =>
+  Object.fromEntries(mockSpan.setAttribute.mock.calls);
+
+const completionWith = (
+  content: string | null,
+  extra: Record<string, unknown> = {},
+) =>
+  ({
+    id: "test-completion",
+    object: "chat.completion",
+    created: Date.now(),
+    model: "gpt-5-mini-2025-08-07",
+    choices: [
+      {
+        index: 0,
+        message: { role: "assistant", content },
+        finish_reason: "stop",
+      },
+    ],
+    ...extra,
+  }) as never;
+
 describe("OpenAI Client", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -388,6 +425,225 @@ describe("OpenAI Client", () => {
       ).rejects.toThrow();
       // The call is still recorded when its output can't be parsed
       expect(onCall).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe("Sentry instrumentation", () => {
+    const schema = z.object({ task: z.string() });
+    const validContent = JSON.stringify({ task: "Bring proof of employment" });
+
+    test("opens a gen_ai.chat span named for the model", async () => {
+      vi.mocked(mockOpenAI.chat.completions.create).mockResolvedValueOnce(
+        completionWith(validContent),
+      );
+
+      await completeChatWithZodSchema({
+        client: mockOpenAI,
+        messages: [{ role: "user", content: "Test" }],
+        schema,
+        model: "gpt-5-mini",
+        caller: "extraction",
+      });
+
+      expect(startSpan).toHaveBeenCalledWith(
+        expect.objectContaining({
+          op: "gen_ai.chat",
+          name: "chat gpt-5-mini",
+          attributes: expect.objectContaining({
+            "gen_ai.provider.name": "openai",
+            "gen_ai.operation.name": "chat",
+            "gen_ai.request.model": "gpt-5-mini",
+            "meetings.llm.caller": "extraction",
+          }),
+        }),
+        expect.any(Function),
+      );
+    });
+
+    test("labels an unlabeled call site as unknown", async () => {
+      vi.mocked(mockOpenAI.chat.completions.create).mockResolvedValueOnce(
+        completionWith(validContent),
+      );
+
+      await completeChatWithZodSchema({
+        client: mockOpenAI,
+        messages: [{ role: "user", content: "Test" }],
+        schema,
+        model: "gpt-5-mini",
+      });
+
+      expect(startSpan).toHaveBeenCalledWith(
+        expect.objectContaining({
+          attributes: expect.objectContaining({
+            "meetings.llm.caller": "unknown",
+          }),
+        }),
+        expect.any(Function),
+      );
+    });
+
+    test("a model override drives both the request and the span name", async () => {
+      vi.mocked(mockOpenAI.chat.completions.create).mockResolvedValueOnce(
+        completionWith(validContent),
+      );
+
+      await completeChatWithZodSchema({
+        client: mockOpenAI,
+        messages: [{ role: "user", content: "Test" }],
+        schema,
+        model: "gpt-5",
+      });
+
+      expect(mockOpenAI.chat.completions.create).toHaveBeenCalledWith(
+        expect.objectContaining({ model: "gpt-5" }),
+      );
+      expect(startSpan).toHaveBeenCalledWith(
+        expect.objectContaining({ name: "chat gpt-5" }),
+        expect.any(Function),
+      );
+    });
+
+    test("records token usage including reasoning tokens", async () => {
+      vi.mocked(mockOpenAI.chat.completions.create).mockResolvedValueOnce(
+        completionWith(validContent, {
+          usage: {
+            prompt_tokens: 4200,
+            completion_tokens: 800,
+            total_tokens: 5000,
+            completion_tokens_details: { reasoning_tokens: 512 },
+            prompt_tokens_details: { cached_tokens: 3000 },
+          },
+        }),
+      );
+
+      await completeChatWithZodSchema({
+        client: mockOpenAI,
+        messages: [{ role: "user", content: "Test" }],
+        schema,
+        model: "gpt-5-mini",
+        caller: "drafting",
+      });
+
+      expect(spanAttributes()).toMatchObject({
+        "gen_ai.usage.input_tokens": 4200,
+        "gen_ai.usage.output_tokens": 800,
+        "gen_ai.usage.total_tokens": 5000,
+        "gen_ai.usage.output_tokens.reasoning": 512,
+        "gen_ai.usage.input_tokens.cached": 3000,
+        "gen_ai.response.model": "gpt-5-mini-2025-08-07",
+      });
+    });
+
+    test("records no token attributes when the response carries no usage", async () => {
+      vi.mocked(mockOpenAI.chat.completions.create).mockResolvedValueOnce(
+        completionWith(validContent),
+      );
+
+      await completeChatWithZodSchema({
+        client: mockOpenAI,
+        messages: [{ role: "user", content: "Test" }],
+        schema,
+        model: "gpt-5-mini",
+      });
+
+      expect(Object.keys(spanAttributes())).not.toContain(
+        "gen_ai.usage.total_tokens",
+      );
+    });
+
+    test("reports token spend even when the completion has no content", async () => {
+      vi.mocked(mockOpenAI.chat.completions.create).mockResolvedValueOnce(
+        completionWith(null, {
+          usage: {
+            prompt_tokens: 4200,
+            completion_tokens: 900,
+            total_tokens: 5100,
+            completion_tokens_details: { reasoning_tokens: 900 },
+          },
+        }),
+      );
+
+      await expect(
+        completeChatWithZodSchema({
+          client: mockOpenAI,
+          messages: [{ role: "user", content: "Test" }],
+          schema,
+          model: "gpt-5-mini",
+        }),
+      ).rejects.toThrow("No response from OpenAI");
+
+      expect(spanAttributes()).toMatchObject({
+        "gen_ai.usage.total_tokens": 5100,
+        "gen_ai.response.validation_error": "empty_response",
+      });
+    });
+
+    test("marks a schema mismatch as a validation failure, not a call failure", async () => {
+      vi.mocked(mockOpenAI.chat.completions.create).mockResolvedValueOnce(
+        completionWith(JSON.stringify({ wrongField: "value" })),
+      );
+
+      await expect(
+        completeChatWithZodSchema({
+          client: mockOpenAI,
+          messages: [{ role: "user", content: "Test" }],
+          schema,
+          model: "gpt-5-mini",
+        }),
+      ).rejects.toThrow();
+
+      expect(spanAttributes()["gen_ai.response.validation_error"]).toBe(
+        "schema",
+      );
+      expect(mockSpan.setStatus).toHaveBeenCalledWith({
+        code: 2,
+        message: "invalid_argument",
+      });
+    });
+
+    test("marks malformed JSON as a json validation failure", async () => {
+      vi.mocked(mockOpenAI.chat.completions.create).mockResolvedValueOnce(
+        completionWith("invalid json {"),
+      );
+
+      await expect(
+        completeChatWithZodSchema({
+          client: mockOpenAI,
+          messages: [{ role: "user", content: "Test" }],
+          schema,
+          model: "gpt-5-mini",
+        }),
+      ).rejects.toThrow();
+
+      expect(spanAttributes()["gen_ai.response.validation_error"]).toBe("json");
+    });
+
+    test("never puts prompt or model output on the span", async () => {
+      const prompt = "Client disclosed a relapse during the home visit";
+      const output = "Client reported a relapse";
+      vi.mocked(mockOpenAI.chat.completions.create).mockResolvedValueOnce(
+        completionWith(JSON.stringify({ task: output })),
+      );
+
+      await completeChatWithZodSchema({
+        client: mockOpenAI,
+        messages: [{ role: "user", content: prompt }],
+        schema,
+        model: "gpt-5-mini",
+        caller: "drafting",
+      });
+
+      const recorded = JSON.stringify([
+        spanAttributes(),
+        vi.mocked(startSpan).mock.calls.map(([options]) => options),
+      ]);
+      expect(recorded).not.toContain(prompt);
+      expect(recorded).not.toContain(output);
+      expect(
+        Object.keys(spanAttributes()).filter((key) =>
+          /messages|prompt|content|transcript/.test(key),
+        ),
+      ).toEqual([]);
     });
   });
 });

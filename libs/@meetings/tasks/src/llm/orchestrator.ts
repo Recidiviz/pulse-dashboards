@@ -24,6 +24,7 @@
  * 3. Verification Agent → finds citations for extracted claims
  */
 
+import { Span, startSpan } from "@sentry/node";
 import { getCurrentRunTree, traceable } from "langsmith/traceable";
 
 import { type AgencyConfig, generateConfigKey } from "~@meetings/config";
@@ -44,6 +45,7 @@ import {
   extractionGuard,
   transcriptGuard,
 } from "~@meetings/tasks/llm/guards";
+import { recordPipelineMetrics } from "~@meetings/tasks/llm/metrics";
 import type { ExperimentAssignment } from "~@meetings/tasks/llm/modelAssignment";
 import { PIPELINE_VERSION } from "~@meetings/tasks/llm/prompts";
 import {
@@ -56,6 +58,13 @@ import {
 } from "~@meetings/tasks/llm/schemas";
 import { isTracingEnabledForState } from "~@meetings/tasks/llm/tracing";
 import { createLogger } from "~server-setup-plugin";
+
+function pipelineErrorKind(error: unknown) {
+  if (error instanceof TranscriptValidationError) {
+    return error.validationErrorType ?? "Transcript";
+  }
+  return error instanceof Error ? error.name : "Unknown";
+}
 
 export class ProductionPipeline {
   private core: SpecialistCore;
@@ -88,16 +97,61 @@ export class ProductionPipeline {
       : this.runPipeline(agency, person, transcript, meetingId, experiment);
   }
 
+  /** runPipelineInSpan inside the Sentry pipeline span */
+  private runPipeline = (
+    agency: AgencyConfig,
+    person: Person,
+    transcript: TranscriptInput,
+    meetingId: string,
+    experiment: ExperimentAssignment,
+  ): Promise<PipelineOutput> =>
+    startSpan(
+      {
+        op: "gen_ai.invoke_agent",
+        name: "invoke_agent notetaking",
+        attributes: {
+          "gen_ai.operation.name": "invoke_agent",
+          "gen_ai.agent.name": "notetaking",
+          "meetings.notetaking.meeting_id": meetingId,
+          "meetings.notetaking.state_code": person.stateCode,
+          "meetings.notetaking.config_version": generateConfigKey(agency),
+          "meetings.notetaking.pipeline_version": PIPELINE_VERSION,
+          "meetings.notetaking.transcript_length": transcript.rawText.length,
+          "meetings.notetaking.transcript_duration_seconds":
+            transcript.durationSeconds ?? 0,
+          "meetings.notetaking.max_drafting_attempts": this.maxDraftingAttempts,
+          ...(experiment.variant
+            ? { "meetings.notetaking.model_variant": experiment.variant }
+            : {}),
+        },
+      },
+      (span) =>
+        this.runPipelineInSpan(
+          span,
+          agency,
+          person,
+          transcript,
+          meetingId,
+          experiment,
+        ),
+    );
+
   /**
    * Internal pipeline execution
    */
-  private runPipeline = async (
+  private runPipelineInSpan = async (
+    span: Span,
     agency: AgencyConfig,
     person: Person,
     transcript: TranscriptInput,
     meetingId: string,
     { experimentId, variant }: ExperimentAssignment,
   ): Promise<PipelineOutput> => {
+    const startedAt = Date.now();
+    let draftingAttempts = 0;
+    let draftingCallFailures = 0;
+    let draftingValidationFailures = 0;
+
     const configVersion = generateConfigKey(agency);
     // Git SHA of the deployed server image; unset in previews and local runs
     const release = process.env["SENTRY_RELEASE"];
@@ -150,6 +204,8 @@ export class ProductionPipeline {
           message: gatekeeperResult.message,
         });
 
+        span.setAttribute("meetings.notetaking.transcript.valid", false);
+
         throw new TranscriptValidationError({
           message: gatekeeperResult.message,
           validationErrorType: gatekeeperResult.errorKind,
@@ -184,7 +240,20 @@ export class ProductionPipeline {
           error_type: extractionResult.errorKind,
           message: extractionResult.message,
         });
+        span.setAttribute(
+          "meetings.notetaking.extraction.error_kind",
+          extractionResult.errorKind ?? "unknown",
+        );
       }
+
+      span.setAttribute(
+        "meetings.notetaking.extraction.valid",
+        extractionResult.valid,
+      );
+      span.setAttribute(
+        "meetings.notetaking.extraction.action_items_count",
+        facts.actionItems.length,
+      );
 
       // Store extraction execution
       await createAgentExecution(this.prisma, {
@@ -211,6 +280,8 @@ export class ProductionPipeline {
           max_retries: this.maxDraftingAttempts,
         });
 
+        draftingAttempts = attempt + 1;
+
         let draft: Awaited<ReturnType<typeof this.core.runDrafting>>;
         let draftingCall: LlmCallMeta | undefined;
         try {
@@ -227,6 +298,9 @@ export class ProductionPipeline {
             attempt: attempt + 1,
             error: e instanceof Error ? e.message : String(e),
           });
+
+          draftingCallFailures++;
+
           // eslint-disable-next-line no-await-in-loop
           await createAgentExecution(this.prisma, {
             pipelineRunId: pipelineRun.id,
@@ -246,6 +320,10 @@ export class ProductionPipeline {
         }
 
         const draftingResult = draftingGuard(DraftingOutputSchema, draft);
+
+        if (!draftingResult.valid) {
+          draftingValidationFailures++;
+        }
 
         // Store each drafting attempt
         // eslint-disable-next-line no-await-in-loop
@@ -286,6 +364,11 @@ export class ProductionPipeline {
         },
       );
 
+      span.setAttribute(
+        "meetings.notetaking.verification.succeeded",
+        verificationError === undefined,
+      );
+
       // Store verification execution. It has no guard, so it's invalid only when the call failed
       // and the facts went through without evidence.
       await createAgentExecution(this.prisma, {
@@ -314,6 +397,14 @@ export class ProductionPipeline {
 
       await updatePipelineRunStatus(this.prisma, pipelineRun.id, "SUCCESS");
 
+      recordPipelineMetrics(span, {
+        outcome: "success",
+        durationMs: Date.now() - startedAt,
+        draftingAttempts,
+        draftingCallFailures,
+        draftingValidationFailures,
+      });
+
       // The last drafting attempt is kept even if invalid, so sanitize for the meeting write
       return sanitizeForPostgres({
         caseNote: finalPayload.caseNote,
@@ -322,6 +413,14 @@ export class ProductionPipeline {
         pipelineRunId: pipelineRun.id,
       });
     } catch (error) {
+      recordPipelineMetrics(span, {
+        outcome: "failure",
+        durationMs: Date.now() - startedAt,
+        draftingAttempts,
+        draftingCallFailures,
+        draftingValidationFailures,
+        errorKind: pipelineErrorKind(error),
+      });
       // Update pipeline run status on any error
       await updatePipelineRunStatus(
         this.prisma,
