@@ -14,6 +14,11 @@
 
 locals {
   snapshotter_ksa = "typesense-snapshotter"
+
+  # Image for the snapshot and compact CronJobs. Both scripts call kubectl, and
+  # debian_component_based is the only Cloud CLI variant that ships it (alpine, slim
+  # and stable do not). The dated tag names one build; the digest is what gets pulled.
+  cloud_cli_image = "gcr.io/google.com/cloudsdktool/google-cloud-cli:594.0.0-debian_component_based-20261119@sha256:3ba97494fe94e74c780453eb97b63c8da176523e6cb622437fd94e77b514cfa3"
 }
 
 # the snapshot/ops workloads impersonate via Workload Identity (no SA keys).
@@ -172,10 +177,8 @@ resource "kubernetes_cron_job_v1" "snapshot" {
             service_account_name = kubernetes_service_account.snapshotter[0].metadata[0].name
             restart_policy       = "Never"
             container {
-              name = "snapshot"
-              # `:stable` and `:slim` don't include kubectl — use the component-based
-              # tag (debian + all components pre-installed: kubectl, python, gsutil, …).
-              image   = "google/cloud-sdk:570.0.0-debian_component_based"
+              name    = "snapshot"
+              image   = local.cloud_cli_image
               command = ["/bin/bash", "-c"]
               args = [
                 <<-EOT
@@ -298,9 +301,9 @@ resource "kubernetes_cron_job_v1" "compact" {
             restart_policy       = "Never"
             container {
               name = "compact"
-              # Needs kubectl (for pod discovery) + curl, so use the same component-based
-              # gcloud image as the snapshot job rather than a curl-only one.
-              image   = "google/cloud-sdk:570.0.0-debian_component_based"
+              # Needs kubectl (for pod discovery) + curl, so use the same image as the
+              # snapshot job rather than a curl-only one.
+              image   = local.cloud_cli_image
               command = ["/bin/bash", "-c"]
               args = [
                 <<-EOT
