@@ -21,10 +21,15 @@ import { rem } from "polished";
 import { useMemo, useState } from "react";
 import styled from "styled-components";
 
-import { ParoleCaseNote } from "~datatypes";
+import { ParoleCaseNote, ParoleReportCaseNoteTag } from "~datatypes";
 import { palette } from "~design-system";
 
-import { CASE_NOTE_YEARS } from "../../../../ParoleStore/report/caseNotes";
+import { ParoleBoardReportMode } from "../../../../ParoleStore/presenters/ParoleBoardReportPresenter";
+import {
+  CASE_NOTE_YEARS,
+  IdentifiedCaseNote,
+  ResolvedCaseNotes,
+} from "../../../../ParoleStore/report/caseNotes";
 import {
   CaseNote,
   CaseNoteModal,
@@ -49,6 +54,7 @@ import {
   UsIdCaseNotesFilter,
   UsIdCaseNotesFilterGroup,
 } from "./UsIdCaseNotesFilter";
+import { UsIdTaggableCaseNote } from "./UsIdTaggableCaseNote";
 
 /** How many notes one page of the list holds. */
 export const US_ID_NOTES_PER_PAGE = 10;
@@ -130,6 +136,8 @@ const NOTE_LABEL_SEPARATOR = " - ";
 type UsIdCaseNote = CaseNote & {
   noteType: string;
   contactTypes: Array<string>;
+  // The note as the profile sent it, which tagging saves a copy of.
+  caseNote: ParoleCaseNote;
 };
 
 /**
@@ -151,8 +159,23 @@ function toCaseNote(note: ParoleCaseNote): UsIdCaseNote {
     contactTypes: note.contactTypes,
     date: parseIsoDate(note.date),
     body: note.body,
+    caseNote: note,
   };
 }
+
+/**
+ * What the case notes list needs to tag notes for the PHI report: the
+ * notes the PHI tagged, and how to save a tag or remove one.
+ */
+export type UsIdCaseNotesReport = {
+  mode: ParoleBoardReportMode;
+  section: ResolvedCaseNotes;
+  onTag: (
+    note: IdentifiedCaseNote,
+    tag: ParoleReportCaseNoteTag,
+  ) => Promise<void>;
+  onUntag: (noteId: string) => Promise<void>;
+};
 
 /**
  * Returns each distinct value in display order, with how many notes carry it.
@@ -181,12 +204,20 @@ function tallyValues(
  * page; each row opens the full text in a modal, since Idaho's notes average
  * a few hundred characters and run into the thousands.
  *
+ * With the PHI report, the PHI tags notes from the list as Facility Notes or
+ * Disciplinary Notes to put them in the report. Each note shows its tag, and
+ * in edit mode, chips to change it. See UsIdTaggableCaseNote.
+ *
  * @param caseNotes - The case's notes.
+ * @param report - The PHI report's Case Notes, or undefined when the profile
+ *   shows no report.
  */
 export function UsIdCaseNotesSection({
   caseNotes,
+  report,
 }: {
   caseNotes?: Array<ParoleCaseNote>;
+  report?: UsIdCaseNotesReport;
 }) {
   const [currentPage, setCurrentPage] = useState(0);
   const [selectedTypes, setSelectedTypes] = useState<Set<string>>();
@@ -294,16 +325,33 @@ export function UsIdCaseNotesSection({
     ({ options }) => options.length > 1,
   );
 
+  // The report keys each tag on the note's Atlas ID.
+  const tagsByNoteId = new Map(
+    report?.section.rows.map((row) => [row.id, row.fields.tag.value]),
+  );
+
+  const caption = () => {
+    if (notes.length === 0) {
+      return `No case notes in the last ${CASE_NOTE_YEARS} years`;
+    }
+    if (report?.mode === "EDIT") {
+      return (
+        "Hover and select a category for notes you'd like to add to the " +
+        `report. Showing case notes from the last ${CASE_NOTE_YEARS} ` +
+        "years only."
+      );
+    }
+    return `Showing case notes from the last ${CASE_NOTE_YEARS} years`;
+  };
+
   return (
     <ParoleSubsection>
       <SubsectionHeader>
         <ParoleSubsectionHeading>
-          <ParoleSubsectionTitle>Case Notes</ParoleSubsectionTitle>
-          <ParoleSubsectionCaption>
-            {notes.length === 0
-              ? `No case notes in the last ${CASE_NOTE_YEARS} years`
-              : `Showing case notes from the last ${CASE_NOTE_YEARS} years`}
-          </ParoleSubsectionCaption>
+          <ParoleSubsectionTitle>
+            {report ? "Recent Case Notes" : "Case Notes"}
+          </ParoleSubsectionTitle>
+          <ParoleSubsectionCaption>{caption()}</ParoleSubsectionCaption>
         </ParoleSubsectionHeading>
         {filterGroups.length > 0 && (
           <UsIdCaseNotesFilter
@@ -328,18 +376,47 @@ export function UsIdCaseNotesSection({
         <>
           <NotesFrame data-testid="us-id-case-notes-list">
             <NotesList>
-              {pageNotes.map((note) => (
-                <UsIdNoteRow
-                  key={note.id}
-                  onClick={() => setSelectedNote(note)}
-                >
-                  <NoteMeta>
-                    <UsIdNoteSource>{note.source}</UsIdNoteSource>
-                    <NoteDate>{formatDateLong(note.date)}</NoteDate>
-                  </NoteMeta>
-                  <ClampedNoteBody>{note.body}</ClampedNoteBody>
-                </UsIdNoteRow>
-              ))}
+              {pageNotes.map((note) => {
+                if (!report) {
+                  return (
+                    <UsIdNoteRow
+                      key={note.id}
+                      onClick={() => setSelectedNote(note)}
+                    >
+                      <NoteMeta>
+                        <UsIdNoteSource>{note.source}</UsIdNoteSource>
+                        <NoteDate>{formatDateLong(note.date)}</NoteDate>
+                      </NoteMeta>
+                      <ClampedNoteBody>{note.body}</ClampedNoteBody>
+                    </UsIdNoteRow>
+                  );
+                }
+                const { externalId } = note.caseNote;
+                return (
+                  <UsIdTaggableCaseNote
+                    key={note.id}
+                    mode={report.mode}
+                    source={note.source}
+                    date={note.date}
+                    body={note.body}
+                    tag={(externalId && tagsByNoteId.get(externalId)) || null}
+                    onOpen={() => setSelectedNote(note)}
+                    // A note without an Atlas note ID can't be tagged, since
+                    // nothing would keep the tag on it.
+                    onSaveTag={
+                      externalId === undefined
+                        ? undefined
+                        : (tag) =>
+                            tag
+                              ? report.onTag(
+                                  { ...note.caseNote, externalId },
+                                  tag,
+                                )
+                              : report.onUntag(externalId)
+                    }
+                  />
+                );
+              })}
             </NotesList>
           </NotesFrame>
           <Pagination

@@ -148,7 +148,13 @@ function InstitutionalHistory({
 
   const report = institutionalHistoryReport(
     mode,
-    { report: { sections }, setFieldValue },
+    {
+      report: { sections },
+      setFieldValue,
+      // Only Case Notes saves rows, and it can't render here.
+      setRowValues: async () => undefined,
+      deleteRow: async () => undefined,
+    },
     caseDetail,
     CONFIG,
   );

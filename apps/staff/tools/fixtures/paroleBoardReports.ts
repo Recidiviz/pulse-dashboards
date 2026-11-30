@@ -22,6 +22,12 @@ import {
   paroleHearingsFixtureByState,
 } from "~datatypes";
 
+import {
+  caseNoteReportRow,
+  IdentifiedCaseNote,
+  identifiedCaseNotes,
+} from "../../src/ParoleStore/report/caseNotes";
+
 // The first US_ID resident on the Parole docket fixture, so the report is for
 // the same hearing the offline docket shows.
 const [hearing] = paroleHearingsFixtureByState.US_ID;
@@ -40,6 +46,54 @@ const atlasSentencingDate = paroleCasesFixtureByState.US_ID[
 const correctedSentencingDate = atlasSentencingDate
   ? format(addDays(parseISO(atlasSentencingDate), 3), "yyyy-MM-dd")
   : "2022-11-21";
+
+// The resident's case notes in the offline case fixture, which the report's
+// Case Notes rows key on.
+const caseNotes = identifiedCaseNotes(
+  paroleCasesFixtureByState.US_ID[hearing.pseudonymizedId].caseNotes,
+);
+
+/** Returns a case note's row as tagging it saves the row. */
+function taggedNote(
+  note: IdentifiedCaseNote | undefined,
+  tag: "FACILITY" | "DISCIPLINARY",
+) {
+  if (!note) throw new Error("Not enough case notes in the fixture");
+  const { id, ...row } = caseNoteReportRow(note);
+  return {
+    [id]: {
+      ...row,
+      fields: {
+        tag: { value: tag, updatedBy: PHI_EMAIL, updatedAt: EDITED_AT },
+      },
+    },
+  };
+}
+
+// Tagged notes that have left the profile, which the report shows from
+// their saved copies. One aged past three years. Atlas struck the other out.
+const agedOutNote: IdentifiedCaseNote = {
+  id: "aged-out",
+  externalId: "909990",
+  type: "Supervision Notes",
+  contactTypes: ["Face to Face"],
+  contactTypeCodes: ["FTF"],
+  date: format(subDays(new Date(), 4 * 365), "yyyy-MM-dd"),
+  body:
+    "Met with the resident to review the case plan. Resident agreed to " +
+    "enroll in the next available cognitive program.",
+};
+const struckOutNote: IdentifiedCaseNote = {
+  id: "struck-out",
+  externalId: "909991",
+  type: "Facility Notes",
+  contactTypes: ["Collateral"],
+  contactTypeCodes: ["COLL"],
+  date: format(subDays(new Date(), 200), "yyyy-MM-dd"),
+  body:
+    "Unit staff reported the resident missed two scheduled work shifts this " +
+    "week.",
+};
 
 /**
  * A US_ID PHI report in progress, for nx offline staff. Offline Parole cases
@@ -206,6 +260,14 @@ export const paroleBoardReportsFixture = {
             updatedBy: PHI_EMAIL,
             updatedAt: EDITED_AT,
           },
+        },
+      },
+      caseNotes: {
+        rows: {
+          ...taggedNote(caseNotes[1], "FACILITY"),
+          ...taggedNote(caseNotes[3], "DISCIPLINARY"),
+          ...taggedNote(agedOutNote, "FACILITY"),
+          ...taggedNote(struckOutNote, "DISCIPLINARY"),
         },
       },
       securityThreatGroup: {

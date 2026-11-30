@@ -25,7 +25,10 @@ import {
   ParoleSectionTitle,
 } from "../ParoleCaseProfileStyles";
 import { ReportLongTextField } from "./report/ReportLongTextField";
-import { UsIdCaseNotesSection } from "./UsIdCaseNotesSection";
+import {
+  UsIdCaseNotesReport,
+  UsIdCaseNotesSection,
+} from "./UsIdCaseNotesSection";
 import {
   UsIdDisciplinaryReportsReport,
   UsIdDisciplinaryReportsSection,
@@ -47,6 +50,7 @@ export type UsIdInstitutionalHistoryReport = {
   workHistory: ResolvedInstitutionalWorkHistory;
   onSaveWorkHistory: (value: string | null) => Promise<void>;
   disciplinaryReports: Omit<UsIdDisciplinaryReportsReport, "mode">;
+  caseNotes: Omit<UsIdCaseNotesReport, "mode">;
   securityThreatGroup: Omit<UsIdStgReport, "mode">;
   healthAssessments: Omit<UsIdHealthAndAssessmentsReport, "mode">;
 };
@@ -54,8 +58,9 @@ export type UsIdInstitutionalHistoryReport = {
 /**
  * US_ID's Institutional History card. The V1 design folds what were four
  * separate cards into this one, as subsections. With the PHI report, the card
- * opens with an Institutional Work History box, and the DORs, Gang/STG, and
- * Health and Assessments subsections show the report's sections.
+ * opens with an Institutional Work History box, the DORs, Gang/STG, and
+ * Health and Assessments subsections show the report's sections, and the PHI
+ * tags case notes to put them in the report.
  *
  * @param caseDetail - The case whose institutional record to show.
  * @param config - Idaho's paroleConfig, for its conduct classification colors
@@ -96,7 +101,10 @@ export function UsIdInstitutionalHistorySection({
         }
         report={report && { mode: report.mode, ...report.disciplinaryReports }}
       />
-      <UsIdCaseNotesSection caseNotes={caseDetail.caseNotes} />
+      <UsIdCaseNotesSection
+        caseNotes={caseDetail.caseNotes}
+        report={report && { mode: report.mode, ...report.caseNotes }}
+      />
       <UsIdStgSection
         stg={caseDetail.stg}
         report={report && { mode: report.mode, ...report.securityThreatGroup }}

@@ -28,6 +28,10 @@ import { MemoryRouter } from "react-router-dom";
 import { paroleCasesFixtureByState } from "~datatypes";
 
 import * as StoreProvider from "../../../../components/StoreProvider";
+import {
+  caseNoteReportRow,
+  identifiedCaseNotes,
+} from "../../../../ParoleStore/report/caseNotes";
 import { RootStore } from "../../../../RootStore";
 import US_ID_CONFIG from "../../../../tenants/US_ID";
 import { PAROLE_SECTION_IDS } from "../../components/shared";
@@ -397,6 +401,39 @@ describe("UsIdParoleCaseProfile with the PHI report", () => {
         "Managed hypertension.",
       );
     });
+  });
+
+  it("saves the tag the PHI picks to the case note's row, with its label and a copy of the note", async () => {
+    render(
+      <MemoryRouter>
+        <UsIdParoleCaseProfile
+          caseDetail={{
+            ...CASE,
+            recordId: "us_id_000001",
+            hearingDate: "2026-12-01",
+          }}
+          config={US_ID_CONFIG.paroleConfig}
+        />
+      </MemoryRouter>,
+    );
+
+    // The list shows the newest note first.
+    const [newest] = identifiedCaseNotes(CASE.caseNotes).sort((a, b) =>
+      b.date.localeCompare(a.date),
+    );
+    const [facilityChip] = await screen.findAllByRole("button", {
+      name: "Facility Notes",
+    });
+    fireEvent.click(facilityChip);
+
+    await waitFor(() =>
+      expect(setParoleBoardReportRowValues).toHaveBeenCalledWith(
+        { recordId: "us_id_000001", reportId: "new_report" },
+        "caseNotes",
+        caseNoteReportRow(newest),
+        { tag: "FACILITY" },
+      ),
+    );
   });
 
   it("saves a cleared sentencing date to the offense's row, with its label", async () => {

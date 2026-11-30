@@ -19,9 +19,13 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { format, subDays } from "date-fns";
 import ReactModal from "react-modal";
 
-import { ParoleCaseNote } from "~datatypes";
+import { CaseNotesInput, ParoleCaseNote } from "~datatypes";
 
-import { UsIdCaseNotesSection } from "../US_ID/UsIdCaseNotesSection";
+import { resolveCaseNotes } from "../../../../ParoleStore/report/caseNotes";
+import {
+  UsIdCaseNotesReport,
+  UsIdCaseNotesSection,
+} from "../US_ID/UsIdCaseNotesSection";
 
 beforeAll(() => {
   ReactModal.setAppElement(document.createElement("div"));
@@ -305,5 +309,106 @@ describe("UsIdCaseNotesSection", () => {
         "button",
       ),
     ).toHaveLength(4);
+  });
+
+  describe("with the PHI report", () => {
+    // Notes with Atlas note IDs, which the report keys tags on.
+    const notes = makeNotes(3).map((note, i) => ({
+      ...note,
+      externalId: `91000${i}`,
+    }));
+    const tagged: CaseNotesInput = {
+      rows: {
+        "910001": {
+          source: "ATLAS",
+          fields: {
+            tag: {
+              value: "DISCIPLINARY",
+              updatedBy: "phi@us_id.gov",
+              updatedAt: new Date(2026, 1, 1),
+            },
+          },
+        },
+      },
+    };
+
+    function renderWithReport(mode: "EDIT" | "READ" = "EDIT") {
+      const report: UsIdCaseNotesReport = {
+        mode,
+        section: resolveCaseNotes(notes, tagged),
+        onTag: vi.fn().mockResolvedValue(undefined),
+        onUntag: vi.fn().mockResolvedValue(undefined),
+      };
+      render(<UsIdCaseNotesSection caseNotes={notes} report={report} />);
+      return report;
+    }
+
+    const rowFor = (body: string) =>
+      screen.getByText(body).closest("button")?.parentElement as HTMLElement;
+
+    it("asks the PHI to tag notes for the report", () => {
+      renderWithReport();
+
+      expect(screen.getByText("Recent Case Notes")).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          "Hover and select a category for notes you'd like to add to the report. Showing case notes from the last 3 years only.",
+        ),
+      ).toBeInTheDocument();
+    });
+
+    it("shows each note's tag from the report", () => {
+      renderWithReport();
+
+      expect(
+        within(rowFor("Body of note 1.")).getByText("Disciplinary"),
+      ).toBeInTheDocument();
+      expect(
+        within(rowFor("Body of note 0.")).queryByText("Disciplinary"),
+      ).not.toBeInTheDocument();
+    });
+
+    it("tags a note with its Atlas note ID", () => {
+      const { onTag } = renderWithReport();
+
+      fireEvent.click(
+        within(rowFor("Body of note 0.")).getByRole("button", {
+          name: "Facility Notes",
+        }),
+      );
+
+      expect(onTag).toHaveBeenCalledWith(
+        expect.objectContaining({
+          externalId: "910000",
+          body: "Body of note 0.",
+        }),
+        "FACILITY",
+      );
+    });
+
+    it("removes a note's tag when the PHI picks it again", () => {
+      const { onUntag } = renderWithReport();
+
+      fireEvent.click(
+        within(rowFor("Body of note 1.")).getByRole("button", {
+          name: "Disciplinary Notes",
+        }),
+      );
+
+      expect(onUntag).toHaveBeenCalledWith("910001");
+    });
+
+    it("shows tags but no chips in read mode", () => {
+      renderWithReport("READ");
+
+      expect(screen.getByText("Recent Case Notes")).toBeInTheDocument();
+      expect(
+        screen.getByText("Showing case notes from the last 3 years"),
+      ).toBeInTheDocument();
+      expect(screen.getByText("Disciplinary")).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Facility Notes" }),
+      ).not.toBeInTheDocument();
+    });
   });
 });

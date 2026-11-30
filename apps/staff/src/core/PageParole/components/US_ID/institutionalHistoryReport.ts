@@ -22,6 +22,10 @@ import {
   ParoleBoardReportPresenter,
 } from "../../../../ParoleStore/presenters/ParoleBoardReportPresenter";
 import {
+  caseNoteReportRow,
+  resolveCaseNotes,
+} from "../../../../ParoleStore/report/caseNotes";
+import {
   resolveDisciplinaryReports,
   resolveHealthAssessments,
   resolveInstitutionalWorkHistory,
@@ -52,10 +56,10 @@ import type { UsIdInstitutionalHistoryReport } from "./UsIdInstitutionalHistoryS
  */
 export function institutionalHistoryReport(
   mode: ParoleBoardReportMode,
-  presenter: {
-    report?: Pick<ParoleBoardReport, "sections">;
-    setFieldValue: ParoleBoardReportPresenter["setFieldValue"];
-  },
+  presenter: { report?: Pick<ParoleBoardReport, "sections"> } & Pick<
+    ParoleBoardReportPresenter,
+    "setFieldValue" | "setRowValues" | "deleteRow"
+  >,
   caseDetail: ParoleCase,
   config: ParoleConfig,
 ): UsIdInstitutionalHistoryReport {
@@ -79,6 +83,12 @@ export function institutionalHistoryReport(
           "residentComments",
           value,
         ),
+    },
+    caseNotes: {
+      section: resolveCaseNotes(caseDetail.caseNotes, sections?.caseNotes),
+      onTag: (note, tag) =>
+        presenter.setRowValues("caseNotes", caseNoteReportRow(note), { tag }),
+      onUntag: (noteId) => presenter.deleteRow("caseNotes", noteId),
     },
     securityThreatGroup: {
       section: resolveSecurityThreatGroup(
