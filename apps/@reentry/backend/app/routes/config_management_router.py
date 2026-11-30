@@ -13,7 +13,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from fastapi.responses import Response
 from fastapi_pagination import Page
 from fastapi_pagination.default import Params as DefaultParams
-from fastapi_pagination.ext.sqlmodel import paginate
+from fastapi_pagination.ext.sqlmodel import apaginate
 from pydantic import Field
 from sqlmodel import select
 
@@ -224,7 +224,7 @@ async def list_assessment_configs(
         status=status,
         query_only=True,
     )
-    return await paginate(session, query, params=BigPageParams())
+    return await apaginate(session, query, params=BigPageParams())
 
 
 @router.get(
@@ -684,7 +684,7 @@ async def list_output_configs(
         status=status,
         query_only=True,
     )
-    return await paginate(session, query, params=BigPageParams())
+    return await apaginate(session, query, params=BigPageParams())
 
 
 @router.get(
@@ -1429,4 +1429,4 @@ async def list_audit_logs(
         to_date=to_date,
         query_only=True,
     )
-    return await paginate(session, query)
+    return await apaginate(session, query)

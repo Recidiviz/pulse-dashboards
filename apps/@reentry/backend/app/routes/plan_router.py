@@ -10,7 +10,7 @@ import structlog
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Response, UploadFile
 from fastapi.responses import StreamingResponse
 from fastapi_pagination import Page
-from fastapi_pagination.ext.sqlmodel import paginate
+from fastapi_pagination.ext.sqlmodel import apaginate
 from pydantic import BaseModel, Field, computed_field
 
 from app.auth.auth_core import get_auth_user_context, get_pseudonymized_id
@@ -208,7 +208,7 @@ async def router_list_plans(
         is_zero_caseload_user=auth_user_context["is_zero_caseload_user"],
     )
     query = await get_plans(session, client_pseudo_id=client_pseudo_id, query_only=True)
-    result = await paginate(session, query)
+    result = await apaginate(session, query)
 
     # Defense-in-depth: reject response if any item belongs to a different client.
     # The query already filters by client_pseudo_id, but this catches regressions
@@ -653,7 +653,7 @@ async def router_list_assets(
         is_zero_caseload_user=auth_user_context["is_zero_caseload_user"],
     )
     query = await get_assets_by_plan_id(session, id, query_only=True)
-    return await paginate(session, query)
+    return await apaginate(session, query)
 
 
 @router.post(

@@ -24,7 +24,7 @@ import structlog
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi_pagination import Page
 from fastapi_pagination.customization import CustomizedPage, UseParamsFields
-from fastapi_pagination.ext.sqlmodel import paginate
+from fastapi_pagination.ext.sqlmodel import apaginate
 from pydantic import BaseModel
 
 from app.auth.auth_core import (
@@ -131,7 +131,7 @@ async def list_ai_personas(
             detail="AI persona management is only available to Recidiviz staff",
         )
     query = await get_all_active_ai_personas(session, query_only=True)
-    return await paginate(session, query)
+    return await apaginate(session, query)
 
 
 @router.get(

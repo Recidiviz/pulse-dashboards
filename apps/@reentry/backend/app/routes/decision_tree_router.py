@@ -3,7 +3,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi_pagination import Page
-from fastapi_pagination.ext.sqlmodel import paginate
+from fastapi_pagination.ext.sqlmodel import apaginate
 from pydantic import BaseModel, ConfigDict, field_validator
 
 from app.auth.dependencies import require_internal_user
@@ -100,7 +100,7 @@ async def router_get_decision_trees_list(
     session: AsyncSession = Depends(get_session),
 ) -> Page[DecisionTreeResponse]:
     query = await get_decision_trees(session, query_only=True)
-    return await paginate(session, query)
+    return await apaginate(session, query)
 
 
 @router.get(
@@ -214,7 +214,7 @@ async def router_get_decision_tree_revisions(
     query = await get_decision_tree_revisions(
         session, decision_tree_id, query_only=True
     )
-    return await paginate(session, query)
+    return await apaginate(session, query)
 
 
 @router.get(

@@ -2,7 +2,7 @@ import uuid
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi_pagination import Page
-from fastapi_pagination.ext.sqlmodel import paginate
+from fastapi_pagination.ext.sqlmodel import apaginate
 from pydantic import BaseModel
 
 from app.auth.auth_core import get_auth_user_context, get_pseudonymized_id
@@ -71,7 +71,7 @@ async def router_list_decision_trees(
         with_decision_tree=True,
     )
 
-    return await paginate(
+    return await apaginate(
         session,
         query,
         transformer=lambda items: [
