@@ -15,7 +15,11 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { UsAzResidentSearchResponse, UsAzResidentSummary } from "./types";
+import {
+  UsAzResidentDetail,
+  UsAzResidentSearchResponse,
+  UsAzResidentSummary,
+} from "./types";
 
 /** Synthetic residents for tests. Every value is invented. */
 export const residentSummaryFixture: UsAzResidentSummary = {
@@ -57,4 +61,15 @@ export const searchResponseFixture: UsAzResidentSearchResponse = {
   page: 1,
   pageSize: 10,
   lastSyncedDate: "2026-11-12",
+};
+
+export const residentDetailFixture: UsAzResidentDetail = {
+  ...residentSummaryFixture,
+  custody: "Medium",
+  internalRiskLevel: "3",
+  literacy: "Yes · met 10/21/2026",
+  violator: null,
+  pending: { disciplinary: 0, forfeitures: "None", restorations: "None" },
+  releaseAudit: [{ label: "Home plan", value: "Approved" }],
+  details: [{ label: "Admission date", value: "12/02/2022" }],
 };

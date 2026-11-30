@@ -15,7 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { UsAzReleaseStatus } from "../types";
+import { UsAzEarliestRelease, UsAzReleaseStatus } from "../types";
 
 /**
  * Formats isoDate as MM/DD/YYYY, the way ACIS and the TCU worksheets print
@@ -40,3 +40,13 @@ export const RELEASE_STATUS_LABELS: Record<UsAzReleaseStatus, string> = {
   PASSED: "Passed",
   NOT_APPLICABLE: "Not applicable",
 };
+
+/**
+ * The release's type as the list and the info card show it, such as "STP" or
+ * "STP (DPR)".
+ *
+ * @param release The resident's earliest release.
+ */
+export function formatReleaseType(release: UsAzEarliestRelease): string {
+  return `${release.type}${release.isDpr ? " (DPR)" : ""}`;
+}

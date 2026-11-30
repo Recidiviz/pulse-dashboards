@@ -26,3 +26,18 @@ export const timeCalculationRootPath = "timeCalculation";
 export const TIME_CALCULATION_PATHS = {
   timeCalculation: `/${timeCalculationRootPath}`,
 } as const;
+
+/**
+ * The route segment for one resident's page beneath the feature's root. The
+ * URL carries the pseudonymized ID, never the state's own ID.
+ */
+export const residentRelativePath = ":pseudonymizedId";
+
+/**
+ * Returns the URL of one resident's page.
+ *
+ * @param pseudonymizedId The resident's pseudonymized ID.
+ */
+export function residentUrl(pseudonymizedId: string): string {
+  return `${TIME_CALCULATION_PATHS.timeCalculation}/${pseudonymizedId}`;
+}

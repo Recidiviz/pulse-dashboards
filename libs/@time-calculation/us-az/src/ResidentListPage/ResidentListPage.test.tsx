@@ -83,6 +83,14 @@ describe("ResidentListPage", () => {
     );
   });
 
+  it("links each row to the resident's page by pseudonymized ID", async () => {
+    serve(() => Promise.resolve(searchResponseFixture));
+    renderPage();
+
+    const row = (await screen.findByText("Test Resident")).closest("a");
+    expect(row).toHaveAttribute("href", "/timeCalculation/fx-az-001");
+  });
+
   it("says when nothing matches a search", async () => {
     serve(() =>
       Promise.resolve({

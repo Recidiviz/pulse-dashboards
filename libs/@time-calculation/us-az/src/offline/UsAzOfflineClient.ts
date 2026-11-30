@@ -17,6 +17,7 @@
 
 import type { UsAzApiClient } from "../client";
 import {
+  UsAzResidentDetail,
   UsAzResidentSearchRequest,
   UsAzResidentSearchResponse,
   UsAzResidentSummary,
@@ -121,5 +122,23 @@ export class UsAzOfflineClient implements UsAzApiClient {
       pageSize: PAGE_SIZE,
       lastSyncedDate: usAzOfflineLastSyncedDate,
     };
+  }
+
+  /**
+   * The fixture resident with this pseudonymized ID.
+   *
+   * @param pseudonymizedId The resident's pseudonymized ID.
+   */
+  async getResident(pseudonymizedId: string): Promise<UsAzResidentDetail> {
+    const { usAzOfflineResidents } = await this.fixture();
+    const resident = usAzOfflineResidents.find(
+      (r) => r.pseudonymizedId === pseudonymizedId,
+    );
+    if (!resident) {
+      throw new Error(
+        `No offline resident has the pseudonymized ID [${pseudonymizedId}]`,
+      );
+    }
+    return resident;
   }
 }

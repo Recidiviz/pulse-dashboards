@@ -17,10 +17,15 @@
 
 import { observer } from "mobx-react-lite";
 
+import { residentUrl } from "~time-calculation";
 import useIsMobile from "~utils/react/useIsMobile";
 
 import { UsAzResidentSortKey, UsAzResidentSummary } from "../types";
-import { formatIsoDate, RELEASE_STATUS_LABELS } from "../utils/formatting";
+import {
+  formatIsoDate,
+  formatReleaseType,
+  RELEASE_STATUS_LABELS,
+} from "../utils/formatting";
 import { ResidentListPresenter } from "./ResidentListPresenter";
 import {
   Cell,
@@ -30,6 +35,7 @@ import {
   HeaderContent,
   HeaderLabel,
   Row,
+  RowLink,
   ScrollContainer,
   SortButton,
   SortIcon,
@@ -58,7 +64,7 @@ const COLUMNS: Column[] = [
     header: "Earliest release",
     sortKey: "EARLIEST_RELEASE_DATE",
     value: (r) =>
-      `${r.earliestRelease.type}${r.earliestRelease.isDpr ? " (DPR)" : ""} · ${formatIsoDate(r.earliestRelease.date)}`,
+      `${formatReleaseType(r.earliestRelease)} · ${formatIsoDate(r.earliestRelease.date)}`,
   },
   {
     header: "Status",
@@ -81,8 +87,8 @@ type Props = { presenter: ResidentListPresenter };
 
 /**
  * The resident list, drawn like the parole docket's CaseloadTable: one value
- * per cell and sortable headers with the sort icon. Rows become links to a
- * resident's page once that page exists.
+ * per cell, sortable headers with the sort icon, and each row a link to the
+ * resident's page.
  */
 export const ResidentTable = observer(function ResidentTable({
   presenter,
@@ -129,21 +135,23 @@ export const ResidentTable = observer(function ResidentTable({
         <TableBody>
           {residents.map((resident) => (
             <Row key={resident.pseudonymizedId}>
-              {COLUMNS.map((column, index) => {
-                const text = column.value(resident);
-                return (
-                  <Cell
-                    key={column.header}
-                    className="fs-exclude"
-                    $isMobile={isMobile}
-                    $numColumns={COLUMNS.length}
-                  >
-                    <CellContent $leadingInset={index === 0}>
-                      <CellText title={text}>{text}</CellText>
-                    </CellContent>
-                  </Cell>
-                );
-              })}
+              <RowLink to={residentUrl(resident.pseudonymizedId)}>
+                {COLUMNS.map((column, index) => {
+                  const text = column.value(resident);
+                  return (
+                    <Cell
+                      key={column.header}
+                      className="fs-exclude"
+                      $isMobile={isMobile}
+                      $numColumns={COLUMNS.length}
+                    >
+                      <CellContent $leadingInset={index === 0}>
+                        <CellText title={text}>{text}</CellText>
+                      </CellContent>
+                    </Cell>
+                  );
+                })}
+              </RowLink>
             </Row>
           ))}
         </TableBody>

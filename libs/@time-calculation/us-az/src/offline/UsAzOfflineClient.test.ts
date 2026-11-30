@@ -62,4 +62,17 @@ describe("UsAzOfflineClient", () => {
     expect(asc.residents[0].earliestRelease.date).toBe("2027-03-01");
     expect(desc.residents[0].earliestRelease.date).toBe("2033-06-22");
   });
+
+  it("serves one resident by pseudonymized ID", async () => {
+    const resident = await client.getResident("cf3b82e6");
+
+    expect(resident.fullName.surname).toBe("Reyes");
+    expect(resident.literacy).toBe("Yes · met 10/21/2026");
+  });
+
+  it("rejects a pseudonymized ID no fixture resident has", async () => {
+    await expect(client.getResident("nobody")).rejects.toThrow(
+      "No offline resident has the pseudonymized ID [nobody]",
+    );
+  });
 });

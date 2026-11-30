@@ -18,7 +18,11 @@
 import { isOfflineMode } from "~client-env-utils";
 
 import { UsAzOfflineClient } from "./offline/UsAzOfflineClient";
-import { UsAzResidentSearchRequest, UsAzResidentSearchResponse } from "./types";
+import {
+  UsAzResidentDetail,
+  UsAzResidentSearchRequest,
+  UsAzResidentSearchResponse,
+} from "./types";
 
 /** What the Arizona pages read through. */
 export interface UsAzApiClient {
@@ -30,15 +34,25 @@ export interface UsAzApiClient {
   searchResidents(
     request: UsAzResidentSearchRequest,
   ): Promise<UsAzResidentSearchResponse>;
+
+  /**
+   * The one resident with this pseudonymized ID. Rejects when there is none.
+   *
+   * @param pseudonymizedId The resident's pseudonymized ID.
+   */
+  getResident(pseudonymizedId: string): Promise<UsAzResidentDetail>;
 }
 
 // TODO(OBT-57306): Replace with the Time Calculation module's client once its
 // router has a resident search.
+const noModuleData = () =>
+  Promise.reject(
+    new Error("The Time Calculation module has no resident data yet."),
+  );
+
 const noModuleClient: UsAzApiClient = {
-  searchResidents: () =>
-    Promise.reject(
-      new Error("The Time Calculation module has no resident data yet."),
-    ),
+  searchResidents: noModuleData,
+  getResident: noModuleData,
 };
 
 /**

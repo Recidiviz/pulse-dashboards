@@ -16,8 +16,9 @@
 // =============================================================================
 
 /**
- * The fields of an Arizona resident the list reads. A stand-in until the Time
- * Calculation module's router has a resident search; its types replace these.
+ * The fields of an Arizona resident the list and the resident page read. A
+ * stand-in until the Time Calculation module's router serves residents; its
+ * types replace these.
  */
 
 export type UsAzResidentSortKey =
@@ -75,6 +76,40 @@ export type UsAzResidentSummary = {
   calculationStatus: UsAzCalculationStatus;
   earliestRelease: UsAzEarliestRelease;
   reviewReason: string;
+};
+
+/** A label and the text shown beside it. */
+export type UsAzLabeledValue = { label: string; value: string };
+
+/** A resident returned to prison from community supervision. */
+export type UsAzViolatorStatus = {
+  text: string;
+  /** ISO dates. */
+  revokedOn: string;
+  returnedOn: string;
+  countNumber: number;
+};
+
+/** Counts and summaries of what is waiting on TCU before a recalculation. */
+export type UsAzPendingItems = {
+  disciplinary: number;
+  forfeitures: string;
+  restorations: string;
+};
+
+/** A resident as the resident page shows them: the summary plus the info card's fields. */
+export type UsAzResidentDetail = UsAzResidentSummary & {
+  custody: string;
+  internalRiskLevel: string;
+  /** Mandatory literacy status, as ACIS words it. */
+  literacy: string;
+  /** Null when the resident is not a violator. */
+  violator: UsAzViolatorStatus | null;
+  pending: UsAzPendingItems;
+  /** The release audit items, in the order the info card lists them. */
+  releaseAudit: UsAzLabeledValue[];
+  /** Further resident facts, in the order the info card lists them. */
+  details: UsAzLabeledValue[];
 };
 
 export type UsAzResidentSearchResponse = {

@@ -15,17 +15,16 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { UsAzResidentSummary } from "../../types";
+import { UsAzResidentDetail } from "../../types";
 
 /** The day the offline fixture claims ACIS was last synced. */
 export const usAzOfflineLastSyncedDate = "2026-11-12";
 
 /**
- * The six synthetic residents the Arizona list serves in offline mode. Every
- * person is invented. This contains only the fields for the list of residents;
- * the fields for the resident page come with that page.
+ * The six synthetic residents the Arizona pages serve in offline mode. Every
+ * person is invented.
  */
-export const usAzOfflineResidents: UsAzResidentSummary[] = [
+export const usAzOfflineResidents: UsAzResidentDetail[] = [
   {
     pseudonymizedId: "cf3b82e6",
     fullName: {
@@ -46,6 +45,55 @@ export const usAzOfflineResidents: UsAzResidentSummary[] = [
     },
     reviewReason:
       "Eligibility change: literacy met, custody Close → Medium · 2 consecutive counts",
+    custody: "Medium (from Close 10/19/2026)",
+    internalRiskLevel: "3",
+    literacy: "Yes · met 10/21/2026",
+    violator: null,
+    pending: {
+      disciplinary: 0,
+      forfeitures: "None",
+      restorations: "None",
+    },
+    releaseAudit: [
+      {
+        label: "Home plan",
+        value: "Approved 10/20/2026 · New Freedom, Tucson",
+      },
+      {
+        label: "Victim notification",
+        value: "No victim",
+      },
+      {
+        label: "Conditions of supervision",
+        value: "Not yet presented",
+      },
+      {
+        label: "DPR criminal history",
+        value: "Does not pass · A.R.S. 13-1507 burglary 2nd degree",
+      },
+    ],
+    details: [
+      {
+        label: "Admission date",
+        value: "12/02/2022",
+      },
+      {
+        label: "Citizenship",
+        value: "U.S. citizen",
+      },
+      {
+        label: "Detainers",
+        value: "None",
+      },
+      {
+        label: "Sex-offender status",
+        value: "No",
+      },
+      {
+        label: "Major program completion",
+        value: "Substance use treatment · 08/2024",
+      },
+    ],
   },
   {
     pseudonymizedId: "91e2f003",
@@ -67,6 +115,55 @@ export const usAzOfflineResidents: UsAzResidentSummary[] = [
     },
     reviewReason:
       "ACIS mismatch: Count 1 jail credits entered as 74, order says 47 · 3 counts",
+    custody: "Pending reception classification",
+    internalRiskLevel: "Pending",
+    literacy: "No · TABE not yet given",
+    violator: null,
+    pending: {
+      disciplinary: 0,
+      forfeitures: "None",
+      restorations: "None",
+    },
+    releaseAudit: [
+      {
+        label: "Home plan",
+        value: "Not started",
+      },
+      {
+        label: "Victim notification",
+        value: "Pending · due 20 days before release",
+      },
+      {
+        label: "Conditions of supervision",
+        value: "Not yet presented",
+      },
+      {
+        label: "DPR criminal history",
+        value: "Does not pass · A.R.S. 13-1204 aggravated assault",
+      },
+    ],
+    details: [
+      {
+        label: "Admission date",
+        value: "10/13/2026",
+      },
+      {
+        label: "Citizenship",
+        value: "U.S. citizen",
+      },
+      {
+        label: "Detainers",
+        value: "None",
+      },
+      {
+        label: "Sex-offender status",
+        value: "No",
+      },
+      {
+        label: "Major program completion",
+        value: "None",
+      },
+    ],
   },
   {
     pseudonymizedId: "fd116d13",
@@ -87,6 +184,55 @@ export const usAzOfflineResidents: UsAzResidentSummary[] = [
       note: "Pending: Home plan — With CO III since 10/14/2026 · Owner: CO III",
     },
     reviewReason: "Restoration: 30 days restored 10/22/2026 · single count",
+    custody: "Minimum",
+    internalRiskLevel: "2",
+    literacy: "Yes · met 11/14/2023",
+    violator: null,
+    pending: {
+      disciplinary: 0,
+      forfeitures: "None",
+      restorations: "None",
+    },
+    releaseAudit: [
+      {
+        label: "Home plan",
+        value: "With CO III · 10/14/2026",
+      },
+      {
+        label: "Victim notification",
+        value: "Pending · due 20 days before release",
+      },
+      {
+        label: "Conditions of supervision",
+        value: "Signed 10/12/2026",
+      },
+      {
+        label: "DPR criminal history",
+        value: "Does not pass · A.R.S. 13-1506 burglary 3rd degree",
+      },
+    ],
+    details: [
+      {
+        label: "Admission date",
+        value: "08/02/2023",
+      },
+      {
+        label: "Citizenship",
+        value: "U.S. citizen",
+      },
+      {
+        label: "Detainers",
+        value: "None",
+      },
+      {
+        label: "Sex-offender status",
+        value: "No",
+      },
+      {
+        label: "Major program completion",
+        value: "Vocational: welding · 05/2025",
+      },
+    ],
   },
   {
     pseudonymizedId: "7ba25ee5",
@@ -107,6 +253,55 @@ export const usAzOfflineResidents: UsAzResidentSummary[] = [
       note: "Pending: Transition agreement — Not started · Home plan — Not started · Owner: CO III",
     },
     reviewReason: "Forfeitures on 2 tickets · 1 restoration request pending",
+    custody: "Medium",
+    internalRiskLevel: "3",
+    literacy: "Waived",
+    violator: null,
+    pending: {
+      disciplinary: 0,
+      forfeitures: "None",
+      restorations: "1 · ticket 25-008812, 10 days (requested 11/03/2026)",
+    },
+    releaseAudit: [
+      {
+        label: "Home plan",
+        value: "Not started",
+      },
+      {
+        label: "Victim notification",
+        value: "Pending · due 20 days before release",
+      },
+      {
+        label: "Conditions of supervision",
+        value: "Not yet presented",
+      },
+      {
+        label: "DPR criminal history",
+        value: "Not applicable · offense is not drug possession",
+      },
+    ],
+    details: [
+      {
+        label: "Admission date",
+        value: "04/02/2025",
+      },
+      {
+        label: "Citizenship",
+        value: "U.S. citizen",
+      },
+      {
+        label: "Detainers",
+        value: "None",
+      },
+      {
+        label: "Sex-offender status",
+        value: "No",
+      },
+      {
+        label: "Major program completion",
+        value: "None",
+      },
+    ],
   },
   {
     pseudonymizedId: "5051f0d0",
@@ -128,6 +323,60 @@ export const usAzOfflineResidents: UsAzResidentSummary[] = [
     },
     reviewReason:
       "Violator: community supervision revoked 09/02/2026 · 1 ticket pending",
+    custody: "Medium",
+    internalRiskLevel: "4",
+    literacy: "Yes · met 06/14/2022",
+    violator: {
+      text: "Community supervision violator · revoked 09/02/2026",
+      revokedOn: "2026-09-02",
+      returnedOn: "2026-09-10",
+      countNumber: 1,
+    },
+    pending: {
+      disciplinary: 1,
+      forfeitures: "1 · ticket 26-007710 (pending DHO)",
+      restorations: "None",
+    },
+    releaseAudit: [
+      {
+        label: "Home plan",
+        value: "Not started",
+      },
+      {
+        label: "Victim notification",
+        value: "No victim",
+      },
+      {
+        label: "Conditions of supervision",
+        value: "Refused 09/12/2026",
+      },
+      {
+        label: "DPR criminal history",
+        value: "Not applicable · offense is not drug possession",
+      },
+    ],
+    details: [
+      {
+        label: "Admission date",
+        value: "04/12/2021 · readmitted 09/10/2026",
+      },
+      {
+        label: "Citizenship",
+        value: "U.S. citizen",
+      },
+      {
+        label: "Detainers",
+        value: "None",
+      },
+      {
+        label: "Sex-offender status",
+        value: "No",
+      },
+      {
+        label: "Major program completion",
+        value: "None",
+      },
+    ],
   },
   {
     pseudonymizedId: "768e9cb7",
@@ -149,5 +398,54 @@ export const usAzOfflineResidents: UsAzResidentSummary[] = [
     },
     reviewReason:
       "DPR: single drug possession count · alternate calculation applies",
+    custody: "Minimum",
+    internalRiskLevel: "2",
+    literacy: "Yes · met 08/20/2026",
+    violator: null,
+    pending: {
+      disciplinary: 0,
+      forfeitures: "None",
+      restorations: "None",
+    },
+    releaseAudit: [
+      {
+        label: "Home plan",
+        value: "With CRO · 11/05/2026",
+      },
+      {
+        label: "Victim notification",
+        value: "No victim",
+      },
+      {
+        label: "Conditions of supervision",
+        value: "Not yet presented",
+      },
+      {
+        label: "DPR criminal history",
+        value: "Passes · no disqualifying prior offenses",
+      },
+    ],
+    details: [
+      {
+        label: "Admission date",
+        value: "07/01/2026",
+      },
+      {
+        label: "Citizenship",
+        value: "U.S. citizen",
+      },
+      {
+        label: "Detainers",
+        value: "None",
+      },
+      {
+        label: "Sex-offender status",
+        value: "No",
+      },
+      {
+        label: "Major program completion",
+        value: "None",
+      },
+    ],
   },
 ];

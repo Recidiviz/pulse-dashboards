@@ -19,11 +19,17 @@ import { spacing, typography } from "@recidiviz/design-system";
 import { observer } from "mobx-react-lite";
 import { rem } from "polished";
 import React from "react";
+import { useMatch } from "react-router-dom";
 import styled from "styled-components";
 
 import { UsAzTimeCalculationRoutes } from "~@time-calculation/us-az";
 import { palette } from "~design-system";
-import { TimeCalculationHost, TimeCalculationPage } from "~time-calculation";
+import {
+  residentRelativePath,
+  TIME_CALCULATION_PATHS,
+  TimeCalculationHost,
+  TimeCalculationPage,
+} from "~time-calculation";
 
 import { useRootStore } from "../../components/StoreProvider";
 import useIsMobile from "../../hooks/useIsMobile";
@@ -33,6 +39,7 @@ import {
   NavigationLayout,
   OverviewNavLinks,
 } from "../NavigationLayout";
+import { MaxWidth } from "../sharedComponents";
 
 /**
  * The feature's routes for each tenant that has its own pages. A tenant not
@@ -44,15 +51,17 @@ const TENANT_ROUTES: Partial<
   US_AZ: UsAzTimeCalculationRoutes,
 };
 
-// The shell matches the parole docket: full width on marble1.
-const Wrapper = styled.div`
+// The shell matches PageParole: the resident list is full width on marble1,
+// like the docket, and a resident's page is narrower on marble3, like a case
+// profile.
+const Wrapper = styled.div<{ $backgroundColor: string }>`
   ${typography.Sans14};
-  background-color: ${palette.marble1};
+  background-color: ${({ $backgroundColor }) => $backgroundColor};
   min-height: 100vh;
   width: 100%;
 `;
 
-const Main = styled.main<{ $isMobile: boolean }>`
+const Main = styled.main<{ $isMobile: boolean; $isFullWidth: boolean }>`
   display: flex;
   flex-direction: column;
   flex: auto;
@@ -63,21 +72,30 @@ const Main = styled.main<{ $isMobile: boolean }>`
     $isMobile
       ? `calc(100% - ${rem(spacing.lg + NAV_BAR_HEIGHT)})`
       : `calc(100% - ${rem(spacing.md * 5 + spacing.xl)})`};
+
+  margin: 0 auto;
+  ${({ $isFullWidth }) => !$isFullWidth && MaxWidth}
 `;
 
 /** Mounts the Time Calculation feature for the current tenant. */
 const PageTimeCalculation: React.FC = observer(function PageTimeCalculation() {
   const rootStore = useRootStore();
   const { isMobile } = useIsMobile(true);
+  const isResidentPage =
+    useMatch(
+      `${TIME_CALCULATION_PATHS.timeCalculation}/${residentRelativePath}`,
+    ) !== null;
   const TenantRoutes =
     rootStore.currentTenantId && TENANT_ROUTES[rootStore.currentTenantId];
 
   return (
-    <Wrapper>
+    <Wrapper
+      $backgroundColor={isResidentPage ? palette.marble3 : palette.marble1}
+    >
       <NavigationLayout>
         <OverviewNavLinks />
       </NavigationLayout>
-      <Main $isMobile={isMobile}>
+      <Main $isMobile={isMobile} $isFullWidth={!isResidentPage}>
         {TenantRoutes ? (
           <TenantRoutes host={rootStore} />
         ) : (

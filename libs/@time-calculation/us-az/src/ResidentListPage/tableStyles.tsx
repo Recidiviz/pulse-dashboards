@@ -16,6 +16,7 @@
 // =============================================================================
 
 import { rem } from "polished";
+import { Link } from "react-router-dom";
 import styled from "styled-components";
 
 import { palette, spacing, typography } from "~design-system";
@@ -186,10 +187,26 @@ export const TableBody = styled.tbody`
 
   /* Give the hover state to only body rows, not header rows */
   & ${Row} {
+    cursor: pointer;
+
     &:hover,
-    &:focus {
+    &:focus-within {
       background-color: ${palette.marble2};
     }
+  }
+`;
+
+// display: contents keeps the <a> from breaking the table layout while still
+// making each row a real link, so "Open in new tab" and keyboard navigation
+// work.
+export const RowLink = styled(Link)`
+  display: contents;
+  color: inherit;
+  text-decoration: none;
+
+  &:focus-visible td {
+    outline: 2px solid ${palette.signal.links};
+    outline-offset: -2px;
   }
 `;
 
