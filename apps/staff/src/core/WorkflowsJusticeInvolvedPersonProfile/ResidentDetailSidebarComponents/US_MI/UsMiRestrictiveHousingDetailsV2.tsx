@@ -144,6 +144,12 @@ export function UsMiRestrictiveHousingV2({
 
   const { SMI, OPT } = opportunityRecord.formInformation;
 
+  const formatOptionalBoolean: Record<string, string> = {
+    true: "Yes",
+    false: "No",
+    undefined: "Unknown",
+  };
+
   return (
     <DetailsSection>
       <DetailsHeading>Additional Details</DetailsHeading>
@@ -172,7 +178,7 @@ export function UsMiRestrictiveHousingV2({
           </SecureDetailsContent>
           <DetailsSubheading>Less than 24 months from ERD?</DetailsSubheading>
           <SecureDetailsContent>
-            {lessThan24MonthsFromErd ? "Yes" : "No"}
+            {formatOptionalBoolean[String(lessThan24MonthsFromErd)]}
           </SecureDetailsContent>
           <DetailsSubheading>{"Length of stay > 30 days?"}</DetailsSubheading>
           <SecureDetailsContent>

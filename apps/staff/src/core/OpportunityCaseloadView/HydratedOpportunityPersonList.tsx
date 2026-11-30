@@ -881,7 +881,7 @@ const TableView = observer(function TableView({
           }
         }
 
-        return "-";
+        return "Unknown";
       },
     },
     {
