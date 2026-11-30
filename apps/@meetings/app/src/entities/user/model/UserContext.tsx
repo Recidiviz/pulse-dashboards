@@ -81,7 +81,10 @@ interface UserContextType {
   ) => Promise<Credentials | undefined>;
   featureVariants?: FeatureVariantRecord;
   segmentId?: string;
+  /** Deprecated Intercom Identity Verification hash; prefer intercomJwt. */
   intercomId?: string;
+  /** Intercom Messenger Security JWT, which replaced the identity hash. */
+  intercomJwt?: string;
 }
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
@@ -287,6 +290,7 @@ export const UserContextProvider: React.FC<{
           name: "Unauthenticated Staff",
           segmentId: undefined,
           intercomId: undefined,
+          intercomJwt: undefined,
         }}
       >
         {children}
@@ -339,6 +343,7 @@ export const UserContextProvider: React.FC<{
         featureVariants,
         segmentId: userAppMetadata?.segmentId,
         intercomId: userAppMetadata?.intercomId,
+        intercomJwt: userAppMetadata?.intercomJwt,
       }}
     >
       {children}

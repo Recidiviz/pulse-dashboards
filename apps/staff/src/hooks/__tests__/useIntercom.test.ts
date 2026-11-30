@@ -72,6 +72,30 @@ describe("useIntercom hook tests", () => {
     });
   });
 
+  it("should send the Messenger Security JWT instead of the identity hash when one is present", () => {
+    const mockIntercomJwt = "header.payload.signature";
+
+    mockUseRootStore.mockReturnValue({
+      userStore: {
+        user: mockUser,
+        userAppMetadata: {
+          ...mockUserAppMetadata,
+          intercomJwt: mockIntercomJwt,
+        },
+      },
+      tenantStore: { currentTenantId: mockStateCode },
+    });
+
+    renderHook(() => useIntercom());
+
+    expect(update).toHaveBeenLastCalledWith(
+      expect.objectContaining({ intercom_user_jwt: mockIntercomJwt }),
+    );
+    expect(update).toHaveBeenLastCalledWith(
+      expect.not.objectContaining({ user_hash: expect.anything() }),
+    );
+  });
+
   it("should update intercom if user data changed", () => {
     const mockNewName = "some new user name";
     mockUser.name = mockNewName;

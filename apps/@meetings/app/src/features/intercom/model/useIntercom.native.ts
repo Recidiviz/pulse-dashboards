@@ -26,7 +26,7 @@ import { env } from "~@meetings/app/shared/config";
 let initialized = false;
 
 export function useIntercom() {
-  const { name, email, segmentId, intercomId } = useUserContext();
+  const { name, email, segmentId, intercomId, intercomJwt } = useUserContext();
 
   useEffect(() => {
     if (initialized) return;
@@ -48,8 +48,18 @@ export function useIntercom() {
   }, []);
 
   useEffect(() => {
-    if (!env.EXPO_PUBLIC_INTERCOM_APP_ID || !intercomId) return;
-    Intercom.setUserHash(intercomId);
+    if (!env.EXPO_PUBLIC_INTERCOM_APP_ID || !(intercomJwt || intercomId))
+      return;
+    // Intercom deprecated Identity Verification (setUserHash) in favour of a
+    // signed JWT. Keep falling back to the hash so the Messenger stays
+    // verified if this ships before the Auth0 action that mints the token.
+    if (intercomJwt) {
+      Intercom.setUserJwt(intercomJwt).catch((error) => {
+        Sentry.captureException(error);
+      });
+    } else if (intercomId) {
+      Intercom.setUserHash(intercomId);
+    }
     Intercom.loginUserWithUserAttributes({
       email,
       name,
@@ -61,7 +71,7 @@ export function useIntercom() {
     }).catch((error) => {
       Sentry.captureException(error);
     });
-  }, [name, email, segmentId, intercomId]);
+  }, [name, email, segmentId, intercomId, intercomJwt]);
 
   return {
     openMessenger: () => {

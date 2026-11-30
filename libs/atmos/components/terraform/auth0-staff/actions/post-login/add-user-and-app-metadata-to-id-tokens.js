@@ -35,6 +35,31 @@ function generateIntercomId(event) {
 }
 
 /**
+ * Intercom Messenger Security token. Intercom deprecated Identity Verification
+ * — the HMAC user hash that generateIntercomId produces — on 2026-08-21 in
+ * favour of a JWT signed with the Messenger API secret. The payload's user_id
+ * must match the user_id the client sends to the Messenger, which is the
+ * segment ID.
+ *
+ * Emitted alongside intercomId so each Messenger install can migrate on its own
+ * schedule; drop generateIntercomId once none of them read the hash.
+ */
+function generateIntercomJwt(event) {
+  // This action runs on every login to the tenant, so it must never throw: a
+  // failure here blocks sign-in to every app, which is far worse than an
+  // unverified Messenger session. Clients fall back to intercomId when this
+  // returns undefined.
+  const secret = event.secrets.INTERCOM_WEB_SDK_SECRET_KEY;
+  if (!secret) return undefined;
+  try {
+    const jwt = require("jsonwebtoken");
+    return jwt.sign({ user_id: generateSegmentId(event) }, secret);
+  } catch (e) {
+    return undefined;
+  }
+}
+
+/**
  * Handler that will be called during the execution of a PostLogin flow.
  *
  * @param {Event} event - Details about the user and the context in which they are logging in.
@@ -56,6 +81,7 @@ exports.onExecutePostLogin = async (event, api) => {
     ...event.user.app_metadata,
     segmentId: generateSegmentId(event),
     intercomId: generateIntercomId(event),
+    intercomJwt: generateIntercomJwt(event),
     // TODO #3170 Remove these once UserAppMetadata has been transitioned
     segment_id: generateSegmentId(event),
     intercom_id: generateIntercomId(event),

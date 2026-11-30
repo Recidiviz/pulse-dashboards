@@ -54,7 +54,10 @@ export type UserAppMetadata = {
   userHash?: string;
   pseudonymizedId?: string;
   segmentId?: string;
+  /** Deprecated Intercom Identity Verification hash; prefer intercomJwt. */
   intercomId?: string;
+  /** Intercom Messenger Security JWT, which replaced the identity hash. */
+  intercomJwt?: string;
   district?: string;
   externalId?: string;
   firstName?: string;

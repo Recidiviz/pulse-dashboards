@@ -22,23 +22,29 @@ import { useUserContext } from "~@meetings/app/entities/user";
 import { env } from "~@meetings/app/shared/config";
 
 export function useIntercom() {
-  const { name, email, segmentId, intercomId } = useUserContext();
+  const { name, email, segmentId, intercomId, intercomJwt } = useUserContext();
 
   useEffect(() => {
-    if (!env.EXPO_PUBLIC_INTERCOM_APP_ID || !intercomId) return;
+    if (!env.EXPO_PUBLIC_INTERCOM_APP_ID || !(intercomJwt || intercomId))
+      return;
     Intercom({
       app_id: env.EXPO_PUBLIC_INTERCOM_APP_ID,
       name,
       email,
       user_id: segmentId,
-      user_hash: intercomId,
+      // Intercom deprecated Identity Verification (user_hash) in favour of a
+      // signed JWT. Keep falling back to the hash so the Messenger stays
+      // verified if this ships before the Auth0 action that mints the token.
+      ...(intercomJwt
+        ? { intercom_user_jwt: intercomJwt }
+        : { user_hash: intercomId }),
       // Marks the contact as a Meetings user so Intercom audiences can target
       // them directly. Without a person-level attribute the only options are a
       // hand-maintained tag or a page-URL rule, and neither works on mobile,
       // where there is no URL.
       uses_meetings: true,
     });
-  }, [name, email, segmentId, intercomId]);
+  }, [name, email, segmentId, intercomId, intercomJwt]);
 
   return { openMessenger: show };
 }

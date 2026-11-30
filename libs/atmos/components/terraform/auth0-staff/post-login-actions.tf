@@ -232,6 +232,10 @@ resource "auth0_action" "add_user_and_app_metadata_to_id_tokens" {
   deploy  = true
   name    = "[TF-managed] Add user and app metadata to id tokens"
   runtime = "node22"
+  dependencies {
+    name    = "jsonwebtoken"
+    version = "9.0.2"
+  }
   supported_triggers {
     id      = "post-login"
     version = "v3"
@@ -243,6 +247,10 @@ resource "auth0_action" "add_user_and_app_metadata_to_id_tokens" {
   secrets {
     name  = "INTERCOM_APP_KEY"
     value = data.sops_file.action_configs.data["INTERCOM_APP_KEY"]
+  }
+  secrets {
+    name  = "INTERCOM_WEB_SDK_SECRET_KEY"
+    value = data.sops_file.action_configs.data["INTERCOM_WEB_SDK_SECRET_KEY"]
   }
 }
 

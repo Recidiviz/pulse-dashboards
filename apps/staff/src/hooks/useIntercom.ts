@@ -36,7 +36,12 @@ const useIntercom = () => {
       email: user.email,
       user_id: userAppMetadata.segmentId,
       hide_default_launcher: false,
-      user_hash: userAppMetadata.intercomId,
+      // Intercom deprecated Identity Verification (user_hash) in favour of a
+      // signed JWT. Keep falling back to the hash so the Messenger stays
+      // verified if this ships before the Auth0 action that mints the token.
+      ...(userAppMetadata.intercomJwt
+        ? { intercom_user_jwt: userAppMetadata.intercomJwt }
+        : { user_hash: userAppMetadata.intercomId }),
     });
   }, [
     tenantStore.currentTenantId,
@@ -46,6 +51,7 @@ const useIntercom = () => {
     user.sub,
     userAppMetadata.segmentId,
     userAppMetadata.intercomId,
+    userAppMetadata.intercomJwt,
   ]);
 
   useEffect(() => {
