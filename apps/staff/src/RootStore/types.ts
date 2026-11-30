@@ -453,6 +453,7 @@ export const defaultRecidivizUserFeatureVariantsActive: Partial<FeatureVariantMa
         typesenseHomepage: { activeTenants: ["US_NE"] },
         workflowsSearchAllCaseloads: { activeTenants: ["US_NE"] },
         showMaskPIIToggle: undefined,
+        usTxArsErsV2OpportunityId: {},
       }
     : {
         ...allFeatureVariants,
@@ -485,10 +486,6 @@ export const defaultRecidivizUserFeatureVariantsActive: Partial<FeatureVariantMa
         // Off for Recidiviz users during build-out — opt in per-user
         // via the admin panel to see the reworked Trustee checklist.
         trusteeChecklistRework: undefined,
-        // Off until the TX ARS/ERS v2 updates documents are migrated, so
-        // Recidiviz users read the same documents as TX staff.
-        usTxArsErsV2OpportunityId: undefined,
-
         operationsDrilldown: { activeTenants: ["US_ID", "US_ND", "US_TX"] },
         operationsContactsDrilldown: { activeTenants: ["US_TX"] },
         operationsNumeratorDenominatorIsEnabled: { activeTenants: ["US_TX"] },

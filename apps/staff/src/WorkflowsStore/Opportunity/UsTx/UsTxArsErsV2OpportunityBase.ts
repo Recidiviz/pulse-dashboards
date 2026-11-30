@@ -34,8 +34,7 @@ export abstract class UsTxArsErsV2OpportunityBase<
   UpdateRecord extends OpportunityUpdateWithForm<any>,
 > extends OpportunityBase<Client, ReferralRecord, UpdateRecord> {
   // The record's opportunityId gives each eligibility cycle its own updates
-  // document. Existing updates live under the ID without it, so this waits on
-  // usTxArsErsV2OpportunityId until those documents have been moved.
+  // document.
   get opportunityId(): string | undefined {
     return this.rootStore.userStore.activeFeatureVariants
       .usTxArsErsV2OpportunityId

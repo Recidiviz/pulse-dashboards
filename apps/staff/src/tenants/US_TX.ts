@@ -294,6 +294,7 @@ const US_TX_CONFIG = {
   featureVariants: {
     logInToOwnSupervisorPage: {},
     useStableExternalId: {},
+    usTxArsErsV2OpportunityId: {},
   },
   directorDashboard: {
     navTitle: "Regional Dashboard",
