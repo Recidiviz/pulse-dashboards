@@ -70,14 +70,14 @@ import { clearAllLoaders } from "./utils";
 
       await clearAllLoaders(page);
 
-      expect(await page.innerText("body")).toMatchSnapshot({
+      expect(await page.locator("body").innerText()).toMatchSnapshot({
         name: `${opts.state}-en`,
       });
 
       await page.goto(`${residentUrl}?locale=es`);
       await clearAllLoaders(page);
 
-      expect(await page.innerText("body")).toMatchSnapshot({
+      expect(await page.locator("body").innerText()).toMatchSnapshot({
         // we don't care if the language is enabled, translator permission overrides this.
         // even if there is no copy the page may be partially translated due to locale-specific
         // formatting of dates, numbers, etc
@@ -95,7 +95,7 @@ import { clearAllLoaders } from "./utils";
 
       await page.goto(`${residentUrl}?locale=es`);
       await clearAllLoaders(page);
-      expect(await page.innerText("body")).toMatchSnapshot({
+      expect(await page.locator("body").innerText()).toMatchSnapshot({
         name: `${opts.state}-${opts.expectSpanishEnabled ? "es" : "en"}`,
       });
     });
