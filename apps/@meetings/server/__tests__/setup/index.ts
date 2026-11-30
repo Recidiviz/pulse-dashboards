@@ -41,15 +41,10 @@ export const testGlobalPrismaClient = getGlobalPrismaClient();
 const { testkit, sentryTransport } = sentryTestkit();
 
 export async function testAndGetSentryReports(expectedLength = 1) {
-  // Use waitFor because sentry-testkit can be async
-  const sentryReports = await vi.waitFor(async () => {
-    const reports = testkit.reports();
-    expect(reports).toHaveLength(expectedLength);
+  const reports = await testkit.waitForReports(expectedLength);
+  expect(reports).toHaveLength(expectedLength);
 
-    return reports;
-  });
-
-  return sentryReports;
+  return reports;
 }
 
 export let testServer: FastifyInstance;
@@ -97,6 +92,7 @@ beforeAll(async () => {
     dsn: process.env["SENTRY_DSN"],
     transport: sentryTransport,
     maxValueLength: 10000,
+    tracesSampleRate: 1,
   });
 
   testServer = buildServer();

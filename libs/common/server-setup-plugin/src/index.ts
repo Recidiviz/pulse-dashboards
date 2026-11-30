@@ -67,7 +67,12 @@ export function buildCommonServer<TRouter extends AnyRouter>(
     },
   });
 
-  setupFastifyErrorHandler(server);
+  setupFastifyErrorHandler(server, {
+    shouldHandleError(error, request, reply) {
+      // Sentry stopped logging 4xx errors by default in v9.9. We want to log them
+      return reply.statusCode >= 400 || reply.statusCode < 300;
+    },
+  });
 
   if (useWSS) {
     server.register(ws);

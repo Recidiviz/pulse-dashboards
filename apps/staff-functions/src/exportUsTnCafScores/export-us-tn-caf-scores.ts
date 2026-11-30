@@ -509,7 +509,6 @@ async function runTransfer() {
 
   const pool = new Pool({
     // A factory gives each client its own socket, so one failed query can't close it for all
-    // @ts-expect-error pg accepts a stream factory, but @types/pg 8.6 only allows a Duplex
     stream: clientOpts.stream,
     user,
     password,
