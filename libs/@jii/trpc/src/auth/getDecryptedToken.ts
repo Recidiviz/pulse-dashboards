@@ -19,11 +19,21 @@ import { createPrivateKey } from "node:crypto";
 
 import { compactDecrypt } from "jose";
 
+// Edovo encrypts every token with these two algorithms. Pinning them stops a token's
+// own header from choosing a weaker one that jose would otherwise accept for an RSA
+// key, such as RSA1_5.
+const EDOVO_KEY_MANAGEMENT_ALGORITHMS = ["RSA-OAEP-256"];
+const EDOVO_CONTENT_ENCRYPTION_ALGORITHMS = ["A256GCM"];
+
 export async function getDecryptedEdovoToken(encryptedToken: string) {
   // decrypting gets us a signed JWT to pass on to the next middleware
   const { plaintext } = await compactDecrypt(
     encryptedToken,
     createPrivateKey(process.env["EDOVO_TOKEN_PRIVATE_KEY"] ?? ""),
+    {
+      keyManagementAlgorithms: EDOVO_KEY_MANAGEMENT_ALGORITHMS,
+      contentEncryptionAlgorithms: EDOVO_CONTENT_ENCRYPTION_ALGORITHMS,
+    },
   );
 
   return plaintext.toString();
