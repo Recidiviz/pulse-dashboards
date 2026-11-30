@@ -24,11 +24,11 @@ import { Icon, palette } from "~design-system";
 
 import { DialogModal } from "../../DialogModal";
 
-const StyledDialogModal = styled(DialogModal)`
+const StyledDialogModal = styled(DialogModal)<{ $width: number }>`
   .ReactModal__Content {
     max-width: 90vw;
     padding: 0;
-    width: ${rem(768)};
+    width: ${({ $width }) => rem($width)};
   }
 `;
 
@@ -64,6 +64,13 @@ const ModalBody = styled.div`
   padding: ${rem(spacing.xl)} ${rem(40)};
 `;
 
+const ModalFooter = styled.div`
+  display: flex;
+  justify-content: flex-end;
+  padding: ${rem(spacing.md)} ${rem(40)};
+  border-top: 1px solid ${palette.slate20};
+`;
+
 /** Full text of a record whose card clips it to a few lines. */
 export const ParoleRecordModalNarrative = styled.div`
   ${typography.Sans14}
@@ -81,17 +88,24 @@ export const ParoleRecordModalNarrative = styled.div`
  * @param onRequestClose - Closes the modal.
  * @param children - Body of the modal. Pass nothing while no record is
  *   selected.
+ * @param width - The modal's width in pixels, for a modal that holds more
+ *   than one record. Defaults to 768.
+ * @param footer - Shows below the body, such as a Close button.
  */
 export function ParoleRecordModal({
   isOpen,
   title,
   onRequestClose,
   children,
+  width = 768,
+  footer,
 }: {
   isOpen: boolean;
   title: string;
   onRequestClose: () => void;
   children?: ReactNode;
+  width?: number;
+  footer?: ReactNode;
 }) {
   const titleId = useId();
   return (
@@ -99,6 +113,7 @@ export function ParoleRecordModal({
       isOpen={isOpen}
       onRequestClose={onRequestClose}
       aria={{ labelledby: titleId }}
+      $width={width}
     >
       <ModalHeader>
         <ModalTitle id={titleId}>{title}</ModalTitle>
@@ -107,6 +122,7 @@ export function ParoleRecordModal({
         </CloseButton>
       </ModalHeader>
       {Boolean(children) && <ModalBody>{children}</ModalBody>}
+      {Boolean(footer) && <ModalFooter>{footer}</ModalFooter>}
     </StyledDialogModal>
   );
 }

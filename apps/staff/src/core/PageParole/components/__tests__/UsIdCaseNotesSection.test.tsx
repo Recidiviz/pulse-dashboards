@@ -398,6 +398,32 @@ describe("UsIdCaseNotesSection", () => {
       expect(onUntag).toHaveBeenCalledWith("910001");
     });
 
+    it("previews the tagged notes, grouped by tag", () => {
+      renderWithReport();
+
+      fireEvent.click(
+        screen.getByRole("button", { name: "Preview Selected Notes" }),
+      );
+
+      const dialog = screen.getByRole("dialog");
+      expect(
+        within(dialog).getByRole("heading", { name: "Selected Case Notes" }),
+      ).toBeInTheDocument();
+      expect(
+        within(
+          within(dialog).getByRole("region", { name: "Disciplinary Notes" }),
+        ).getByText("Body of note 1."),
+      ).toBeInTheDocument();
+    });
+
+    it("offers no preview without the report", () => {
+      render(<UsIdCaseNotesSection caseNotes={notes} />);
+
+      expect(
+        screen.queryByRole("button", { name: "Preview Selected Notes" }),
+      ).not.toBeInTheDocument();
+    });
+
     it("shows tags but no chips in read mode", () => {
       renderWithReport("READ");
 

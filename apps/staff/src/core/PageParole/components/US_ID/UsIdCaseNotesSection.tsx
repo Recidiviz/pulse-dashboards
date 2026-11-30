@@ -50,10 +50,13 @@ import {
   ParoleSubsectionTitle,
 } from "../ParoleCaseProfileStyles";
 import { formatDateLong, parseIsoDate } from "../shared";
+import { usIdCaseNoteSource } from "./caseNoteSource";
+import { reportLinkButtonStyles } from "./report/reportFieldControls";
 import {
   UsIdCaseNotesFilter,
   UsIdCaseNotesFilterGroup,
 } from "./UsIdCaseNotesFilter";
+import { UsIdSelectedCaseNotesModal } from "./UsIdSelectedCaseNotes";
 import { UsIdTaggableCaseNote } from "./UsIdTaggableCaseNote";
 
 /** How many notes one page of the list holds. */
@@ -64,6 +67,18 @@ const SubsectionHeader = styled.div`
   align-items: flex-start;
   justify-content: space-between;
   gap: ${rem(spacing.md)};
+`;
+
+const HeaderActions = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: ${rem(spacing.sm)};
+`;
+
+const PreviewButton = styled.button.attrs({ type: "button" })`
+  ${reportLinkButtonStyles}
+  text-decoration: underline;
 `;
 
 const NotesFrame = styled.div`
@@ -126,9 +141,6 @@ const ClampedNoteBody = styled(NoteBody)`
   overflow: hidden;
 `;
 
-/** Separates the note type from its contact types in a note's label. */
-const NOTE_LABEL_SEPARATOR = " - ";
-
 /**
  * A case note plus the two values the filter groups match on. The source is
  * the label shown on the row and in the modal.
@@ -141,20 +153,15 @@ type UsIdCaseNote = CaseNote & {
 };
 
 /**
- * Turns a wire case note into the shape the shared note list renders. The
- * types are whatever Idaho's source system calls them -- "Parole Board Note",
- * "Face to Face" -- so they are shown as sent, never mapped to a code. The
- * label reads "Supervision Notes - Face to Face, Phone", or just the note type
- * when the note has no contact type.
+ * Turns a wire case note into the shape the shared note list renders, named
+ * as usIdCaseNoteSource names it.
  *
  * @param note - One case note from the parole case record.
  */
 function toCaseNote(note: ParoleCaseNote): UsIdCaseNote {
   return {
     id: note.id,
-    source: [note.type, note.contactTypes.join(", ")]
-      .filter(Boolean)
-      .join(NOTE_LABEL_SEPARATOR),
+    source: usIdCaseNoteSource(note),
     noteType: note.type,
     contactTypes: note.contactTypes,
     date: parseIsoDate(note.date),
@@ -226,6 +233,7 @@ export function UsIdCaseNotesSection({
   const [selectedNote, setSelectedNote] = useState<CaseNote | undefined>(
     undefined,
   );
+  const [previewOpen, setPreviewOpen] = useState(false);
 
   const notes = useMemo(() => {
     // A count of calendar years, not a duration: subYears lands on the same
@@ -353,19 +361,26 @@ export function UsIdCaseNotesSection({
           </ParoleSubsectionTitle>
           <ParoleSubsectionCaption>{caption()}</ParoleSubsectionCaption>
         </ParoleSubsectionHeading>
-        {filterGroups.length > 0 && (
-          <UsIdCaseNotesFilter
-            groups={filterGroups}
-            onSelectAll={() => {
-              applyTypes(undefined);
-              applyContactTypes(undefined);
-            }}
-            onClearAll={() => {
-              applyTypes(new Set());
-              applyContactTypes(new Set());
-            }}
-          />
-        )}
+        <HeaderActions>
+          {report && (
+            <PreviewButton onClick={() => setPreviewOpen(true)}>
+              Preview Selected Notes
+            </PreviewButton>
+          )}
+          {filterGroups.length > 0 && (
+            <UsIdCaseNotesFilter
+              groups={filterGroups}
+              onSelectAll={() => {
+                applyTypes(undefined);
+                applyContactTypes(undefined);
+              }}
+              onClearAll={() => {
+                applyTypes(new Set());
+                applyContactTypes(new Set());
+              }}
+            />
+          )}
+        </HeaderActions>
       </SubsectionHeader>
       {notes.length > 0 && visibleNotes.length === 0 && (
         <ParoleSubsectionCaption>
@@ -435,6 +450,14 @@ export function UsIdCaseNotesSection({
         note={selectedNote}
         onRequestClose={() => setSelectedNote(undefined)}
       />
+      {report && (
+        <UsIdSelectedCaseNotesModal
+          isOpen={previewOpen}
+          onRequestClose={() => setPreviewOpen(false)}
+          section={report.section}
+          onUntag={report.mode === "EDIT" ? report.onUntag : undefined}
+        />
+      )}
     </ParoleSubsection>
   );
 }
