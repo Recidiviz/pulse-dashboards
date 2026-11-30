@@ -59,3 +59,11 @@ RUN chmod +x /app/entrypoint.*.sh
 
 WORKDIR /app
 ENV PORT=8080
+
+# Run as an unprivileged user. /app stays root-owned, so a compromised
+# process can't rewrite the app or its venv. UV_NO_SYNC stops `uv run` from
+# trying to write to the venv at startup; uv's cache goes to /tmp.
+RUN addgroup -S app && adduser -S -G app -h /home/app app
+ENV UV_NO_SYNC=1 \
+    UV_CACHE_DIR=/tmp/uv-cache
+USER app
