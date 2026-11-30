@@ -136,6 +136,24 @@ describe("OverviewNavLinks tests", () => {
     );
   });
 
+  it("Should render a link for Time Comp if the time calculation route is enabled", () => {
+    rootStoreMock.userStore.userAllowedNavigation.timeCalculation = [];
+    renderLinks();
+
+    expect(screen.getByRole("menuitem", { name: "Time Comp" })).toHaveAttribute(
+      "href",
+      "/timeCalculation",
+    );
+  });
+
+  it("Should not render a link for Time Comp without the time calculation route", () => {
+    renderLinks();
+
+    expect(
+      screen.queryByRole("menuitem", { name: "Time Comp" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("Should not render a link for Parole if user doesn't have parole permissions", () => {
     renderLinks();
 

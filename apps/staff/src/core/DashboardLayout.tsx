@@ -157,7 +157,7 @@ const DashboardLayout: React.FC = () => {
                 element={<PageComingSoon />}
               />
               <Route
-                path={DASHBOARD_PATHS.timeCalculation}
+                path={`${DASHBOARD_PATHS.timeCalculation}/*`}
                 element={<PageTimeCalculation />}
               />
               <Route

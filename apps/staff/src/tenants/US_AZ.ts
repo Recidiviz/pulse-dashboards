@@ -60,6 +60,7 @@ const US_AZ_CONFIG = {
   navigation: {
     insights: [INSIGHTS_PAGES.supervision],
     workflows: ["home", "clients", "residents"],
+    timeCalculation: [],
   },
   incarcerationStaffTitleOverride: "COIII",
   releaseDateCopyOverride: "SED",

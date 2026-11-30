@@ -29,6 +29,7 @@ import useIsMobile from "../../hooks/useIsMobile";
 import { toTitleCase } from "../../utils";
 import { getJusticeInvolvedPersonTitle } from "../../WorkflowsStore/utils";
 import {
+  DASHBOARD_PATHS,
   DASHBOARD_VIEWS,
   DIRECTOR_DASHBOARD_PATHS,
   paroleUrl,
@@ -79,6 +80,7 @@ export const OverviewNavLinks: React.FC = observer(function OverviewNavLinks() {
   ).includes("publicCalendar");
   const enabledDirectorDashboard =
     (userAllowedNavigation?.directorDashboard || []).length > 0;
+  const enabledTimeCalculation = !!userAllowedNavigation?.timeCalculation;
   const enableSystems = !supportsMultipleSystems || !isMobile;
   const enableRNA =
     activeSystem !== "SUPERVISION" &&
@@ -113,6 +115,11 @@ export const OverviewNavLinks: React.FC = observer(function OverviewNavLinks() {
       {enabledParolePublicCalendar && calendarConfig && (
         <NavLink to={paroleUrl("publicCalendar")} role="menuitem">
           {calendarConfig.navTitle}
+        </NavLink>
+      )}
+      {enabledTimeCalculation && (
+        <NavLink to={DASHBOARD_PATHS.timeCalculation} role="menuitem">
+          Time Comp
         </NavLink>
       )}
       {enableWorkflows && (

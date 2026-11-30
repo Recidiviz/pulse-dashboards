@@ -16,7 +16,7 @@
 // =============================================================================
 
 /* eslint camelcase: 0 */
-import { isDemoMode } from "~client-env-utils";
+import { isDemoMode, isOfflineMode } from "~client-env-utils";
 
 import { CSG, RECIDIVIZ_TENANT } from "../tenants";
 import { PartialRecord } from "../utils/typeUtils";
@@ -222,7 +222,10 @@ export type FeatureVariant =
 
   // PAROLE BOARD
   | "usCoParolePublicCalendar"
-  | "usIdParoleBoardReports";
+  | "usIdParoleBoardReports"
+
+  // TIME CALCULATION
+  | "timeCalculationModule";
 
 export type FeatureVariantValue = {
   activeDate?: Date;
@@ -367,6 +370,7 @@ export const allFeatureVariants: FeatureVariantMapping = {
   useStableExternalId: {},
   usCoParolePublicCalendar: {},
   usIdParoleBoardReports: {},
+  timeCalculationModule: {},
   showMaskPIIToggle: {},
 };
 export const defaultRecidivizUserFeatureVariantsActive: Partial<FeatureVariantMapping> =
@@ -466,6 +470,10 @@ export const defaultRecidivizUserFeatureVariantsActive: Partial<FeatureVariantMa
         // it turns the read-only Parole Board case profile into an editor. Opt
         // in per user via the admin panel to work on it.
         usIdParoleBoardReports: undefined,
+        // On in offline mode, where the Time Calculation page reads fixtures.
+        // Off elsewhere until the API serves residents; opt in per user via the
+        // admin panel to work on it. TODO(OBT-57308): Remove once it does.
+        timeCalculationModule: isOfflineMode() ? {} : undefined,
         outcomesModule: {
           activeTenants: ["US_AZ", "US_CA", "US_ID", "US_MI", "US_TN"],
         },

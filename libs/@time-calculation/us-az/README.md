@@ -3,8 +3,8 @@
 The Arizona Time Comp pages. The staff app will mount this package's routes
 under the shared `timeCalculation` route when the tenant is `US_AZ`; every
 other tenant gets the shared page in `libs/time-calculation`. Today the
-package holds the data layer the pages read through. The resident table page
-and a resident's page follow.
+package holds the resident list as a bare list of names, wired into the staff
+app. The docket-style table and a resident's page follow.
 
 ## How it reads data
 

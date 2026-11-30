@@ -1,0 +1,37 @@
+// Recidiviz - a data platform for criminal justice reform
+// Copyright (C) 2026 Recidiviz, Inc.
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+// =============================================================================
+
+import { Route, Routes } from "react-router-dom";
+
+import { TimeCalculationHost } from "~time-calculation";
+
+import { ResidentListPage } from "./ResidentListPage/ResidentListPage";
+
+type Props = { host: TimeCalculationHost };
+
+/**
+ * The Arizona Time Comp pages. The staff app mounts this at the feature's root
+ * route; the resident list is the index, and a resident's page will sit
+ * beneath it.
+ */
+export function UsAzTimeCalculationRoutes({ host }: Props) {
+  return (
+    <Routes>
+      <Route index element={<ResidentListPage host={host} />} />
+    </Routes>
+  );
+}

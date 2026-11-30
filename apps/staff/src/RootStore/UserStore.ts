@@ -645,6 +645,16 @@ export default class UserStore {
     )
       return false;
 
+    // The Time Calculation page has no resident data outside offline mode
+    // until the API serves it, so this variant keeps it hidden, from Recidiviz
+    // users too. Dropping the route here hides the nav link and blocks the URL
+    // in one place. TODO(OBT-57308): Remove once the API serves residents.
+    if (
+      route === DASHBOARD_VIEWS.timeCalculation &&
+      !this.activeFeatureVariants.timeCalculationModule
+    )
+      return false;
+
     if (this.isRecidivizUser) return true;
 
     // When hideWorkflowsOpportunities is turned on, we'll restrict workflows access to just

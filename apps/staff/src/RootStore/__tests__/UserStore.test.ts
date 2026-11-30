@@ -2218,3 +2218,63 @@ describe("impersonateUser", () => {
     });
   });
 });
+
+describe("Time Calculation route-based access (US_AZ)", () => {
+  async function authorizeUser(
+    appMetadata: Record<string, unknown>,
+    tenantFeatureVariants: Record<string, unknown> = {},
+  ) {
+    mockIsAuthenticated.mockResolvedValue(true);
+    mockGetUser.mockResolvedValue({
+      email_verified: true,
+      [metadataField]: appMetadata,
+    });
+    const store = new UserStore({
+      authSettings: testAuthSettings,
+      rootStore: {
+        currentTenantId: "US_AZ",
+        firestoreStore: {
+          authenticate: vi.fn(),
+        },
+        tenantStore: {
+          tenantFeatureVariants,
+        },
+      } as unknown as typeof RootStore,
+    });
+    await store.authorize(mockHandleUrl);
+    return store;
+  }
+
+  test("hides the page from a Recidiviz user, who has every route, without the timeCalculationModule feature variant", async () => {
+    const store = await authorizeUser({ stateCode: "RECIDIVIZ" });
+
+    expect(store.userAllowedNavigation?.timeCalculation).toBeUndefined();
+  });
+
+  test("shows the page to a Recidiviz user with the timeCalculationModule feature variant", async () => {
+    const store = await authorizeUser({
+      stateCode: "RECIDIVIZ",
+      featureVariants: { timeCalculationModule: {} },
+    });
+
+    expect(store.userAllowedNavigation?.timeCalculation).toEqual([]);
+  });
+
+  test("shows the page to a state user with the timeCalculation route and the variant", async () => {
+    const store = await authorizeUser(
+      { stateCode: "US_AZ", routes: { timeCalculation: true } },
+      { timeCalculationModule: {} },
+    );
+
+    expect(store.userAllowedNavigation?.timeCalculation).toEqual([]);
+  });
+
+  test("hides the page from a state user with the timeCalculation route but not the variant", async () => {
+    const store = await authorizeUser({
+      stateCode: "US_AZ",
+      routes: { timeCalculation: true },
+    });
+
+    expect(store.userAllowedNavigation?.timeCalculation).toBeUndefined();
+  });
+});
