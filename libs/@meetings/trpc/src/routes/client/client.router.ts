@@ -34,6 +34,7 @@ import {
   enrichPersonWithMeetingInfo,
   getMeetingsForPerson,
   listPersonsWithMeetingInfo,
+  resolvePersonId,
 } from "~@meetings/trpc/routes/meeting.helpers";
 import { AuthUser } from "~@meetings/trpc/types";
 
@@ -117,12 +118,17 @@ export const clientRouter = router({
           meetingTypeCategory,
           recordingSource,
         },
-        ctx: { prisma, user, stateCode },
+        ctx: { prisma, user, stateCode, req },
       }) => {
         return createMeetingForPerson({
           prisma,
           user,
-          personId: clientId,
+          personId: await resolvePersonId({
+            prisma,
+            log: req.log,
+            personType: "client",
+            personId: clientId,
+          }),
           meetingId,
           meetingType,
           meetingTypeCategory,

@@ -16,6 +16,7 @@
 // =============================================================================
 
 import { TRPCError } from "@trpc/server";
+import type { FastifyBaseLogger } from "fastify";
 import compact from "lodash/compact";
 import groupBy from "lodash/groupBy";
 import keyBy from "lodash/keyBy";
@@ -60,6 +61,74 @@ export function deriveValidationErrorType(
     return ValidationError.LENGTH;
   }
   return null;
+}
+
+/**
+ * Returns whether a person id, after the precision loss older native builds
+ * applied, comes out as personId. Converting a bigint id to a JS number rounds
+ * it to the nearest double, and at least one stuck device sent an id that was
+ * also rounded to 15 significant digits, so either result counts.
+ */
+function roundsTo(id: bigint, personId: number): boolean {
+  const asNumber = Number(id);
+  return asNumber === personId || Number(asNumber.toPrecision(15)) === personId;
+}
+
+/**
+ * Returns the person id a createMeeting request names. Older native app builds
+ * stored their offline queue as JSON, which turned bigint person ids into
+ * numbers and rounded any id above Number.MAX_SAFE_INTEGER. A rounded id
+ * resolves to the one person in the state whose id rounds to the same number;
+ * the request is rejected if no person or more than one person matches.
+ */
+// TODO(MM-768): Remove once no client sends a person id as a JS number.
+export async function resolvePersonId({
+  prisma,
+  log,
+  personType,
+  personId,
+}: {
+  prisma: PrismaClient;
+  log: FastifyBaseLogger;
+  personType: "client" | "resident";
+  personId: bigint | number;
+}): Promise<bigint> {
+  if (typeof personId === "bigint") return personId;
+
+  if (Number.isSafeInteger(personId)) {
+    log.info({ personType, rounded: false }, "createMeeting.personIdAsNumber");
+    return BigInt(personId);
+  }
+
+  // Search wide enough for both kinds of rounding in roundsTo: one double
+  // spacing at this magnitude, plus one unit in the 15th significant digit.
+  const center = BigInt(personId);
+  const magnitude = center < 0n ? -center : center;
+  const doubleSpacing = 2n ** BigInt(magnitude.toString(2).length - 53);
+  const fifteenDigitUnit =
+    10n ** BigInt(Math.max(0, magnitude.toString().length - 15));
+  const window = doubleSpacing + fifteenDigitUnit;
+  const args = {
+    where: { personId: { gte: center - window, lte: center + window } },
+    select: { personId: true },
+  };
+  const candidates =
+    personType === "client"
+      ? await prisma.client.findMany(args)
+      : await prisma.resident.findMany(args);
+  const matches = candidates.filter((c) => roundsTo(c.personId, personId));
+
+  log.info(
+    { personType, rounded: true, matchCount: matches.length },
+    "createMeeting.personIdAsNumber",
+  );
+  if (matches.length !== 1) {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: `Could not resolve a rounded ${personType} id: ${matches.length} people match`,
+    });
+  }
+  return matches[0].personId;
 }
 
 export async function createMeetingForPerson({

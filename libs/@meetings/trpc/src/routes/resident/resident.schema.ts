@@ -21,7 +21,10 @@ import { RecordingSource } from "~@meetings/prisma/client";
 import { timeZoneSchema } from "~@meetings/trpc/routes/meeting/meeting.schema";
 
 export const createMeetingInputSchema = z.object({
-  residentId: z.bigint(),
+  // Older native app builds saved queued person ids as JS numbers instead of
+  // bigints, so a meeting they created offline arrives with a number here.
+  // resolvePersonId turns it back into a bigint.
+  residentId: z.union([z.bigint(), z.number().int()]),
   startTime: z.date(),
   timeZone: timeZoneSchema,
   meetingId: z.string().cuid2(),

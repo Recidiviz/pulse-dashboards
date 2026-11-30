@@ -205,6 +205,99 @@ describe("client router", () => {
       });
     });
 
+    describe("createMeeting with a number clientId", () => {
+      // Above Number.MAX_SAFE_INTEGER, like production person ids.
+      const LARGE_ID = 3111383482209170123n;
+
+      const createClientWithId = (personId: bigint) =>
+        testPrismaClient.client.create({
+          data: {
+            ...fakeClients[0],
+            personId,
+            stablePersonExternalId: `client-ext-${personId}`,
+            pseudonymizedId: `client-pid-${personId}`,
+            displayPersonExternalId: `client-display-ext-${personId}`,
+          },
+        });
+
+      test("Resolves a safe-integer number to that client", async () => {
+        const meetingId = createId();
+
+        await testTRPCClient.v1.client.createMeeting.mutate({
+          clientId: Number(fakeClients[0].personId),
+          startTime: faker.date.future(),
+          meetingId,
+        });
+
+        const meeting = await testPrismaClient.meeting.findUniqueOrThrow({
+          where: { id: meetingId },
+        });
+        expect(meeting.clientId).toBe(fakeClients[0].personId);
+      });
+
+      test("Resolves a rounded number to the one client it was rounded from", async () => {
+        await createClientWithId(LARGE_ID);
+        const meetingId = createId();
+
+        await testTRPCClient.v1.client.createMeeting.mutate({
+          clientId: Number(LARGE_ID),
+          startTime: faker.date.future(),
+          meetingId,
+        });
+
+        const meeting = await testPrismaClient.meeting.findUniqueOrThrow({
+          where: { id: meetingId },
+        });
+        expect(meeting.clientId).toBe(LARGE_ID);
+      });
+
+      test("Resolves a number that was also rounded to 15 significant digits", async () => {
+        // Synthetic pair: the id's nearest double is 2468013579246813696, and
+        // rounding that to 15 significant digits gives the number sent.
+        const id = 2468013579246813500n;
+        const sent = 2468013579246810000;
+        expect(Number(id)).not.toBe(sent);
+        await createClientWithId(id);
+        const meetingId = createId();
+
+        await testTRPCClient.v1.client.createMeeting.mutate({
+          clientId: sent,
+          startTime: faker.date.future(),
+          meetingId,
+        });
+
+        const meeting = await testPrismaClient.meeting.findUniqueOrThrow({
+          where: { id: meetingId },
+        });
+        expect(meeting.clientId).toBe(id);
+      });
+
+      test("Rejects a rounded number that matches no client", async () => {
+        await expect(
+          testTRPCClient.v1.client.createMeeting.mutate({
+            clientId: Number(LARGE_ID),
+            startTime: faker.date.future(),
+            meetingId: createId(),
+          }),
+        ).rejects.toThrow("0 people match");
+      });
+
+      test("Rejects a rounded number that matches more than one client", async () => {
+        const neighborId = LARGE_ID + 1n;
+        expect(Number(neighborId)).toBe(Number(LARGE_ID));
+        await createClientWithId(LARGE_ID);
+        await createClientWithId(neighborId);
+
+        await expect(
+          testTRPCClient.v1.client.createMeeting.mutate({
+            clientId: Number(LARGE_ID),
+            startTime: faker.date.future(),
+            meetingId: createId(),
+          }),
+        ).rejects.toThrow("2 people match");
+      });
+    });
+
     describe("getMeetings", () => {
       test("Does not return in-progress meetings", async () => {
         // fakeActiveMeeting belongs to fakeStaff[0] (the current user) but has no endTime

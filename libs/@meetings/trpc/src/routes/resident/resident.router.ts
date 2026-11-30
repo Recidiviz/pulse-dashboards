@@ -24,6 +24,7 @@ import {
   enrichPersonWithMeetingInfo,
   getMeetingsForPerson,
   listPersonsWithMeetingInfo,
+  resolvePersonId,
 } from "~@meetings/trpc/routes/meeting.helpers";
 import {
   facilityFilterSql,
@@ -99,12 +100,17 @@ export const residentRouter = router({
           meetingTypeCategory,
           recordingSource,
         },
-        ctx: { prisma, user, stateCode },
+        ctx: { prisma, user, stateCode, req },
       }) => {
         return createMeetingForPerson({
           prisma,
           user,
-          personId: residentId,
+          personId: await resolvePersonId({
+            prisma,
+            log: req.log,
+            personType: "resident",
+            personId: residentId,
+          }),
           startTime,
           timeZone,
           meetingId,

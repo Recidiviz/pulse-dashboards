@@ -48,6 +48,32 @@ beforeEach(async () => {
 describe("resident router", () => {
   describe("state user", () => {
     describe("createMeeting", () => {
+      test("Resolves a rounded number residentId to the one resident it was rounded from", async () => {
+        // Above Number.MAX_SAFE_INTEGER, like production person ids.
+        const largeId = 3111383482209170123n;
+        await testPrismaClient.resident.create({
+          data: {
+            ...fakeResidents[0],
+            personId: largeId,
+            stablePersonExternalId: `resident-ext-${largeId}`,
+            pseudonymizedId: `resident-pid-${largeId}`,
+            displayPersonExternalId: `resident-display-ext-${largeId}`,
+          },
+        });
+        const meetingId = createId();
+
+        await testTRPCClient.v1.resident.createMeeting.mutate({
+          residentId: Number(largeId),
+          startTime: faker.date.future(),
+          meetingId,
+        });
+
+        const meeting = await testPrismaClient.meeting.findUniqueOrThrow({
+          where: { id: meetingId },
+        });
+        expect(meeting.residentId).toBe(largeId);
+      });
+
       test("Creates a meeting", async () => {
         const startTime = faker.date.future();
 
