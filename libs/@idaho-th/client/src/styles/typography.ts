@@ -37,7 +37,12 @@ export const fontSizes = {
   bodyM: "16px",
   bodyS: "14px",
   caption: "12px",
+  captionS: "10px",
 } as const;
+
+export const lineHeights = {
+  bodyM: "24px",
+};
 
 export const letterSpacings = {
   heading1: "-0.64px",
@@ -48,6 +53,7 @@ export const letterSpacings = {
   bodyM: "-0.32px",
   bodyS: "-0.28px",
   caption: "-0.24px",
+  captionS: "-0.2px",
 } as const;
 
 export interface TypographyProps {

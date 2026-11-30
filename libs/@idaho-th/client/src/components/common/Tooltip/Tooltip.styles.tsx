@@ -20,7 +20,7 @@ import styled from "styled-components";
 import { BodyS1, borderRadius, palette, spacing } from "../../../styles";
 
 export const Trigger = styled.span`
-  align-items: center;
+  align-items: var(--tooltip-trigger-align, center);
   display: inline-flex;
   flex: none;
 `;

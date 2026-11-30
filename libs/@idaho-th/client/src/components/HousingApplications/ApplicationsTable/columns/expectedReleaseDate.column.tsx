@@ -93,7 +93,7 @@ export const expectedReleaseDateColumn: ColumnDef<HousingApplication> = {
   id: "expectedReleaseDate",
   accessorKey: "expectedReleaseDate",
   enableSorting: true,
-  header: "Release date",
-  meta: { textAlign: "right", width: "10rem" },
+  header: "Estimated release date",
+  meta: { textAlign: "right", width: "12rem" },
   cell: ReleaseDateCell,
 };

@@ -23,7 +23,7 @@ import {
   createHousingApplicationSchema,
   deleteHousingApplicationSchema,
   duplicateHousingApplicationSchema,
-  setParoleCommissionDecisionSchema,
+  setApprovalDecisionSchema,
   toggleEligibleProviderSelectionSchema,
   updateHousingApplicationSchema,
 } from "~@idaho-th/trpc/routes/staffApplication/staffApplication.schema";
@@ -32,7 +32,7 @@ import {
   advanceApplicationStage,
   createHousingApplication,
   deleteHousingApplication,
-  setParoleCommissionDecision,
+  setApprovalDecision,
   toggleEligibleProviderSelection,
   updateHousingApplication,
 } from "~@idaho-th/trpc/routes/staffApplication/staffApplication.service";
@@ -68,10 +68,10 @@ export const staffApplicationRouter = router({
       duplicateHousingApplication(ctx.prisma, ctx.staffPseudonymizedId, input),
     ),
 
-  setParoleCommissionDecision: staffProcedure
-    .input(setParoleCommissionDecisionSchema)
+  setApprovalDecision: staffProcedure
+    .input(setApprovalDecisionSchema)
     .mutation(({ ctx, input }) =>
-      setParoleCommissionDecision(ctx.prisma, ctx.staffPseudonymizedId, input),
+      setApprovalDecision(ctx.prisma, ctx.staffPseudonymizedId, input),
     ),
 
   acknowledgeApprovalRevoked: staffProcedure

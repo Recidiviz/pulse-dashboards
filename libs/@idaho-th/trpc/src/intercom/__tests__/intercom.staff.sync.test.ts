@@ -65,22 +65,126 @@ describe("upsertStaffAndSyncIntercom", () => {
         email: "a@b.com",
         pseudonymizedId: "staff-1",
         intercomContactId: "ic-1",
+        intercomExternalId: "shared-id=",
         intercomSyncedAt: new Date(),
       },
     });
+    const upsertContact = vi.fn();
 
     await expect(
       upsertStaffAndSyncIntercom({
         prisma: {} as never,
         email: "a@b.com",
         pseudonymizedId: "staff-1",
-        upsertContact: vi.fn(),
+        upsertContact,
       }),
     ).resolves.toMatchObject({
       status: "skipped",
       staffId: "s1",
       contactId: "ic-1",
     });
+    expect(upsertContact).not.toHaveBeenCalled();
+  });
+
+  it("re-syncs a staff member synced under the legacy staff: id", async () => {
+    upsertHousingStaffRowMock.mockResolvedValue({
+      status: "updated",
+      emailChanged: false,
+      staff: {
+        id: "s1",
+        email: "a@b.com",
+        pseudonymizedId: "staff-1",
+        intercomContactId: "legacy-dup",
+        intercomExternalId: null,
+        intercomSyncedAt: new Date(),
+      },
+    });
+    const upsertContact = vi.fn().mockResolvedValue({
+      status: "updated",
+      contactId: "original",
+      externalId: "shared-id=",
+    });
+
+    await upsertStaffAndSyncIntercom({
+      prisma: {} as never,
+      email: "a@b.com",
+      pseudonymizedId: "staff-1",
+      upsertContact,
+    });
+
+    // The stored id is the legacy duplicate, so it is not trusted: the upsert
+    // looks the person up afresh and may land on their original contact.
+    expect(upsertContact).toHaveBeenCalledWith(
+      {
+        email: "a@b.com",
+        externalId: "+5jUStdQGpWfP09KPwBP4tnlgepiB+IYxLAsCKTXWt8=",
+        legacyExternalId: "staff:staff-1",
+      },
+      expect.any(Object),
+      null,
+    );
+    expect(setStaffIntercomSyncMock).toHaveBeenCalledWith({}, "s1", {
+      intercomContactId: "original",
+      intercomExternalId: "shared-id=",
+    });
+  });
+
+  it("looks a changed email up afresh instead of rewriting the old contact", async () => {
+    upsertHousingStaffRowMock.mockResolvedValue({
+      status: "updated",
+      emailChanged: true,
+      staff: {
+        id: "s1",
+        email: "new@b.com",
+        pseudonymizedId: "staff-1",
+        intercomContactId: "old-contact",
+        intercomExternalId: "old-id=",
+        intercomSyncedAt: new Date(),
+      },
+    });
+    const upsertContact = vi.fn().mockResolvedValue({
+      status: "created",
+      contactId: "new-contact",
+      externalId: "new-id=",
+    });
+
+    await upsertStaffAndSyncIntercom({
+      prisma: {} as never,
+      email: "new@b.com",
+      pseudonymizedId: "staff-1",
+      upsertContact,
+    });
+
+    expect(upsertContact.mock.calls[0]?.[2]).toBeNull();
+  });
+
+  it("passes the stored contact id once it has been re-keyed", async () => {
+    upsertHousingStaffRowMock.mockResolvedValue({
+      status: "updated",
+      emailChanged: false,
+      staff: {
+        id: "s1",
+        email: "a@b.com",
+        pseudonymizedId: "staff-1",
+        intercomContactId: "ic-1",
+        intercomExternalId: "shared-id=",
+        intercomSyncedAt: null,
+      },
+    });
+    const upsertContact = vi.fn().mockResolvedValue({
+      status: "updated",
+      contactId: "ic-1",
+      externalId: "shared-id=",
+    });
+
+    await upsertStaffAndSyncIntercom({
+      prisma: {} as never,
+      email: "a@b.com",
+      pseudonymizedId: "staff-1",
+      upsertContact,
+    });
+
+    expect(upsertContact.mock.calls[0]?.[2]).toBe("ic-1");
   });
 
   it("fail-opens when Intercom upsert throws after DB success", async () => {
@@ -92,6 +196,7 @@ describe("upsertStaffAndSyncIntercom", () => {
         email: "a@b.com",
         pseudonymizedId: "staff-1",
         intercomContactId: null,
+        intercomExternalId: null,
         intercomSyncedAt: null,
       },
     });
@@ -122,12 +227,14 @@ describe("upsertStaffAndSyncIntercom", () => {
         email: "a@b.com",
         pseudonymizedId: "staff-1",
         intercomContactId: null,
+        intercomExternalId: null,
         intercomSyncedAt: null,
       },
     });
     const upsertContact = vi.fn().mockResolvedValue({
       status: "created",
       contactId: "ic-9",
+      externalId: "shared-id=",
     });
 
     await expect(
@@ -145,7 +252,10 @@ describe("upsertStaffAndSyncIntercom", () => {
     expect(setStaffIntercomSyncMock).toHaveBeenCalledWith(
       {},
       "s1",
-      expect.objectContaining({ intercomContactId: "ic-9" }),
+      expect.objectContaining({
+        intercomContactId: "ic-9",
+        intercomExternalId: "shared-id=",
+      }),
     );
   });
 });

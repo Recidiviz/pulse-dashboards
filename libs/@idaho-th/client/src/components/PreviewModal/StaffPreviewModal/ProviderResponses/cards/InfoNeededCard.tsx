@@ -16,17 +16,15 @@
 // =============================================================================
 
 import React from "react";
-import toast from "react-hot-toast";
 
 import { APPLICATION_SUB_STAGE } from "~@idaho-th/client/components/HousingApplicationForm/constants/fieldOptions";
-import type { ProviderLabel } from "~@idaho-th/client/interfaces/common";
+import type {
+  OpenInfoRequest,
+  ProviderLabel,
+} from "~@idaho-th/client/interfaces/common";
 
 import { StatusBadge } from "../../../../StatusBadge/StatusBadge";
-import {
-  InfoRequest,
-  MessageSender,
-  type ProviderInfoRequest,
-} from "../../../common/InfoRequest";
+import { InfoRequest } from "../../../common/InfoRequest";
 import {
   ApplicationSubmittedDate,
   PreferredBadge,
@@ -44,36 +42,22 @@ interface InfoNeededCardProps {
   providerName: string;
   labels?: ProviderLabel[];
   isPreferred?: boolean;
-  infoRequests: ProviderInfoRequest[] | null;
+  openInfoRequest: OpenInfoRequest | null;
   sentAt?: Date | string | null;
   onClick?: () => void;
-  onSubmitInfo: (response: string) => void | Promise<void>;
+  /** Opens this provider's Messages thread, replying to the request. */
+  onProvideInfo: () => void;
 }
 
 export const InfoNeededCard: React.FC<InfoNeededCardProps> = ({
   providerName,
   labels,
   isPreferred,
-  infoRequests,
+  openInfoRequest,
   sentAt,
   onClick,
-  onSubmitInfo,
+  onProvideInfo,
 }) => {
-  const latestInfoRequest = infoRequests?.[0];
-  const latestProviderMessage = latestInfoRequest?.messages.find(
-    (m) => m.senderType === MessageSender.PROVIDER,
-  );
-  const status = latestInfoRequest?.status;
-
-  const handleProvideInfo = async (responseText: string) => {
-    try {
-      await onSubmitInfo(responseText);
-      onClick?.();
-    } catch {
-      toast.error("Failed to submit info. Please try again.");
-    }
-  };
-
   return (
     <Styled.ColumnCardWrapper>
       <Styled.CardTop
@@ -93,13 +77,15 @@ export const InfoNeededCard: React.FC<InfoNeededCardProps> = ({
         </CardRightSection>
       </Styled.CardTop>
       <Styled.Divider />
-      {latestProviderMessage && (
+      {openInfoRequest && (
         <InfoRequest
-          requesterName={providerName}
-          message={latestProviderMessage.body}
+          message={openInfoRequest.body}
           buttonVariant="secondary"
-          onProvideInfo={handleProvideInfo}
-          status={status}
+          action={
+            openInfoRequest.canReply
+              ? { label: "Provide Info", onClick: onProvideInfo }
+              : undefined
+          }
         />
       )}
     </Styled.ColumnCardWrapper>

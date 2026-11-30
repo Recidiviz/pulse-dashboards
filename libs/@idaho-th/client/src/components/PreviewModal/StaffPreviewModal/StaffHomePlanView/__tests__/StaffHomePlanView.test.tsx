@@ -32,7 +32,6 @@ import { StaffHomePlanView } from "../StaffHomePlanView";
 const mocks = vi.hoisted(() => ({
   setManualAddress: vi.fn(),
   acceptProviderAsHomePlan: vi.fn(),
-  setHomePlanApprovals: vi.fn(),
   advanceStage: vi.fn(),
   staffHomePlan: vi.fn(),
   staffApplicationById: vi.fn(),
@@ -40,7 +39,6 @@ const mocks = vi.hoisted(() => ({
   currentApplicationDetail: vi.fn(),
   isSavingAddress: false,
   isAccepting: false,
-  isSavingApprovals: false,
 }));
 
 const toastMock = vi.hoisted(() => {
@@ -64,10 +62,6 @@ vi.mock("~@idaho-th/client/hooks/housingApplication", () => ({
   useAcceptProviderAsHomePlan: () => ({
     mutate: mocks.acceptProviderAsHomePlan,
     isPending: mocks.isAccepting,
-  }),
-  useSetHomePlanApprovals: () => ({
-    mutate: mocks.setHomePlanApprovals,
-    isPending: mocks.isSavingApprovals,
   }),
   useAdvanceApplicationStage: () => ({
     mutate: mocks.advanceStage,
@@ -99,6 +93,11 @@ vi.mock("~@idaho-th/client/hooks/useApplicationDetail", () => ({
   useCurrentApplicationDetail: () => mocks.currentApplicationDetail(),
 }));
 
+vi.mock("~@idaho-th/client/hooks/messages", () => ({
+  useStaffInbox: () => ({ data: undefined }),
+  useFetchStaffInbox: () => async () => ({ entries: [] }),
+}));
+
 vi.mock("../../../../Modal/Modal", () => ({
   Modal: ({ children, isOpen }: { children: ReactNode; isOpen: boolean }) =>
     isOpen ? <div>{children}</div> : null,
@@ -108,8 +107,6 @@ const APPLICATION_ID = "app-1";
 
 function homePlanResult({
   homePlan = null,
-  approvals = null,
-  canSetApprovals = false,
   isLoading = false,
   isError = false,
 }: Record<string, unknown> = {}) {
@@ -118,8 +115,8 @@ function homePlanResult({
       ? undefined
       : {
           homePlan,
-          approvals,
-          permissions: { canSetApprovals },
+          approvals: null,
+          permissions: {},
           releaseTasks: null,
         },
     isLoading,
@@ -131,7 +128,6 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.isSavingAddress = false;
   mocks.isAccepting = false;
-  mocks.isSavingApprovals = false;
   mocks.staffHomePlan.mockReturnValue(homePlanResult());
   mocks.staffApplicationById.mockReturnValue({
     data: { stage: APPLICATION_STAGE.APPROVALS },
@@ -185,7 +181,7 @@ describe("StaffHomePlanView", () => {
       screen.getByRole("button", { name: "Enter an address manually" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Close Application" }),
+      screen.getByRole("button", { name: "Mark Application Complete" }),
     ).toBeInTheDocument();
   });
 
@@ -262,8 +258,8 @@ describe("StaffHomePlanView", () => {
       );
     });
 
-    it("hides the approvals and release tasks once an address is the plan", () => {
-      // A street address closes the case, so there is nothing left to approve.
+    it("hides the release tasks once an address is the plan", () => {
+      // A street address closes the case, so there is nothing left to work.
       mocks.staffHomePlan.mockReturnValue(
         homePlanResult({
           homePlan: {
@@ -278,8 +274,7 @@ describe("StaffHomePlanView", () => {
       renderView();
 
       expect(screen.getByText("12 Example St")).toBeInTheDocument();
-      expect(screen.queryByText("Approvals")).not.toBeInTheDocument();
-      expect(screen.queryByText("Release Decision")).not.toBeInTheDocument();
+      expect(screen.queryByText("Release Tasks")).not.toBeInTheDocument();
     });
   });
 
@@ -366,7 +361,7 @@ describe("StaffHomePlanView", () => {
       expect(screen.queryByText("Release Decision")).not.toBeInTheDocument();
     });
 
-    it("hides Close Application once the case is closed", () => {
+    it("hides Mark Application Complete once the case is closed", () => {
       mocks.staffApplicationById.mockReturnValue({
         data: { stage: APPLICATION_STAGE.CLOSED },
       });
@@ -374,7 +369,7 @@ describe("StaffHomePlanView", () => {
       renderView();
 
       expect(
-        screen.queryByRole("button", { name: "Close Application" }),
+        screen.queryByRole("button", { name: "Mark Application Complete" }),
       ).not.toBeInTheDocument();
     });
 
@@ -391,136 +386,28 @@ describe("StaffHomePlanView", () => {
     });
   });
 
-  describe("approvals", () => {
-    // Rider cases record the court's Release Decision here, below the
-    // investigation, so its Save is the second one.
-    const INVESTIGATION_SAVE = 0;
-    const RELEASE_SAVE = 1;
-
-    function clickSave(index: number) {
-      return userEvent
-        .setup()
-        .click(
-          screen.getAllByRole("button", { name: "Save" })[index] as HTMLElement,
-        );
+  describe("release tasks", () => {
+    function givenDecisions(decisions: Record<string, string | null>) {
+      mocks.staffApplicationById.mockReturnValue({
+        data: { stage: APPLICATION_STAGE.CLOSED, ...decisions },
+      });
     }
 
-    beforeEach(() => {
-      mocks.currentApplicationDetail.mockReturnValue({
-        formData: { legalCurrentStatus: "Rider" },
-        preferredProviders: [],
-      });
-      mocks.staffHomePlan.mockReturnValue(
-        homePlanResult({
-          canSetApprovals: true,
-          approvals: {
-            releaseDecision: null,
-            homePlanInvestigation: null,
-            badge: null,
-          },
-        }),
-      );
-    });
-
-    it("saves a decision that leaves the case waiting, with no confirmation", async () => {
-      const user = userEvent.setup();
-      renderView();
-
-      await user.click(
-        screen.getByRole("radio", { name: "Probation granted" }),
-      );
-      await clickSave(RELEASE_SAVE);
-
-      expect(mocks.setHomePlanApprovals).toHaveBeenCalledTimes(1);
-      expect(mocks.setHomePlanApprovals.mock.calls[0]?.[0]).toEqual({
-        applicationId: APPLICATION_ID,
-        releaseDecision: "PROBATION_GRANTED",
-      });
-    });
-
-    it("confirms before a decision that closes the case", async () => {
-      const user = userEvent.setup();
-      renderView();
-
-      await user.click(screen.getByRole("radio", { name: "Probation denied" }));
-      await clickSave(RELEASE_SAVE);
-
-      expect(mocks.setHomePlanApprovals).not.toHaveBeenCalled();
-    });
-
-    it("confirms before a decision that advances the case", async () => {
-      mocks.staffHomePlan.mockReturnValue(
-        homePlanResult({
-          canSetApprovals: true,
-          approvals: {
-            releaseDecision: "PROBATION_GRANTED",
-            homePlanInvestigation: null,
-            badge: null,
-          },
-        }),
-      );
-      const user = userEvent.setup();
-      renderView();
-
-      await user.click(
-        screen.getByRole("radio", { name: "Home plan approved" }),
-      );
-      await clickSave(INVESTIGATION_SAVE);
-
-      expect(mocks.setHomePlanApprovals).not.toHaveBeenCalled();
-    });
-
-    it("advances a Termer on the investigation once the stored parole decision cleared", async () => {
-      mocks.currentApplicationDetail.mockReturnValue({
-        formData: { legalCurrentStatus: "Termer" },
-        preferredProviders: [],
-      });
-      mocks.staffApplicationById.mockReturnValue({
-        data: {
-          stage: APPLICATION_STAGE.APPROVALS,
-          paroleCommissionDecision: "NOT_APPLICABLE",
-        },
-      });
-      mocks.staffHomePlan.mockReturnValue(
-        homePlanResult({
-          canSetApprovals: true,
-          homePlan: {
-            type: HOME_PLAN_TYPE.PROVIDER,
-            address: null,
-            provider: null,
-            updatedAt: new Date("2026-03-04T00:00:00Z"),
-          },
-          approvals: {
-            releaseDecision: null,
-            homePlanInvestigation: null,
-            badge: null,
-          },
-        }),
-      );
-      const user = userEvent.setup();
+    it("shows no approvals: they live on the Approvals tab", () => {
       renderView();
 
       expect(screen.queryByText("Release Decision")).not.toBeInTheDocument();
-      await user.click(screen.getByRole("radio", { name: "Not applicable" }));
-      await clickSave(INVESTIGATION_SAVE);
-
-      // The advance confirmation, not a direct save.
-      expect(mocks.setHomePlanApprovals).not.toHaveBeenCalled();
       expect(
-        screen.getByRole("button", { name: "Advance to Release" }),
-      ).toBeInTheDocument();
+        screen.queryByText("Home Plan Investigation"),
+      ).not.toBeInTheDocument();
+      expect(screen.queryAllByRole("radio")).toHaveLength(0);
     });
 
     it("shows the release tasks when the home plan is approved", () => {
-      mocks.staffHomePlan.mockReturnValue(
-        homePlanResult({
-          approvals: {
-            releaseDecision: "PROBATION_GRANTED",
-            homePlanInvestigation: "APPROVED",
-            badge: "HOUSING_PLAN_APPROVED",
-          },
-        }),
-      );
+      givenDecisions({
+        releaseDecision: "GRANTED",
+        homePlanInvestigation: "APPROVED",
+      });
       renderView();
 
       expect(screen.getByText("Release Tasks")).toBeInTheDocument();
@@ -529,80 +416,23 @@ describe("StaffHomePlanView", () => {
     it.each([
       {
         name: "the release is denied",
-        releaseDecision: "PROBATION_DENIED",
-        homePlanInvestigation: null,
-        badge: "RELEASE_DENIED",
+        releaseDecision: "DENIED",
+        homePlanInvestigation: "APPROVED",
       },
       {
         name: "the home plan is rejected",
-        releaseDecision: null,
+        releaseDecision: "GRANTED",
         homePlanInvestigation: "REJECTED",
-        badge: "HOUSING_PLAN_REJECTED",
       },
     ])(
       "hides the release tasks and their divider when $name",
-      ({ releaseDecision, homePlanInvestigation, badge }) => {
-        mocks.staffHomePlan.mockReturnValue(
-          homePlanResult({
-            approvals: { releaseDecision, homePlanInvestigation, badge },
-          }),
-        );
+      ({ releaseDecision, homePlanInvestigation }) => {
+        givenDecisions({ releaseDecision, homePlanInvestigation });
         renderView();
 
         expect(screen.queryByText("Release Tasks")).not.toBeInTheDocument();
-        // Only the divider above the approvals panel is left.
-        expect(screen.getAllByRole("separator")).toHaveLength(1);
+        expect(screen.queryAllByRole("separator")).toHaveLength(0);
       },
     );
-
-    it("reports an approvals save failure", async () => {
-      const user = userEvent.setup();
-      renderView();
-      await user.click(
-        screen.getByRole("radio", { name: "Probation granted" }),
-      );
-      await clickSave(RELEASE_SAVE);
-
-      const [, handlers] = mocks.setHomePlanApprovals.mock.calls[0] as [
-        unknown,
-        { onError: () => void; onSettled: () => void },
-      ];
-      handlers.onError();
-      handlers.onSettled();
-
-      expect(toastMock.error).toHaveBeenCalledWith("Failed to save approvals.");
-    });
-
-    it("names the saved decision group in the confirmation toast", async () => {
-      const user = userEvent.setup();
-      renderView();
-      await user.click(
-        screen.getByRole("radio", { name: "Probation granted" }),
-      );
-      await clickSave(RELEASE_SAVE);
-
-      const [, handlers] = mocks.setHomePlanApprovals.mock.calls[0] as [
-        unknown,
-        { onSuccess: () => void },
-      ];
-      handlers.onSuccess();
-
-      expect(toastMock).toHaveBeenCalledWith("Release decision saved.");
-    });
-
-    it("refuses to save approvals without an open application", async () => {
-      const user = userEvent.setup();
-      renderView({ withApplication: false });
-
-      await user.click(
-        screen.getByRole("radio", { name: "Probation granted" }),
-      );
-      await clickSave(RELEASE_SAVE);
-
-      expect(mocks.setHomePlanApprovals).not.toHaveBeenCalled();
-      expect(toastMock.error).toHaveBeenCalledWith(
-        "No active application found.",
-      );
-    });
   });
 });

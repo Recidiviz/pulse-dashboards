@@ -15,7 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import Intercom, { shutdown, update } from "@intercom/messenger-js-sdk";
+import Intercom, { shutdown } from "@intercom/messenger-js-sdk";
 import { useEffect } from "react";
 
 import { USER_ROLE, type UserRole } from "~@idaho-th/shared";
@@ -23,14 +23,24 @@ import { USER_ROLE, type UserRole } from "~@idaho-th/shared";
 import { getIdahoThRuntimeConfig } from "../runtimeConfig";
 import { trpc } from "../trpc/client";
 
+const MUTATION_OPTIONS = {
+  // The server already bounds the Intercom lookup; a failure leaves this one
+  // session anonymous and the next login or sync job resolves the contact.
+  retry: false,
+  meta: { suppressGlobalError: true },
+} as const;
+
 /**
  * Boots the Intercom Messenger for the signed-in user and identifies them by
- * the backend-provided external_id (plus `user_hash` once Identity Verification
- * is configured server-side). Identity carries no PII — only the pseudonymous
- * external_id.
+ * the external_id the backend resolved for their contact (plus `user_hash` once
+ * Identity Verification is configured server-side). That id is the one the
+ * Staff Dashboard uses for the same person, so both apps share one contact.
+ * Identity carries no PII — no name or email is sent from the browser.
  *
- * Identity is fetched from the role's own endpoint, each guarded server-side by
- * the matching role procedure.
+ * Identity is resolved once per app load by the role's own mutation, each
+ * guarded server-side by the matching role procedure. The Messenger boots only
+ * once that call settles, so a conversation never starts on an anonymous
+ * contact that the person's real one would later be split from.
  *
  * No-ops when no Intercom app id is configured, so local/dev without
  * `VITE_INTERCOM_APP_ID` is unaffected. Shuts the Messenger down on unmount so a
@@ -42,44 +52,40 @@ export function useIntercomMessenger(role: UserRole | undefined): void {
   const { intercomAppId } = getIdahoThRuntimeConfig();
   const active = Boolean(role) && Boolean(intercomAppId);
 
-  const { data: staffAuth } = trpc.intercom.getMessengerAuthForStaff.useQuery(
-    undefined,
-    {
-      enabled: active && role === USER_ROLE.STAFF,
-      staleTime: Infinity,
-      meta: { suppressGlobalError: true },
-    },
-  );
-
-  const { data: providerAuth } =
-    trpc.intercom.getMessengerAuthForProvider.useQuery(undefined, {
-      enabled: active && role === USER_ROLE.PROVIDER,
-      staleTime: Infinity,
-      meta: { suppressGlobalError: true },
-    });
-
-  const data = staffAuth ?? providerAuth;
+  const staffIdentity =
+    trpc.intercom.resolveMessengerIdentityForStaff.useMutation(
+      MUTATION_OPTIONS,
+    );
+  const providerIdentity =
+    trpc.intercom.resolveMessengerIdentityForProvider.useMutation(
+      MUTATION_OPTIONS,
+    );
+  let identity: typeof staffIdentity | typeof providerIdentity | undefined;
+  if (role === USER_ROLE.STAFF) identity = staffIdentity;
+  else if (role === USER_ROLE.PROVIDER) identity = providerIdentity;
+  const resolve = identity?.mutate;
 
   useEffect(() => {
-    if (!active || !intercomAppId) {
+    if (active && resolve) resolve();
+  }, [active, resolve]);
+
+  const settled = Boolean(identity?.isSuccess || identity?.isError);
+  const userId = identity?.data?.userId ?? null;
+  const userHash = identity?.data?.userHash ?? null;
+
+  useEffect(() => {
+    if (!active || !intercomAppId || !settled) {
       return;
     }
-    // Boot with the launcher visible so the bubble appears as soon as the app
-    // id is configured, independent of the identity call below. Identity is
-    // attached via update() once the role's query resolves.
-    Intercom({ app_id: intercomAppId });
+    // No userId means the contact could not be resolved. Boot anonymous rather
+    // than guess an id: an unknown user_id makes Intercom create a duplicate.
+    Intercom({
+      app_id: intercomAppId,
+      ...(userId ? { user_id: userId } : {}),
+      ...(userId && userHash ? { user_hash: userHash } : {}),
+    });
     return () => {
       shutdown();
     };
-  }, [active, intercomAppId]);
-
-  useEffect(() => {
-    if (!active || !data) {
-      return;
-    }
-    update({
-      user_id: data.userId,
-      ...(data.userHash ? { user_hash: data.userHash } : {}),
-    });
-  }, [active, data]);
+  }, [active, intercomAppId, settled, userId, userHash]);
 }

@@ -17,25 +17,22 @@
 
 import { useState } from "react";
 
-import type { ApprovalsDecisions } from "~@idaho-th/client/interfaces/common";
-import { deriveApprovalsOutcome } from "~@idaho-th/shared";
+import {
+  type ApprovalsGateInput,
+  deriveApprovalsOutcome,
+} from "~@idaho-th/shared";
 
 import { APPROVALS_ACTION, type ApprovalsAction } from "../../constants";
 
 /**
  * The action a Save implies, given the saved decision merged over the persisted
- * values of the others. Null means the value is stored and the case keeps
+ * value of the other. Null means the value is stored and the case keeps
  * waiting, so no confirmation is needed. The gate itself is the server's.
  */
 export function resolveApprovalsAction(
-  decisions: ApprovalsDecisions,
-  { isRider, hasHomePlan }: { isRider: boolean; hasHomePlan: boolean },
+  input: ApprovalsGateInput,
 ): ApprovalsAction | null {
-  const outcome = deriveApprovalsOutcome({
-    ...decisions,
-    isRider,
-    hasHomePlan,
-  });
+  const outcome = deriveApprovalsOutcome(input);
 
   if (outcome.type === "CLOSE") return APPROVALS_ACTION.CLOSE_CASE;
   if (outcome.type === "ADVANCE") return APPROVALS_ACTION.ADVANCE_TO_RELEASE;

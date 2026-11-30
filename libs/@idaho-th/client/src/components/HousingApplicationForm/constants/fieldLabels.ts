@@ -42,7 +42,7 @@ export const FIELD_LABELS = {
   childVisitationRequired: "Child Visitation Required",
   priorInvoluntaryDischarge: "Prior Involuntary Discharge",
   violenceHistoryDors: "Violence History / DORs",
-  tpdHousingNeededDate: "Release Date",
+  tpdHousingNeededDate: "Estimated Release Date",
   paroleHearingCompleted: "Parole Hearing Completed",
   vehicleOnSite: "Vehicle on Site",
   idsOnFile: "IDs on File",

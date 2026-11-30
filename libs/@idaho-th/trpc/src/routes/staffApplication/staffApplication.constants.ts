@@ -22,9 +22,10 @@ import {
   ClosedOutcome,
 } from "~@idaho-th/prisma/client";
 
-// The Commission can rule before a home plan exists, so the decision opens with
-// the Application stage and freezes once the case reaches Release.
-export const PAROLE_COMMISSION_DECISION_STAGES = new Set<ApplicationStage>([
+// The court or Commission can rule before a home plan exists, so the release
+// decision opens with the Application stage and freezes once the case reaches
+// Release. The home plan investigation opens only in Approvals.
+export const RELEASE_DECISION_STAGES = new Set<ApplicationStage>([
   ApplicationStage.APPLICATION,
   ApplicationStage.APPROVALS,
 ]);
@@ -47,10 +48,12 @@ export const ADVANCE_STAGE_BAD_REQUEST = {
 } as const;
 
 export const RELEASE_FLOW_BAD_REQUEST = {
-  PAROLE_DECISION_NOT_FOR_RIDER:
-    "A Parole Commission Decision can't be recorded for a Rider",
-  PAROLE_DECISION_STAGE:
-    "A Parole Commission Decision can only be recorded during the Application or Approvals stage",
+  RELEASE_DECISION_STAGE:
+    "A release decision can only be recorded during the Application or Approvals stage",
+  HOME_PLAN_INVESTIGATION_STAGE:
+    "A home plan investigation can only be recorded during the Approvals stage, once a home plan is selected",
+  RIDER_RELEASE_DECISION_HOME_PLAN:
+    "A Rider's release decision can only be recorded during the Approvals stage, once a home plan is selected",
   CURRENT_STATUS_LOCKED:
     "Current Status can't change once a parole or probation decision is saved",
 } as const;

@@ -115,7 +115,11 @@ export const PROVIDER_RESPONSE_STATUS_MESSAGE = {
     "Conditional approval revoked",
 } as const satisfies Record<ProviderResponseType, string>;
 
-export const INFO_REQUEST_MESSAGE_MAX_LENGTH = 2000;
+/**
+ * The longest text any message can carry: plain messages, info requests and
+ * their replies, and decline or revoke reasons all share this cap.
+ */
+export const THREAD_MESSAGE_MAX_LENGTH = 2000;
 
 export const CLOSED_OUTCOME_NOTE_MAX_LENGTH = 2000;
 

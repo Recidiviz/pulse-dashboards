@@ -22,26 +22,16 @@ import {
 } from "~@idaho-th/trpc/init";
 import {
   editProviderInfoRequestMessageSchema,
-  getProviderInfoRequestSchema,
   getStaffInfoRequestSchema,
-  markStaffInfoMessagesReadSchema,
   postStaffInfoReplySchema,
 } from "~@idaho-th/trpc/routes/infoRequest/infoRequest.schema";
 import {
   editProviderInfoRequestMessage,
-  getProviderInfoRequest,
   getStaffInfoRequest,
-  markStaffInfoMessagesRead,
   postStaffInfoReply,
 } from "~@idaho-th/trpc/routes/infoRequest/infoRequest.service";
 
 export const infoRequestRouter = router({
-  getProviderInfoRequest: providerProcedure
-    .input(getProviderInfoRequestSchema)
-    .query(({ ctx, input }) =>
-      getProviderInfoRequest(ctx.prisma, ctx.providerId, input.applicationId),
-    ),
-
   editProviderInfoRequestMessage: providerProcedure
     .input(editProviderInfoRequestMessageSchema)
     .mutation(({ ctx, input }) =>
@@ -73,17 +63,6 @@ export const infoRequestRouter = router({
         input.applicationId,
         input.providerApplicationId,
         input.message,
-      ),
-    ),
-
-  markStaffInfoMessagesRead: staffProcedure
-    .input(markStaffInfoMessagesReadSchema)
-    .mutation(({ ctx, input }) =>
-      markStaffInfoMessagesRead(
-        ctx.prisma,
-        ctx.staffPseudonymizedId,
-        input.applicationId,
-        input.providerApplicationId,
       ),
     ),
 });

@@ -18,7 +18,7 @@
 import { type Prisma, ThreadType } from "~@idaho-th/prisma/client";
 import { HOUSING_PROVIDER_CONTACT_SELECT } from "~@idaho-th/trpc/routes/housing-common/housingProviderContact";
 import { PROVIDER_LOCATION_CORE_SELECT } from "~@idaho-th/trpc/routes/housing-common/providerLocation.selects";
-import { INFO_REQUEST_WITH_MESSAGES_SELECT } from "~@idaho-th/trpc/routes/infoRequest/infoRequest.selects";
+import { TYPED_THREAD_SUMMARY_SELECT } from "~@idaho-th/trpc/routes/messages/messages.selects";
 
 import { buildProviderApplicationWhere } from "./applicationProviders.filters";
 import type { ProviderApplicationFilters } from "./applicationProviders.types";
@@ -29,12 +29,14 @@ export const PROVIDER_LOCATION_SELECT = {
   housingType: true,
   populationsServed: true,
   addressUsedForPPInvestigation: true,
+  contactPhone: true,
   ...PROVIDER_LOCATION_CORE_SELECT,
 } as const;
 
 const STAFF_PROVIDER_THREAD_TYPES: ThreadType[] = [
   ThreadType.INFO_REQUEST,
   ThreadType.CONDITIONAL_APPROVAL_REVOKED,
+  ThreadType.DECLINED,
 ];
 
 export const PROVIDER_APPLICATION_SELECT = {
@@ -60,7 +62,7 @@ export const PROVIDER_APPLICATION_SELECT = {
   // come back together, newest first, and the mapper splits them by type.
   threads: {
     where: { type: { in: STAFF_PROVIDER_THREAD_TYPES } },
-    select: { ...INFO_REQUEST_WITH_MESSAGES_SELECT, type: true },
+    select: TYPED_THREAD_SUMMARY_SELECT,
     orderBy: { createdAt: "desc" as const },
   },
 } as const;
@@ -71,7 +73,7 @@ export function staffApplicationProvidersSelect(
   return {
     id: true,
     staffApplication: {
-      select: { staffPseudonymizedId: true },
+      select: { staffPseudonymizedId: true, stage: true },
     },
     providerApplications: {
       where: buildProviderApplicationWhere(filters),

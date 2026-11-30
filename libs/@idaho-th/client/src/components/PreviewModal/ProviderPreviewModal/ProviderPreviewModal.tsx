@@ -37,6 +37,7 @@ import { DocumentsView } from "../DocumentsView/DocumentsView";
 import * as Styled from "../PreviewModal.styles";
 import { PreviewModalDetailState } from "../PreviewModalDetailState";
 import { TimelineView } from "../TimelineView/TimelineView";
+import { ProviderMessagesView } from "./Messages";
 import { ProviderApplicationDetailsView } from "./ProviderApplicationDetailsView";
 import { ProviderHomePlanView } from "./ProviderHomePlanView";
 import { ProviderSidebar } from "./ProviderSidebar";
@@ -111,6 +112,7 @@ export const ProviderPreviewModal: React.FC<ProviderPreviewModalProps> =
       <Modal
         isOpen={isOpen}
         hideModal={handleClose}
+        label="Application preview"
         height="42.35rem"
         padding="0"
         width={`clamp(0rem, 96vw, ${isTablet ? "48.2rem" : "63.2rem"})`}
@@ -138,6 +140,9 @@ export const ProviderPreviewModal: React.FC<ProviderPreviewModalProps> =
                 <ProviderApplicationDetailsView />
               )}
               {activeTab === TAB_IDS.HOME_PLAN && <ProviderHomePlanView />}
+              {activeTab === TAB_IDS.MESSAGES && (
+                <ProviderMessagesView applicationId={applicationId} />
+              )}
               {activeTab === TAB_IDS.DOCUMENTS && (
                 <DocumentsView canUpload variant="provider" />
               )}

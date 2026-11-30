@@ -21,12 +21,9 @@ import type {
   ApplicationStage,
   ApplicationStatus,
   ApplicationSubStage,
-  HomePlanInvestigationResult,
   HomePlanType,
-  ParoleCommissionDecision,
   Prisma,
   PrismaClient,
-  ReleaseDecision,
   ReleaseTaskType,
   TaskCompletedByRole,
 } from "~@idaho-th/prisma/client";
@@ -39,7 +36,6 @@ import type { HousingProviderContact } from "~@idaho-th/trpc/routes/housing-comm
 import type {
   acceptProviderAsHomePlanSchema,
   getHomePlanSchema,
-  setApprovalsSchema,
   setManualAddressHomePlanSchema,
   toggleReleaseTaskSchema,
   updateReleaseTaskDetailSchema,
@@ -49,7 +45,7 @@ import {
   HOME_PLAN_SELECT,
   providerHomePlanApplicationSelect,
   providerToggleReleaseTaskApplicationSelect,
-  SET_HOME_PLAN_APPROVALS_APPLICATION_SELECT,
+  STAFF_APPLICATION_STAGE_SELECT,
   STAFF_HOME_PLAN_APPLICATION_SELECT,
   STAFF_TOGGLE_RELEASE_TASK_APPLICATION_SELECT,
 } from "./homePlan.selects";
@@ -72,7 +68,6 @@ export type HomePlanTransactionClient = Prisma.TransactionClient;
 
 export type HomePlanPermissions = {
   canSetHomePlan: boolean;
-  canSetApprovals: boolean;
   canToggleReleaseTasks: boolean;
   isSelectedProvider: boolean;
 };
@@ -87,15 +82,15 @@ export type HomePlanReleaseTaskView = {
   date: Date | null;
 };
 
+/** Providers only ever get the overall outcome, never the CM's decisions. */
 export type HomePlanApprovalsView = {
-  // Null when the case left Approvals without either decision recorded — the
-  // panel shows the label with no badge rather than claiming an outcome.
-  badge: HomePlanApprovalsBadge | null;
-  // Providers only ever get the badge; the individual decisions are the CM's.
-  releaseDecision: ReleaseDecision | null;
-  homePlanInvestigation: HomePlanInvestigationResult | null;
-  approvalsAt: Date | null;
+  badge: HomePlanApprovalsBadge;
 };
+
+export type StaffApplicationStageRow =
+  Prisma.StaffHousingApplicationGetPayload<{
+    select: typeof STAFF_APPLICATION_STAGE_SELECT;
+  }>;
 
 /**
  * The organization selected as the home plan.
@@ -124,6 +119,7 @@ export type GetHomePlanResult = {
   applicationId: string;
   stage: ApplicationStage;
   homePlan: HomePlanView | null;
+  // Provider audience only; staff read the decisions from the application.
   approvals: HomePlanApprovalsView | null;
   releaseTasks: {
     active: boolean;
@@ -142,15 +138,6 @@ export type AcceptProviderInput = z.infer<
 export type SetManualAddressInput = z.infer<
   typeof setManualAddressHomePlanSchema
 >;
-export type SetApprovalsInput = z.infer<typeof setApprovalsSchema>;
-
-// Only one release-side decision is ever set: the Parole Commission's for a
-// Termer/PV, the court's (releaseDecision) for a Rider.
-export type ApprovalsDecisions = {
-  paroleCommissionDecision: ParoleCommissionDecision | null;
-  releaseDecision: ReleaseDecision | null;
-  homePlanInvestigation: HomePlanInvestigationResult | null;
-};
 
 export type ToggleReleaseTaskInput = z.infer<typeof toggleReleaseTaskSchema>;
 export type UpdateReleaseTaskDetailInput = z.infer<
@@ -178,14 +165,6 @@ export type StaffHomePlanViewRow = Prisma.HousingApplicationGetPayload<{
 
 export type StaffHomePlanViewRowWithStaff =
   WithRequiredStaffApplication<StaffHomePlanViewRow>;
-
-export type SetHomePlanApprovalsApplicationRow =
-  Prisma.HousingApplicationGetPayload<{
-    select: typeof SET_HOME_PLAN_APPROVALS_APPLICATION_SELECT;
-  }>;
-
-export type SetHomePlanApprovalsApplicationRowWithStaff =
-  WithRequiredStaffApplication<SetHomePlanApprovalsApplicationRow>;
 
 export type StaffToggleReleaseTaskRow = Prisma.HousingApplicationGetPayload<{
   select: typeof STAFF_TOGGLE_RELEASE_TASK_APPLICATION_SELECT;

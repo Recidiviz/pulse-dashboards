@@ -181,6 +181,7 @@ export async function updateProviderLocation(
     acceptsSexOffenders: rest.acceptsSexOffenders,
     acceptsViolentCriminals: rest.acceptsViolentCriminals,
     faithBased: rest.faithBased,
+    contactPhone: rest.contactPhone,
   };
 
   // Ownership is in the filter, not in a check after the read: a location id

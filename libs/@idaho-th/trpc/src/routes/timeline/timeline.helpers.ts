@@ -15,12 +15,17 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { type Prisma, TimelineEventType } from "~@idaho-th/prisma/client";
+import {
+  type Prisma,
+  TimelineEventType,
+  TimelineViewerRole,
+} from "~@idaho-th/prisma/client";
 import {
   buildApplicationWhereForProvider,
   buildApplicationWhereForStaff,
 } from "~@idaho-th/trpc/routes/housing-common/housingApplication.helpers";
 import { isVisibleForCutoff } from "~@idaho-th/trpc/routes/housing-common/providerVisibility";
+import { buildOtherViewerEventsWhere } from "~@idaho-th/trpc/routes/listingApplication/listingApplication.selects";
 
 import {
   PROVIDER_TIMELINE_APPLICATION_SELECT,
@@ -171,6 +176,27 @@ export async function providerOwnsApplication(
   return count > 0;
 }
 
+function staffReadStateKey(
+  applicationId: string,
+  staffPseudonymizedId: string,
+): Prisma.StaffTimelineReadStateWhereUniqueInput {
+  return {
+    applicationId_staffPseudonymizedId: { applicationId, staffPseudonymizedId },
+  };
+}
+
+async function findStaffLastOpenedModalAt(
+  client: DbClient,
+  applicationId: string,
+  staffPseudonymizedId: string,
+): Promise<Date | null> {
+  const readState = await client.staffTimelineReadState.findUnique({
+    where: staffReadStateKey(applicationId, staffPseudonymizedId),
+    select: { lastOpenedModalAt: true },
+  });
+  return readState?.lastOpenedModalAt ?? null;
+}
+
 /**
  * Staff read state is keyed on the person alone. There is no foreign key to
  * `HousingStaff` — those rows are created lazily by the Intercom sync, so a
@@ -183,15 +209,125 @@ export async function touchStaffTimelineReadState(
   patch: TimelineReadStatePatch,
 ) {
   return client.staffTimelineReadState.upsert({
-    where: {
-      applicationId_staffPseudonymizedId: {
-        applicationId,
-        staffPseudonymizedId,
-      },
-    },
+    where: staffReadStateKey(applicationId, staffPseudonymizedId),
     create: { applicationId, staffPseudonymizedId, ...patch },
     update: { ...patch },
   });
+}
+
+async function isStaffTimelineCaughtUp(
+  tx: Prisma.TransactionClient,
+  applicationId: string,
+  staffPseudonymizedId: string,
+): Promise<boolean> {
+  const lastOpenedModalAt = await findStaffLastOpenedModalAt(
+    tx,
+    applicationId,
+    staffPseudonymizedId,
+  );
+  const unread = await tx.housingApplicationTimelineEvent.findFirst({
+    where: {
+      AND: [
+        { applicationId },
+        buildOtherViewerEventsWhere({
+          role: TimelineViewerRole.CASE_MANAGER,
+          pseudonymizedId: staffPseudonymizedId,
+        }),
+        ...(lastOpenedModalAt
+          ? [{ createdAt: { gt: lastOpenedModalAt } }]
+          : []),
+      ],
+    },
+    select: { id: true },
+  });
+  return unread === null;
+}
+
+async function markStaffTimelineReadThrough(
+  tx: Prisma.TransactionClient,
+  applicationId: string,
+  staffPseudonymizedId: string,
+  through: Date,
+): Promise<void> {
+  const from = await findStaffLastOpenedModalAt(
+    tx,
+    applicationId,
+    staffPseudonymizedId,
+  );
+  if (from && from >= through) return;
+
+  const otherPersonEvent = await tx.housingApplicationTimelineEvent.findFirst({
+    where: {
+      applicationId,
+      createdAt: { ...(from ? { gt: from } : {}), lte: through },
+      AND: [
+        { actorPseudonymizedId: { not: null } },
+        { actorPseudonymizedId: { not: staffPseudonymizedId } },
+      ],
+    },
+    select: { id: true },
+  });
+  if (otherPersonEvent) return;
+
+  await touchStaffTimelineReadState(tx, applicationId, staffPseudonymizedId, {
+    lastOpenedModalAt: through,
+  });
+}
+
+async function markStaffTimelineReadThroughOwnEvents(
+  tx: Prisma.TransactionClient,
+  applicationId: string,
+  staffPseudonymizedId: string,
+): Promise<void> {
+  const latestOwn = await tx.housingApplicationTimelineEvent.findFirst({
+    where: {
+      applicationId,
+      OR: [
+        { actorPseudonymizedId: null },
+        { actorPseudonymizedId: staffPseudonymizedId },
+      ],
+    },
+    orderBy: { createdAt: "desc" },
+    select: { createdAt: true },
+  });
+  if (!latestOwn) return;
+  await markStaffTimelineReadThrough(
+    tx,
+    applicationId,
+    staffPseudonymizedId,
+    latestOwn.createdAt,
+  );
+}
+
+export type StaffOwnTimelineEvents = {
+  readThroughOwnEvents: () => Promise<void>;
+};
+
+/**
+ * Call after taking lockHousingApplicationForUpdate. Every timeline writer
+ * takes that lock before writing, so no one else's event can commit between
+ * the caught-up check and the read-through and end up behind the pointer.
+ */
+export async function trackStaffOwnTimelineEvents(
+  tx: Prisma.TransactionClient,
+  applicationId: string,
+  staffPseudonymizedId: string,
+): Promise<StaffOwnTimelineEvents> {
+  const caughtUp = await isStaffTimelineCaughtUp(
+    tx,
+    applicationId,
+    staffPseudonymizedId,
+  );
+  return {
+    readThroughOwnEvents: async () => {
+      if (!caughtUp) return;
+      await markStaffTimelineReadThroughOwnEvents(
+        tx,
+        applicationId,
+        staffPseudonymizedId,
+      );
+    },
+  };
 }
 
 /**

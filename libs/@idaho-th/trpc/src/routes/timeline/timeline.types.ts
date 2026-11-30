@@ -20,9 +20,10 @@ import { z } from "zod";
 import type {
   ApplicationStage,
   ApplicationSubStage,
-  ParoleCommissionDecision,
+  HomePlanInvestigationResult,
   Prisma,
   PrismaClient,
+  ReleaseDecision,
   ReleaseTaskType,
   TimelineActorRole,
   TimelineEventType,
@@ -125,6 +126,8 @@ export type TimelineEventInput =
   | ({
       type: typeof TimelineEventType.PROVIDER_DECLINED;
       providerName: string;
+      /** The decline reason in the DECLINED thread, when one was given. */
+      messageId?: string;
     } & ProviderScoped)
   | ({
       type: typeof TimelineEventType.PROVIDER_SELECTED_AS_HOME_PLAN;
@@ -135,7 +138,9 @@ export type TimelineEventInput =
   | ({
       type: typeof TimelineEventType.PROVIDER_REVOKED_CONDITIONAL_APPROVAL;
       providerName: string;
-      threadId: string;
+      /** The revoke message in the REVOKE thread. Events recorded before
+       * messaging carry a `threadId` in their stored metadata instead. */
+      messageId: string;
     } & ProviderScoped)
   | ({
       type: typeof TimelineEventType.HOME_PLAN_ADDRESS_SET;
@@ -157,8 +162,12 @@ export type TimelineEventInput =
       type: typeof TimelineEventType.APPROVALS_HOUSING_PLAN_REJECTED;
     } & Unscoped)
   | ({
-      type: typeof TimelineEventType.PAROLE_COMMISSION_DECISION_RECORDED;
-      decision: ParoleCommissionDecision;
+      type: typeof TimelineEventType.RELEASE_DECISION_RECORDED;
+      decision: ReleaseDecision;
+    } & CmOnlyScoped)
+  | ({
+      type: typeof TimelineEventType.HOME_PLAN_INVESTIGATION_RECORDED;
+      decision: HomePlanInvestigationResult;
     } & CmOnlyScoped)
   | ({
       type: typeof TimelineEventType.RELEASE_TASK_UPDATED;

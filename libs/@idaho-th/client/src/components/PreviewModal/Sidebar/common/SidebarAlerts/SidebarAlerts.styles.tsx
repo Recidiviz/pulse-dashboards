@@ -15,7 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import styled from "styled-components";
+import styled, { css } from "styled-components";
 
 import { buttonOutline } from "~@idaho-th/client/components/common/StyledComponents";
 import {
@@ -25,7 +25,7 @@ import {
   spacing,
 } from "~@idaho-th/client/styles";
 
-export const Banner = styled.div`
+const bannerStyles = css`
   align-items: center;
   align-self: stretch;
   background: ${palette.background.brandLight};
@@ -36,6 +36,24 @@ export const Banner = styled.div`
   gap: ${spacing[2]};
   padding: ${spacing[3]};
   width: 100%;
+`;
+
+export const Banner = styled.div`
+  ${bannerStyles}
+`;
+
+/** The same banner as a button, for an alert that takes you somewhere. */
+export const ActionBanner = styled.button`
+  ${bannerStyles}
+  border: none;
+  cursor: pointer;
+  text-align: left;
+
+  &:hover,
+  &:focus-visible {
+    box-shadow: ${palette.shadow.brand};
+    outline: none;
+  }
 `;
 
 export const Dot = styled.span`

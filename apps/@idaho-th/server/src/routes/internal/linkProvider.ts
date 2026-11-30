@@ -102,6 +102,8 @@ export function registerLinkProviderRoute(server: FastifyInstance) {
                 provider: {
                   email: result.email,
                   name: result.name,
+                  intercomContactId: result.intercomContactId,
+                  intercomExternalId: result.intercomExternalId,
                   intercomSyncedAt: result.intercomSyncedAt,
                 },
               });

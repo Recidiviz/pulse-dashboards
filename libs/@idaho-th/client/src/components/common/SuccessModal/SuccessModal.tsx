@@ -21,6 +21,7 @@ import { BodyS1, Heading5, palette } from "../../../styles";
 import CheckCircleIcon from "../../assets/check-circle-centered.svg?react";
 import XIcon from "../../assets/x.svg?react";
 import { Modal } from "../../Modal";
+import { ActionButton } from "../buttons";
 import * as Styled from "./SuccessModal.styles";
 
 export interface SuccessModalProps {
@@ -28,6 +29,7 @@ export interface SuccessModalProps {
   onClose: () => void;
   heading: string;
   subheading?: string | React.ReactNode;
+  action?: { label: string; onClick: () => void };
 }
 
 export const SuccessModal: React.FC<SuccessModalProps> = ({
@@ -35,6 +37,7 @@ export const SuccessModal: React.FC<SuccessModalProps> = ({
   onClose,
   heading,
   subheading,
+  action,
 }) => {
   const subheadingContent =
     typeof subheading === "string" ? (
@@ -59,6 +62,11 @@ export const SuccessModal: React.FC<SuccessModalProps> = ({
             </Styled.SuccessIcon>
             <Heading5 $color={palette.foreground.primary}>{heading}</Heading5>
             {subheadingContent}
+            {action && (
+              <ActionButton size="md" onClick={action.onClick}>
+                {action.label}
+              </ActionButton>
+            )}
           </Styled.HeaderTextGroup>
 
           <Styled.CloseButton

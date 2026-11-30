@@ -166,6 +166,8 @@ variable "server_secret_env_keys" {
   type        = list(string)
   description = "SOPS keys synced to Secret Manager and injected on the server via secret_key_ref (not plaintext env values)"
   default = [
+    # The Auth0 link-staff/link-provider webhooks sync contacts to Intercom; without it that sync is disabled.
+    "INTERCOM_TOKEN",
     "BACKEND_WEBHOOK_SECRET",
     "IDAHO_TH_GOOGLE_PLACES_API_KEY",
     #TODO: TEMPORARY: Comma-separated @recidiviz.org SSO test allowlist (empty = kill switch); remove per auth.ts when complete.
@@ -476,7 +478,7 @@ variable "intercom_provider_sync_job_name" {
 
 variable "intercom_jobs_service_account_id" {
   type        = string
-  description = "Service account for the Intercom Cloud Run Jobs and their scheduler. Dedicated on purpose: the server account must not be able to read the Intercom token."
+  description = "Service account for the Intercom Cloud Run Jobs and their scheduler. Dedicated on purpose: the jobs get DB and Intercom access only, none of the server's other secrets or IAM."
   default     = "idaho-th-intercom-jobs"
 
   validation {

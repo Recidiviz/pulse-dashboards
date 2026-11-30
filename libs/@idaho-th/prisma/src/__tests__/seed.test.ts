@@ -20,24 +20,14 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   HousingApplicationDocumentType,
   HousingApplicationDocumentUploader,
-  Prisma,
   StateCode,
 } from "~@idaho-th/prisma/client";
 
 import { seed } from "../seed";
+import { resetDb } from "../testing/resetDb";
 import { getPrismaClientForStateCode } from "../utils";
 
 const prisma = getPrismaClientForStateCode(StateCode.US_ID);
-
-const PRISMA_TABLES = Object.values(Prisma.ModelName);
-
-async function resetDb() {
-  await prisma.$transaction(
-    PRISMA_TABLES.map((table) =>
-      prisma.$executeRawUnsafe(`TRUNCATE "${table}" CASCADE;`),
-    ),
-  );
-}
 
 // ---------------------------------------------------------------------------
 // CSV fixtures. One row per physical location, each carrying its own contact.
@@ -122,7 +112,7 @@ async function providerIdByName(name: string) {
 }
 
 beforeEach(async () => {
-  await resetDb();
+  await resetDb(prisma);
   vi.spyOn(console, "log").mockImplementation(() => undefined);
   vi.spyOn(console, "warn").mockImplementation(() => undefined);
   vi.spyOn(console, "error").mockImplementation(() => undefined);
@@ -503,6 +493,107 @@ describe("locations that leave the CSV", () => {
     expect(addresses).toStrictEqual([
       { streetAddress: "1 Placeholder St" },
       { streetAddress: "2 Placeholder St" },
+    ]);
+  });
+});
+
+describe("location contact phone backfill", () => {
+  it("backfills a location's phone from the CSV while it has never been set", async () => {
+    await runSeed(
+      csv({
+        housingProviderName: "Org Alpha",
+        contactEmail: "alpha@example.test",
+      }),
+    );
+    expect(
+      await prisma.housingProviderLocation.findFirstOrThrow({
+        select: { contactPhone: true },
+      }),
+    ).toStrictEqual({ contactPhone: null });
+
+    await runSeed(
+      csv({
+        housingProviderName: "Org Alpha",
+        contactEmail: "alpha@example.test",
+        contactPhone: "123-123-1234",
+      }),
+    );
+
+    expect(
+      await prisma.housingProviderLocation.findFirstOrThrow({
+        select: { contactPhone: true },
+      }),
+    ).toStrictEqual({ contactPhone: "123-123-1234" });
+  });
+
+  it("leaves an existing phone untouched on reseed", async () => {
+    await runSeed(
+      csv({
+        housingProviderName: "Org Alpha",
+        contactPhone: "123-123-1234",
+      }),
+    );
+
+    await runSeed(
+      csv({
+        housingProviderName: "Org Alpha",
+        contactPhone: "321-321-4321",
+      }),
+    );
+
+    expect(
+      await prisma.housingProviderLocation.findFirstOrThrow({
+        select: { contactPhone: true },
+      }),
+    ).toStrictEqual({ contactPhone: "123-123-1234" });
+  });
+
+  it("does not copy the org contact's own phone onto the location", async () => {
+    await runSeed(
+      csv({
+        housingProviderName: "Org Alpha",
+        contactEmail: "alpha@example.test",
+        contactPhone: "123-123-1234",
+      }),
+    );
+
+    expect(
+      await prisma.housingProviderLocation.findFirstOrThrow({
+        select: { contactPhone: true },
+      }),
+    ).toStrictEqual({ contactPhone: null });
+
+    const user = await prisma.housingProviderUser.findFirstOrThrow({
+      select: { contactPhone: true },
+    });
+    expect(user.contactPhone).toBe("123-123-1234");
+  });
+
+  it("keeps a location's own number when it differs from the org contact's", async () => {
+    await runSeed(
+      csv(
+        {
+          housingProviderName: "Org Alpha",
+          contactEmail: "alpha@example.test",
+          contactPhone: "123-123-1234",
+        },
+        {
+          housingProviderName: "Org Alpha",
+          streetAddress: "2 Placeholder St",
+          contactEmail: "alpha@example.test",
+          contactPhone: "321-321-4321",
+        },
+      ),
+    );
+
+    const locations = await prisma.housingProviderLocation.findMany({
+      select: { streetAddress: true, contactPhone: true },
+      orderBy: { streetAddress: "asc" },
+    });
+
+    expect(locations).toStrictEqual([
+      { streetAddress: "1 Placeholder St", contactPhone: null },
+      { streetAddress: "2 Placeholder St", contactPhone: "321-321-4321" },
     ]);
   });
 });

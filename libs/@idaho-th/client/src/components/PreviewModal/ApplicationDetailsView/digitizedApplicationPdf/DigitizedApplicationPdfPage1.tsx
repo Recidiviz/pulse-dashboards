@@ -78,7 +78,7 @@ export const DigitizedApplicationPdfPage1: React.FC<DigitizedApplicationPdfPageP
             IDOC# {displayValue(idocNumber || "")}
           </Styled.HeroLine>
           <Styled.HeroLine>
-            Original Release Date:
+            Original Estimated Release Date:
             {` ${displayValue(expectedRelease)}`}
           </Styled.HeroLine>
         </Styled.Hero>

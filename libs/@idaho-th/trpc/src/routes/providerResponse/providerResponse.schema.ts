@@ -17,7 +17,10 @@
 
 import { z } from "zod";
 
-import { PROVIDER_RESPONSE_TYPE } from "~@idaho-th/shared";
+import {
+  PROVIDER_RESPONSE_TYPE,
+  THREAD_MESSAGE_MAX_LENGTH,
+} from "~@idaho-th/shared";
 import { infoRequestMessageBodySchema } from "~@idaho-th/trpc/routes/infoRequest/infoRequest.schema";
 
 export const submitProviderResponseSchema = z.discriminatedUnion("response", [
@@ -28,6 +31,8 @@ export const submitProviderResponseSchema = z.discriminatedUnion("response", [
   z.object({
     applicationId: z.string(),
     response: z.literal(PROVIDER_RESPONSE_TYPE.DECLINE),
+    // Optional reason, saved as a message. An empty string means none.
+    message: z.string().trim().max(THREAD_MESSAGE_MAX_LENGTH).optional(),
   }),
   z.object({
     applicationId: z.string(),

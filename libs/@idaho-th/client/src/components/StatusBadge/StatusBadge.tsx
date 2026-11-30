@@ -23,7 +23,8 @@ import {
   type ApplicationStatus,
   type ApplicationSubStage,
   type HomePlanApprovalsBadge,
-  type ParoleCommissionDecision,
+  type HomePlanInvestigationResult,
+  type ReleaseDecision,
   USER_ROLE,
   type UserRole,
 } from "~@idaho-th/shared";
@@ -36,17 +37,15 @@ type BadgeStatus =
   | ApplicationSubStage
   | "ACCEPTED_AS_HOME_PLAN"
   | HomePlanApprovalsBadge
-  | ParoleCommissionDecision
+  | ReleaseDecision
+  | HomePlanInvestigationResult
   | "HOME_PLAN";
 
-const STATUS_LABEL_STAFF: Record<BadgeStatus, string> = {
+const COMMON_STATUS_LABEL = {
   ACTION_NEEDED: "Action Needed",
   WAITING: "Waiting",
-  WAITING_ON_PAROLE_BOARD: "Waiting on Parole Board",
-  WAITING_ON_PP: "Waiting on P&P",
   AWAITING_RELEASE: "Awaiting Release",
   DONE: "Done",
-  PROVIDER_REVIEW: "Pending",
   OFFERS_RECEIVED: "Offers Received",
   INFO_NEEDED: "Info Needed",
   DECLINED: "Declined",
@@ -62,39 +61,27 @@ const STATUS_LABEL_STAFF: Record<BadgeStatus, string> = {
   HOUSING_PLAN_APPROVED: "Housing Plan Approved",
   HOUSING_PLAN_REJECTED: "Housing Plan Rejected",
   RELEASE_DENIED: "Release Denied",
-  PAROLE_GRANTED: "Parole Granted",
-  PAROLE_DENIED: "Parole Denied",
+  GRANTED: "Probation/Parole Granted",
+  DENIED: "Probation/Parole Denied",
+  APPROVED: "Home Plan Approved",
+  REJECTED: "Home Plan Rejected",
+  // Shared by the release decision and the home plan investigation.
   NOT_APPLICABLE: "Not Applicable",
   HOME_PLAN: "Home Plan",
 };
 
+const STATUS_LABEL_STAFF: Record<BadgeStatus, string> = {
+  ...COMMON_STATUS_LABEL,
+  WAITING_ON_PAROLE_BOARD: "Waiting on Parole Board",
+  WAITING_ON_PP: "Waiting on P&P",
+  PROVIDER_REVIEW: "Pending",
+};
+
 const STATUS_LABEL_PROVIDER: Record<BadgeStatus, string> = {
-  ACTION_NEEDED: "Action Needed",
-  WAITING: "Waiting",
+  ...COMMON_STATUS_LABEL,
   WAITING_ON_PAROLE_BOARD: "Waiting",
   WAITING_ON_PP: "Waiting",
-  AWAITING_RELEASE: "Awaiting Release",
-  DONE: "Done",
   PROVIDER_REVIEW: "Provider Review",
-  OFFERS_RECEIVED: "Offers Received",
-  INFO_NEEDED: "Info Needed",
-  DECLINED: "Declined",
-  RELEASED: "Released",
-  PLAN_REJECTED: "Plan Rejected",
-  CANCELED: "Canceled",
-  CONDITIONALLY_APPROVED: "Conditionally Approved",
-  SELECTED: "Selected",
-  NOT_SELECTED: "Not Selected",
-  CONDITIONAL_APPROVAL_REVOKED: "Approval Canceled",
-  ACCEPTED_AS_HOME_PLAN: "Accepted as Home Plan",
-  PENDING: "Pending",
-  HOUSING_PLAN_APPROVED: "Housing Plan Approved",
-  HOUSING_PLAN_REJECTED: "Housing Plan Rejected",
-  RELEASE_DENIED: "Release Denied",
-  PAROLE_GRANTED: "Parole Granted",
-  PAROLE_DENIED: "Parole Denied",
-  NOT_APPLICABLE: "Not Applicable",
-  HOME_PLAN: "Home Plan",
 };
 
 const getStatusLabel = (status: BadgeStatus, userRole: UserRole): string => {
@@ -134,8 +121,10 @@ const STATUS_CHIP_STYLES: Record<BadgeStatus, string> = {
   HOUSING_PLAN_APPROVED: BADGE_VARIANTS.brand,
   HOUSING_PLAN_REJECTED: BADGE_VARIANTS.attention,
   RELEASE_DENIED: BADGE_VARIANTS.attention,
-  PAROLE_GRANTED: BADGE_VARIANTS.brand,
-  PAROLE_DENIED: BADGE_VARIANTS.attention,
+  GRANTED: BADGE_VARIANTS.brand,
+  DENIED: BADGE_VARIANTS.attention,
+  APPROVED: BADGE_VARIANTS.brand,
+  REJECTED: BADGE_VARIANTS.attention,
   NOT_APPLICABLE: BADGE_VARIANTS.neutral,
   HOME_PLAN: BADGE_VARIANTS.brand,
 };

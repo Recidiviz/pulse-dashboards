@@ -15,7 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-export { SidebarAlerts } from "./SidebarAlerts";
+export { SidebarAlerts, SidebarMessageAlert } from "./SidebarAlerts";
 export { SidebarReleaseDateRow } from "./SidebarReleaseDateRow";
 export { SidebarStageSection } from "./SidebarStageSection";
 export { SidebarTabNav } from "./SidebarTabNav";

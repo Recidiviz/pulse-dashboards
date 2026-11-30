@@ -31,6 +31,7 @@ import { DocumentsView } from "../DocumentsView/DocumentsView";
 import * as Styled from "../PreviewModal.styles";
 import { PreviewModalDetailState } from "../PreviewModalDetailState";
 import { TimelineView } from "../TimelineView/TimelineView";
+import { StaffMessagesView } from "./Messages";
 import { ProvidersView } from "./ProvidersView";
 import { StaffApplicationDetailsView } from "./StaffApplicationDetailsView/StaffApplicationDetailsView";
 import { StaffApprovalsView } from "./StaffApprovalsView";
@@ -83,6 +84,7 @@ export const StaffPreviewModal: React.FC<StaffPreviewModalProps> = observer(
       <Modal
         isOpen={isOpen}
         hideModal={handleClose}
+        label="Application preview"
         height="42.35rem"
         padding="0"
         width={`clamp(0rem, 96vw, ${isTablet ? "48.2rem" : "63.2rem"})`}
@@ -110,6 +112,9 @@ export const StaffPreviewModal: React.FC<StaffPreviewModalProps> = observer(
               {activeTab === TAB_IDS.PROVIDERS && <ProvidersView />}
               {activeTab === TAB_IDS.APPROVALS && <StaffApprovalsView />}
               {activeTab === TAB_IDS.HOME_PLAN && <StaffHomePlanView />}
+              {activeTab === TAB_IDS.MESSAGES && (
+                <StaffMessagesView applicationId={applicationId} />
+              )}
               {activeTab === TAB_IDS.DOCUMENTS && (
                 <DocumentsView canUpload variant="staff" />
               )}

@@ -72,12 +72,12 @@ describe("isNonRetryableVertexExtractionError", () => {
   it.each([
     ["validation", new VertexResponseValidationError("bad shape")],
     ["safety", new VertexSafetyBlockedError()],
-    ["quota", new VertexQuotaExceededError()],
   ])("treats a %s failure as non-retryable", (_label, error) => {
     expect(isNonRetryableVertexExtractionError(error)).toBe(true);
   });
 
   it.each([
+    ["quota", new VertexQuotaExceededError()],
     ["a timeout", new VertexExtractionTimeoutError("timed out")],
     ["a generic extraction error", new VertexExtractionError("boom")],
     ["a plain Error", new Error("boom")],

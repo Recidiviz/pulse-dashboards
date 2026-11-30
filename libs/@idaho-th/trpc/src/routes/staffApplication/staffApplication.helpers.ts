@@ -17,7 +17,12 @@
 
 import { TRPCError } from "@trpc/server";
 
-import { Prisma } from "~@idaho-th/prisma/client";
+import {
+  ApplicationStage,
+  ApplicationStatus,
+  Prisma,
+  type ReleaseDecision,
+} from "~@idaho-th/prisma/client";
 import type { EligibilityParams } from "~@idaho-th/shared";
 import {
   extractEligibilityParams,
@@ -39,18 +44,20 @@ import { parseDateString } from "~@idaho-th/trpc/utils/common";
 
 import {
   ADVANCE_STAGE_BAD_REQUEST,
+  RELEASE_DECISION_STAGES,
   RELEASE_FLOW_BAD_REQUEST,
   STAFF_APPLICATION_NOT_FOUND,
 } from "./staffApplication.constants";
 import {
+  APPROVAL_DECISION_APPLICATION_SELECT,
   HOUSING_APPLICATION_CREATE_INCLUDE,
   HOUSING_APPLICATION_UPDATE_INCLUDE,
-  PAROLE_COMMISSION_DECISION_APPLICATION_SELECT,
   STAFF_OWNED_APPLICATION_SELECT,
 } from "./staffApplication.selects";
 import type {
   CreateHousingApplicationInput,
   DbClient,
+  SetApprovalDecisionInput,
   UpdateHousingApplicationInput,
 } from "./staffApplication.types";
 
@@ -76,7 +83,7 @@ export async function findStaffOwnedApplication(
   });
 }
 
-export async function findStaffParoleCommissionDecisionApplication(
+export async function findStaffApprovalDecisionApplication(
   client: DbClient,
   applicationId: string,
   staffPseudonymizedId: string,
@@ -87,8 +94,18 @@ export async function findStaffParoleCommissionDecisionApplication(
       stateCode: IDAHO_TH_STATE_CODE,
       staffApplication: { staffPseudonymizedId },
     },
-    select: PAROLE_COMMISSION_DECISION_APPLICATION_SELECT,
+    select: APPROVAL_DECISION_APPLICATION_SELECT,
   });
+}
+
+export function computeApprovalsWaitStatus(
+  releaseDecision: ReleaseDecision | null,
+): ApplicationStatus {
+  // TODO: confirm with product. A Rider's release decision comes from the
+  // court, so "waiting on Parole Board" is slightly inaccurate for Riders.
+  return releaseDecision == null
+    ? ApplicationStatus.WAITING_ON_PAROLE_BOARD
+    : ApplicationStatus.WAITING_ON_PP;
 }
 
 /**
@@ -350,25 +367,51 @@ export function buildHousingApplicationUpdatePayload(
  */
 export function assertCurrentStatusCohortUnchanged(
   staffApp: {
-    paroleCommissionDecision: unknown;
-    application: {
-      formData: Prisma.JsonValue;
-      homePlan: { releaseDecision: unknown } | null;
-    };
+    releaseDecision: unknown;
+    application: { formData: Prisma.JsonValue };
   },
   nextLegalCurrentStatus: string | null,
 ): void {
-  const hasReleaseDecision =
-    staffApp.paroleCommissionDecision != null ||
-    staffApp.application.homePlan?.releaseDecision != null;
-
   if (
-    hasReleaseDecision &&
+    staffApp.releaseDecision != null &&
     isRiderFormData(staffApp.application.formData) !==
       isRider(nextLegalCurrentStatus)
   ) {
     throwStaffApplicationBadRequest(
       RELEASE_FLOW_BAD_REQUEST.CURRENT_STATUS_LOCKED,
+    );
+  }
+}
+
+/**
+ * The release decision is open in Application and Approvals; the home plan
+ * investigation only in Approvals, once a home plan exists. Both lock at
+ * Release.
+ */
+export function assertApprovalDecisionAllowed(
+  type: SetApprovalDecisionInput["type"],
+  stage: ApplicationStage,
+  hasHomePlan: boolean,
+  isRiderCase: boolean,
+): void {
+  if (type === "RELEASE_DECISION") {
+    // A Rider's approvals open together, once a home plan is selected.
+    if (isRiderCase && (stage !== ApplicationStage.APPROVALS || !hasHomePlan)) {
+      throwStaffApplicationBadRequest(
+        RELEASE_FLOW_BAD_REQUEST.RIDER_RELEASE_DECISION_HOME_PLAN,
+      );
+    }
+    if (!RELEASE_DECISION_STAGES.has(stage)) {
+      throwStaffApplicationBadRequest(
+        RELEASE_FLOW_BAD_REQUEST.RELEASE_DECISION_STAGE,
+      );
+    }
+    return;
+  }
+
+  if (stage !== ApplicationStage.APPROVALS || !hasHomePlan) {
+    throwStaffApplicationBadRequest(
+      RELEASE_FLOW_BAD_REQUEST.HOME_PLAN_INVESTIGATION_STAGE,
     );
   }
 }

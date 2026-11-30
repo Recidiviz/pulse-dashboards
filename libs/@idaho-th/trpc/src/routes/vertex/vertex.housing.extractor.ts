@@ -46,6 +46,8 @@ import {
   VERTEX_HOUSING_EXTRACTION_BUDGET_MS,
   VERTEX_HOUSING_PAGE_FIRST_ATTEMPT_MS,
   VERTEX_HOUSING_PAGE_MAX_EXTRACTION_ATTEMPTS,
+  VERTEX_HOUSING_RETRY_BASE_DELAY_MS,
+  VERTEX_HOUSING_RETRY_MAX_DELAY_MS,
 } from "~@idaho-th/trpc/routes/vertex/constants";
 import {
   formatVertexErrorForLog,
@@ -92,7 +94,7 @@ import {
 import { contentDispositionAttachment } from "~@idaho-th/trpc/storage/gcs/contentDisposition";
 import { generateUuid } from "~@idaho-th/trpc/utils/common";
 import { serverFaultTrpcError } from "~@idaho-th/trpc/utils/serverFaultTrpcError";
-import { withTimeout } from "~@idaho-th/trpc/utils/withTimeout";
+import { delayMs, withTimeout } from "~@idaho-th/trpc/utils/withTimeout";
 
 // Failures are reported to Sentry unless the uploaded document caused them
 // (the safety block, or an error flagged `userCaused`).
@@ -292,6 +294,16 @@ function collectExtractedPageResults(
   return completed;
 }
 
+// Full jitter: spreads concurrent extractions' retries apart instead of
+// letting them line up after a shared quota or availability blip.
+function computeRetryBackoffMs(retryNumber: number): number {
+  const ceilingMs = Math.min(
+    VERTEX_HOUSING_RETRY_MAX_DELAY_MS,
+    VERTEX_HOUSING_RETRY_BASE_DELAY_MS * 2 ** (retryNumber - 1),
+  );
+  return Math.random() * ceilingMs;
+}
+
 async function runPageExtractionWave(
   pendingIndices: readonly number[],
   perPageBase64: readonly (string | undefined)[],
@@ -373,12 +385,20 @@ async function extractAllPages(
   const pageAttemptCounts = new Map<number, number>(
     presentIndices.map((idx) => [idx, 0]),
   );
+  const lastPageErrors = new Map<number, unknown>();
   const retryExhaustedPageNumbers: number[] = [];
 
-  const runNextExtractionWave = async (
-    isInitialWave: boolean,
-  ): Promise<void> => {
+  const runNextExtractionWave = async (retryNumber: number): Promise<void> => {
     if (pending.size === 0) return;
+
+    const isInitialWave = retryNumber === 0;
+    if (!isInitialWave) {
+      // Waiting out the whole remaining budget would leave no time for the
+      // retry, so stop and let the caller report the incomplete pages.
+      const backoffMs = computeRetryBackoffMs(retryNumber);
+      if (backoffMs >= deadlineMs - Date.now()) return;
+      await delayMs(backoffMs);
+    }
 
     const remainingMs = deadlineMs - Date.now();
     if (remainingMs <= 0) return;
@@ -412,6 +432,7 @@ async function extractAllPages(
 
       const attemptNumber = (pageAttemptCounts.get(idx) ?? 0) + 1;
       pageAttemptCounts.set(idx, attemptNumber);
+      lastPageErrors.set(idx, outcome.reason);
 
       deps.log.info("Vertex extraction page failed or timed out", {
         ...meta,
@@ -433,12 +454,21 @@ async function extractAllPages(
       }
     }
 
-    await runNextExtractionWave(false);
+    await runNextExtractionWave(retryNumber + 1);
   };
 
-  await runNextExtractionWave(true);
+  await runNextExtractionWave(0);
+
+  const endedOnQuotaError = (pageIndices: Iterable<number>): boolean =>
+    [...pageIndices].some(
+      (idx) => lastPageErrors.get(idx) instanceof VertexQuotaExceededError,
+    );
 
   if (retryExhaustedPageNumbers.length > 0) {
+    // Keep the 429 mapping when quota is what kept the page from succeeding.
+    if (endedOnQuotaError(retryExhaustedPageNumbers.map((n) => n - 1))) {
+      throw new VertexQuotaExceededError();
+    }
     const failedPages = [...retryExhaustedPageNumbers]
       .sort((a, b) => a - b)
       .join(", ");
@@ -448,6 +478,7 @@ async function extractAllPages(
   }
 
   if (pending.size > 0) {
+    if (endedOnQuotaError(pending)) throw new VertexQuotaExceededError();
     const incompletePages = [...pending].map((idx) => idx + 1).join(", ");
     throw new VertexExtractionTimeoutError(
       `Vertex extraction exceeded ${VERTEX_HOUSING_EXTRACTION_BUDGET_MS}ms; incomplete pages: ${incompletePages}`,

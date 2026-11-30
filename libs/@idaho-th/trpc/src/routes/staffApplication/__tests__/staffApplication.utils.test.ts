@@ -17,8 +17,10 @@
 
 import {
   ApplicationStage,
+  ApplicationStatus,
   ApplicationSubStage,
   ClosedOutcome,
+  ReleaseDecision,
   TimelineActorRole,
   TimelineEventType,
 } from "~@idaho-th/prisma/client";
@@ -26,6 +28,7 @@ import {
 import { buildAdvanceStageTimelineEventArgs } from "../advanceStage.helpers";
 import {
   buildHousingApplicationUpdatePayload,
+  computeApprovalsWaitStatus,
   parseCreateApplicationFormFields,
 } from "../staffApplication.helpers";
 
@@ -132,5 +135,15 @@ describe("buildHousingApplicationUpdatePayload", () => {
       ],
       deleteMany: { providerId: { in: ["ep-old"] } },
     });
+  });
+});
+
+describe("computeApprovalsWaitStatus", () => {
+  it.each([
+    [null, ApplicationStatus.WAITING_ON_PAROLE_BOARD],
+    [ReleaseDecision.GRANTED, ApplicationStatus.WAITING_ON_PP],
+    [ReleaseDecision.NOT_APPLICABLE, ApplicationStatus.WAITING_ON_PP],
+  ])("release %s -> %s", (releaseDecision, status) => {
+    expect(computeApprovalsWaitStatus(releaseDecision)).toBe(status);
   });
 });

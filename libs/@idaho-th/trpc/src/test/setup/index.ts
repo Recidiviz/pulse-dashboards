@@ -19,13 +19,14 @@ import { beforeEach } from "vitest";
 
 import { getPrismaClientForStateCode } from "~@idaho-th/prisma";
 import { StateCode } from "~@idaho-th/prisma/client";
+import { resetDb } from "~@idaho-th/prisma/testing/resetDb";
 
-import { resetDb } from "./utils";
+import { optIntoDb } from "./dbOptIn";
 
-// Tests hit a real Postgres instance (see libs/@idaho-th/prisma/compose.yml,
-// test-db service) instead of mocking Prisma. Every test starts from a clean
-// database — build the rows a test needs with the factories in
-// ~@idaho-th/trpc/test/factories.
+// Importing this module (directly or via ~@idaho-th/trpc/test/caller) is how a
+// test file opts into Postgres; only then does each test start from an empty
+// database. Shared constants live in ~@idaho-th/trpc/test/factories, which doesn't.
+optIntoDb();
 export const testPrismaClient = getPrismaClientForStateCode(StateCode.US_ID);
 
 beforeEach(async () => {

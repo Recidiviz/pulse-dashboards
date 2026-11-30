@@ -15,130 +15,62 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import React, { useState } from "react";
-import toast from "react-hot-toast";
+import React from "react";
 
 import { ActionButton } from "~@idaho-th/client/components/common/buttons";
-import { InfoRequestStatus } from "~@idaho-th/client/constants/common";
-import { InfoRequestStatusType } from "~@idaho-th/client/interfaces/common";
 import { Button2 } from "~@idaho-th/client/styles";
 
 import HouseIcon from "../../../assets/house-icon.svg?react";
 import QuotesIcon from "../../../assets/quotes-icon.svg?react";
-import UserIcon from "../../../assets/user-icon.svg?react";
 import * as Styled from "./InfoRequest.styles";
-import { InfoResponseModal } from "./InfoResponseModal";
 
-export interface InfoRequestResponse {
-  responderName: string;
-  message: string;
+export interface InfoRequestAction {
+  label: string;
+  onClick: () => void;
 }
 
-interface InfoRequestBaseProps {
-  requesterName: string;
+interface InfoRequestProps {
   message: string;
+  requesterName?: string;
   showRequester?: boolean;
-  response?: InfoRequestResponse;
   buttonVariant?: "primary" | "secondary";
-  status?: InfoRequestStatusType;
+  /** A button for acting on the request (Provide Info); omit when it can't be. */
+  action?: InfoRequestAction;
 }
-
-type InfoRequestProps = InfoRequestBaseProps &
-  (
-    | { readOnly: true; onProvideInfo?: never }
-    | {
-        readOnly?: false;
-        onProvideInfo: (response: string) => void | Promise<void>;
-      }
-  );
 
 export const InfoRequest: React.FC<InfoRequestProps> = ({
-  requesterName,
   message,
+  requesterName,
   showRequester = false,
-  response,
-  onProvideInfo,
   buttonVariant = "primary",
-  status,
-  readOnly = false,
-}) => {
-  const isClosed = status === InfoRequestStatus.CLOSED;
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-
-  const handleProvideInfo = async (responseText: string) => {
-    if (!onProvideInfo) {
-      toast.error("Failed to submit info. Please try again.");
-      return;
-    }
-    try {
-      setIsLoading(true);
-      await onProvideInfo(responseText);
-      setIsModalOpen(false);
-    } catch {
-      toast.error("Failed to submit info. Please try again.");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  return (
-    <>
-      <Styled.InfoRequestRoot>
-        <Styled.MessageRow>
-          <Styled.VerticalDivider />
-          {showRequester ? (
-            <Styled.MessageColumn>
-              <Styled.RequesterRow>
-                <Styled.IconWrapper>
-                  <HouseIcon />
-                </Styled.IconWrapper>
-                <Styled.RequesterName>{requesterName}</Styled.RequesterName>
-              </Styled.RequesterRow>
-              <Styled.ScrollableText>{message}</Styled.ScrollableText>
-            </Styled.MessageColumn>
-          ) : (
-            <Styled.ScrollableText>{message}</Styled.ScrollableText>
-          )}
-          <QuotesIcon />
-        </Styled.MessageRow>
-
-        {response && (
-          <Styled.ResponseCard>
-            <Styled.ResponseHeader>
-              <Styled.IconWrapper>
-                <UserIcon />
-              </Styled.IconWrapper>
-              <Styled.ResponderName>
-                {response.responderName}
-              </Styled.ResponderName>
-            </Styled.ResponseHeader>
-            <Styled.ScrollableText>{response.message}</Styled.ScrollableText>
-          </Styled.ResponseCard>
-        )}
-        {!readOnly && !response && !isClosed && (
-          <ActionButton
-            height="32px"
-            onClick={() => {
-              setIsModalOpen(true);
-            }}
-            variant={buttonVariant}
-          >
-            <Button2>Provide Info</Button2>
-          </ActionButton>
-        )}
-      </Styled.InfoRequestRoot>
-
-      {!readOnly && (
-        <InfoResponseModal
-          isOpen={isModalOpen}
-          onClose={() => setIsModalOpen(false)}
-          onSubmit={handleProvideInfo}
-          providerName={requesterName}
-          message={message}
-          isLoading={isLoading}
-        />
+  action,
+}) => (
+  <Styled.InfoRequestRoot>
+    <Styled.MessageRow>
+      <Styled.VerticalDivider />
+      {showRequester ? (
+        <Styled.MessageColumn>
+          <Styled.RequesterRow>
+            <Styled.IconWrapper>
+              <HouseIcon />
+            </Styled.IconWrapper>
+            <Styled.RequesterName>{requesterName}</Styled.RequesterName>
+          </Styled.RequesterRow>
+          <Styled.ScrollableText>{message}</Styled.ScrollableText>
+        </Styled.MessageColumn>
+      ) : (
+        <Styled.ScrollableText>{message}</Styled.ScrollableText>
       )}
-    </>
-  );
-};
+      <QuotesIcon />
+    </Styled.MessageRow>
+    {action && (
+      <ActionButton
+        height="32px"
+        onClick={action.onClick}
+        variant={buttonVariant}
+      >
+        <Button2>{action.label}</Button2>
+      </ActionButton>
+    )}
+  </Styled.InfoRequestRoot>
+);

@@ -31,6 +31,8 @@ export const PROVISIONED_PROVIDER_USER_SELECT = {
   name: true,
   auth0Sub: true,
   pseudonymizedId: true,
+  intercomContactId: true,
+  intercomExternalId: true,
   intercomSyncedAt: true,
   digestEnabled: true,
   digestEnabledAt: true,

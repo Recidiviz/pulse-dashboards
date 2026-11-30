@@ -95,15 +95,23 @@ describe("revoking a conditional approval", () => {
     );
   }
 
-  function readRevokeThreads(providerApplicationId: string) {
+  function readThreads(providerApplicationId: string, type: ThreadType) {
     return testPrismaClient.providerApplicationThread.findMany({
-      where: {
-        providerApplicationId,
-        type: ThreadType.CONDITIONAL_APPROVAL_REVOKED,
-      },
-      include: { messages: true },
+      where: { providerApplicationId, type },
+      include: { messages: { orderBy: { createdAt: "asc" } } },
       orderBy: { createdAt: "asc" },
     });
+  }
+
+  function readMessagesThreads(providerApplicationId: string) {
+    return readThreads(providerApplicationId, ThreadType.MESSAGES);
+  }
+
+  function readRevokeThreads(providerApplicationId: string) {
+    return readThreads(
+      providerApplicationId,
+      ThreadType.CONDITIONAL_APPROVAL_REVOKED,
+    );
   }
 
   function readOrderedTimelineEvents(applicationId: string) {
@@ -127,6 +135,7 @@ describe("revoking a conditional approval", () => {
         staffSubStage: ApplicationSubStage.DECLINED,
         staffStatus: ApplicationStatus.ACTION_NEEDED,
         threadId: expect.any(String),
+        messageId: expect.any(String),
       });
       await expect(
         readProviderApplication(testPrismaClient, providerApplication.id),
@@ -144,7 +153,7 @@ describe("revoking a conditional approval", () => {
       });
     });
 
-    it("shares the reason with the case manager in an open revoke thread", async () => {
+    it("saves the reason as the opening message of an open revoke thread", async () => {
       const { application, providerApplication } = await seedApplication({
         subStage: ApplicationSubStage.CONDITIONALLY_APPROVED,
       });
@@ -160,14 +169,19 @@ describe("revoking a conditional approval", () => {
       });
       expect(threads[0].messages).toEqual([
         expect.objectContaining({
+          id: result.messageId,
           senderType: MessageSenderType.PROVIDER,
           senderPseudonymizedId: TEST_PROVIDER_PSEUDONYMIZED_ID,
           body: REASON,
+          readAt: null,
         }),
       ]);
+      await expect(
+        readMessagesThreads(providerApplication.id),
+      ).resolves.toEqual([]);
     });
 
-    it("records a provider-scoped timeline event that points at the thread", async () => {
+    it("records a provider-scoped timeline event that points at the message", async () => {
       const { application } = await seedApplication({
         subStage: ApplicationSubStage.CONDITIONALLY_APPROVED,
       });
@@ -181,7 +195,7 @@ describe("revoking a conditional approval", () => {
         actorRole: TimelineActorRole.PROVIDER,
         actorPseudonymizedId: TEST_PROVIDER_PSEUDONYMIZED_ID,
         scopedProviderId: actor.providerId,
-        metadata: { threadId: result.threadId },
+        metadata: { messageId: result.messageId },
         description: expect.stringMatching(
           / revoked their conditional approval$/,
         ),
@@ -263,15 +277,16 @@ describe("revoking a conditional approval", () => {
         await expect(
           readProviderApplication(testPrismaClient, providerApplication.id),
         ).resolves.toMatchObject({ subStage: expectedSubStage });
-        const [revokeThread] = await readRevokeThreads(providerApplication.id);
-        expect(revokeThread).toMatchObject({
+        const [thread] = await readRevokeThreads(providerApplication.id);
+        expect(thread).toMatchObject({
           status: ThreadStatus.CLOSED,
           resolvedAt: expect.any(Date),
         });
+        expect(thread.messages[0]).toMatchObject({ body: REASON });
       },
     );
 
-    it("opens a second thread when the provider revokes again", async () => {
+    it("opens a second revoke thread when the provider revokes again", async () => {
       const { application, providerApplication } = await seedApplication({
         subStage: ApplicationSubStage.CONDITIONALLY_APPROVED,
       });
@@ -336,6 +351,22 @@ describe("revoking a conditional approval", () => {
         subStage: ApplicationSubStage.CONDITIONAL_APPROVAL_REVOKED,
         status: ApplicationStatus.ACTION_NEEDED,
       });
+    });
+
+    it("saves the revoke message before the case closes", async () => {
+      const { application, providerApplication } = await seedHomePlanProvider(
+        ApplicationStage.APPROVALS,
+      );
+
+      await revoke(application.id);
+
+      const [thread] = await readRevokeThreads(providerApplication.id);
+      expect(thread.messages).toEqual([
+        expect.objectContaining({ body: REASON }),
+      ]);
+      await expect(
+        readStaffApplication(testPrismaClient, application.id),
+      ).resolves.toMatchObject({ stage: ApplicationStage.CLOSED });
     });
 
     it("records the revoke, then the case closing, in that order", async () => {

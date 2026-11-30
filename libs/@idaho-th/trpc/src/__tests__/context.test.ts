@@ -26,6 +26,13 @@ vi.mock("~server-setup-plugin", () => ({
   verifyAuth0Token: vi.fn(),
 }));
 
+// This file doesn't opt into the database, so src/test/setup/dbGuard.ts would
+// refuse a real client. A plain function, because mockReset clears vi.fn.
+const { prismaStub } = vi.hoisted(() => ({ prismaStub: { stub: "prisma" } }));
+vi.mock("~@idaho-th/prisma", () => ({
+  getPrismaClientForStateCode: () => prismaStub,
+}));
+
 const verifyAuth0TokenMock = vi.mocked(verifyAuth0Token);
 
 function fastifyOptions(headers: Record<string, string | string[]> = {}) {
@@ -53,7 +60,7 @@ describe("createContext", () => {
       staffPseudonymizedId: "staff-pseudo-1",
       providerPseudonymizedId: undefined,
     });
-    expect(context.prisma).toBeDefined();
+    expect(context.prisma).toBe(prismaStub);
   });
 
   it("attaches the provider identity when the token resolves to a provider", async () => {

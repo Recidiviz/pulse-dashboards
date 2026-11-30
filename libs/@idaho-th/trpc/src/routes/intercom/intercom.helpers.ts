@@ -15,24 +15,44 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { INTERCOM_EXTERNAL_ID_NAMESPACE } from "~@idaho-th/trpc/intercom/intercom.constants";
-import { buildExternalId } from "~@idaho-th/trpc/intercom/intercom.mapper";
+import type { PrismaClient } from "~@idaho-th/prisma/client";
 import { computeIntercomUserHash } from "~@idaho-th/trpc/intercom/intercom.messenger";
+import type { HousingStaffSyncRow } from "~@idaho-th/trpc/intercom/intercom.types";
 import { getOptionalEnv } from "~@idaho-th/trpc/routes/common/env";
 
 import { INTERCOM_MESSENGER_ENV } from "./intercom.constants";
-export function staffExternalId(staffPseudonymizedId: string): string {
-  return buildExternalId(
-    INTERCOM_EXTERNAL_ID_NAMESPACE.STAFF,
-    staffPseudonymizedId,
-  );
+
+/**
+ * The caller's own staff row, with what the Messenger and an on-demand contact
+ * sync need. Null when the login webhook has not created it.
+ */
+export function findStaffForMessenger(
+  prisma: PrismaClient,
+  staffPseudonymizedId: string,
+): Promise<HousingStaffSyncRow | null> {
+  return prisma.housingStaff.findUnique({
+    where: { pseudonymizedId: staffPseudonymizedId },
+    select: {
+      id: true,
+      email: true,
+      pseudonymizedId: true,
+      intercomContactId: true,
+      intercomExternalId: true,
+      intercomSyncedAt: true,
+    },
+  });
 }
 
-export function providerExternalId(providerUserId: string): string {
-  return buildExternalId(
-    INTERCOM_EXTERNAL_ID_NAMESPACE.PROVIDER,
-    providerUserId,
-  );
+/** The external_id stored on the caller's own provider user row, if any. */
+export async function findProviderUserIntercomExternalId(
+  prisma: PrismaClient,
+  providerUserId: string,
+): Promise<string | null> {
+  const providerUser = await prisma.housingProviderUser.findUnique({
+    where: { id: providerUserId },
+    select: { intercomExternalId: true },
+  });
+  return providerUser?.intercomExternalId ?? null;
 }
 
 /**

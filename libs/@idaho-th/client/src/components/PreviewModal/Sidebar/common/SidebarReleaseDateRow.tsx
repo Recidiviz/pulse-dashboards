@@ -56,12 +56,12 @@ export const SidebarReleaseDateRow: React.FC<SidebarReleaseDateRowProps> =
               ? formatCalendarDate(expectedReleaseDate)
               : EMPTY_VALUE}
           </Styled.DateValue>
-          <Styled.DateLabel>Release date</Styled.DateLabel>
+          <Styled.DateLabel>Estimated release date</Styled.DateLabel>
         </Styled.DateInner>
         {onEditClick && (
           <Styled.DateIcon
             type="button"
-            aria-label="Update release date"
+            aria-label="Update estimated release date"
             onClick={onEditClick}
           >
             <CalendarIcon />

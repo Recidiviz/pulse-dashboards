@@ -17,6 +17,7 @@
 
 import type { Prisma } from "~@idaho-th/prisma/client";
 import { HOUSING_PROVIDER_CONTACT_SELECT } from "~@idaho-th/trpc/routes/housing-common/housingProviderContact";
+import { APPROVALS_GATE_STAFF_SELECT } from "~@idaho-th/trpc/routes/staffApplication/staffApplication.selects";
 
 export const HOME_PLAN_RELEASE_TASK_SELECT = {
   id: true,
@@ -38,9 +39,6 @@ export const HOME_PLAN_SELECT = {
   createdByStaffPseudonymizedId: true,
   createdAt: true,
   updatedAt: true,
-  releaseDecision: true,
-  homePlanInvestigation: true,
-  approvalsAt: true,
   // The organization, plus the one user staff are shown as its contact — see
   // ORGANIZATION_CONTACT_SELECT. The email/contactPhone/contactName columns no
   // longer exist on this table; its people are HousingProviderUser rows now.
@@ -49,6 +47,14 @@ export const HOME_PLAN_SELECT = {
       id: true,
       name: true,
       ...HOUSING_PROVIDER_CONTACT_SELECT,
+    },
+  },
+  // The specific address this home plan was accepted at, so its own phone
+  // (HousingProviderLocation.contactPhone) can override the org-level
+  // contact's — see withLocationContactPhone.
+  selectedProviderApplication: {
+    select: {
+      providerLocation: { select: { contactPhone: true } },
     },
   },
   releaseTasks: {
@@ -73,16 +79,15 @@ const HOME_PLAN_ON_APPLICATION_ID_SELECT = {
   homePlan: { select: { id: true } },
 } as const satisfies Pick<Prisma.HousingApplicationSelect, "homePlan">;
 
-const STAFF_APPLICATION_STAGE_ON_APPLICATION_SELECT = {
-  staffApplication: {
-    select: { stage: true, paroleCommissionDecision: true },
-  },
-} as const satisfies Pick<Prisma.HousingApplicationSelect, "staffApplication">;
+// The approvals feed the release-gate wait status and the provider's collapsed
+// badge; the mappers never return the individual decisions to a provider.
+export const STAFF_APPLICATION_STAGE_SELECT = {
+  ...APPROVALS_GATE_STAFF_SELECT,
+  approvalsAt: true,
+} as const satisfies Prisma.StaffHousingApplicationSelect;
 
-const STAFF_APPLICATION_APPROVALS_ON_APPLICATION_SELECT = {
-  staffApplication: {
-    select: { stage: true, subStage: true, paroleCommissionDecision: true },
-  },
+const STAFF_APPLICATION_STAGE_ON_APPLICATION_SELECT = {
+  staffApplication: { select: STAFF_APPLICATION_STAGE_SELECT },
 } as const satisfies Pick<Prisma.HousingApplicationSelect, "staffApplication">;
 
 const PROVIDER_APPLICATION_ID_FIELDS = {
@@ -129,11 +134,7 @@ const STAFF_HOME_PLAN_WITH_RELEASE_TASKS_SELECT = {
 
 const PROVIDER_HOME_PLAN_APPLICATION_BASE_SELECT = {
   id: true,
-  // paroleCommissionDecision feeds the collapsed status badge only; the mapper never
-  // returns it to a provider.
-  staffApplication: {
-    select: { stage: true, paroleCommissionDecision: true },
-  },
+  ...STAFF_APPLICATION_STAGE_ON_APPLICATION_SELECT,
   homePlan: { select: HOME_PLAN_SELECT },
 } as const satisfies Pick<
   Prisma.HousingApplicationSelect,
@@ -167,15 +168,6 @@ export const ACCEPT_HOME_PLAN_APPLICATION_SELECT = {
 export const STAFF_HOME_PLAN_APPLICATION_SELECT = {
   ...STAFF_HOME_PLAN_WITH_RELEASE_TASKS_SELECT,
   ...PROVIDER_APPLICATIONS_ACCEPT_ON_APPLICATION_SELECT,
-} as const satisfies Prisma.HousingApplicationSelect;
-
-export const SET_HOME_PLAN_APPROVALS_APPLICATION_SELECT = {
-  ...HOUSING_APPLICATION_CORE_SELECT,
-  // Q6 decides the cohort. isRider or not.
-  formData: true,
-  ...HOME_PLAN_ON_APPLICATION_FULL_SELECT,
-  ...STAFF_APPLICATION_APPROVALS_ON_APPLICATION_SELECT,
-  ...PROVIDER_APPLICATIONS_ID_ON_APPLICATION_SELECT,
 } as const satisfies Prisma.HousingApplicationSelect;
 
 export const STAFF_TOGGLE_RELEASE_TASK_APPLICATION_SELECT = {

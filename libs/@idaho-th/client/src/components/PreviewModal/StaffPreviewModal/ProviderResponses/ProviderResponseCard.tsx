@@ -21,8 +21,12 @@ import React from "react";
 import type { ProviderHousingApplication } from "~@idaho-th/client/interfaces/common";
 import { APPLICATION_SUB_STAGE } from "~@idaho-th/shared";
 
-import { useHousingApplicationsStore } from "../../../../datastores/IdahoTHStoreContext";
+import {
+  useHousingApplicationsStore,
+  usePreviewModalStore,
+} from "../../../../datastores/IdahoTHStoreContext";
 import { useStaffApplicationById } from "../../../../hooks/useApplicationDetail";
+import { COMPOSER_INTENT } from "../../MessagesView";
 import {
   ApprovalRevokedCard,
   ConditionallyApprovedCard,
@@ -30,7 +34,6 @@ import {
   InfoNeededCard,
   SimpleProviderCard,
 } from "./cards";
-import { useSubmitStaffInfoReply } from "./hooks/useSubmitStaffInfoReply";
 
 interface ProviderResponseCardProps {
   providerApplication: ProviderHousingApplication;
@@ -40,6 +43,7 @@ interface ProviderResponseCardProps {
 export const ProviderResponseCard: React.FC<ProviderResponseCardProps> =
   observer(function ProviderResponseCard({ providerApplication, onSelect }) {
     const { currentApplicationId } = useHousingApplicationsStore();
+    const previewModalStore = usePreviewModalStore();
     const { data: currentApplication } = useStaffApplicationById(
       currentApplicationId,
       !!currentApplicationId,
@@ -54,15 +58,11 @@ export const ProviderResponseCard: React.FC<ProviderResponseCardProps> =
       providerName,
       providerId,
       labels,
-      infoRequests,
+      openInfoRequest,
       approvalRevoked,
       isPreferred,
       createdAt,
     } = providerApplication;
-
-    const handleSubmitInfo = useSubmitStaffInfoReply(
-      providerApplication.providerApplicationId,
-    );
 
     if (isHomePlanSet) {
       return (
@@ -97,10 +97,15 @@ export const ProviderResponseCard: React.FC<ProviderResponseCardProps> =
             providerName={providerName}
             labels={labels}
             isPreferred={isPreferred}
-            infoRequests={infoRequests ?? null}
+            openInfoRequest={openInfoRequest ?? null}
             sentAt={createdAt}
             onClick={onSelect}
-            onSubmitInfo={handleSubmitInfo}
+            onProvideInfo={() =>
+              previewModalStore.openMessages(
+                COMPOSER_INTENT.REPLY_INFO_REQUEST,
+                providerApplication.providerApplicationId,
+              )
+            }
           />
         );
 
@@ -113,6 +118,12 @@ export const ProviderResponseCard: React.FC<ProviderResponseCardProps> =
             approvalRevoked={approvalRevoked ?? null}
             sentAt={createdAt}
             onClick={onSelect}
+            onViewMessages={() =>
+              previewModalStore.openMessages(
+                COMPOSER_INTENT.NONE,
+                providerApplication.providerApplicationId,
+              )
+            }
           />
         );
 

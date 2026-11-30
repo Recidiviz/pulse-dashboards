@@ -17,16 +17,18 @@
 
 import {
   ApplicationStage,
-  HomePlanInvestigationResult,
-  ParoleCommissionDecision,
-  ReleaseDecision,
   TaskCompletedByRole,
 } from "~@idaho-th/prisma/client";
 import {
+  type ApprovalsOutcome,
+  deriveApprovalsOutcome,
   HomePlanApprovalsBadge,
   ORDERED_RELEASE_TASK_TYPES,
 } from "~@idaho-th/shared";
-import { toHousingProviderContact } from "~@idaho-th/trpc/routes/housing-common/housingProviderContact";
+import {
+  toHousingProviderContact,
+  withLocationContactPhone,
+} from "~@idaho-th/trpc/routes/housing-common/housingProviderContact";
 
 import { HOME_PLAN_EMPTY_TAB_MESSAGE } from "./homePlan.helpers";
 import type {
@@ -35,77 +37,38 @@ import type {
   HomePlanPermissions,
   HomePlanRow,
   HomePlanView,
+  StaffApplicationStageRow,
 } from "./homePlan.types";
 
-// Only one release-side decision is ever set: the Parole Commission's for a
-// Termer/PV, the court's for a Rider. Neither needs the cohort to read.
-function resolveApprovalsBadge(
-  stage: ApplicationStage,
-  homePlan: HomePlanRow,
-  paroleCommissionDecision: ParoleCommissionDecision | null,
-): HomePlanApprovalsBadge | null {
-  if (stage === ApplicationStage.APPROVALS && homePlan.approvalsAt == null) {
-    return HomePlanApprovalsBadge.PENDING;
-  }
+// Providers learn the outcome, never the CM's individual decisions. A denied
+// release is a private close reason, so it reads as a rejected plan.
+const APPROVALS_OUTCOME_BADGE: Record<
+  ApprovalsOutcome["type"],
+  HomePlanApprovalsBadge
+> = {
+  CLOSE: HomePlanApprovalsBadge.HOUSING_PLAN_REJECTED,
+  ADVANCE: HomePlanApprovalsBadge.HOUSING_PLAN_APPROVED,
+  // Historical cases with a decision missing never recorded an approval.
+  WAIT: HomePlanApprovalsBadge.PENDING,
+};
 
-  if (
-    homePlan.releaseDecision === ReleaseDecision.PROBATION_DENIED ||
-    paroleCommissionDecision === ParoleCommissionDecision.PAROLE_DENIED
-  ) {
-    return HomePlanApprovalsBadge.RELEASE_DENIED;
-  }
-
-  if (homePlan.homePlanInvestigation === HomePlanInvestigationResult.REJECTED) {
-    return HomePlanApprovalsBadge.HOUSING_PLAN_REJECTED;
-  }
-
-  // Historical cases predating the split carry null in both columns; claiming
-  // an approval they never recorded would be worse than showing no badge.
-  if (
-    (paroleCommissionDecision ?? homePlan.releaseDecision) == null ||
-    homePlan.homePlanInvestigation == null
-  ) {
-    return HomePlanApprovalsBadge.PENDING;
-  }
-
-  return HomePlanApprovalsBadge.HOUSING_PLAN_APPROVED;
-}
-
-function mapStaffApprovalsView(
-  stage: ApplicationStage,
-  homePlan: HomePlanRow,
-  paroleCommissionDecision: ParoleCommissionDecision | null,
-): HomePlanApprovalsView {
-  return {
-    badge: resolveApprovalsBadge(stage, homePlan, paroleCommissionDecision),
-    releaseDecision: homePlan.releaseDecision,
-    homePlanInvestigation: homePlan.homePlanInvestigation,
-    approvalsAt: homePlan.approvalsAt,
-  };
-}
-
-// Providers learn the outcome, never the CM's individual decisions.
 function mapProviderApprovalsView(
-  stage: ApplicationStage,
-  homePlan: HomePlanRow,
-  paroleCommissionDecision: ParoleCommissionDecision | null,
+  staffApplication: StaffApplicationStageRow,
 ): HomePlanApprovalsView {
-  const badge = resolveApprovalsBadge(
-    stage,
-    homePlan,
-    paroleCommissionDecision,
-  );
+  const { stage, releaseDecision, homePlanInvestigation, approvalsAt } =
+    staffApplication;
 
-  return {
-    // A denied release is a private close reason; providers see a rejected plan.
-    badge:
-      badge === HomePlanApprovalsBadge.RELEASE_DENIED
-        ? HomePlanApprovalsBadge.HOUSING_PLAN_REJECTED
-        : badge,
-    releaseDecision: null,
-    homePlanInvestigation: null,
-    approvalsAt: null,
-  };
+  if (stage === ApplicationStage.APPROVALS && approvalsAt == null) {
+    return { badge: HomePlanApprovalsBadge.PENDING };
+  }
+
+  // A provider only sees a plan that exists.
+  const outcome = deriveApprovalsOutcome({
+    releaseDecision,
+    homePlanInvestigation,
+    hasHomePlan: true,
+  });
+  return { badge: APPROVALS_OUTCOME_BADGE[outcome.type] };
 }
 
 function mapHomePlanView(
@@ -123,7 +86,11 @@ function mapHomePlanView(
           // provider's own, so its contact person is not theirs to see.
           contact:
             audience === TaskCompletedByRole.STAFF
-              ? toHousingProviderContact(homePlan.selectedProvider)
+              ? withLocationContactPhone(
+                  toHousingProviderContact(homePlan.selectedProvider),
+                  homePlan.selectedProviderApplication?.providerLocation
+                    ?.contactPhone ?? null,
+                )
               : null,
           status: "ACCEPTED_AS_HOME_PLAN",
         }
@@ -179,7 +146,6 @@ function buildStaffPermissions(
     return {
       canSetHomePlan:
         stage !== ApplicationStage.CLOSED && sentToProvidersAt != null,
-      canSetApprovals: false,
       canToggleReleaseTasks: false,
       isSelectedProvider: false,
     };
@@ -187,7 +153,6 @@ function buildStaffPermissions(
 
   return {
     canSetHomePlan: false,
-    canSetApprovals: stage === ApplicationStage.APPROVALS,
     canToggleReleaseTasks: stage === ApplicationStage.RELEASE,
     isSelectedProvider: false,
   };
@@ -198,7 +163,6 @@ function buildProviderPermissions(
 ): HomePlanPermissions {
   return {
     canSetHomePlan: false,
-    canSetApprovals: false,
     canToggleReleaseTasks: stage === ApplicationStage.RELEASE,
     isSelectedProvider: true,
   };
@@ -225,13 +189,12 @@ export function mapStaffHomePlanResult(
   stage: ApplicationStage,
   homePlan: HomePlanRow,
   sentToProvidersAt: Date | null,
-  paroleCommissionDecision: ParoleCommissionDecision | null = null,
 ): GetHomePlanResult {
   return {
     applicationId,
     stage,
     homePlan: mapHomePlanView(homePlan, TaskCompletedByRole.STAFF),
-    approvals: mapStaffApprovalsView(stage, homePlan, paroleCommissionDecision),
+    approvals: null,
     releaseTasks: mapReleaseTasks(stage, homePlan, TaskCompletedByRole.STAFF),
     permissions: buildStaffPermissions(stage, homePlan, sentToProvidersAt),
     emptyTabMessage: null,
@@ -250,7 +213,6 @@ export function mapProviderHomePlanEmptyResult(
     releaseTasks: null,
     permissions: {
       canSetHomePlan: false,
-      canSetApprovals: false,
       canToggleReleaseTasks: false,
       isSelectedProvider: false,
     },
@@ -260,19 +222,16 @@ export function mapProviderHomePlanEmptyResult(
 
 export function mapProviderHomePlanResult(
   applicationId: string,
-  stage: ApplicationStage,
+  staffApplication: StaffApplicationStageRow,
   homePlan: HomePlanRow,
-  paroleCommissionDecision: ParoleCommissionDecision | null = null,
 ): GetHomePlanResult {
+  const { stage } = staffApplication;
+
   return {
     applicationId,
     stage,
     homePlan: mapHomePlanView(homePlan, TaskCompletedByRole.PROVIDER),
-    approvals: mapProviderApprovalsView(
-      stage,
-      homePlan,
-      paroleCommissionDecision,
-    ),
+    approvals: mapProviderApprovalsView(staffApplication),
     releaseTasks: mapReleaseTasks(
       stage,
       homePlan,

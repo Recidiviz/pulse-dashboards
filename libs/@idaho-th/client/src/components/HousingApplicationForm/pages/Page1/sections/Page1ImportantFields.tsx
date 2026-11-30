@@ -30,6 +30,10 @@ import {
 import * as Styled from "../../../HousingApplicationForm.styles";
 import { ImportantFieldsSection } from "../../../ImportantFieldsSection";
 
+const ROW_2_LABEL_FIELD_STYLE = {
+  "--label-row-min-height": "2.5rem",
+} as React.CSSProperties;
+
 export const Page1ImportantFields: React.FC = () => {
   return (
     <ImportantFieldsSection>
@@ -54,14 +58,17 @@ export const Page1ImportantFields: React.FC = () => {
           name={FIELD_KEYS.tpdHousingNeededDate}
           label={PAPER_FORM_FIELD_LABELS.tpdHousingNeededDate}
           tooltip={RELEASE_DATE_GUIDANCE}
+          fieldStyle={ROW_2_LABEL_FIELD_STYLE}
         />
         <YesNoSelectField
           name={FIELD_KEYS.legalSexOffenderRegistry}
           label={PAPER_FORM_FIELD_LABELS.legalSexOffenderRegistry}
+          fieldStyle={ROW_2_LABEL_FIELD_STYLE}
         />
         <YesNoSelectField
           name={FIELD_KEYS.violenceHistoryDors}
           label={PAPER_FORM_FIELD_LABELS.violenceHistoryDors}
+          fieldStyle={ROW_2_LABEL_FIELD_STYLE}
         />
       </Styled.ImportantFieldsRow>
       <Styled.ImportantFieldsRow>

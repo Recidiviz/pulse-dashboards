@@ -54,3 +54,27 @@ test("closes via the close button", () => {
   fireEvent.click(screen.getByRole("button", { name: "Close modal" }));
   expect(onClose).toHaveBeenCalledTimes(1);
 });
+
+test("renders an optional action button that fires its callback", () => {
+  const onClick = vi.fn();
+  const screen = render(
+    <SuccessModal
+      isOpen
+      onClose={vi.fn()}
+      heading="Saved"
+      action={{ label: "Next step", onClick }}
+    />,
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "Next step" }));
+
+  expect(onClick).toHaveBeenCalledOnce();
+});
+
+test("renders no action button by default", () => {
+  const screen = render(
+    <SuccessModal isOpen onClose={vi.fn()} heading="Saved" />,
+  );
+
+  expect(screen.queryByRole("button", { name: "Next step" })).toBeNull();
+});

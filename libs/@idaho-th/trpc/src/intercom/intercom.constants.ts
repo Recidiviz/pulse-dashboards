@@ -54,12 +54,30 @@ export const INTERCOM_MESSAGE = {
 export const INTERCOM_CONTACT = {
   ROLE_USER: "user",
   SEARCH_FIELD_EXTERNAL_ID: "external_id",
+  SEARCH_FIELD_EMAIL: "email",
   SEARCH_OPERATOR_EQUALS: "=",
 } as const;
 
-export const INTERCOM_EXTERNAL_ID_NAMESPACE = {
-  PROVIDER: "provider",
-  STAFF: "staff",
+/**
+ * Matches the namespaced ids Idaho TH created contacts with before it moved to
+ * the workspace-wide email hash. A contact carrying one is ours to re-key; it
+ * is never a reason to create another contact.
+ */
+export const INTERCOM_LEGACY_EXTERNAL_ID_PATTERN = /^(staff|provider):/;
+
+/**
+ * The shape of the Staff Dashboard's id (and ours): base64 of a SHA-256, i.e.
+ * 43 base64 characters and one "=" of padding.
+ */
+export const INTERCOM_EMAIL_HASH_ID_PATTERN = /^[A-Za-z0-9+/]{43}=$/;
+
+/**
+ * The legacy prefixes, used only to recognise the contact a row created under
+ * the old scheme. Never used to create or re-key a contact.
+ */
+export const INTERCOM_LEGACY_EXTERNAL_ID_PREFIX = {
+  STAFF: "staff:",
+  PROVIDER: "provider:",
 } as const;
 
 export const INTERCOM_SYNC_STATUS = {
@@ -99,6 +117,7 @@ export const INTERCOM_ERROR_CODE = {
   SYNC_DISABLED: "intercom_sync_disabled",
   CONTACT_INELIGIBLE: "intercom_contact_ineligible",
   CONTACT_UNRESOLVED: "intercom_contact_unresolved",
+  CONTACT_AMBIGUOUS: "intercom_contact_ambiguous",
   UNKNOWN: "unknown_error",
 } as const;
 
@@ -159,6 +178,8 @@ export const INTERCOM_ERROR_MESSAGE = {
     "Intercom returned a response this client cannot use",
   [INTERCOM_ERROR_CODE.CONTACT_EMAIL_MISMATCH]:
     "Intercom named a contact with no external_id whose email is not the address we intend to mail; refusing to adopt it",
+  [INTERCOM_ERROR_CODE.CONTACT_AMBIGUOUS]:
+    "More than one Intercom user holds this email; refusing to pick one or create another",
   [INTERCOM_ERROR_CODE.CONTACT_INELIGIBLE]:
     "Recipient row cannot be mapped to an Intercom contact (missing email or identifier)",
 } as const;

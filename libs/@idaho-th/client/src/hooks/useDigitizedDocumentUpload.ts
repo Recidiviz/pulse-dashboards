@@ -30,8 +30,9 @@ const DIGITIZED_PDF_MIME_TYPE = "application/pdf";
 const SUCCESS_DISPLAY_MS = 2000;
 
 // The digitized PDF is stored once, right after intake, and stays exactly as
-// generated even if the application's release date is edited later (product
-// requirement — see the "Original Release Date" label on the PDF itself).
+// generated even if the application's estimated release date is edited later
+// (product requirement — see the "Original Estimated Release Date" label on
+// the PDF itself).
 // There is deliberately no replace/regenerate path here.
 export function useDigitizedDocumentUpload() {
   const utils = trpc.useUtils();

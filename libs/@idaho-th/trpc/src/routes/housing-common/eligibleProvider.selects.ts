@@ -21,6 +21,7 @@ import {
   HOUSING_PROVIDER_CONTACT_SELECT,
   type HousingProviderContact,
   toHousingProviderContact,
+  withLocationContactPhone,
 } from "./housingProviderContact";
 import { PROVIDER_LOCATION_STAFF_SELECT } from "./providerLocation.selects";
 
@@ -87,7 +88,10 @@ export function toEligibleProviderWithContact(
     provider: {
       id: provider.id,
       name: provider.name,
-      contact: toHousingProviderContact(provider),
+      contact: withLocationContactPhone(
+        toHousingProviderContact(provider),
+        row.providerLocation.contactPhone,
+      ),
     },
   };
 }

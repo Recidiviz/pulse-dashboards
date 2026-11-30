@@ -23,7 +23,6 @@ import {
   ApplicationSubStage,
   ClosedOutcome,
   HomePlanInvestigationResult,
-  ParoleCommissionDecision,
   ReleaseDecision,
 } from "~@idaho-th/prisma/client";
 import {
@@ -357,16 +356,13 @@ describe("buildAdvanceStageWriteData", () => {
 describe("resolveAdvanceStage", () => {
   const baseContext = {
     id: "app-1",
+    formData: {},
     staffApplication: {
       stage: ApplicationStage.APPLICATION,
-      paroleCommissionDecision: null,
-    },
-    formData: { legalCurrentStatus: "Rider" },
-    homePlan: {
-      selectedProviderId: "provider-a",
-      releaseDecision: ReleaseDecision.PROBATION_GRANTED,
+      releaseDecision: ReleaseDecision.GRANTED,
       homePlanInvestigation: HomePlanInvestigationResult.APPROVED,
     },
+    homePlan: { selectedProviderId: "provider-a" },
     providerApplications: [],
   };
 
@@ -386,28 +382,27 @@ describe("resolveAdvanceStage", () => {
     ).toThrow(ADVANCE_STAGE_BAD_REQUEST.HOME_PLAN_REQUIRED);
   });
 
-  it("gates a Termer's advance to Release on the stored Parole Commission Decision", () => {
-    const termerContext = {
+  it("gates an advance to Release on the stored approvals", () => {
+    const approvalsContext = {
       ...baseContext,
-      formData: { legalCurrentStatus: "Termer" },
       staffApplication: {
+        ...baseContext.staffApplication,
         stage: ApplicationStage.APPROVALS,
-        paroleCommissionDecision: null,
+        releaseDecision: null,
       },
-      homePlan: { ...baseContext.homePlan, releaseDecision: null },
     };
 
     expect(() =>
-      resolveAdvanceStage(termerContext, ApplicationStage.RELEASE, false),
+      resolveAdvanceStage(approvalsContext, ApplicationStage.RELEASE, false),
     ).toThrow(ADVANCE_STAGE_BAD_REQUEST.APPROVALS_REQUIRED);
 
     expect(
       resolveAdvanceStage(
         {
-          ...termerContext,
+          ...approvalsContext,
           staffApplication: {
-            stage: ApplicationStage.APPROVALS,
-            paroleCommissionDecision: ParoleCommissionDecision.PAROLE_GRANTED,
+            ...approvalsContext.staffApplication,
+            releaseDecision: ReleaseDecision.GRANTED,
           },
         },
         ApplicationStage.RELEASE,
@@ -428,8 +423,8 @@ describe("resolveAdvanceStage", () => {
         {
           ...baseContext,
           staffApplication: {
+            ...baseContext.staffApplication,
             stage: ApplicationStage.DRAFT,
-            paroleCommissionDecision: null,
           },
         },
         ApplicationStage.APPLICATION,
@@ -444,8 +439,8 @@ describe("resolveAdvanceStage", () => {
         {
           ...baseContext,
           staffApplication: {
+            ...baseContext.staffApplication,
             stage: ApplicationStage.CLOSED,
-            paroleCommissionDecision: null,
           },
         },
         ApplicationStage.RELEASE,
@@ -460,8 +455,8 @@ describe("resolveAdvanceStage", () => {
         {
           ...baseContext,
           staffApplication: {
+            ...baseContext.staffApplication,
             stage: ApplicationStage.RELEASE,
-            paroleCommissionDecision: null,
           },
         },
         ApplicationStage.RELEASE,
@@ -474,8 +469,8 @@ describe("resolveAdvanceStage", () => {
         {
           ...baseContext,
           staffApplication: {
+            ...baseContext.staffApplication,
             stage: ApplicationStage.RELEASE,
-            paroleCommissionDecision: null,
           },
         },
         ApplicationStage.APPROVALS,

@@ -17,7 +17,13 @@
 
 import { describe, expect, it } from "vitest";
 
-import { ApplicationStage, ClosedOutcome } from "~@idaho-th/prisma/client";
+import {
+  ApplicationStage,
+  ApplicationSubStage,
+  ClosedOutcome,
+  ThreadStatus,
+  ThreadType,
+} from "~@idaho-th/prisma/client";
 import { ORDERED_RELEASE_TASK_TYPES } from "~@idaho-th/shared";
 
 import {
@@ -114,6 +120,7 @@ describe("applicationDetail.mapper", () => {
           provider: testProvider,
           providerLocation: testProviderLocation,
           ...testReleaseWorkflow,
+          threads: [],
         },
       ],
     } as never);
@@ -141,4 +148,76 @@ describe("applicationDetail.mapper", () => {
       expect(detail.closedOutcome).toBe(expected);
     },
   );
+
+  describe("openInfoRequest", () => {
+    const requestCreatedAt = new Date("2026-06-11T09:00:00.000Z");
+    const openRequestThread = {
+      id: "info-request-1",
+      type: ThreadType.INFO_REQUEST,
+      status: ThreadStatus.OPEN,
+      messages: [
+        {
+          body: "Please send the medication list",
+          createdAt: requestCreatedAt,
+        },
+      ],
+    };
+
+    function mapWithOpenRequest(
+      subStage: ApplicationSubStage,
+      caseStage: ApplicationStage,
+    ) {
+      const row = buildProviderJoinedApplicationRow();
+      return mapProviderApplicationDetailFromRow({
+        ...row,
+        staffApplication: { ...row.staffApplication, stage: caseStage },
+        providerApplications: [
+          {
+            ...row.providerApplications[0],
+            subStage,
+            threads: [openRequestThread],
+          },
+        ],
+      });
+    }
+
+    it("is null without an open request", () => {
+      expect(
+        mapProviderApplicationDetailFromRow(buildProviderJoinedApplicationRow())
+          .openInfoRequest,
+      ).toBeNull();
+    });
+
+    it("lets the provider edit its open request while Info Needed", () => {
+      expect(
+        mapWithOpenRequest(
+          ApplicationSubStage.INFO_NEEDED,
+          ApplicationStage.APPLICATION,
+        ).openInfoRequest,
+      ).toEqual({
+        id: "info-request-1",
+        body: "Please send the medication list",
+        createdAt: requestCreatedAt,
+        canEdit: true,
+        canReply: false,
+      });
+    });
+
+    it.each([
+      [
+        "the case is closed",
+        ApplicationSubStage.INFO_NEEDED,
+        ApplicationStage.CLOSED,
+      ],
+      [
+        "the provider moved on",
+        ApplicationSubStage.PROVIDER_REVIEW,
+        ApplicationStage.APPLICATION,
+      ],
+    ])("is not editable once %s", (_reason, subStage, caseStage) => {
+      expect(
+        mapWithOpenRequest(subStage, caseStage).openInfoRequest?.canEdit,
+      ).toBe(false);
+    });
+  });
 });

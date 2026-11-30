@@ -55,16 +55,13 @@ describe("findStaffAdvanceStageApplication", () => {
 
     expect(context).toEqual({
       id: application.id,
-      formData: application.formData,
+      formData: expect.any(Object),
       staffApplication: {
         stage: ApplicationStage.APPROVALS,
-        paroleCommissionDecision: null,
-      },
-      homePlan: {
-        selectedProviderId: homePlan?.selectedProviderId,
         releaseDecision: null,
         homePlanInvestigation: null,
       },
+      homePlan: { selectedProviderId: homePlan?.selectedProviderId },
       providerApplications: [
         {
           id: providerApplications[0].id,

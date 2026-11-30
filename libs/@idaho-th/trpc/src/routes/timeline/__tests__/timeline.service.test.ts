@@ -230,6 +230,40 @@ describe("getStaffTimeline", () => {
     );
   });
 
+  it("attaches the decline reason to the decline event", async () => {
+    const reason = "We are at capacity";
+    const { application, providers } = await seedTimelineApplication(
+      testPrismaClient,
+      {
+        providers: [
+          {
+            infoRequests: [
+              {
+                type: ThreadType.DECLINED,
+                messages: [
+                  { senderType: MessageSenderType.PROVIDER, body: reason },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    );
+    const [thread] = providers[0].infoRequests;
+    const decline = await seedEvent({
+      applicationId: application.id,
+      eventType: TimelineEventType.PROVIDER_DECLINED,
+      metadata: { messageId: thread.messages[0].id },
+      createdAt: new Date("2026-06-10T00:00:00.000Z"),
+    });
+
+    const result = await getTimeline(application.id);
+
+    expect(
+      result.events.find((event) => event.id === decline.id)?.message,
+    ).toBe(reason);
+  });
+
   it("throws NOT_FOUND when the staff member cannot access the application", async () => {
     const { application } = await seedTimelineApplication(testPrismaClient, {
       staffPseudonymizedId: "other-staff",

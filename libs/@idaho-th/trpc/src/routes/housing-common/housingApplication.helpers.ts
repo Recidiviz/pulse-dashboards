@@ -108,6 +108,20 @@ export async function lockHousingApplicationForUpdate(
 }
 
 /**
+ * Postgres wall-clock time. Server instances' clocks drift apart, so message
+ * read watermarks and the timestamps they are compared to all come from here.
+ * `clock_timestamp()`, not `now()`: inside a transaction `now()` is its start.
+ */
+export async function readDbClock(
+  client: Prisma.TransactionClient,
+): Promise<Date> {
+  const [{ now }] = await client.$queryRaw<{ now: Date }[]>`
+    SELECT clock_timestamp() AS now
+  `;
+  return now;
+}
+
+/**
  * The release-flow cohort of a stored `formData` blob. The column is untyped
  * JSON, so anything other than a string Q6 counts as Termer/PV (see isRider).
  */

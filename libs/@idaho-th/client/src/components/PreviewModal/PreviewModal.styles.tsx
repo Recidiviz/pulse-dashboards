@@ -17,6 +17,8 @@
 
 import styled from "styled-components";
 
+import { TooltipTrigger } from "~design-system";
+
 import {
   BodyS1,
   BodyS2,
@@ -121,9 +123,16 @@ export const Sidebar = styled.aside`
   flex-direction: column;
   flex: none;
   height: 100%;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
   padding: 0;
+  scrollbar-width: none;
   width: 22.7rem;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 `;
 
 export const SidebarBodySection = styled.div`
@@ -276,11 +285,31 @@ export const Avatar = styled.div`
   width: 2.75rem;
 `;
 
+export const ClientNameRow = styled.div`
+  align-items: baseline;
+  display: flex;
+  gap: ${spacing[2]};
+  min-width: 0;
+`;
+
+export const NameTooltipTrigger = styled(TooltipTrigger)`
+  display: flex;
+  min-width: 0;
+`;
+
 export const ClientName = styled(Heading5)`
   color: ${palette.misc.black};
+  flex: 1;
   line-height: 1rem;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+`;
+
+export const IdocNumber = styled(BodyS2)`
+  color: ${palette.foreground.secondary};
+  flex: none;
   white-space: nowrap;
 `;
 

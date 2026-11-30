@@ -18,7 +18,10 @@
 import { TRPCError } from "@trpc/server";
 
 import { ApplicationSubStage } from "~@idaho-th/prisma/client";
-import { HOUSING_APPLICATION_ERRORS } from "~@idaho-th/shared";
+import {
+  HOUSING_APPLICATION_ERRORS,
+  INFO_REQUEST_ERRORS,
+} from "~@idaho-th/shared";
 import { HOUSING_APPLICATION_NOT_FOUND } from "~@idaho-th/trpc/routes/housing-common/housingApplication.errors";
 import { assertStaffCaseModifiable } from "~@idaho-th/trpc/routes/housing-common/housingApplication.errors";
 import {
@@ -28,10 +31,8 @@ import {
 } from "~@idaho-th/trpc/routes/housing-common/housingApplication.helpers";
 
 import {
-  INFO_REQUESTS_WITH_MESSAGES_SELECT,
   type InfoRequestThreadArgs,
   OPEN_INFO_REQUEST_FOR_EDIT_SELECT,
-  OPEN_INFO_REQUEST_ID_SELECT,
   OPEN_INFO_REQUEST_WITH_MESSAGES_SELECT,
   providerOwnedApplicationSelect,
   staffInfoReplySelect,
@@ -40,26 +41,22 @@ import {
 import type {
   DbClient,
   ProviderInfoEditRow,
-  ProviderInfoRequestRow,
   ResolvedProviderInfoEdit,
-  ResolvedProviderInfoRequest,
   ResolvedStaffInfoReply,
   ResolvedStaffInfoRequest,
   StaffInfoReplyRow,
   StaffInfoRequestRow,
-  StaffProviderApplicationRow,
 } from "./infoRequest.types";
 
 export const INFO_REQUEST_NOT_FOUND = {
   ...HOUSING_APPLICATION_NOT_FOUND,
-  OPEN_INFO_REQUEST: "No open information request found for this application",
+  OPEN_INFO_REQUEST: INFO_REQUEST_ERRORS.OPEN_INFO_REQUEST_NOT_FOUND,
 } as const;
 
 export const INFO_REQUEST_BAD_REQUEST = {
   NOT_SENT_TO_PROVIDERS: HOUSING_APPLICATION_ERRORS.NOT_SENT_TO_PROVIDERS,
-  NOT_INFO_NEEDED: "Application is not in an information request state",
-  MESSAGE_NOT_EDITABLE:
-    "Cannot edit the information request after it has been read by staff",
+  NOT_INFO_NEEDED: INFO_REQUEST_ERRORS.NOT_INFO_NEEDED,
+  MESSAGE_NOT_EDITABLE: INFO_REQUEST_ERRORS.MESSAGE_NOT_EDITABLE,
   OPEN_INFO_REQUEST_EXISTS: HOUSING_APPLICATION_ERRORS.OPEN_INFO_REQUEST_EXISTS,
 } as const;
 
@@ -139,19 +136,6 @@ export function requireProviderOnInfoNeeded(
   }
 }
 
-export async function findProviderInfoRequest(
-  client: DbClient,
-  applicationId: string,
-  providerId: string,
-): Promise<ProviderInfoRequestRow | null> {
-  return findProviderOwnedApplication(
-    client,
-    applicationId,
-    providerId,
-    INFO_REQUESTS_WITH_MESSAGES_SELECT,
-  );
-}
-
 export async function findProviderInfoEdit(
   client: DbClient,
   applicationId: string,
@@ -165,36 +149,6 @@ export async function findProviderInfoEdit(
   );
 }
 
-export function resolveProviderInfoRequest(
-  context: ProviderInfoRequestRow | null,
-): ResolvedProviderInfoRequest {
-  if (context != null) {
-    const providerApp = requireProviderOwnedApplication(
-      context.providerApplications,
-    );
-
-    return {
-      applicationId: context.id,
-      providerApplicationId: providerApp.id,
-      infoRequests: providerApp.threads,
-    };
-  }
-
-  throwInfoRequestNotFound(
-    INFO_REQUEST_NOT_FOUND.PROVIDER_APPLICATION_FOR_PROVIDER,
-  );
-}
-
-export async function loadProviderInfoRequest(
-  client: DbClient,
-  applicationId: string,
-  providerId: string,
-): Promise<ResolvedProviderInfoRequest> {
-  return resolveProviderInfoRequest(
-    await findProviderInfoRequest(client, applicationId, providerId),
-  );
-}
-
 export function requireProviderInfoEdit(
   context: ProviderInfoEditRow | null,
 ): ResolvedProviderInfoEdit {
@@ -202,6 +156,10 @@ export function requireProviderInfoEdit(
     const providerApp = requireProviderOwnedApplication(
       context.providerApplications,
     );
+    if (context.staffApplication == null) {
+      throwInfoRequestNotFound(INFO_REQUEST_NOT_FOUND.STAFF_APPLICATION);
+    }
+    assertStaffCaseModifiable(context.staffApplication.stage);
     requireProviderOnInfoNeeded(providerApp.subStage);
 
     const infoRequest = providerApp.threads[0];
@@ -225,23 +183,6 @@ export function requireProviderInfoEdit(
   throwInfoRequestNotFound(
     INFO_REQUEST_NOT_FOUND.PROVIDER_APPLICATION_FOR_PROVIDER,
   );
-}
-
-export async function findStaffProviderApplication(
-  client: DbClient,
-  applicationId: string,
-  providerApplicationId: string,
-): Promise<StaffProviderApplicationRow | null> {
-  return client.housingApplication.findFirst({
-    where: {
-      id: applicationId,
-      providerApplications: { some: { id: providerApplicationId } },
-    },
-    select: staffProviderApplicationSelect(
-      providerApplicationId,
-      OPEN_INFO_REQUEST_ID_SELECT,
-    ),
-  });
 }
 
 export async function findStaffInfoRequest(
@@ -276,29 +217,6 @@ export function resolveStaffInfoRequest(
     applicationId: context.id,
     providerApplicationId: providerApp.id,
     infoRequest: providerApp.threads[0] ?? null,
-  };
-}
-
-export async function getStaffOpenInfoRequest(
-  client: DbClient,
-  applicationId: string,
-  staffPseudonymizedId: string,
-  providerApplicationId: string,
-) {
-  const context = await findStaffProviderApplication(
-    client,
-    applicationId,
-    providerApplicationId,
-  );
-  requireStaffOwnsApplication<StaffProviderApplicationRow>(
-    context,
-    staffPseudonymizedId,
-  );
-
-  const providerApp = requireProviderApplication(context);
-  return {
-    providerApplicationId: providerApp.id,
-    infoRequestId: requireOpenInfoRequestId(providerApp),
   };
 }
 

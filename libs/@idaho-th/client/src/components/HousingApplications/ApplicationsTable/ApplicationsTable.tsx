@@ -46,6 +46,7 @@ interface ApplicationsTableProps {
   emptyState?: React.ReactNode;
   isLoading?: boolean;
   onClick?: (application: HousingApplication) => void;
+  onNewMessageClick?: (application: HousingApplication) => void;
   pagination: PaginationProps;
   sorting: SortingState;
   onSortingChange: OnChangeFn<SortingState>;
@@ -63,6 +64,7 @@ export const ApplicationsTable: React.FC<ApplicationsTableProps> = ({
   emptyState,
   isLoading,
   onClick,
+  onNewMessageClick,
   pagination,
   sorting,
   onSortingChange,
@@ -110,7 +112,7 @@ export const ApplicationsTable: React.FC<ApplicationsTableProps> = ({
     sortDescFirst: false,
     enableSortingRemoval: false,
     getCoreRowModel: getCoreRowModel(),
-    meta: { onClick },
+    meta: { onClick, onNewMessageClick },
   });
 
   if (

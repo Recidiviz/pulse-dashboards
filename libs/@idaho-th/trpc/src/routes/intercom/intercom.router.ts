@@ -16,7 +16,7 @@
 // =============================================================================
 
 import {
-  providerProcedure,
+  providerProcedureBase,
   router,
   staffProcedure,
 } from "~@idaho-th/trpc/init";
@@ -25,12 +25,19 @@ import {
   getStaffMessengerAuth,
 } from "~@idaho-th/trpc/routes/intercom/intercom.service";
 
+// Mutations, not queries: when no contact is stored yet these run the same
+// lookup login does and write the result, so they must not be cached or
+// re-run by React Query the way a GET is. One per role so each stays behind
+// its own role procedure.
 export const intercomRouter = router({
-  getMessengerAuthForStaff: staffProcedure.query(({ ctx }) =>
-    getStaffMessengerAuth(ctx.staffPseudonymizedId),
+  resolveMessengerIdentityForStaff: staffProcedure.mutation(({ ctx }) =>
+    getStaffMessengerAuth(ctx.prisma, ctx.staffPseudonymizedId),
   ),
 
-  getMessengerAuthForProvider: providerProcedure.query(({ ctx }) =>
-    getProviderMessengerAuth(ctx.providerUserId),
+  // The contact is the person, not the organization, so this needs no active
+  // organization: the Messenger loads before a multi-org provider has picked
+  // one, and is not asked again after.
+  resolveMessengerIdentityForProvider: providerProcedureBase.mutation(
+    ({ ctx }) => getProviderMessengerAuth(ctx.prisma, ctx.providerUserId),
   ),
 });

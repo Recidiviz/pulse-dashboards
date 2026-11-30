@@ -628,6 +628,51 @@ describe("providerPortalRouter", () => {
         }),
       ).rejects.toMatchObject({ code: "NOT_FOUND" });
     });
+
+    it("saves a valid contact phone", async () => {
+      const location = await seedOwnLocation();
+
+      await portal().updateProviderLocation({
+        locationId: location.id,
+        contactPhone: "1234567890",
+      });
+
+      const updated = await testPrismaClient.housingProviderLocation.findUnique(
+        { where: { id: location.id } },
+      );
+      expect(updated).toMatchObject({ contactPhone: "1234567890" });
+    });
+
+    it("clears an existing contact phone", async () => {
+      const location = await seedOwnLocation({ contactPhone: "1234567890" });
+
+      await portal().updateProviderLocation({
+        locationId: location.id,
+        contactPhone: "",
+      });
+
+      const updated = await testPrismaClient.housingProviderLocation.findUnique(
+        { where: { id: location.id } },
+      );
+      expect(updated).toMatchObject({ contactPhone: null });
+    });
+
+    it("rejects an invalid contact phone and leaves it untouched", async () => {
+      const location = await seedOwnLocation({ contactPhone: "1234567890" });
+
+      await expect(
+        portal().updateProviderLocation({
+          locationId: location.id,
+          contactPhone: "123-1234",
+        }),
+      ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+
+      const untouched =
+        await testPrismaClient.housingProviderLocation.findUnique({
+          where: { id: location.id },
+        });
+      expect(untouched).toMatchObject({ contactPhone: "1234567890" });
+    });
   });
 
   describe("staff caller", () => {

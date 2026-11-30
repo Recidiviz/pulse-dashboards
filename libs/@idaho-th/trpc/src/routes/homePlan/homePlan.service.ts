@@ -28,10 +28,7 @@ import {
   TimelineActorRole,
   TimelineEventType,
 } from "~@idaho-th/prisma/client";
-import {
-  deriveApprovalsOutcome,
-  isRequiredReleaseTaskDetailMissing,
-} from "~@idaho-th/shared";
+import { isRequiredReleaseTaskDetailMissing } from "~@idaho-th/shared";
 import { createAlerts } from "~@idaho-th/trpc/routes/alert/alert.helpers";
 import {
   HOUSING_APPLICATION_LOCK_TRANSACTION_OPTIONS,
@@ -41,11 +38,11 @@ import {
   recordTimelineEvent,
   withTimelineAnalytics,
 } from "~@idaho-th/trpc/routes/timeline/timeline.events";
+import { trackStaffOwnTimelineEvents } from "~@idaho-th/trpc/routes/timeline/timeline.helpers";
 
 import {
   findProviderHomePlanView,
   findProviderToggleReleaseTask,
-  findStaffApprovalsHomePlan,
   findStaffHomePlan,
   findStaffHomePlanView,
   findStaffToggleReleaseTask,
@@ -53,11 +50,9 @@ import {
   requireProviderToggleReleaseTask,
   requireReleaseTaskDetailForCompletion,
   requireStaffAcceptHomePlan,
-  requireStaffApprovalsHomePlan,
   requireStaffHomePlanView,
   requireStaffToggleReleaseTask,
   resolveAcceptProviderHomePlanTarget,
-  resolveSetApprovalsHomePlan,
   resolveSetManualAddressHomePlan,
   resolveToggleReleaseTaskHomePlan,
 } from "./homePlan.helpers";
@@ -70,21 +65,21 @@ import {
 import {
   buildAcceptHomePlanWriteData,
   buildManualAddressHomePlanWriteData,
-  buildSetApprovalsWriteData,
   buildToggleReleaseTaskWriteData,
   buildUpdateReleaseTaskDetailWriteData,
   MANUAL_ADDRESS_CLOSED_SUB_STAGE,
-  mergeApprovalsDecisions,
   resolveClosedProviderSubStage,
 } from "./homePlan.progression";
-import { HOME_PLAN_SELECT } from "./homePlan.selects";
+import {
+  HOME_PLAN_SELECT,
+  STAFF_APPLICATION_STAGE_SELECT,
+} from "./homePlan.selects";
 import type {
   AcceptProviderInput,
   GetHomePlanInput,
   GetHomePlanResult,
   HomePlanTransactionClient,
   PersistHomePlanMutationViewer,
-  SetApprovalsInput,
   SetManualAddressInput,
   ToggleReleaseTaskActor,
   ToggleReleaseTaskCaller,
@@ -95,7 +90,7 @@ import type {
 
 const HOME_PLAN_MUTATION_RESULT_SELECT = {
   sentToProvidersAt: true,
-  staffApplication: { select: { stage: true, paroleCommissionDecision: true } },
+  staffApplication: { select: STAFF_APPLICATION_STAGE_SELECT },
   homePlan: { select: HOME_PLAN_SELECT },
 } as const;
 
@@ -124,23 +119,15 @@ async function persistHomePlanMutation(
     });
   }
 
-  const { stage, paroleCommissionDecision } = staffApplication;
-
   if (viewer.role === TaskCompletedByRole.PROVIDER) {
-    return mapProviderHomePlanResult(
-      applicationId,
-      stage,
-      homePlan,
-      paroleCommissionDecision,
-    );
+    return mapProviderHomePlanResult(applicationId, staffApplication, homePlan);
   }
 
   return mapStaffHomePlanResult(
     applicationId,
-    stage,
+    staffApplication.stage,
     homePlan,
     viewer.sentToProvidersAt ?? updatedApplication.sentToProvidersAt,
-    paroleCommissionDecision,
   );
 }
 
@@ -171,7 +158,6 @@ export async function getStaffHomePlan(
     stage,
     context.homePlan,
     context.sentToProvidersAt,
-    context.staffApplication.paroleCommissionDecision,
   );
 }
 
@@ -198,9 +184,8 @@ export async function getProviderHomePlan(
 
   return mapProviderHomePlanResult(
     context.id,
-    stage,
+    context.staffApplication,
     context.homePlan,
-    context.staffApplication.paroleCommissionDecision,
   );
 }
 
@@ -221,20 +206,19 @@ async function recordNotSelectedProviderTimelineEvents(
       row.subStage !== ApplicationSubStage.CONDITIONAL_APPROVAL_REVOKED,
   );
 
-  await Promise.all(
-    notSelectedProviders.map((row) =>
-      recordTimelineEvent(tx, {
-        applicationId,
-        actor: { role: TimelineActorRole.SYSTEM },
-        scopedProviderId: row.providerId,
-        type:
-          resolveClosedProviderSubStage(row.subStage) ===
-          ApplicationSubStage.NOT_SELECTED
-            ? TimelineEventType.PROVIDER_NOT_SELECTED
-            : TimelineEventType.PROVIDER_CANCELED,
-      }),
-    ),
-  );
+  for (const row of notSelectedProviders) {
+    // eslint-disable-next-line no-await-in-loop -- the transaction has one connection, so this runs sequentially anyway
+    await recordTimelineEvent(tx, {
+      applicationId,
+      actor: { role: TimelineActorRole.SYSTEM },
+      scopedProviderId: row.providerId,
+      type:
+        resolveClosedProviderSubStage(row.subStage) ===
+        ApplicationSubStage.NOT_SELECTED
+          ? TimelineEventType.PROVIDER_NOT_SELECTED
+          : TimelineEventType.PROVIDER_CANCELED,
+    });
+  }
 }
 
 async function recordStageAdvancedTimelineEvent(
@@ -271,6 +255,12 @@ export async function acceptProviderAsHomePlan(
       );
       requireStaffAcceptHomePlan(housingApplicationWithHomePlan);
 
+      const ownTimelineEvents = await trackStaffOwnTimelineEvents(
+        tx,
+        applicationId,
+        staffPseudonymizedId,
+      );
+
       const target = resolveAcceptProviderHomePlanTarget(
         housingApplicationWithHomePlan,
         providerId,
@@ -284,8 +274,7 @@ export async function acceptProviderAsHomePlan(
           target.selectedProviderApplicationId,
           staffPseudonymizedId,
           housingApplicationWithHomePlan.providerApplications,
-          housingApplicationWithHomePlan.staffApplication
-            .paroleCommissionDecision,
+          housingApplicationWithHomePlan.staffApplication.releaseDecision,
         ),
         {
           role: TaskCompletedByRole.STAFF,
@@ -324,6 +313,8 @@ export async function acceptProviderAsHomePlan(
         ApplicationStage.APPROVALS,
       );
 
+      await ownTimelineEvents.readThroughOwnEvents();
+
       return homePlanResult;
     },
     HOUSING_APPLICATION_LOCK_TRANSACTION_OPTIONS,
@@ -348,6 +339,12 @@ export async function setManualAddressHomePlan(
         staffPseudonymizedId,
       );
       requireStaffHomePlanView(context);
+
+      const ownTimelineEvents = await trackStaffOwnTimelineEvents(
+        tx,
+        applicationId,
+        staffPseudonymizedId,
+      );
 
       resolveSetManualAddressHomePlan(context);
 
@@ -392,92 +389,7 @@ export async function setManualAddressHomePlan(
         closedSubStage: MANUAL_ADDRESS_CLOSED_SUB_STAGE,
       });
 
-      return homePlanResult;
-    },
-    HOUSING_APPLICATION_LOCK_TRANSACTION_OPTIONS,
-  );
-}
-
-export async function setHomePlanApprovals(
-  prisma: PrismaClient,
-  staffPseudonymizedId: string,
-  input: SetApprovalsInput,
-): Promise<GetHomePlanResult> {
-  const { applicationId, releaseDecision, homePlanInvestigation } = input;
-
-  return withTimelineAnalytics(
-    prisma,
-    async (tx) => {
-      await lockHousingApplicationForUpdate(tx, applicationId);
-
-      const context = await findStaffApprovalsHomePlan(
-        tx,
-        applicationId,
-        staffPseudonymizedId,
-      );
-      requireStaffApprovalsHomePlan(context);
-
-      const { selectedProviderApplicationId, persisted, isRider } =
-        resolveSetApprovalsHomePlan(context, input);
-
-      const decisions = mergeApprovalsDecisions(persisted, {
-        releaseDecision,
-        homePlanInvestigation,
-      });
-      const outcome = deriveApprovalsOutcome({
-        ...decisions,
-        isRider,
-        hasHomePlan: true,
-      });
-
-      const homePlanResult = await persistHomePlanMutation(
-        tx,
-        applicationId,
-        buildSetApprovalsWriteData(
-          decisions,
-          outcome,
-          staffPseudonymizedId,
-          selectedProviderApplicationId,
-        ),
-        {
-          role: TaskCompletedByRole.STAFF,
-          sentToProvidersAt: context.sentToProvidersAt,
-        },
-      );
-
-      // A partial save leaves the case in Approvals and records nothing on the
-      // timeline; only the terminal outcome is worth a history entry.
-      if (outcome.type === "WAIT") {
-        return homePlanResult;
-      }
-
-      await recordTimelineEvent(tx, {
-        applicationId,
-        actor: {
-          role: TimelineActorRole.STAFF,
-          pseudonymizedId: staffPseudonymizedId,
-        },
-        type:
-          outcome.type === "ADVANCE"
-            ? TimelineEventType.APPROVALS_HOUSING_PLAN_APPROVED
-            : TimelineEventType.APPROVALS_HOUSING_PLAN_REJECTED,
-      });
-
-      if (outcome.type === "ADVANCE") {
-        await recordStageAdvancedTimelineEvent(
-          tx,
-          applicationId,
-          ApplicationStage.APPROVALS,
-          ApplicationStage.RELEASE,
-        );
-      } else {
-        await recordTimelineEvent(tx, {
-          applicationId,
-          actor: { role: TimelineActorRole.SYSTEM },
-          type: TimelineEventType.CASE_CLOSED,
-          closedSubStage: ApplicationSubStage.PLAN_REJECTED,
-        });
-      }
+      await ownTimelineEvents.readThroughOwnEvents();
 
       return homePlanResult;
     },

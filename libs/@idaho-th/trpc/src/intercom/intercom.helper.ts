@@ -17,7 +17,13 @@
 
 import { DateTime } from "luxon";
 
-import { Prisma, type PrismaClient } from "~@idaho-th/prisma/client";
+import {
+  ApplicationStage,
+  ApplicationSubStage,
+  Prisma,
+  type PrismaClient,
+} from "~@idaho-th/prisma/client";
+import { APPLICATION_RECENT_ACTIVITY_DAYS } from "~@idaho-th/shared";
 import {
   DIGEST_TIME_ZONE,
   INTERCOM_DIGEST_PAGE_SIZE,
@@ -33,6 +39,8 @@ import type {
   UpsertHousingStaffInput,
   UpsertHousingStaffResult,
 } from "~@idaho-th/trpc/intercom/intercom.types";
+import { subtractDays } from "~@idaho-th/trpc/routes/housing-common/applicationRecordQuery";
+import { CLOSED_WITHOUT_PROVIDER_WHERE } from "~@idaho-th/trpc/routes/housing-common/providerVisibility";
 
 /**
  * Contact-sync eligibility: any *person* we can reach by email, whether or not
@@ -51,6 +59,7 @@ const HOUSING_STAFF_SYNC_SELECT = {
   email: true,
   pseudonymizedId: true,
   intercomContactId: true,
+  intercomExternalId: true,
   intercomSyncedAt: true,
 } as const;
 
@@ -88,7 +97,11 @@ export async function listEligibleProviderUserPage(
   return prisma.housingProviderUser.findMany({
     where: {
       ...CONTACT_SYNC_PROVIDER_USER_WHERE,
-      ...(onlyUnsynced ? { intercomSyncedAt: null } : {}),
+      // Rows synced under the legacy ids have no external_id yet: they count as
+      // unsynced until the lookup re-keys them.
+      ...(onlyUnsynced
+        ? { OR: [{ intercomSyncedAt: null }, { intercomExternalId: null }] }
+        : {}),
       ...(cursorId ? { id: { gt: cursorId } } : {}),
     },
     select: {
@@ -96,11 +109,81 @@ export async function listEligibleProviderUserPage(
       email: true,
       name: true,
       intercomContactId: true,
+      intercomExternalId: true,
       intercomSyncedAt: true,
     },
     orderBy: { id: "asc" },
     take: pageSize,
   });
+}
+
+/**
+ * SQL mirror of buildClosedCaseDashboardVisibilityWhere: keep the two in sync.
+ * `record` is the alias of the pha/sha row. Self-contained: the release-date
+ * branch looks up its own HousingApplication, so callers need no extra join.
+ */
+function closedCaseDashboardVisibleSql(
+  record: "pha" | "sha",
+  now: Date,
+): Prisma.Sql {
+  const visibilityStart = subtractDays(now, APPLICATION_RECENT_ACTIVITY_DAYS);
+  const recordRef = Prisma.raw(record);
+  return Prisma.sql`(
+    ${recordRef}."stage" <> ${ApplicationStage.CLOSED}::"ApplicationStage"
+    OR ${recordRef}."updatedAt" >= ${visibilityStart}
+    OR (
+      ${recordRef}."stage" = ${ApplicationStage.CLOSED}::"ApplicationStage"
+      AND ${recordRef}."subStage" = ${ApplicationSubStage.RELEASED}::"ApplicationSubStage"
+      AND EXISTS (
+        SELECT 1
+        FROM "HousingApplication" ha
+        WHERE ha.id = ${recordRef}."applicationId"
+          AND ha."expectedReleaseDate" >= ${visibilityStart}
+      )
+    )
+  )`;
+}
+
+/** The provider's match did not close without them (their row is still listed). */
+function notClosedWithoutProviderSql(): Prisma.Sql {
+  return Prisma.sql`NOT (
+    pha."stage" = ${CLOSED_WITHOUT_PROVIDER_WHERE.stage}::"ApplicationStage"
+    AND pha."subStage" IN (${Prisma.join(
+      CLOSED_WITHOUT_PROVIDER_WHERE.subStage.in.map(
+        (subStage) => Prisma.sql`${subStage}::"ApplicationSubStage"`,
+      ),
+    )})
+  )`;
+}
+
+/**
+ * A message from a case manager that nobody at one of this person's
+ * organizations has opened. Read state is per message and set for the whole
+ * organization, so one colleague opening the thread stops the nudge for all of
+ * them; the sender side is the other party, so an author is never nudged about
+ * their own message. The email itself is unchanged: this only decides who gets
+ * the existing daily digest. Only rows still on the provider's dashboard count,
+ * as for timeline events: a nudge about a case they cannot open never clears.
+ */
+function hasProviderUserUnreadMessageSql(now: Date): Prisma.Sql {
+  return Prisma.sql`
+    EXISTS (
+      SELECT 1
+      FROM "HousingProviderUserAssignment" a
+      JOIN "ProviderHousingApplication" pha
+        ON pha."providerId" = a."providerId"
+      JOIN "ProviderApplicationThread" t
+        ON t."providerApplicationId" = pha."id"
+       AND t."type" = 'MESSAGES'
+      JOIN "ThreadMessage" m
+        ON m."threadId" = t."id"
+       AND m."senderType" = 'STAFF'
+       AND m."readAt" IS NULL
+      WHERE a."providerUserId" = u.id
+        AND ${notClosedWithoutProviderSql()}
+        AND ${closedCaseDashboardVisibleSql("pha", now)}
+    )
+  `;
 }
 
 /**
@@ -119,8 +202,9 @@ export async function listEligibleProviderUserPage(
  *   own `pseudonymizedId`, so the author of an event is skipped while their
  *   colleagues are still nudged about it.
  */
-export function hasProviderUserUnreadVisibleEventSql(): Prisma.Sql {
+export function hasProviderUserUnreadVisibleEventSql(now: Date): Prisma.Sql {
   return Prisma.sql`
+    (
     EXISTS (
       SELECT 1
       FROM "HousingProviderUserAssignment" a
@@ -137,6 +221,8 @@ export function hasProviderUserUnreadVisibleEventSql(): Prisma.Sql {
         ON rs."applicationId" = e."applicationId"
        AND rs."providerId" = a."providerId"
       WHERE a."providerUserId" = u.id
+        AND ${notClosedWithoutProviderSql()}
+        AND ${closedCaseDashboardVisibleSql("pha", now)}
         AND (
           u."pseudonymizedId" IS NULL
           OR e."actorPseudonymizedId" IS NULL
@@ -146,6 +232,8 @@ export function hasProviderUserUnreadVisibleEventSql(): Prisma.Sql {
           rs."lastOpenedModalAt",
           '-infinity'::timestamp
         )
+    )
+    OR ${hasProviderUserUnreadMessageSql(now)}
     )
   `;
 }
@@ -193,7 +281,7 @@ export async function listProviderUsersNeedingDigestPage(
     WHERE ${digestEligibleProviderUserSql()}
       ${cursorFilter}
       AND (u."lastDigestSentAt" IS NULL OR u."lastDigestSentAt" < ${dayStart})
-      AND ${hasProviderUserUnreadVisibleEventSql()}
+      AND ${hasProviderUserUnreadVisibleEventSql(now)}
     ORDER BY u.id ASC
     LIMIT ${pageSize}
   `);
@@ -207,8 +295,9 @@ export async function listProviderUsersNeedingDigestPage(
  * staff reads to their own table, so the viewer-role filter is gone — the table
  * name is the discriminator now, and a provider's read can no longer reach it.
  */
-export function hasStaffUnreadVisibleEventSql(): Prisma.Sql {
+export function hasStaffUnreadVisibleEventSql(now: Date): Prisma.Sql {
   return Prisma.sql`
+    (
     EXISTS (
       SELECT 1
       FROM "StaffHousingApplication" sha
@@ -218,6 +307,7 @@ export function hasStaffUnreadVisibleEventSql(): Prisma.Sql {
         ON rs."applicationId" = e."applicationId"
        AND rs."staffPseudonymizedId" = hs."pseudonymizedId"
       WHERE sha."staffPseudonymizedId" = hs."pseudonymizedId"
+        AND ${closedCaseDashboardVisibleSql("sha", now)}
         AND (
           e."actorPseudonymizedId" IS NULL
           OR e."actorPseudonymizedId" <> hs."pseudonymizedId"
@@ -226,6 +316,30 @@ export function hasStaffUnreadVisibleEventSql(): Prisma.Sql {
           rs."lastOpenedModalAt",
           '-infinity'::timestamp
         )
+    )
+    OR EXISTS (
+      SELECT 1
+      FROM "StaffHousingApplication" sha
+      JOIN "ProviderHousingApplication" pha
+        ON pha."applicationId" = sha."applicationId"
+      JOIN "ProviderApplicationThread" t
+        ON t."providerApplicationId" = pha."id"
+       AND (
+         t."type" = 'MESSAGES'
+         -- A closed case cannot be replied to, so its open requests never nudge.
+         OR (
+           t."type" = 'INFO_REQUEST'
+           AND t."status" = 'OPEN'
+           AND sha."stage" <> ${ApplicationStage.CLOSED}::"ApplicationStage"
+         )
+       )
+      JOIN "ThreadMessage" m
+        ON m."threadId" = t."id"
+       AND m."senderType" = 'PROVIDER'
+       AND m."readAt" IS NULL
+      WHERE sha."staffPseudonymizedId" = hs."pseudonymizedId"
+        AND ${closedCaseDashboardVisibleSql("sha", now)}
+    )
     )
   `;
 }
@@ -252,7 +366,7 @@ export async function listStaffNeedingDigestPage(
     WHERE hs.email <> ''
       ${cursorFilter}
       AND (hs."lastDigestSentAt" IS NULL OR hs."lastDigestSentAt" < ${dayStart})
-      AND ${hasStaffUnreadVisibleEventSql()}
+      AND ${hasStaffUnreadVisibleEventSql(now)}
     ORDER BY hs.id ASC
     LIMIT ${pageSize}
   `);
@@ -348,7 +462,11 @@ export async function upsertHousingStaffRow(
 
 export async function setProviderUsersIntercomSyncBatch(
   prisma: PrismaClient,
-  rows: ReadonlyArray<{ providerUserId: string; intercomContactId: string }>,
+  rows: ReadonlyArray<{
+    providerUserId: string;
+    intercomContactId: string;
+    intercomExternalId: string;
+  }>,
   syncedAt: Date = new Date(),
 ): Promise<void> {
   if (rows.length === 0) return;
@@ -356,15 +474,16 @@ export async function setProviderUsersIntercomSyncBatch(
   const values = Prisma.join(
     rows.map(
       (row) =>
-        Prisma.sql`(${row.providerUserId}::text, ${row.intercomContactId}::text)`,
+        Prisma.sql`(${row.providerUserId}::text, ${row.intercomContactId}::text, ${row.intercomExternalId}::text)`,
     ),
   );
 
   await prisma.$executeRaw(Prisma.sql`
     UPDATE "HousingProviderUser" AS u
     SET "intercomContactId" = v.contact_id,
+        "intercomExternalId" = v.external_id,
         "intercomSyncedAt" = ${syncedAt}
-    FROM (VALUES ${values}) AS v(id, contact_id)
+    FROM (VALUES ${values}) AS v(id, contact_id, external_id)
     WHERE u.id = v.id
   `);
 }
@@ -398,12 +517,17 @@ export async function markStaffDigestSent(
 export async function setProviderUserIntercomSync(
   prisma: PrismaClient,
   providerUserId: string,
-  fields: { intercomContactId: string; intercomSyncedAt?: Date },
+  fields: {
+    intercomContactId: string;
+    intercomExternalId: string;
+    intercomSyncedAt?: Date;
+  },
 ): Promise<void> {
   await prisma.housingProviderUser.update({
     where: { id: providerUserId },
     data: {
       intercomContactId: fields.intercomContactId,
+      intercomExternalId: fields.intercomExternalId,
       intercomSyncedAt: fields.intercomSyncedAt ?? new Date(),
     },
   });
@@ -412,12 +536,17 @@ export async function setProviderUserIntercomSync(
 export async function setStaffIntercomSync(
   prisma: PrismaClient,
   staffId: string,
-  fields: { intercomContactId: string; intercomSyncedAt?: Date },
+  fields: {
+    intercomContactId: string;
+    intercomExternalId: string;
+    intercomSyncedAt?: Date;
+  },
 ): Promise<void> {
   await prisma.housingStaff.update({
     where: { id: staffId },
     data: {
       intercomContactId: fields.intercomContactId,
+      intercomExternalId: fields.intercomExternalId,
       intercomSyncedAt: fields.intercomSyncedAt ?? new Date(),
     },
   });

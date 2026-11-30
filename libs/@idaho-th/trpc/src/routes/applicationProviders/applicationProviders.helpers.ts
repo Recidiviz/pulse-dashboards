@@ -16,6 +16,10 @@
 // =============================================================================
 
 import type { PrismaClient } from "~@idaho-th/prisma/client";
+import {
+  HOUSING_APPLICATION_NOT_FOUND,
+  throwHousingApplicationNotFound,
+} from "~@idaho-th/trpc/routes/housing-common/housingApplication.errors";
 import { requireStaffOwnsApplication } from "~@idaho-th/trpc/routes/housing-common/housingApplication.helpers";
 
 import {
@@ -48,11 +52,19 @@ export function resolveStaffApplicationProviders(
     context,
     staffPseudonymizedId,
   );
+  const caseStage = context.staffApplication?.stage;
+  if (caseStage == null) {
+    throwHousingApplicationNotFound(
+      HOUSING_APPLICATION_NOT_FOUND.STAFF_APPLICATION,
+    );
+  }
 
   return {
     applicationId: context.id,
     providers: sortApplicationProviders(
-      context.providerApplications.map(mapProviderApplicationRow),
+      context.providerApplications.map((providerApplication) =>
+        mapProviderApplicationRow(providerApplication, caseStage),
+      ),
     ),
   };
 }

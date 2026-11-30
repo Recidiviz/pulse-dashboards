@@ -18,7 +18,7 @@
 import { describe, expect, it } from "vitest";
 
 import { MessageSenderType, ThreadStatus } from "~@idaho-th/prisma/client";
-import { INFO_REQUEST_MESSAGE_MAX_LENGTH } from "~@idaho-th/shared";
+import { THREAD_MESSAGE_MAX_LENGTH } from "~@idaho-th/shared";
 import {
   providerCaller,
   staffCaller,
@@ -145,52 +145,9 @@ describe("infoRequestRouter", () => {
       await expect(
         providerCaller().housingApplication.editProviderInfoRequestMessage({
           applicationId,
-          message: "a".repeat(INFO_REQUEST_MESSAGE_MAX_LENGTH + 1),
+          message: "a".repeat(THREAD_MESSAGE_MAX_LENGTH + 1),
         }),
       ).rejects.toMatchObject({ code: "BAD_REQUEST" });
-    });
-  });
-
-  describe("getProviderInfoRequest", () => {
-    it("returns the open thread for the provider the caller is acting as", async () => {
-      const housingProvider = await seedActiveHousingProvider(testPrismaClient);
-      const { applicationId, providerApplicationId, infoRequestId } =
-        await seedReplyableApplication({ providerId: housingProvider.id });
-
-      await expect(
-        providerCaller().housingApplication.getProviderInfoRequest({
-          applicationId,
-        }),
-      ).resolves.toEqual({
-        applicationId,
-        providerApplicationId,
-        infoRequests: [expect.objectContaining({ id: infoRequestId })],
-      });
-    });
-
-    it("does not expose a thread belonging to another provider", async () => {
-      await seedActiveHousingProvider(testPrismaClient);
-      // No `providerId`, so the fixture seeds an organization of its own.
-      const { applicationId } = await seedReplyableApplication();
-
-      await expect(
-        providerCaller().housingApplication.getProviderInfoRequest({
-          applicationId,
-        }),
-      ).rejects.toMatchObject({ code: "NOT_FOUND" });
-    });
-
-    it("does not expose the other provider's thread to a person managing both", async () => {
-      const { acting, other } = await seedTwoHousingProviders();
-      const { applicationId } = await seedReplyableApplication({
-        providerId: other.id,
-      });
-
-      await expect(
-        providerCaller({
-          requestedProviderId: acting.id,
-        }).housingApplication.getProviderInfoRequest({ applicationId }),
-      ).rejects.toMatchObject({ code: "NOT_FOUND" });
     });
   });
 
@@ -321,46 +278,6 @@ describe("infoRequestRouter", () => {
       await expect(readInfoRequest(infoRequestId)).resolves.toMatchObject({
         status: ThreadStatus.OPEN,
       });
-    });
-  });
-
-  describe("markStaffInfoMessagesRead", () => {
-    it("marks the provider's unread messages as read", async () => {
-      const { applicationId, providerApplicationId, infoRequestId } =
-        await seedReplyableApplication();
-
-      const result =
-        await staffCaller().housingApplication.markStaffInfoMessagesRead({
-          applicationId,
-          providerApplicationId,
-        });
-
-      expect(result).toMatchObject({
-        applicationId,
-        providerApplicationId,
-        infoRequestId,
-        markedReadCount: 1,
-        readAt: expect.any(Date),
-      });
-      await expect(readMessages(infoRequestId)).resolves.toEqual([
-        expect.objectContaining({ readAt: expect.any(Date) }),
-      ]);
-    });
-
-    it("rejects staff who do not own the application", async () => {
-      const { applicationId, providerApplicationId, infoRequestId } =
-        await seedReplyableApplication({ staffPseudonymizedId: "other-staff" });
-
-      await expect(
-        staffCaller().housingApplication.markStaffInfoMessagesRead({
-          applicationId,
-          providerApplicationId,
-        }),
-      ).rejects.toMatchObject({ code: "NOT_FOUND" });
-
-      await expect(readMessages(infoRequestId)).resolves.toEqual([
-        expect.objectContaining({ readAt: null }),
-      ]);
     });
   });
 });

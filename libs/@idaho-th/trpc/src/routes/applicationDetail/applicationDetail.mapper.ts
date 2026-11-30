@@ -21,6 +21,7 @@ import { toVisibleAlerts } from "~@idaho-th/trpc/routes/alert/alert.helpers";
 import { toEligibleProviderWithContact } from "~@idaho-th/trpc/routes/housing-common/eligibleProvider.selects";
 import {
   HOUSING_APPLICATION_NOT_FOUND,
+  isStaffCaseModifiable,
   throwHousingApplicationNotFound,
 } from "~@idaho-th/trpc/routes/housing-common/housingApplication.errors";
 import { requireProviderOwnedApplication } from "~@idaho-th/trpc/routes/housing-common/housingApplication.helpers";
@@ -30,6 +31,7 @@ import type {
 } from "~@idaho-th/trpc/routes/housing-common/housingApplication.types";
 import { withPreferredProviders } from "~@idaho-th/trpc/routes/housing-common/preferredProviders.helpers";
 import { toProviderVisibleAlerts } from "~@idaho-th/trpc/routes/listingApplication/listingApplication.helpers";
+import { toOpenInfoRequest } from "~@idaho-th/trpc/routes/messages/messages.helpers";
 
 import type {
   ApplicationDetailCore,
@@ -139,14 +141,14 @@ export function mapStaffApplicationDetailFromRow(
         ? {
             type: context.homePlan.type,
             selectedProviderId: context.homePlan.selectedProviderId,
-            releaseDecision: context.homePlan.releaseDecision,
           }
         : null,
       providerApplications: context.providerApplications,
       hasDuplicate: context._count.duplicates > 0,
       closedOutcome: staffApplication.closedOutcome,
       closedOutcomeNote: staffApplication.closedOutcomeNote,
-      paroleCommissionDecision: staffApplication.paroleCommissionDecision,
+      releaseDecision: staffApplication.releaseDecision,
+      homePlanInvestigation: staffApplication.homePlanInvestigation,
       alerts: toVisibleAlerts(context.alerts),
     };
   }
@@ -178,5 +180,15 @@ export function mapProviderApplicationDetailFromRow(
       context.staffApplication?.closedOutcome ?? null,
     ),
     alerts: toProviderVisibleAlerts(providerApplication, context.alerts),
+    openInfoRequest: toOpenInfoRequest(
+      providerApplication.threads,
+      "PROVIDER",
+      {
+        caseIsOpen:
+          context.staffApplication != null &&
+          isStaffCaseModifiable(context.staffApplication.stage),
+        providerSubStage: providerApplication.subStage,
+      },
+    ),
   };
 }

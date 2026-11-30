@@ -19,8 +19,6 @@ import {
   ApplicationStage,
   ApplicationSubStage,
   HomePlanInvestigationResult,
-  ParoleCommissionDecision,
-  ReleaseDecision,
   type ReleaseTaskType,
   TaskCompletedByRole,
   TimelineEventType,
@@ -133,24 +131,6 @@ describe("homePlanRouter", () => {
         staffCaller().housingApplication.setManualAddressHomePlan({
           applicationId: "any-app-id",
           address: "a".repeat(HOME_PLAN_ADDRESS_MAX_LENGTH + 1),
-        }),
-      ).rejects.toMatchObject({ code: "BAD_REQUEST" });
-    });
-
-    it("rejects an approvals call carrying neither decision", async () => {
-      await expect(
-        staffCaller().housingApplication.setHomePlanApprovals({
-          applicationId: "any-app-id",
-        }),
-      ).rejects.toMatchObject({ code: "BAD_REQUEST" });
-    });
-
-    it("rejects a release decision outside the enum", async () => {
-      await expect(
-        staffCaller().housingApplication.setHomePlanApprovals({
-          applicationId: "any-app-id",
-          // @ts-expect-error deliberately invalid enum value
-          releaseDecision: "NOT_A_DECISION",
         }),
       ).rejects.toMatchObject({ code: "BAD_REQUEST" });
     });
@@ -327,107 +307,6 @@ describe("homePlanRouter", () => {
     });
   });
 
-  describe("setHomePlanApprovals", () => {
-    it("records a Rider's two decisions and advances to release", async () => {
-      const housingProvider = await seedActiveHousingProvider(testPrismaClient);
-      const { application } = await seedApprovalsStageApplication(
-        testPrismaClient,
-        { providerId: housingProvider.id, legalCurrentStatus: "Rider" },
-      );
-
-      const result =
-        await staffCaller().housingApplication.setHomePlanApprovals({
-          applicationId: application.id,
-          releaseDecision: ReleaseDecision.PROBATION_GRANTED,
-          homePlanInvestigation: HomePlanInvestigationResult.APPROVED,
-        });
-
-      expect(result.stage).toBe(ApplicationStage.RELEASE);
-
-      await expect(readHomePlan(application.id)).resolves.toMatchObject({
-        releaseDecision: ReleaseDecision.PROBATION_GRANTED,
-        homePlanInvestigation: HomePlanInvestigationResult.APPROVED,
-        approvalsByStaffPseudonymizedId: TEST_STAFF_PSEUDONYMIZED_ID,
-      });
-    });
-
-    it("advances a Termer once the investigation joins the stored parole decision", async () => {
-      const { application } = await seedApprovalsStageApplication(
-        testPrismaClient,
-        { paroleCommissionDecision: ParoleCommissionDecision.PAROLE_GRANTED },
-      );
-
-      const result =
-        await staffCaller().housingApplication.setHomePlanApprovals({
-          applicationId: application.id,
-          homePlanInvestigation: HomePlanInvestigationResult.APPROVED,
-        });
-
-      expect(result.stage).toBe(ApplicationStage.RELEASE);
-    });
-
-    it("keeps a Termer waiting when only the investigation is in", async () => {
-      const { application } =
-        await seedApprovalsStageApplication(testPrismaClient);
-
-      const result =
-        await staffCaller().housingApplication.setHomePlanApprovals({
-          applicationId: application.id,
-          homePlanInvestigation: HomePlanInvestigationResult.NOT_APPLICABLE,
-        });
-
-      expect(result.stage).toBe(ApplicationStage.APPROVALS);
-    });
-
-    it("rejects a release decision on a Termer case", async () => {
-      const { application } =
-        await seedApprovalsStageApplication(testPrismaClient);
-
-      await expect(
-        staffCaller().housingApplication.setHomePlanApprovals({
-          applicationId: application.id,
-          releaseDecision: ReleaseDecision.PROBATION_GRANTED,
-        }),
-      ).rejects.toMatchObject({
-        code: "BAD_REQUEST",
-        message: HOME_PLAN_BAD_REQUEST.RELEASE_DECISION_RIDER_ONLY,
-      });
-    });
-
-    it("rejects a not-applicable investigation on a Rider case", async () => {
-      const { application } = await seedApprovalsStageApplication(
-        testPrismaClient,
-        { legalCurrentStatus: "Rider" },
-      );
-
-      await expect(
-        staffCaller().housingApplication.setHomePlanApprovals({
-          applicationId: application.id,
-          homePlanInvestigation: HomePlanInvestigationResult.NOT_APPLICABLE,
-        }),
-      ).rejects.toMatchObject({
-        code: "BAD_REQUEST",
-        message: HOME_PLAN_BAD_REQUEST.INVESTIGATION_NOT_APPLICABLE_NOT_ALLOWED,
-      });
-    });
-
-    it("does not let another staff member record the approvals", async () => {
-      const { application } = await seedHomePlanApplication(testPrismaClient, {
-        staffPseudonymizedId: "some-other-staff",
-        stage: ApplicationStage.APPROVALS,
-        providers: [CONDITIONALLY_APPROVED_PROVIDER],
-        homePlan: {},
-      });
-
-      await expect(
-        staffCaller().housingApplication.setHomePlanApprovals({
-          applicationId: application.id,
-          homePlanInvestigation: HomePlanInvestigationResult.APPROVED,
-        }),
-      ).rejects.toMatchObject({ code: "NOT_FOUND" });
-    });
-  });
-
   describe("toggleStaffHomePlanReleaseTask", () => {
     it("completes a release task and persists who completed it", async () => {
       const housingProvider = await seedActiveHousingProvider(testPrismaClient);
@@ -469,9 +348,8 @@ describe("homePlanRouter", () => {
             subStage: ApplicationSubStage.SELECTED,
           },
         ],
-        homePlan: {
-          homePlanInvestigation: HomePlanInvestigationResult.APPROVED,
-        },
+        homePlanInvestigation: HomePlanInvestigationResult.APPROVED,
+        homePlan: {},
       });
 
       await expect(
@@ -524,9 +402,8 @@ describe("homePlanRouter", () => {
             subStage: ApplicationSubStage.SELECTED,
           },
         ],
-        homePlan: {
-          homePlanInvestigation: HomePlanInvestigationResult.APPROVED,
-        },
+        homePlanInvestigation: HomePlanInvestigationResult.APPROVED,
+        homePlan: {},
       });
 
       await expect(
@@ -596,9 +473,8 @@ describe("homePlanRouter", () => {
             subStage: ApplicationSubStage.SELECTED,
           },
         ],
-        homePlan: {
-          homePlanInvestigation: HomePlanInvestigationResult.APPROVED,
-        },
+        homePlanInvestigation: HomePlanInvestigationResult.APPROVED,
+        homePlan: {},
       });
 
       await expect(

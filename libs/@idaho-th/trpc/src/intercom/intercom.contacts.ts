@@ -28,7 +28,11 @@ import {
   intercomRequest,
   isIntercomApiError,
 } from "~@idaho-th/trpc/intercom/intercom.http";
-import { normalizeEmail } from "~@idaho-th/trpc/intercom/intercom.mapper";
+import {
+  isEmailHashExternalId,
+  isLegacyIdahoExternalId,
+  normalizeEmail,
+} from "~@idaho-th/trpc/intercom/intercom.mapper";
 import type {
   IntercomContactInput,
   IntercomContactRecord,
@@ -37,11 +41,11 @@ import type {
   UpsertContactResult,
 } from "~@idaho-th/trpc/intercom/intercom.types";
 
-async function searchContactByField(
+async function searchContactsByField(
   field: string,
   value: string,
   options: IntercomRequestOptions,
-): Promise<IntercomContactRecord | null> {
+): Promise<IntercomContactRecord[]> {
   const { data } = await intercomRequest<IntercomListResponse>(
     INTERCOM_HTTP_METHOD.POST,
     INTERCOM_PATH.CONTACTS_SEARCH,
@@ -54,21 +58,44 @@ async function searchContactByField(
       },
     },
   );
-  return data?.data?.[0] ?? null;
+  return data?.data ?? [];
 }
 
 /**
  * Preferred lookup: `external_id` is unique in Intercom, so this resolves to
  * exactly one contact. An email search can match several, ambiguously.
  */
-export function searchContactByExternalId(
+export async function searchContactByExternalId(
   externalId: string,
   options: IntercomRequestOptions = {},
 ): Promise<IntercomContactRecord | null> {
-  return searchContactByField(
+  const [match] = await searchContactsByField(
     INTERCOM_CONTACT.SEARCH_FIELD_EXTERNAL_ID,
     externalId,
     options,
+  );
+  return match ?? null;
+}
+
+/**
+ * Every Intercom *user* holding this email. Intercom lets several users share
+ * an address, so this can return more than one; leads are left out because
+ * they are anonymous visitors, not people we sync.
+ */
+export async function searchUsersByEmail(
+  email: string,
+  options: IntercomRequestOptions = {},
+): Promise<IntercomContactRecord[]> {
+  const matches = await searchContactsByField(
+    INTERCOM_CONTACT.SEARCH_FIELD_EMAIL,
+    normalizeEmail(email),
+    options,
+  );
+  return matches.filter(
+    (contact) =>
+      !contact.archived &&
+      (contact.role ?? INTERCOM_CONTACT.ROLE_USER) ===
+        INTERCOM_CONTACT.ROLE_USER,
   );
 }
 
@@ -145,10 +172,17 @@ export async function archiveContact(
   );
 }
 
+/**
+ * Pushes our email/name onto a contact. Idaho TH is the source of truth for a
+ * provider's name, so it is always sent; staff contacts carry no name.
+ * `externalId` is only sent when the contact is being re-keyed (a legacy
+ * Idaho TH id, or none at all); an existing workspace id is never overwritten.
+ */
 export async function updateContact(
   contactId: string,
   input: IntercomContactInput,
   options: IntercomRequestOptions = {},
+  externalId?: string,
 ): Promise<IntercomContactRecord> {
   const { data } = await intercomRequest<IntercomContactRecord>(
     INTERCOM_HTTP_METHOD.PUT,
@@ -157,9 +191,18 @@ export async function updateContact(
     {
       email: input.email,
       ...(input.name ? { name: input.name } : {}),
+      ...(externalId ? { external_id: externalId } : {}),
     },
   );
   return data ?? { id: contactId, email: input.email };
+}
+
+/** The id a contact ends up with after we have written to it. */
+function resultExternalId(
+  record: IntercomContactRecord,
+  fallback: string,
+): string {
+  return record.external_id || fallback;
 }
 
 function extractConflictContactId(err: IntercomApiError): string | undefined {
@@ -273,7 +316,11 @@ async function adoptConflictContact(
     await updateContact(conflictId, input, options);
   }
 
-  return { status: INTERCOM_SYNC_STATUS.UPDATED, contactId: conflictId };
+  return {
+    status: INTERCOM_SYNC_STATUS.UPDATED,
+    contactId: conflictId,
+    externalId: existing.external_id || input.externalId,
+  };
 }
 
 async function resolveConflict(
@@ -284,12 +331,109 @@ async function resolveConflict(
   const mine = await searchContactByExternalId(input.externalId, options);
   if (mine) {
     await updateContact(mine.id, input, options);
-    return { status: INTERCOM_SYNC_STATUS.UPDATED, contactId: mine.id };
+    return {
+      status: INTERCOM_SYNC_STATUS.UPDATED,
+      contactId: mine.id,
+      externalId: input.externalId,
+    };
   }
 
   return adoptConflictContact(err, input, options);
 }
 
+function ambiguousContactError(): IntercomApiError {
+  return new IntercomApiError(
+    INTERCOM_ERROR_MESSAGE[INTERCOM_ERROR_CODE.CONTACT_AMBIGUOUS],
+    {
+      status: 409,
+      code: INTERCOM_ERROR_CODE.CONTACT_AMBIGUOUS,
+      retryable: false,
+    },
+  );
+}
+
+/**
+ * Picks the one existing user this person already is in Intercom, matched by
+ * email, so we never create a second profile for them. In order:
+ *
+ * 1. A Staff Dashboard profile (email-hash id). It is the real one; its id is
+ *    kept.
+ * 2. A profile with no id. These are imported (e.g. a list of Idaho TH staff
+ *    Recidiviz loaded into Intercom), so Idaho TH joins it rather than leave
+ *    the person split across two active profiles.
+ * 3. This row's own legacy `staff:`/`provider:` profile, or the only legacy
+ *    one. Re-keying it keeps the Idaho TH history in one place.
+ * 4. Any other id (a visitor's UUID, a retired `auth0|` login id). Nothing
+ *    current uses these; adopted only when nothing above matched, keeping its
+ *    id.
+ *
+ * Within a tier we never guess: more than one match with no clear winner
+ * throws `CONTACT_AMBIGUOUS` and leaves the person for the duplicate cleanup,
+ * since adopting the wrong one would tie them to a profile that gets archived.
+ *
+ * Returns null when nothing matched: the caller then creates the contact.
+ */
+function pickExistingUser(
+  candidates: IntercomContactRecord[],
+  input: IntercomContactInput,
+): IntercomContactRecord | null {
+  const emailHash: IntercomContactRecord[] = [];
+  const noId: IntercomContactRecord[] = [];
+  const legacy: IntercomContactRecord[] = [];
+  const other: IntercomContactRecord[] = [];
+  for (const contact of candidates) {
+    if (!contact.external_id) noId.push(contact);
+    else if (isLegacyIdahoExternalId(contact.external_id)) legacy.push(contact);
+    else if (isEmailHashExternalId(contact.external_id))
+      emailHash.push(contact);
+    else other.push(contact);
+  }
+
+  const own = input.legacyExternalId
+    ? legacy.find((contact) => contact.external_id === input.legacyExternalId)
+    : undefined;
+
+  for (const tier of [emailHash, noId, own ? [own] : legacy, other]) {
+    if (tier.length > 1) throw ambiguousContactError();
+    if (tier[0]) return tier[0];
+  }
+  return null;
+}
+
+async function adoptExistingUser(
+  existing: IntercomContactRecord,
+  input: IntercomContactInput,
+  options: IntercomRequestOptions,
+): Promise<UpsertContactResult> {
+  // Re-key only what Idaho TH itself created, or a contact with no id yet.
+  // Another app's id stays: rewriting it would detach that app's Messenger.
+  const rekey =
+    !existing.external_id || isLegacyIdahoExternalId(existing.external_id)
+      ? input.externalId
+      : undefined;
+  const updated = await updateContact(existing.id, input, options, rekey);
+  return {
+    status: INTERCOM_SYNC_STATUS.UPDATED,
+    contactId: existing.id,
+    externalId: rekey ?? resultExternalId(updated, existing.external_id ?? ""),
+  };
+}
+
+function isGone(err: unknown): boolean {
+  return isIntercomApiError(err) && (err.status === 404 || err.status === 410);
+}
+
+/**
+ * Finds or creates the one Intercom user for this person, in this order:
+ *
+ * 1. `knownContactId` — the contact a previous sync resolved. Skipped by
+ *    callers until that sync has also stored the contact's external_id, so
+ *    rows synced under the legacy ids go back through the lookup below.
+ * 2. Our external_id — a contact this person already has under the shared id.
+ * 3. Their email — a contact another app (or Intercom itself) created. It is
+ *    adopted, never duplicated.
+ * 4. Only when none exists: create one.
+ */
 export async function upsertContact(
   input: IntercomContactInput,
   options: IntercomRequestOptions = {},
@@ -297,19 +441,45 @@ export async function upsertContact(
 ): Promise<UpsertContactResult> {
   if (knownContactId) {
     try {
-      await updateContact(knownContactId, input, options);
-      return {
-        status: INTERCOM_SYNC_STATUS.UPDATED,
-        contactId: knownContactId,
-      };
+      const updated = await updateContact(knownContactId, input, options);
+      if (!updated.archived) {
+        return {
+          status: INTERCOM_SYNC_STATUS.UPDATED,
+          contactId: knownContactId,
+          externalId: resultExternalId(updated, input.externalId),
+        };
+      }
     } catch (err) {
-      if (!isIntercomApiError(err) || err.status !== 404) throw err;
+      // Deleted, merged away (410) or archived: resolve afresh below.
+      if (!isGone(err)) throw err;
     }
+  }
+
+  const mine = await searchContactByExternalId(input.externalId, options);
+  if (mine && !mine.archived) {
+    await updateContact(mine.id, input, options);
+    return {
+      status: INTERCOM_SYNC_STATUS.UPDATED,
+      contactId: mine.id,
+      externalId: input.externalId,
+    };
+  }
+
+  const existing = pickExistingUser(
+    await searchUsersByEmail(input.email, options),
+    input,
+  );
+  if (existing) {
+    return adoptExistingUser(existing, input, options);
   }
 
   try {
     const created = await createContact(input, options);
-    return { status: INTERCOM_SYNC_STATUS.CREATED, contactId: created.id };
+    return {
+      status: INTERCOM_SYNC_STATUS.CREATED,
+      contactId: created.id,
+      externalId: input.externalId,
+    };
   } catch (err) {
     if (isIntercomApiError(err) && err.status === 409) {
       const resolved = await resolveConflict(err, input, options);

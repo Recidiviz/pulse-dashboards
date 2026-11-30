@@ -17,17 +17,12 @@
 
 import {
   HomePlanInvestigationResult,
-  ParoleCommissionDecision,
   ReleaseDecision,
 } from "~@idaho-th/shared/constants/homePlan";
 
-// Only one release-side decision is ever set: the Parole Commission's for a
-// Termer/PV, the court's (releaseDecision) for a Rider.
 export type ApprovalsGateInput = {
-  paroleCommissionDecision: ParoleCommissionDecision | null;
   releaseDecision: ReleaseDecision | null;
   homePlanInvestigation: HomePlanInvestigationResult | null;
-  isRider: boolean;
   hasHomePlan: boolean;
 };
 
@@ -39,33 +34,27 @@ export type ApprovalsOutcome =
   | { type: "ADVANCE" }
   | { type: "WAIT" };
 
-const CLEARED_PAROLE_DECISIONS = new Set<ParoleCommissionDecision>([
-  ParoleCommissionDecision.PAROLE_GRANTED,
-  ParoleCommissionDecision.NOT_APPLICABLE,
+const CLEARED_RELEASE_DECISIONS = new Set<ReleaseDecision>([
+  ReleaseDecision.GRANTED,
+  ReleaseDecision.NOT_APPLICABLE,
 ]);
 
-const CLEARED_TERMER_INVESTIGATIONS = new Set<HomePlanInvestigationResult>([
+const CLEARED_INVESTIGATIONS = new Set<HomePlanInvestigationResult>([
   HomePlanInvestigationResult.APPROVED,
   HomePlanInvestigationResult.NOT_APPLICABLE,
 ]);
 
 /**
- * The one release gate, shared so the staff confirmation modal always promises
- * what the server will do. Negatives are evaluated first so that the outcome is
- * the same whichever order the CM recorded the decisions in — a denial is never
- * overridden by an earlier positive decision in the other group.
+ * The one release gate for every cohort, shared so the staff confirmation
+ * modal always promises what the server will do. Negatives are evaluated first
+ * so the outcome is the same whichever order the CM recorded the decisions in.
  *
- *   advance (Termer/PV) ⇔ pcd ∈ {GRANTED, N/A} ∧ hpi ∈ {APPROVED, N/A} ∧ homePlan
- *   advance (Rider)     ⇔ releaseDecision = PROBATION_GRANTED ∧ hpi = APPROVED
+ *   advance ⇔ release ∈ {GRANTED, N/A} ∧ hpi ∈ {APPROVED, N/A} ∧ homePlan
  */
 export function deriveApprovalsOutcome(
   input: ApprovalsGateInput,
 ): ApprovalsOutcome {
-  const releaseDenied = input.isRider
-    ? input.releaseDecision === ReleaseDecision.PROBATION_DENIED
-    : input.paroleCommissionDecision === ParoleCommissionDecision.PAROLE_DENIED;
-
-  if (releaseDenied) {
+  if (input.releaseDecision === ReleaseDecision.DENIED) {
     return { type: "CLOSE", closedOutcome: "RELEASE_DENIED" };
   }
 
@@ -73,14 +62,12 @@ export function deriveApprovalsOutcome(
     return { type: "CLOSE", closedOutcome: "HOUSING_PLAN_REJECTED" };
   }
 
-  const canAdvance = input.isRider
-    ? input.releaseDecision === ReleaseDecision.PROBATION_GRANTED &&
-      input.homePlanInvestigation === HomePlanInvestigationResult.APPROVED
-    : input.hasHomePlan &&
-      input.paroleCommissionDecision != null &&
-      CLEARED_PAROLE_DECISIONS.has(input.paroleCommissionDecision) &&
-      input.homePlanInvestigation != null &&
-      CLEARED_TERMER_INVESTIGATIONS.has(input.homePlanInvestigation);
+  const canAdvance =
+    input.hasHomePlan &&
+    input.releaseDecision != null &&
+    CLEARED_RELEASE_DECISIONS.has(input.releaseDecision) &&
+    input.homePlanInvestigation != null &&
+    CLEARED_INVESTIGATIONS.has(input.homePlanInvestigation);
 
   return canAdvance ? { type: "ADVANCE" } : { type: "WAIT" };
 }

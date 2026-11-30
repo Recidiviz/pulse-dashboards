@@ -46,8 +46,8 @@ export type HousingProviderContactRow = Prisma.HousingProviderGetPayload<{
 }>;
 
 export type HousingProviderContact = {
-  contactName: string;
-  email: string;
+  contactName: string | null;
+  email: string | null;
   contactPhone: string | null;
 };
 
@@ -64,4 +64,18 @@ export function toHousingProviderContact(
     email: user.email,
     contactPhone: user.contactPhone,
   };
+}
+
+export function withLocationContactPhone(
+  contact: HousingProviderContact | null,
+  locationContactPhone: string | null,
+): HousingProviderContact | null {
+  if (!contact) {
+    return locationContactPhone
+      ? { contactName: null, email: null, contactPhone: locationContactPhone }
+      : null;
+  }
+  return locationContactPhone
+    ? { ...contact, contactPhone: locationContactPhone }
+    : contact;
 }

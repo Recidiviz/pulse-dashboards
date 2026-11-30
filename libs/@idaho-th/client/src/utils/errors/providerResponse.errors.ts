@@ -19,11 +19,16 @@ import { TRPCClientError } from "@trpc/client";
 
 import { PROVIDER_RESPONSE_ERROR_MESSAGE as SERVER } from "~@idaho-th/shared";
 
+import {
+  CASE_CLOSED_MESSAGE,
+  CASE_DRAFT_MESSAGE,
+  NETWORK_ERROR_MESSAGE,
+  NOT_SENT_TO_PROVIDERS_MESSAGE,
+  TOO_MANY_REQUESTS_MESSAGE,
+} from "./common.errors";
+
 const DEFAULT_MESSAGE =
   "We couldn't submit your response. Please refresh and try again.";
-
-const NETWORK_MESSAGE =
-  "Unable to reach the server. Check your connection and try again.";
 
 const NOT_FOUND_MESSAGE =
   "This application is no longer available to your organization.";
@@ -33,8 +38,7 @@ const RESPONSE_LOCKED_MESSAGE =
 
 // Keyed by the exact messages thrown by the submitProviderResponse procedure.
 const BAD_REQUEST_MESSAGES: Record<string, string> = {
-  [SERVER.NOT_SENT_TO_PROVIDERS]:
-    "This application hasn't been sent to providers yet.",
+  [SERVER.NOT_SENT_TO_PROVIDERS]: NOT_SENT_TO_PROVIDERS_MESSAGE,
   [SERVER.NOT_IN_APPLICATION_STAGE]:
     "This application is no longer accepting responses.",
   [SERVER.RESPONSE_LOCKED]: RESPONSE_LOCKED_MESSAGE,
@@ -43,9 +47,8 @@ const BAD_REQUEST_MESSAGES: Record<string, string> = {
   [SERVER.MESSAGE_REQUIRED]: "Enter a message before submitting.",
   [SERVER.OPEN_INFO_REQUEST_EXISTS]:
     "An information request is already open for this application.",
-  [SERVER.CASE_CLOSED]:
-    "This application is closed and can no longer be changed.",
-  [SERVER.CASE_DRAFT]: "This application hasn't been submitted yet.",
+  [SERVER.CASE_CLOSED]: CASE_CLOSED_MESSAGE,
+  [SERVER.CASE_DRAFT]: CASE_DRAFT_MESSAGE,
 };
 
 export function getSubmitProviderResponseErrorMessage(error: unknown): string {
@@ -57,9 +60,9 @@ export function getSubmitProviderResponseErrorMessage(error: unknown): string {
     case "NOT_FOUND":
       return NOT_FOUND_MESSAGE;
     case "TOO_MANY_REQUESTS":
-      return "Too many attempts. Please wait a moment and try again.";
+      return TOO_MANY_REQUESTS_MESSAGE;
     case undefined:
-      return NETWORK_MESSAGE;
+      return NETWORK_ERROR_MESSAGE;
     default:
       return DEFAULT_MESSAGE;
   }

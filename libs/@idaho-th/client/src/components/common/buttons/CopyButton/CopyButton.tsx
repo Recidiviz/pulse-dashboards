@@ -42,7 +42,9 @@ export const CopyButton: React.FC<CopyButtonProps> = ({
 
   if (!text) return null;
 
-  const handleClick = async () => {
+  const handleClick = async (event: React.MouseEvent) => {
+    event.stopPropagation();
+
     const didCopy = await onCopy(text);
     if (!didCopy) return;
 
@@ -59,7 +61,7 @@ export const CopyButton: React.FC<CopyButtonProps> = ({
       type="button"
       aria-label={ariaLabel}
       data-copied={copied}
-      onClick={() => void handleClick()}
+      onClick={(event) => void handleClick(event)}
     >
       {copied ? <CheckIcon /> : <CopyIcon />}
     </Styled.CopyIconButton>

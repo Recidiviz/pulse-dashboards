@@ -27,14 +27,12 @@ import {
 import { STAFF_CASE_CLOSED_MESSAGE } from "~@idaho-th/trpc/routes/housing-common/housingApplication.errors";
 import {
   findProviderInfoEdit,
-  findProviderInfoRequest,
   findStaffInfoReply,
   findStaffInfoRequest,
   INFO_REQUEST_BAD_REQUEST,
   INFO_REQUEST_NOT_FOUND,
   requireProviderInfoEdit,
   requireStaffInfoReply,
-  resolveProviderInfoRequest,
   resolveStaffInfoRequest,
 } from "~@idaho-th/trpc/routes/infoRequest/infoRequest.helpers";
 import {
@@ -403,6 +401,18 @@ describe("requireProviderInfoEdit", () => {
     );
   });
 
+  it("rejects an edit when the staff case is closed", async () => {
+    const { applicationId, providerId } = await seedSingleProviderApplication({
+      stage: ApplicationStage.CLOSED,
+    });
+
+    const context = await loadEdit(applicationId, providerId);
+
+    expect(() => requireProviderInfoEdit(context)).toThrow(
+      STAFF_CASE_CLOSED_MESSAGE,
+    );
+  });
+
   it("throws BAD_REQUEST when the provider application is not in INFO_NEEDED", async () => {
     const { applicationId, providerId } = await seedSingleProviderApplication(
       {},
@@ -421,7 +431,7 @@ describe("requireProviderInfoEdit", () => {
     );
   });
 
-  it("throws BAD_REQUEST when the latest provider message has been read", async () => {
+  it("still allows an edit once the CM has read the request", async () => {
     const { applicationId, providerId } = await seedSingleProviderApplication(
       {},
       {
@@ -440,92 +450,8 @@ describe("requireProviderInfoEdit", () => {
 
     const context = await loadEdit(applicationId, providerId);
 
-    expect(() => requireProviderInfoEdit(context)).toThrow(
-      expect.objectContaining({
-        code: "BAD_REQUEST",
-        message: INFO_REQUEST_BAD_REQUEST.MESSAGE_NOT_EDITABLE,
-      } satisfies Partial<TRPCError>),
-    );
-  });
-});
-
-describe("resolveProviderInfoRequest", () => {
-  function loadInfoRequests(applicationId: string, providerId: string) {
-    return findProviderInfoRequest(testPrismaClient, applicationId, providerId);
-  }
-
-  it("returns all info requests with messages, newest first", async () => {
-    const { applicationId, providerApplicationId, providerId, infoRequests } =
-      await seedSingleProviderApplication(
-        {},
-        {
-          infoRequests: [
-            {
-              status: ThreadStatus.CLOSED,
-              createdAt: new Date("2026-06-09T10:00:00.000Z"),
-              messages: [{ senderType: MessageSenderType.PROVIDER }],
-            },
-            {
-              status: ThreadStatus.OPEN,
-              createdAt: new Date("2026-06-10T10:00:00.000Z"),
-              messages: [
-                {
-                  senderType: MessageSenderType.PROVIDER,
-                  body: PROVIDER_REQUEST_BODY,
-                },
-              ],
-            },
-          ],
-        },
-      );
-
-    const result = resolveProviderInfoRequest(
-      await loadInfoRequests(applicationId, providerId),
-    );
-
-    expect(result.applicationId).toBe(applicationId);
-    expect(result.providerApplicationId).toBe(providerApplicationId);
-    expect(result.infoRequests.map((request) => request.id)).toEqual([
-      infoRequests[1].infoRequest.id,
-      infoRequests[0].infoRequest.id,
-    ]);
-    expect(result.infoRequests[0]?.messages[0]?.body).toBe(
-      PROVIDER_REQUEST_BODY,
-    );
-  });
-
-  it("returns an empty list when there is no info request", async () => {
-    const { applicationId, providerApplicationId, providerId } =
-      await seedSingleProviderApplication({}, { infoRequests: [] });
-
-    expect(
-      resolveProviderInfoRequest(
-        await loadInfoRequests(applicationId, providerId),
-      ),
-    ).toEqual({
-      applicationId,
-      providerApplicationId,
-      infoRequests: [],
-    });
-  });
-
-  it("finds nothing when the thread belongs to another provider", async () => {
-    const { applicationId } = await seedSingleProviderApplication();
-    const otherHousingProvider = await seedHousingProvider(
-      "Second Chance Housing",
-    );
-
-    const context = await loadInfoRequests(
-      applicationId,
-      otherHousingProvider.id,
-    );
-
-    expect(context).toBeNull();
-    expect(() => resolveProviderInfoRequest(context)).toThrow(
-      expect.objectContaining({
-        code: "NOT_FOUND",
-        message: INFO_REQUEST_NOT_FOUND.PROVIDER_APPLICATION_FOR_PROVIDER,
-      } satisfies Partial<TRPCError>),
+    expect(requireProviderInfoEdit(context).editableMessage).toEqual(
+      expect.objectContaining({ id: expect.any(String) }),
     );
   });
 });

@@ -72,6 +72,8 @@ function linkedResult() {
     pseudonymizedId: PSEUDONYMIZED_ID,
     email: KNOWN_EMAIL,
     name: "Jane Doe",
+    intercomContactId: null,
+    intercomExternalId: null,
     intercomSyncedAt: null,
   };
 }
@@ -199,6 +201,32 @@ describe("POST /internal/link-provider happy path", () => {
         provider: expect.objectContaining({
           email: KNOWN_EMAIL,
           name: "Jane Doe",
+        }),
+      }),
+    );
+  });
+
+  // Without the stored ids the sync cannot tell a re-keyed person from one
+  // synced under the legacy scheme, and every login would call Intercom.
+  it("passes the stored Intercom ids so a repeat login can skip the sync", async () => {
+    const syncedAt = new Date("2026-11-01T00:00:00.000Z");
+    linkHousingProviderMock.mockResolvedValue({
+      ...linkedResult(),
+      status: LINK_PROVIDER_STATUS.ALREADY_LINKED,
+      intercomContactId: "ic-1",
+      intercomExternalId: "shared-id=",
+      intercomSyncedAt: syncedAt,
+    });
+    const server = await buildServer();
+
+    await post(server, validBody());
+
+    expect(syncProviderContactBestEffortMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        provider: expect.objectContaining({
+          intercomContactId: "ic-1",
+          intercomExternalId: "shared-id=",
+          intercomSyncedAt: syncedAt,
         }),
       }),
     );

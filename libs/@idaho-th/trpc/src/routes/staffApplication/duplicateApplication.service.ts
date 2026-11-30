@@ -45,7 +45,7 @@ import {
   withPreferredProviders,
 } from "~@idaho-th/trpc/routes/housing-common/preferredProviders.helpers";
 import {
-  buildInitialApplicationTimelineEventsCreate,
+  buildInitialApplicationTimelineCreate,
   recordTimelineEvent,
   withTimelineAnalytics,
 } from "~@idaho-th/trpc/routes/timeline/timeline.events";
@@ -223,12 +223,10 @@ export async function duplicateHousingApplication(
             status: ApplicationStatus.ACTION_NEEDED,
           },
         },
-        timelineEvents: {
-          create: buildInitialApplicationTimelineEventsCreate(
-            staffPseudonymizedId,
-            ApplicationStage.APPLICATION,
-          ),
-        },
+        ...buildInitialApplicationTimelineCreate(
+          staffPseudonymizedId,
+          ApplicationStage.APPLICATION,
+        ),
         eligibleProviders: { create: eligibleCreates },
         ...(documentsToDuplicate.length > 0
           ? {

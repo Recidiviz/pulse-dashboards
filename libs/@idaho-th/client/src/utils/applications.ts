@@ -56,7 +56,7 @@ export function formatReleaseDateChange(
   const direction = deltaDays > 0 ? "later" : "earlier";
 
   return withReleaseDatePrefix
-    ? `Release Date moved ${magnitude} ${unit} ${direction}`
+    ? `Estimated release date moved ${magnitude} ${unit} ${direction}`
     : `Moved ${magnitude} ${unit} ${direction}`;
 }
 

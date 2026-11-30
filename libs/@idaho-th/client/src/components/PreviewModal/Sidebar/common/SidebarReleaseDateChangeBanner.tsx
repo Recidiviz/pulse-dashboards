@@ -44,7 +44,7 @@ export const SidebarReleaseDateChangeBanner: React.FC<
     </Styled.ReleaseDateChangeText>
     <Styled.ReleaseDateChangeDismissButton
       type="button"
-      aria-label="Dismiss release date change"
+      aria-label="Dismiss estimated release date change"
       onClick={onDismiss}
     >
       <XIcon />

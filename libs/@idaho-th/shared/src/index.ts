@@ -22,6 +22,7 @@ export * from "./constants/auth";
 export * from "./constants/closeReason";
 export * from "./constants/documents";
 export * from "./constants/errors/housingApplicationErrors";
+export * from "./constants/errors/infoRequestErrors";
 export * from "./constants/errors/providerResponseErrors";
 export * from "./constants/homePlan";
 export * from "./constants/housingApplication.formData";

@@ -16,7 +16,9 @@
 // =============================================================================
 
 import {
+  APPLICATION_SUB_STAGE,
   buildMedicalAccommodationSelections,
+  isActiveProviderSubStage,
   isRider,
   normalizeGenderLabel,
   normalizeGenderLabelStrict,
@@ -77,5 +79,25 @@ describe("buildMedicalAccommodationSelections", () => {
       "MOUD/MAT Program",
       "Ongoing Medical/MH Treatment",
     ]);
+  });
+});
+
+describe("isActiveProviderSubStage", () => {
+  it.each([
+    APPLICATION_SUB_STAGE.DECLINED,
+    APPLICATION_SUB_STAGE.CONDITIONAL_APPROVAL_REVOKED,
+    APPLICATION_SUB_STAGE.NOT_SELECTED,
+    APPLICATION_SUB_STAGE.CANCELED,
+  ])("drops a provider that has left the case (%s)", (subStage) => {
+    expect(isActiveProviderSubStage(subStage)).toBe(false);
+  });
+
+  it.each([
+    APPLICATION_SUB_STAGE.PROVIDER_REVIEW,
+    APPLICATION_SUB_STAGE.INFO_NEEDED,
+    APPLICATION_SUB_STAGE.CONDITIONALLY_APPROVED,
+    APPLICATION_SUB_STAGE.SELECTED,
+  ])("keeps a provider still on the case (%s)", (subStage) => {
+    expect(isActiveProviderSubStage(subStage)).toBe(true);
   });
 });

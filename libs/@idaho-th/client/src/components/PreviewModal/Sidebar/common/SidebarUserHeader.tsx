@@ -15,23 +15,38 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import { useIsTruncated } from "../../../../hooks/useIsTruncated";
 import { getAvatarInitials } from "../../../HousingApplications/ApplicationsTable/utils";
 import * as Styled from "../../PreviewModal.styles";
 import { EMPTY_VALUE } from "./constants";
 
 interface SidebarUserHeaderProps {
   clientName: string | undefined;
+  idocNumber?: string | null;
 }
 
 export const SidebarUserHeader: React.FC<SidebarUserHeaderProps> =
-  function SidebarUserHeader({ clientName }) {
+  function SidebarUserHeader({ clientName, idocNumber }) {
     const initials = getAvatarInitials(clientName ?? "");
+    const [nameRef, isNameTruncated] =
+      useIsTruncated<HTMLHeadingElement>(clientName);
 
     return (
       <Styled.UserNameRow>
         <Styled.UserNameInner>
           <Styled.Avatar>{initials}</Styled.Avatar>
-          <Styled.ClientName>{clientName ?? EMPTY_VALUE}</Styled.ClientName>
+          <Styled.ClientNameRow>
+            <Styled.NameTooltipTrigger
+              contents={isNameTruncated ? clientName ?? EMPTY_VALUE : null}
+            >
+              <Styled.ClientName ref={nameRef}>
+                {clientName ?? EMPTY_VALUE}
+              </Styled.ClientName>
+            </Styled.NameTooltipTrigger>
+            {idocNumber ? (
+              <Styled.IdocNumber>IDOC# {idocNumber}</Styled.IdocNumber>
+            ) : null}
+          </Styled.ClientNameRow>
         </Styled.UserNameInner>
       </Styled.UserNameRow>
     );

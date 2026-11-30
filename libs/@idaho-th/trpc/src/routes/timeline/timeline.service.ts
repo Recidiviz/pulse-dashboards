@@ -94,9 +94,22 @@ function resolveEventMessage(
   if (
     row.eventType === TimelineEventType.PROVIDER_REVOKED_CONDITIONAL_APPROVAL
   ) {
+    // Current events point at the revoke message itself; events recorded
+    // before messaging point at their legacy thread.
+    const messageId = metadata?.["messageId"];
+    if (typeof messageId === "string") {
+      return resolver.byMessageId.get(messageId) ?? null;
+    }
     const threadId = metadata?.["threadId"];
     return typeof threadId === "string"
       ? resolver.providerMessageByThreadId.get(threadId) ?? null
+      : null;
+  }
+
+  if (row.eventType === TimelineEventType.PROVIDER_DECLINED) {
+    const messageId = metadata?.["messageId"];
+    return typeof messageId === "string"
+      ? resolver.byMessageId.get(messageId) ?? null
       : null;
   }
 

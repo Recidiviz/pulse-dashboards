@@ -126,6 +126,8 @@ function buildLocation(fields: string[]) {
     addressUsedForPPInvestigation: parseBoolean(
       fields[COL.addressUsedForPPInvestigation] ?? "",
     ),
+    // This row's own phone, independent of HousingProviderUser.contactPhone.
+    contactPhone: nullable(fields[COL.contactPhone] ?? ""),
   };
 }
 
@@ -266,6 +268,28 @@ export async function seed(dependencies: SeedDependencies = {}) {
       // rollback, including when a container exits unexpectedly.
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${SEED_LOCK_KEY}))`;
 
+      const existingUserByEmail = new Map<
+        string,
+        { id: string; contactPhone: string | null } | null
+      >();
+      for (const email of contactsByEmail.keys()) {
+        existingUserByEmail.set(
+          email,
+          await tx.housingProviderUser.findFirst({
+            where: { email: { equals: email, mode: "insensitive" } },
+            select: { id: true, contactPhone: true },
+          }),
+        );
+      }
+      function resolvedContactPhoneForEmail(
+        email: string | null,
+      ): string | null {
+        if (!email) return null;
+        const existingUser = existingUserByEmail.get(email);
+        if (existingUser) return existingUser.contactPhone;
+        return contactsByEmail.get(email)?.phone ?? null;
+      }
+
       // Step 1: Upsert organizations and their locations.
       //
       // HousingProvider.name is unique, so it is the organization's identity
@@ -319,18 +343,25 @@ export async function seed(dependencies: SeedDependencies = {}) {
             city: true,
             zip: true,
             district: true,
+            contactPhone: true,
           },
         });
         // Index existing locations by composite business key.
         const existingByKey = new Map(
           existingLocations.map((loc) => [
             locationKey(loc.streetAddress, loc.city, loc.zip, loc.district),
-            loc.id,
+            { id: loc.id, contactPhone: loc.contactPhone },
           ]),
         );
         // Derive all CSV keys before applying the location writes.
         const locationDataList = rows.map((row) => {
           const locData = buildLocation(row.fields);
+          if (
+            locData.contactPhone ===
+            resolvedContactPhoneForEmail(row.contactEmail)
+          ) {
+            locData.contactPhone = null;
+          }
           const key = locationKey(
             locData.streetAddress,
             locData.city,
@@ -344,20 +375,33 @@ export async function seed(dependencies: SeedDependencies = {}) {
           const existing = existingByKey.get(key);
           if (existing) {
             // acceptedGenders is a scalar list — update requires explicit `set`.
-            const { acceptedGenders, ...restLocData } = locData;
+            const { acceptedGenders, contactPhone, ...restLocData } = locData;
+            // Backfill from the CSV only while nothing has ever set this
+            // location's phone — covers both a never-seen-a-phone-yet row
+            // and a row that predates this column's migration. Once it has
+            // any value (an earlier backfill or a provider's own edit), the
+            // CSV no longer owns it.
+            const shouldBackfillPhone = existing.contactPhone == null;
             await tx.housingProviderLocation.update({
-              where: { id: existing },
+              where: { id: existing.id },
               data: {
                 ...restLocData,
                 acceptedGenders: { set: acceptedGenders },
+                ...(shouldBackfillPhone ? { contactPhone } : {}),
               },
             });
+            if (shouldBackfillPhone) {
+              existing.contactPhone = contactPhone;
+            }
           } else {
             const created = await tx.housingProviderLocation.create({
               data: { providerId: provider.id, ...locData },
               select: { id: true },
             });
-            existingByKey.set(key, created.id);
+            existingByKey.set(key, {
+              id: created.id,
+              contactPhone: locData.contactPhone,
+            });
             addedLocationCount++;
           }
         }
@@ -373,12 +417,7 @@ export async function seed(dependencies: SeedDependencies = {}) {
       let createdUserCount = 0;
       let createdAssignmentCount = 0;
       for (const contact of contactsByEmail.values()) {
-        // Uniqueness is a raw lower("email") index, which Prisma cannot express
-        // as @unique, so the lookup matches case-insensitively to agree with it.
-        const existingUser = await tx.housingProviderUser.findFirst({
-          where: { email: { equals: contact.email, mode: "insensitive" } },
-          select: { id: true },
-        });
+        const existingUser = existingUserByEmail.get(contact.email);
         let userId: string;
         if (existingUser) {
           userId = existingUser.id;

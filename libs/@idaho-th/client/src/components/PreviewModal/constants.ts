@@ -21,8 +21,10 @@ import DocumentIcon from "../assets/document.svg?react";
 import HomeIcon from "../assets/home.svg?react";
 import BedIcon from "../assets/tabler-icon-bed.svg?react";
 import CircleCheckIcon from "../assets/tabler-icon-circle-check.svg?react";
+import MessageIcon from "../assets/tabler-icon-message.svg?react";
 import NotesIcon from "../assets/tabler-icon-notes.svg?react";
 import TimelineIcon from "../assets/timeline.svg?react";
+import { MessagesTabBadge } from "./MessagesView/MessagesTabBadge";
 import { ProvidersTabBadge } from "./StaffPreviewModal/ProvidersTabBadge";
 import type { PreviewTab } from "./types";
 
@@ -33,6 +35,7 @@ export const TAB_IDS = {
   HOME_PLAN: "homePlan",
   DOCUMENTS: "documents",
   TIMELINE: "timeline",
+  MESSAGES: "messages",
 } as const;
 
 export const APPROVALS_ACTION = {
@@ -66,6 +69,12 @@ const DOCUMENTS_TAB: TabDef = {
   label: "Documents",
   Icon: DocumentIcon,
 };
+const MESSAGES_TAB: TabDef = {
+  id: TAB_IDS.MESSAGES,
+  label: "Messages",
+  Icon: MessageIcon,
+  Badge: MessagesTabBadge,
+};
 
 export const STAFF_TABS: TabDef[] = [
   APPLICATION_DETAILS_TAB,
@@ -82,6 +91,7 @@ export const STAFF_TABS: TabDef[] = [
     Icon: CircleCheckIcon,
   },
   HOME_PLAN_TAB,
+  MESSAGES_TAB,
   DOCUMENTS_TAB,
   {
     id: TAB_IDS.TIMELINE,
@@ -93,6 +103,7 @@ export const STAFF_TABS: TabDef[] = [
 export const PROVIDER_TABS: TabDef[] = [
   APPLICATION_DETAILS_TAB,
   HOME_PLAN_TAB,
+  MESSAGES_TAB,
   DOCUMENTS_TAB,
   {
     id: TAB_IDS.TIMELINE,

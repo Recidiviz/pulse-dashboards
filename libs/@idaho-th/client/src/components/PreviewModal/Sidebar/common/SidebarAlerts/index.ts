@@ -16,3 +16,4 @@
 // =============================================================================
 
 export { SidebarAlerts } from "./SidebarAlerts";
+export { SidebarMessageAlert } from "./SidebarMessageAlert";

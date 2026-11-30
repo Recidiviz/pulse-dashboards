@@ -22,7 +22,7 @@ import {
   ApplicationStage,
   ApplicationStatus,
   ApplicationSubStage,
-  ParoleCommissionDecision,
+  ReleaseDecision,
   StateCode,
   TimelineActorRole,
   TimelineEventType,
@@ -208,7 +208,7 @@ describe("updateHousingApplication", () => {
     expect(timelineEvents).toHaveLength(1);
     expect(timelineEvents[0]).toMatchObject({
       eventType: TimelineEventType.EXPECTED_RELEASE_DATE_UPDATED,
-      description: "Release date changed to: 8/15/2026",
+      description: "Estimated release date changed to: 8/15/2026",
       actorRole: TimelineActorRole.STAFF,
       actorPseudonymizedId: TEST_STAFF_PSEUDONYMIZED_ID,
       scopedProviderId: null,
@@ -295,19 +295,19 @@ describe("updateHousingApplication", () => {
 
   test.each([
     {
-      name: "a Termer's Parole Commission Decision",
+      name: "a Termer's release decision",
       seed: {
         formData: {
           ...TEST_APPLICATION_FORM_DATA,
           legalCurrentStatus: "Termer",
         },
-        paroleCommissionDecision: ParoleCommissionDecision.PAROLE_GRANTED,
+        releaseDecision: ReleaseDecision.GRANTED,
       },
       nextStatus: "Rider",
     },
     {
       name: "a Rider's release decision",
-      seed: { homePlan: "address", approvalsCleared: true },
+      seed: { releaseDecision: ReleaseDecision.DENIED },
       nextStatus: "Termer",
     },
   ] as const)(
@@ -342,7 +342,7 @@ describe("updateHousingApplication", () => {
   test("allows a Termer to become a Parole Violator after a decision: the flow is the same", async () => {
     const { application } = await seedStaffApplication(testPrismaClient, {
       formData: { ...TEST_APPLICATION_FORM_DATA, legalCurrentStatus: "Termer" },
-      paroleCommissionDecision: ParoleCommissionDecision.PAROLE_GRANTED,
+      releaseDecision: ReleaseDecision.GRANTED,
     });
 
     await updateHousingApplication(

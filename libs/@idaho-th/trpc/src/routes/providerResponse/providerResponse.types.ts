@@ -46,8 +46,10 @@ export type ProviderResponseSubmitResult = ProviderResponseState & {
   response: ProviderResponseType;
   statusMessage: string;
   message?: string;
-  /** The thread the response opened: an info request, or a revoke note. */
+  /** The info-request, revoke or decline thread the response opened. */
   threadId?: string;
+  /** The saved Decline or Revoke reason (in its thread). */
+  messageId?: string;
 };
 
 export type ProviderResponseSideEffectInput = {
@@ -58,7 +60,7 @@ export type ProviderResponseSideEffectInput = {
 
 export type ProviderResponseSideEffectResult = Pick<
   ProviderResponseSubmitResult,
-  "message" | "threadId"
+  "message" | "threadId" | "messageId"
 >;
 
 export type ProviderResponseSideEffectHandler = (

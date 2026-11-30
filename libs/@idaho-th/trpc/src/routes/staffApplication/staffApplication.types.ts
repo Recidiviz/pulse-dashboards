@@ -34,7 +34,7 @@ import type {
   createHousingApplicationSchema,
   deleteHousingApplicationSchema,
   duplicateHousingApplicationSchema,
-  setParoleCommissionDecisionSchema,
+  setApprovalDecisionSchema,
   updateHousingApplicationSchema,
 } from "./staffApplication.schema";
 import type { STAFF_OWNED_APPLICATION_SELECT } from "./staffApplication.selects";
@@ -65,8 +65,8 @@ export type AcknowledgeApprovalRevokedInput = z.infer<
   typeof acknowledgeApprovalRevokedSchema
 >;
 
-export type SetParoleCommissionDecisionInput = z.infer<
-  typeof setParoleCommissionDecisionSchema
+export type SetApprovalDecisionInput = z.infer<
+  typeof setApprovalDecisionSchema
 >;
 
 export type StaffOwnedApplicationRow =

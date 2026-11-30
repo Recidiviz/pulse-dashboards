@@ -44,8 +44,6 @@ import {
   findProviderInfoEdit,
   findStaffInfoReply,
   findStaffInfoRequest,
-  getStaffOpenInfoRequest,
-  loadProviderInfoRequest,
   requireProviderInfoEdit,
   requireStaffInfoReply,
   resolveStaffInfoRequest,
@@ -176,6 +174,8 @@ async function persistProviderInfoRequestMessageEdit(
                           edit.editableMessage.originalBody ??
                           edit.editableMessage.body,
                         editedAt: new Date(),
+                        // The CM sees the new text as unread again.
+                        readAt: null,
                       },
                     },
                   },
@@ -217,8 +217,9 @@ async function persistProviderInfoRequestMessageEdit(
 }
 
 /**
- * Scoped to the active organization, so a colleague can correct an unread
- * message another colleague opened — one organization, one answer.
+ * Scoped to the active organization, so a colleague can correct a request
+ * another colleague opened — one organization, one answer. Allowed until the
+ * CM replies, which closes the request.
  */
 export async function editProviderInfoRequestMessage(
   prisma: PrismaClient,
@@ -291,53 +292,6 @@ export async function postStaffInfoReply(
     },
     HOUSING_APPLICATION_LOCK_TRANSACTION_OPTIONS,
   );
-}
-
-export async function markStaffInfoMessagesRead(
-  prisma: PrismaClient,
-  staffPseudonymizedId: string,
-  applicationId: string,
-  providerApplicationId: string,
-) {
-  return prisma.$transaction(async (tx) => {
-    await lockHousingApplicationForUpdate(tx, applicationId);
-
-    const { infoRequestId } = await getStaffOpenInfoRequest(
-      tx,
-      applicationId,
-      staffPseudonymizedId,
-      providerApplicationId,
-    );
-
-    const readAt = new Date();
-
-    const { count } = await tx.threadMessage.updateMany({
-      where: {
-        threadId: infoRequestId,
-        thread: INFO_REQUEST_THREAD_WHERE,
-        senderType: MessageSenderType.PROVIDER,
-        readAt: null,
-      },
-      data: { readAt },
-    });
-
-    return {
-      applicationId,
-      providerApplicationId,
-      infoRequestId,
-      markedReadCount: count,
-      readAt,
-    };
-  }, HOUSING_APPLICATION_LOCK_TRANSACTION_OPTIONS);
-}
-
-/** Scoped to the active organization: colleagues read one shared thread. */
-export async function getProviderInfoRequest(
-  prisma: PrismaClient,
-  activeProviderId: string,
-  applicationId: string,
-) {
-  return loadProviderInfoRequest(prisma, applicationId, activeProviderId);
 }
 
 export async function getStaffInfoRequest(

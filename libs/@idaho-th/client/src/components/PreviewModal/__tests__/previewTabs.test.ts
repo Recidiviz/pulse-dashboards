@@ -25,6 +25,9 @@ import { getVisibleStaffTabs } from "../StaffPreviewModal/utils/getVisibleStaffT
 vi.mock("../StaffPreviewModal/ProvidersTabBadge", () => ({
   ProvidersTabBadge: () => null,
 }));
+vi.mock("../MessagesView/MessagesTabBadge", () => ({
+  MessagesTabBadge: () => null,
+}));
 vi.mock("../StaffPreviewModal/TimelineTabBadge", () => ({
   StaffTimelineTabBadge: () => null,
   ProviderTimelineTabBadge: () => null,
@@ -49,6 +52,7 @@ describe("preview modal tabs", () => {
       TAB_IDS.PROVIDERS,
       TAB_IDS.APPROVALS,
       TAB_IDS.HOME_PLAN,
+      TAB_IDS.MESSAGES,
       TAB_IDS.DOCUMENTS,
       TAB_IDS.TIMELINE,
     ]);
@@ -65,16 +69,12 @@ describe("preview modal tabs", () => {
       (tab) => tab.id === TAB_IDS.APPROVALS,
     );
 
-  it.each(["Termer", "Parole Violator", null])(
+  it.each(["Rider", "Termer", "Parole Violator", null])(
     "shows Approvals on a submitted %s case",
     (legalCurrentStatus) => {
       expect(hasApprovals("APPLICATION", legalCurrentStatus)).toBe(true);
     },
   );
-
-  it("hides Approvals on a Rider case", () => {
-    expect(hasApprovals("APPROVALS", " rider ")).toBe(false);
-  });
 
   it("hides Approvals on a draft", () => {
     expect(hasApprovals("DRAFT", "Termer")).toBe(false);
@@ -84,6 +84,7 @@ describe("preview modal tabs", () => {
     expect(PROVIDER_TABS.map((tab) => tab.id)).toEqual([
       TAB_IDS.APPLICATION_DETAILS,
       TAB_IDS.HOME_PLAN,
+      TAB_IDS.MESSAGES,
       TAB_IDS.DOCUMENTS,
       TAB_IDS.TIMELINE,
     ]);

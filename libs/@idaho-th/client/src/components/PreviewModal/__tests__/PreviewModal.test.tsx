@@ -15,13 +15,31 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import toast from "react-hot-toast";
 
+import { USER_ROLE, type UserRole } from "~@idaho-th/shared";
+
 import { ProviderPreviewModal } from "../ProviderPreviewModal";
 import { StaffPreviewModal } from "../StaffPreviewModal";
+
+// Observable, like the real store, so mounted observer views react to changes.
+const messagesState = await vi.hoisted(async () => {
+  const { observable } = await import("mobx");
+  return observable({
+    composerIntent: "none",
+    messagesProviderApplicationId: null as string | null,
+    set(
+      composerIntent: string,
+      messagesProviderApplicationId: string | null = null,
+    ) {
+      this.composerIntent = composerIntent;
+      this.messagesProviderApplicationId = messagesProviderApplicationId;
+    },
+  });
+});
 
 const testDoubles = vi.hoisted(() => ({
   activeTab: "applicationDetails",
@@ -44,31 +62,29 @@ const testDoubles = vi.hoisted(() => ({
     violenceHistoryDors: false,
   },
   advanceApplicationStage: vi.fn(),
-  providerInfoRequest: undefined as
-    | {
-        infoRequests: Array<{
-          id: string;
-          status?: string;
-          messages: Array<{
-            body: string;
-            createdAt: Date;
-            senderType: string;
-          }>;
-        }>;
-      }
-    | undefined,
   user: {
     nickname: "Casey Manager",
     providerPseudonymizedId: undefined as string | undefined,
-    role: "staff" as "provider" | "staff",
+    role: undefined as UserRole | undefined, // set to USER_ROLE.STAFF in beforeEach
   },
   postStaffInfoReply: vi.fn(),
   sendApplicationToProviders: vi.fn(),
-  setHomePlanApprovals: vi.fn(),
+  setApprovalDecision: vi.fn(),
   submitProviderResponse: vi.fn(),
   editProviderInfoRequestMessage: vi.fn(),
   setActiveTab: vi.fn(),
   resetPreviewModalStore: vi.fn(),
+  unreadMessageCount: 0,
+  staffInboxEntries: [] as Array<Record<string, unknown>>,
+  threadMessages: [] as Array<Record<string, unknown>>,
+  threadUnreadCount: 0,
+  threadFetchedAt: new Date("2026-06-13T12:00:00.000Z"),
+  threadHasNextPage: false,
+  fetchNextPage: vi.fn(),
+  postStaffMessage: vi.fn(),
+  postProviderMessage: vi.fn(),
+  markStaffThreadRead: vi.fn(),
+  markProviderThreadRead: vi.fn(),
   useStaffApplicationProviders: vi.fn(),
   useStaffApplicationById: vi.fn(),
   useProviderApplicationById: vi.fn(),
@@ -113,10 +129,30 @@ vi.mock("../../../datastores/IdahoTHStoreContext", () => ({
   }),
   usePreviewModalStore: () => ({
     activeTab: testDoubles.activeTab,
+    get composerIntent() {
+      return messagesState.composerIntent;
+    },
+    get messagesProviderApplicationId() {
+      return messagesState.messagesProviderApplicationId;
+    },
     reset: testDoubles.resetPreviewModalStore,
     setActiveTab: (tab: string) => {
       testDoubles.activeTab = tab;
       testDoubles.setActiveTab(tab);
+    },
+    openMessages: (intent = "none", providerApplicationId?: string) => {
+      messagesState.set(
+        intent,
+        providerApplicationId ?? messagesState.messagesProviderApplicationId,
+      );
+      testDoubles.activeTab = "messages";
+      testDoubles.setActiveTab("messages");
+    },
+    clearComposerIntent: () => {
+      messagesState.set("none", messagesState.messagesProviderApplicationId);
+    },
+    setMessagesProviderApplicationId: (id: string | null) => {
+      messagesState.set("none", id);
     },
   }),
   useUserStore: () => ({
@@ -137,21 +173,18 @@ vi.mock("../../../hooks/housingApplication", () => ({
     data: undefined,
     isLoading: false,
   }),
-  useProviderInfoRequests: () => ({
-    data: testDoubles.providerInfoRequest,
-    isLoading: false,
-  }),
   usePostStaffInfoReply: () => ({
-    mutateAsync: testDoubles.postStaffInfoReply,
+    isPending: false,
+    mutate: testDoubles.postStaffInfoReply,
   }),
   useProvidersWithEligibility: testDoubles.useProvidersWithEligibility,
   useSendApplicationToProviders: () => ({
     isPending: false,
     mutate: testDoubles.sendApplicationToProviders,
   }),
-  useSetHomePlanApprovals: () => ({
+  useSetApprovalDecision: () => ({
     isPending: false,
-    mutate: testDoubles.setHomePlanApprovals,
+    mutate: testDoubles.setApprovalDecision,
   }),
   useStaffHomePlan: () => ({
     data: undefined,
@@ -168,6 +201,58 @@ vi.mock("../../../hooks/housingApplication", () => ({
     mutate: vi.fn(),
   }),
 }));
+
+vi.mock("../../../hooks/messages", () => {
+  const threadQuery = () => ({
+    data: {
+      pages: [
+        {
+          isReadOnly: false,
+          messages: testDoubles.threadMessages,
+          nextCursor: null,
+          unreadCount: testDoubles.threadUnreadCount,
+          fetchedAt: testDoubles.threadFetchedAt,
+        },
+      ],
+    },
+    fetchNextPage: testDoubles.fetchNextPage,
+    hasNextPage: testDoubles.threadHasNextPage,
+    isError: false,
+    isFetching: false,
+    isFetchingNextPage: false,
+    isLoading: false,
+    isSuccess: true,
+  });
+
+  return {
+    useMarkProviderThreadRead: () => ({
+      mutate: testDoubles.markProviderThreadRead,
+    }),
+    useMarkStaffThreadRead: () => ({ mutate: testDoubles.markStaffThreadRead }),
+    usePostProviderMessage: () => ({
+      isPending: false,
+      mutate: testDoubles.postProviderMessage,
+    }),
+    usePostStaffMessage: () => ({
+      isPending: false,
+      mutate: testDoubles.postStaffMessage,
+    }),
+    useProviderThread: threadQuery,
+    useStaffInbox: () => ({
+      data: {
+        entries: testDoubles.staffInboxEntries,
+        totalUnread: testDoubles.unreadMessageCount,
+      },
+      isSuccess: true,
+    }),
+    useStaffThread: threadQuery,
+    useUnreadMessageCount: () => testDoubles.unreadMessageCount,
+    useFetchStaffInbox: () => async () => ({
+      entries: testDoubles.staffInboxEntries,
+      totalUnread: testDoubles.unreadMessageCount,
+    }),
+  };
+});
 
 vi.mock("../../../hooks/useApplicationDetail", () => ({
   useStaffApplicationProviders: testDoubles.useStaffApplicationProviders,
@@ -331,9 +416,25 @@ describe("PreviewModal", () => {
     testDoubles.user = {
       nickname: "Acme Housing Partners",
       providerPseudonymizedId: "provider-1",
-      role: "provider",
+      role: USER_ROLE.PROVIDER,
     };
   };
+
+  const DECLINE_STARTER =
+    "Unfortunately we are unable to accept this resident because...";
+  const REVOKE_STARTER =
+    "Unfortunately I need to withdraw the approval for this resident because...";
+
+  const providerModal = () => (
+    <ProviderPreviewModal
+      isOpen
+      application={{ id: "application-1", stage: "APPLICATION" }}
+      onClose={vi.fn()}
+    />
+  );
+  // The store double is not observable, so a store change needs a re-render.
+  const rerenderProviderPreviewModal = (view: ReturnType<typeof render>) =>
+    view.rerender(providerModal());
 
   const renderProviderPreviewModal = (applicationId = "application-1") => {
     setProviderUser();
@@ -348,6 +449,12 @@ describe("PreviewModal", () => {
 
   beforeEach(() => {
     testDoubles.activeTab = "applicationDetails";
+    messagesState.set("none");
+    testDoubles.unreadMessageCount = 0;
+    testDoubles.staffInboxEntries = [];
+    testDoubles.threadMessages = [];
+    testDoubles.threadUnreadCount = 0;
+    testDoubles.threadHasNextPage = false;
     testDoubles.currentApplication = {
       id: "application-1",
       eligibleProviders: [],
@@ -360,12 +467,10 @@ describe("PreviewModal", () => {
     testDoubles.user = {
       nickname: "J. Doe",
       providerPseudonymizedId: undefined,
-      role: "staff",
+      role: USER_ROLE.STAFF,
     };
-    testDoubles.providerInfoRequest = undefined;
     testDoubles.advanceApplicationStage.mockReset();
     testDoubles.postStaffInfoReply.mockReset();
-    testDoubles.postStaffInfoReply.mockResolvedValue(undefined);
     testDoubles.resetPreviewModalStore.mockReset();
     testDoubles.sendApplicationToProviders.mockReset();
     testDoubles.submitProviderResponse.mockReset();
@@ -800,7 +905,7 @@ describe("PreviewModal", () => {
           {
             contactPhone: "208-555-0101",
             email: "pending@example.com",
-            infoRequests: [],
+            openInfoRequest: null,
             providerApplicationId: "provider-app-pending",
             providerId: "provider-pending",
             providerLocation: {
@@ -828,27 +933,13 @@ describe("PreviewModal", () => {
           {
             contactPhone: "208-555-0102",
             email: "info@example.com",
-            infoRequests: [
-              {
-                createdAt: new Date("2026-06-12T00:00:00.000Z"),
-                id: "info-request-1",
-                messages: [
-                  {
-                    body: "Please provide medication details.",
-                    createdAt: new Date("2026-06-12T00:00:00.000Z"),
-                    editedAt: null,
-                    id: "info-message-1",
-                    originalBody: null,
-                    readAt: null,
-                    senderPseudonymizedId: "provider-info",
-                    senderType: "PROVIDER",
-                  },
-                ],
-                resolvedAt: null,
-                status: "OPEN",
-                updatedAt: new Date("2026-06-12T00:00:00.000Z"),
-              },
-            ],
+            openInfoRequest: {
+              id: "info-request-1",
+              body: "Please provide medication details.",
+              createdAt: new Date("2026-06-12T00:00:00.000Z"),
+              canReply: true,
+              canEdit: false,
+            },
             providerApplicationId: "provider-app-info",
             providerId: "provider-info",
             providerLocation: {
@@ -876,7 +967,7 @@ describe("PreviewModal", () => {
           {
             contactPhone: "208-555-0103",
             email: "declined@example.com",
-            infoRequests: [],
+            openInfoRequest: null,
             providerApplicationId: "provider-app-declined",
             providerId: "provider-declined",
             providerLocation: {
@@ -930,10 +1021,9 @@ describe("PreviewModal", () => {
     ).toBeInTheDocument();
   });
 
-  test("staff can reply to a provider information request", async () => {
+  test("Provide Info opens that provider's thread in reply mode", async () => {
     const user = userEvent.setup();
     const providerMessage = "Please provide medication details.";
-    const staffReply = "The medication details are attached.";
     testDoubles.currentApplication = {
       eligibleProviders: [],
       sentToProvidersAt: new Date("2026-06-11T00:00:00.000Z"),
@@ -944,27 +1034,13 @@ describe("PreviewModal", () => {
           {
             contactPhone: "208-555-0102",
             email: "info@example.com",
-            infoRequests: [
-              {
-                createdAt: new Date("2026-06-12T00:00:00.000Z"),
-                id: "info-request-1",
-                messages: [
-                  {
-                    body: providerMessage,
-                    createdAt: new Date("2026-06-12T00:00:00.000Z"),
-                    editedAt: null,
-                    id: "info-message-1",
-                    originalBody: null,
-                    readAt: null,
-                    senderPseudonymizedId: "provider-info",
-                    senderType: "PROVIDER",
-                  },
-                ],
-                resolvedAt: null,
-                status: "OPEN",
-                updatedAt: new Date("2026-06-12T00:00:00.000Z"),
-              },
-            ],
+            openInfoRequest: {
+              id: "info-request-1",
+              body: providerMessage,
+              createdAt: new Date("2026-06-12T00:00:00.000Z"),
+              canReply: true,
+              canEdit: false,
+            },
             providerApplicationId: "provider-app-info",
             providerId: "provider-info",
             providerLocation: {
@@ -1006,31 +1082,18 @@ describe("PreviewModal", () => {
       <StaffPreviewModal isOpen onClose={vi.fn()} onDuplicated={vi.fn()} />,
     );
 
+    expect(screen.getAllByText(providerMessage).length).toBeGreaterThan(0);
     await act(async () => {
       await user.click(screen.getByRole("button", { name: "Provide Info" }));
     });
 
-    expect(screen.getByText("Provide info to provider")).toBeInTheDocument();
-    expect(screen.getAllByText("Info Provider").length).toBeGreaterThan(0);
-    expect(screen.getAllByText(providerMessage).length).toBeGreaterThan(0);
-
-    await act(async () => {
-      await user.type(
-        screen.getByPlaceholderText("Provide the requested information..."),
-        staffReply,
-      );
-    });
-    await act(async () => {
-      await user.click(screen.getByRole("button", { name: "Submit" }));
-    });
-
-    await waitFor(() => {
-      expect(testDoubles.postStaffInfoReply).toHaveBeenCalledWith({
-        applicationId: "application-1",
-        providerApplicationId: "provider-app-info",
-        message: staffReply,
-      });
-    });
+    // Straight to that provider's thread, replying to the request.
+    expect(testDoubles.setActiveTab).toHaveBeenLastCalledWith("messages");
+    expect(messagesState.composerIntent).toBe("replyInfoRequest");
+    expect(messagesState.messagesProviderApplicationId).toBe(
+      "provider-app-info",
+    );
+    expect(testDoubles.postStaffInfoReply).not.toHaveBeenCalled();
   });
 
   const responseActions = () =>
@@ -1042,9 +1105,6 @@ describe("PreviewModal", () => {
     const sidebar = screen.getByRole("complementary");
     return screen.getAllByText(text).filter((el) => !sidebar.contains(el));
   };
-
-  const REQUEST_INFO_PLACEHOLDER =
-    "e.g. We need documentation of the client's current medications";
 
   test("shows provider response actions in application details", () => {
     testDoubles.currentApplication = {
@@ -1153,141 +1213,184 @@ describe("PreviewModal", () => {
     expect(testDoubles.submitProviderResponse).not.toHaveBeenCalled();
   });
 
-  test("requires a message before sending an info request", async () => {
+  test("Request Info opens Messages with an empty, focused composer", async () => {
     const user = userEvent.setup();
     testDoubles.currentApplication = {
       id: "application-1",
       eligibleProviders: [],
+      provider: { name: "Acme Housing Partners" },
       providerApplicationId: "provider-application-1",
       sentToProvidersAt: new Date("2026-06-11T00:00:00.000Z"),
       stage: "APPLICATION",
       subStage: "PROVIDER_REVIEW",
     };
-
-    renderProviderPreviewModal();
+    const view = renderProviderPreviewModal();
 
     await act(async () => {
       await user.click(
         within(responseActions()).getByRole("button", { name: "Request Info" }),
       );
     });
+    rerenderProviderPreviewModal(view);
 
+    expect(testDoubles.setActiveTab).toHaveBeenCalledWith("messages");
+    const composer = screen.getByRole("textbox", { name: "Message" });
+    expect(composer).toHaveValue("");
+    expect(composer).toHaveFocus();
     expect(
-      screen.getByText("What additional information do you need?"),
+      screen.getByText("You're requesting more information"),
     ).toBeInTheDocument();
-    expect(screen.getByPlaceholderText(REQUEST_INFO_PLACEHOLDER)).toHaveValue(
-      "",
+    // Blocked while empty: a request needs text.
+    expect(screen.getByRole("button", { name: "Request Info" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeEnabled();
+  });
+
+  test("Request Info sends the request as an Info Needed response", async () => {
+    const user = userEvent.setup();
+    testDoubles.currentApplication = {
+      id: "application-1",
+      eligibleProviders: [],
+      provider: { name: "Acme Housing Partners" },
+      providerApplicationId: "provider-application-1",
+      sentToProvidersAt: new Date("2026-06-11T00:00:00.000Z"),
+      stage: "APPLICATION",
+      subStage: "PROVIDER_REVIEW",
+    };
+    testDoubles.submitProviderResponse.mockImplementation(
+      (_input, options: { onSuccess: () => void }) => options.onSuccess(),
+    );
+    testDoubles.activeTab = "messages";
+    messagesState.set("requestInfo");
+    renderProviderPreviewModal();
+
+    await act(async () => {
+      await user.type(
+        screen.getByRole("textbox", { name: "Message" }),
+        "Please share the medication list.",
+      );
+      await user.click(screen.getByRole("button", { name: "Request Info" }));
+    });
+
+    expect(testDoubles.submitProviderResponse).toHaveBeenCalledWith(
+      {
+        applicationId: "application-1",
+        message: "Please share the medication list.",
+        response: "INFO_NEEDED",
+      },
+      { onSuccess: expect.any(Function), onError: expect.any(Function) },
+    );
+    expect(testDoubles.postProviderMessage).not.toHaveBeenCalled();
+    expect(toast.success).toHaveBeenCalled();
+    expect(messagesState.composerIntent).toBe("none");
+  });
+
+  test("Cancel leaves info-request mode without changing the application", async () => {
+    const user = userEvent.setup();
+    testDoubles.activeTab = "messages";
+    messagesState.set("requestInfo");
+    renderProviderPreviewModal();
+
+    await act(async () => {
+      await user.click(screen.getByRole("button", { name: "Cancel" }));
+    });
+
+    expect(messagesState.composerIntent).toBe("none");
+    expect(testDoubles.submitProviderResponse).not.toHaveBeenCalled();
+  });
+
+  test("Decline opens Messages in decline mode with the starter text", async () => {
+    const user = userEvent.setup();
+    testDoubles.currentApplication = {
+      id: "application-1",
+      eligibleProviders: [],
+      provider: { name: "Acme Housing Partners" },
+      providerApplicationId: "provider-application-1",
+      sentToProvidersAt: new Date("2026-06-11T00:00:00.000Z"),
+      stage: "APPLICATION",
+      subStage: "PROVIDER_REVIEW",
+    };
+    const view = renderProviderPreviewModal();
+
+    await act(async () => {
+      await user.click(
+        within(responseActions()).getByRole("button", { name: "Decline" }),
+      );
+    });
+    rerenderProviderPreviewModal(view);
+
+    expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue(
+      DECLINE_STARTER,
     );
     expect(
-      screen.getByRole("button", { name: "Send info request" }),
+      screen.getByText("You're declining this application"),
+    ).toBeInTheDocument();
+    // The starter sentence alone is not a reason.
+    expect(
+      screen.getByRole("button", { name: "Decline & send" }),
     ).toBeDisabled();
     expect(testDoubles.submitProviderResponse).not.toHaveBeenCalled();
   });
 
-  test("submits request info response with message", async () => {
+  test("Decline & send declines and saves the reason together", async () => {
     const user = userEvent.setup();
-    const message = "Please provide medication details.";
     testDoubles.currentApplication = {
       id: "application-1",
       eligibleProviders: [],
+      provider: { name: "Acme Housing Partners" },
       providerApplicationId: "provider-application-1",
       sentToProvidersAt: new Date("2026-06-11T00:00:00.000Z"),
       stage: "APPLICATION",
       subStage: "PROVIDER_REVIEW",
     };
-
+    testDoubles.activeTab = "messages";
+    messagesState.set("decline");
     renderProviderPreviewModal();
 
-    await act(async () => {
-      await user.click(
-        within(responseActions()).getByRole("button", { name: "Request Info" }),
-      );
-    });
     await act(async () => {
       await user.type(
-        screen.getByPlaceholderText(REQUEST_INFO_PLACEHOLDER),
-        `${message}  `,
+        screen.getByRole("textbox", { name: "Message" }),
+        " we have no beds.",
       );
-    });
-    await act(async () => {
-      await user.click(
-        screen.getByRole("button", { name: "Send info request" }),
-      );
+      await user.click(screen.getByRole("button", { name: "Decline & send" }));
     });
 
     expect(testDoubles.submitProviderResponse).toHaveBeenCalledWith(
       {
         applicationId: "application-1",
-        message,
-        response: "INFO_NEEDED",
-      },
-      { onSuccess: expect.any(Function) },
-    );
-  });
-
-  test("opens confirmation before declining an application", async () => {
-    const user = userEvent.setup();
-    testDoubles.currentApplication = {
-      id: "application-1",
-      eligibleProviders: [],
-      providerApplicationId: "provider-application-1",
-      sentToProvidersAt: new Date("2026-06-11T00:00:00.000Z"),
-      stage: "APPLICATION",
-      subStage: "PROVIDER_REVIEW",
-    };
-
-    renderProviderPreviewModal();
-
-    await act(async () => {
-      await user.click(
-        within(responseActions()).getByRole("button", { name: "Decline" }),
-      );
-    });
-
-    expect(screen.getByText("Decline application?")).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "The application will be declined and this decision cannot be changed later.",
-      ),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Go back" })).toBeInTheDocument();
-    expect(testDoubles.submitProviderResponse).not.toHaveBeenCalled();
-  });
-
-  test("submits decline response after confirmation", async () => {
-    const user = userEvent.setup();
-    testDoubles.currentApplication = {
-      id: "application-1",
-      eligibleProviders: [],
-      providerApplicationId: "provider-application-1",
-      sentToProvidersAt: new Date("2026-06-11T00:00:00.000Z"),
-      stage: "APPLICATION",
-      subStage: "PROVIDER_REVIEW",
-    };
-
-    renderProviderPreviewModal();
-
-    await act(async () => {
-      await user.click(
-        within(responseActions()).getByRole("button", { name: "Decline" }),
-      );
-    });
-
-    expect(testDoubles.submitProviderResponse).not.toHaveBeenCalled();
-
-    await act(async () => {
-      await user.click(
-        screen.getByRole("button", { name: "Decline Application" }),
-      );
-    });
-
-    expect(testDoubles.submitProviderResponse).toHaveBeenCalledWith(
-      {
-        applicationId: "application-1",
+        message: `${DECLINE_STARTER} we have no beds.`,
         response: "DECLINE",
       },
-      { onSuccess: expect.any(Function) },
+      { onSuccess: expect.any(Function), onError: expect.any(Function) },
     );
+    expect(testDoubles.postProviderMessage).not.toHaveBeenCalled();
+  });
+
+  test("Cancel leaves decline mode without sending anything", async () => {
+    const user = userEvent.setup();
+    testDoubles.currentApplication = {
+      id: "application-1",
+      eligibleProviders: [],
+      provider: { name: "Acme Housing Partners" },
+      providerApplicationId: "provider-application-1",
+      sentToProvidersAt: new Date("2026-06-11T00:00:00.000Z"),
+      stage: "APPLICATION",
+      subStage: "PROVIDER_REVIEW",
+    };
+    testDoubles.activeTab = "messages";
+    messagesState.set("decline");
+    const view = renderProviderPreviewModal();
+
+    await act(async () => {
+      await user.click(screen.getByRole("button", { name: "Cancel" }));
+    });
+    rerenderProviderPreviewModal(view);
+
+    expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("");
+    expect(screen.getByRole("button", { name: "Send" })).toBeInTheDocument();
+    expect(
+      screen.queryByText("You're declining this application"),
+    ).not.toBeInTheDocument();
+    expect(testDoubles.submitProviderResponse).not.toHaveBeenCalled();
   });
 
   test("shows submitted conditionally approved state", () => {
@@ -1320,34 +1423,6 @@ describe("PreviewModal", () => {
     ).not.toBeInTheDocument();
   });
 
-  test("opens revoke modal instead of response row when conditionally approved", async () => {
-    const user = userEvent.setup();
-    testDoubles.currentApplication = {
-      id: "application-1",
-      eligibleProviders: [],
-      providerApplicationId: "provider-application-1",
-      sentToProvidersAt: new Date("2026-06-11T00:00:00.000Z"),
-      stage: "APPLICATION",
-      subStage: "CONDITIONALLY_APPROVED",
-      updatedAt: new Date("2026-06-12T00:00:00.000Z"),
-    };
-
-    renderProviderPreviewModal();
-
-    await act(async () => {
-      await user.click(
-        screen.getByRole("button", {
-          name: "Revoke conditional approval",
-        }),
-      );
-    });
-
-    expect(screen.getByText("Revoke Conditional Approval")).toBeInTheDocument();
-    expect(
-      screen.queryByRole("group", { name: "Application response" }),
-    ).not.toBeInTheDocument();
-  });
-
   test("shows submitted request info state", () => {
     const message = "Please provide medication details.";
     testDoubles.currentApplication = {
@@ -1359,27 +1434,22 @@ describe("PreviewModal", () => {
       subStage: "INFO_NEEDED",
       updatedAt: new Date("2026-06-12T00:00:00.000Z"),
     };
-    testDoubles.providerInfoRequest = {
-      infoRequests: [
-        {
-          id: "info-request-1",
-          messages: [
-            {
-              body: message,
-              createdAt: new Date("2026-06-12T00:00:00.000Z"),
-              senderType: "PROVIDER",
-            },
-          ],
-        },
-      ],
+    testDoubles.currentApplication = {
+      ...testDoubles.currentApplication,
+      openInfoRequest: {
+        id: "info-request-1",
+        body: message,
+        createdAt: new Date("2026-06-12T00:00:00.000Z"),
+        canEdit: true,
+        canReply: false,
+      },
     };
 
     renderProviderPreviewModal();
 
     expect(screen.getByText("Info Requested")).toBeInTheDocument();
-    // The request wording appears both in the submitted-response summary and
-    // the read-only "Requests for Info" section below it.
-    expect(screen.getAllByText(message)).toHaveLength(2);
+    // In the submitted-response summary; the thread itself lives in Messages.
+    expect(screen.getByText(message)).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Edit request" }),
     ).toBeInTheDocument();
@@ -1404,25 +1474,21 @@ describe("PreviewModal", () => {
         subStage: "INFO_NEEDED",
         updatedAt: new Date("2026-06-12T00:00:00.000Z"),
       };
-      testDoubles.providerInfoRequest = {
-        infoRequests: [
-          {
-            id: "info-request-1",
-            messages: [
-              {
-                body: message,
-                createdAt: new Date("2026-06-12T00:00:00.000Z"),
-                senderType: "PROVIDER",
-              },
-            ],
-          },
-        ],
+      testDoubles.currentApplication = {
+        ...testDoubles.currentApplication,
+        openInfoRequest: {
+          id: "info-request-1",
+          body: message,
+          createdAt: new Date("2026-06-12T00:00:00.000Z"),
+          canEdit: true,
+          canReply: false,
+        },
       };
 
       return renderProviderPreviewModal();
     };
 
-    test("opens a prefilled modal and edits the existing message", async () => {
+    test("swaps Request Info for an Edit that opens Messages in edit mode", async () => {
       const user = userEvent.setup();
       renderSubmittedInfoRequest();
 
@@ -1430,55 +1496,22 @@ describe("PreviewModal", () => {
         await user.click(screen.getByRole("button", { name: "Edit request" }));
       });
 
-      const textarea = screen.getByPlaceholderText(REQUEST_INFO_PLACEHOLDER);
-      expect(textarea).toHaveValue(message);
       expect(
-        screen.getByRole("button", { name: "Send info request" }),
-      ).toBeDisabled();
-
-      await act(async () => {
-        await user.type(textarea, " Include dosages.");
-      });
-
-      expect(
-        screen.getByRole("button", { name: "Send info request" }),
-      ).toBeEnabled();
-
+        within(responseActions()).queryByRole("button", {
+          name: "Request Info",
+        }),
+      ).not.toBeInTheDocument();
       await act(async () => {
         await user.click(
-          screen.getByRole("button", { name: "Send info request" }),
+          within(responseActions()).getByRole("button", {
+            name: "Edit info request",
+          }),
         );
       });
 
-      expect(testDoubles.editProviderInfoRequestMessage).toHaveBeenCalledWith(
-        {
-          applicationId: "application-1",
-          message: `${message} Include dosages.`,
-        },
-        { onSuccess: expect.any(Function) },
-      );
-      expect(testDoubles.submitProviderResponse).not.toHaveBeenCalled();
-    });
-
-    test("leaves the response row available after cancelling the modal", async () => {
-      const user = userEvent.setup();
-      renderSubmittedInfoRequest();
-
-      await act(async () => {
-        await user.click(screen.getByRole("button", { name: "Edit request" }));
-      });
-      await act(async () => {
-        await user.click(screen.getByRole("button", { name: "Cancel" }));
-      });
-
-      expect(
-        screen.queryByText("What additional information do you need?"),
-      ).not.toBeInTheDocument();
-      expect(
-        within(responseActions()).getByRole("button", {
-          name: "Conditionally Approve",
-        }),
-      ).toBeEnabled();
+      expect(testDoubles.setActiveTab).toHaveBeenLastCalledWith("messages");
+      expect(messagesState.composerIntent).toBe("editInfoRequest");
+      // Changing to another response stays possible.
       expect(
         within(responseActions()).getByRole("button", { name: "Decline" }),
       ).toBeEnabled();
@@ -1515,8 +1548,6 @@ describe("PreviewModal", () => {
     ).not.toBeInTheDocument();
   });
 
-  const REVOKE_PLACEHOLDER = "Describe why you are revoking this approval...";
-
   test("shows revoke button instead of edit button when conditionally approved", () => {
     testDoubles.currentApplication = {
       id: "application-1",
@@ -1550,19 +1581,15 @@ describe("PreviewModal", () => {
       subStage: "INFO_NEEDED",
       updatedAt: new Date("2026-06-12T00:00:00.000Z"),
     };
-    testDoubles.providerInfoRequest = {
-      infoRequests: [
-        {
-          id: "info-request-1",
-          messages: [
-            {
-              body: "Need medication docs",
-              createdAt: new Date("2026-06-12T00:00:00.000Z"),
-              senderType: "PROVIDER",
-            },
-          ],
-        },
-      ],
+    testDoubles.currentApplication = {
+      ...testDoubles.currentApplication,
+      openInfoRequest: {
+        id: "info-request-1",
+        body: "Need medication docs",
+        createdAt: new Date("2026-06-12T00:00:00.000Z"),
+        canEdit: true,
+        canReply: false,
+      },
     };
 
     renderProviderPreviewModal();
@@ -1577,169 +1604,80 @@ describe("PreviewModal", () => {
     ).not.toBeInTheDocument();
   });
 
-  test("opens revoke modal when clicking revoke button", async () => {
+  // Only the selected home plan's revoke closes the case (isHomePlanRevoke).
+  test.each([
+    { stage: "APPLICATION", subStage: "CONDITIONALLY_APPROVED", closes: false },
+    { stage: "APPROVALS", subStage: "SELECTED", closes: true },
+  ])(
+    "Revoke as $subStage opens revoke mode; warns the case closes: $closes",
+    async ({ stage, subStage, closes }) => {
+      const user = userEvent.setup();
+      testDoubles.currentApplication = {
+        id: "application-1",
+        eligibleProviders: [],
+        provider: { name: "Acme Housing Partners" },
+        providerApplicationId: "provider-application-1",
+        sentToProvidersAt: new Date("2026-06-11T00:00:00.000Z"),
+        stage,
+        subStage,
+        updatedAt: new Date("2026-06-12T00:00:00.000Z"),
+      };
+      const view = renderProviderPreviewModal();
+
+      await act(async () => {
+        await user.click(
+          screen.getByRole("button", { name: "Revoke conditional approval" }),
+        );
+      });
+      rerenderProviderPreviewModal(view);
+
+      expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue(
+        REVOKE_STARTER,
+      );
+      expect(
+        screen.getByText("You're revoking your conditional approval"),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Revoke & send" }),
+      ).toBeDisabled();
+      expect(screen.queryByText(/closes this application/) != null).toBe(
+        closes,
+      );
+    },
+  );
+
+  test("Revoke & send revokes with the finished reason", async () => {
     const user = userEvent.setup();
     testDoubles.currentApplication = {
       id: "application-1",
       eligibleProviders: [],
+      provider: { name: "Acme Housing Partners" },
       providerApplicationId: "provider-application-1",
       sentToProvidersAt: new Date("2026-06-11T00:00:00.000Z"),
       stage: "APPLICATION",
       subStage: "CONDITIONALLY_APPROVED",
       updatedAt: new Date("2026-06-12T00:00:00.000Z"),
     };
-
+    testDoubles.activeTab = "messages";
+    messagesState.set("revoke");
     renderProviderPreviewModal();
 
     await act(async () => {
-      await user.click(
-        screen.getByRole("button", {
-          name: "Revoke conditional approval",
-        }),
+      await user.type(
+        screen.getByRole("textbox", { name: "Message" }),
+        " the bed is no longer available.",
       );
-    });
-
-    expect(screen.getByText("Revoke Conditional Approval")).toBeInTheDocument();
-    expect(screen.getByPlaceholderText(REVOKE_PLACEHOLDER)).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Revoke approval" }),
-    ).toBeDisabled();
-  });
-
-  test("submits revoke with REVOKE_CONDITIONAL_APPROVAL response and entered reason", async () => {
-    const user = userEvent.setup();
-    testDoubles.currentApplication = {
-      id: "application-1",
-      eligibleProviders: [],
-      providerApplicationId: "provider-application-1",
-      sentToProvidersAt: new Date("2026-06-11T00:00:00.000Z"),
-      stage: "APPLICATION",
-      subStage: "CONDITIONALLY_APPROVED",
-      updatedAt: new Date("2026-06-12T00:00:00.000Z"),
-    };
-
-    renderProviderPreviewModal();
-
-    await act(async () => {
-      await user.click(
-        screen.getByRole("button", {
-          name: "Revoke conditional approval",
-        }),
-      );
-    });
-
-    const textarea = screen.getByPlaceholderText(REVOKE_PLACEHOLDER);
-    await act(async () => {
-      await user.type(textarea, "Tenant failed background check");
-    });
-
-    expect(
-      screen.getByRole("button", { name: "Revoke approval" }),
-    ).toBeEnabled();
-
-    await act(async () => {
-      await user.click(screen.getByRole("button", { name: "Revoke approval" }));
+      await user.click(screen.getByRole("button", { name: "Revoke & send" }));
     });
 
     expect(testDoubles.submitProviderResponse).toHaveBeenCalledWith(
       {
         applicationId: "application-1",
+        message: `${REVOKE_STARTER} the bed is no longer available.`,
         response: "REVOKE_CONDITIONAL_APPROVAL",
-        message: "Tenant failed background check",
       },
-      { onSuccess: expect.any(Function) },
+      { onSuccess: expect.any(Function), onError: expect.any(Function) },
     );
-  });
-
-  test("closes revoke modal on cancel", async () => {
-    const user = userEvent.setup();
-    testDoubles.currentApplication = {
-      id: "application-1",
-      eligibleProviders: [],
-      providerApplicationId: "provider-application-1",
-      sentToProvidersAt: new Date("2026-06-11T00:00:00.000Z"),
-      stage: "APPLICATION",
-      subStage: "CONDITIONALLY_APPROVED",
-      updatedAt: new Date("2026-06-12T00:00:00.000Z"),
-    };
-
-    renderProviderPreviewModal();
-
-    await act(async () => {
-      await user.click(
-        screen.getByRole("button", {
-          name: "Revoke conditional approval",
-        }),
-      );
-    });
-
-    expect(screen.getByText("Revoke Conditional Approval")).toBeInTheDocument();
-
-    await act(async () => {
-      await user.click(screen.getByRole("button", { name: "Cancel" }));
-    });
-
-    expect(
-      screen.queryByText("Revoke Conditional Approval"),
-    ).not.toBeInTheDocument();
-  });
-
-  test("tells the provider the revoke reason is shared with the case manager", async () => {
-    const user = userEvent.setup();
-    testDoubles.currentApplication = {
-      id: "application-1",
-      eligibleProviders: [],
-      providerApplicationId: "provider-application-1",
-      sentToProvidersAt: new Date("2026-06-11T00:00:00.000Z"),
-      stage: "APPLICATION",
-      subStage: "CONDITIONALLY_APPROVED",
-      updatedAt: new Date("2026-06-12T00:00:00.000Z"),
-    };
-
-    renderProviderPreviewModal();
-
-    await act(async () => {
-      await user.click(
-        screen.getByRole("button", { name: "Revoke conditional approval" }),
-      );
-    });
-
-    expect(
-      screen.getByText(
-        "Your reason will also be shared with the case manager.",
-      ),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByText(/revoking will close this application/),
-    ).not.toBeInTheDocument();
-  });
-
-  test("warns the home plan provider that revoking closes the application", async () => {
-    const user = userEvent.setup();
-    testDoubles.currentApplication = {
-      id: "application-1",
-      eligibleProviders: [],
-      providerApplicationId: "provider-application-1",
-      sentToProvidersAt: new Date("2026-06-11T00:00:00.000Z"),
-      stage: "APPROVALS",
-      subStage: "SELECTED",
-      updatedAt: new Date("2026-06-12T00:00:00.000Z"),
-    };
-
-    renderProviderPreviewModal();
-
-    await act(async () => {
-      await user.click(
-        screen.getByRole("button", { name: "Revoke conditional approval" }),
-      );
-    });
-
-    expect(
-      screen.getByText(
-        "As the selected home plan, revoking will close this application and it can't be undone.",
-        { exact: false },
-      ),
-    ).toBeInTheDocument();
   });
 
   describe("after revoking before a home plan is picked", () => {

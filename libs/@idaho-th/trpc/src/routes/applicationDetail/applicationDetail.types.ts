@@ -20,8 +20,8 @@ import type {
   ApplicationStatus,
   ApplicationSubStage,
   ClosedOutcome,
+  HomePlanInvestigationResult,
   HomePlanType,
-  ParoleCommissionDecision,
   Prisma,
   PrismaClient,
   ReleaseDecision,
@@ -32,6 +32,7 @@ import type {
   VisibleAlert,
 } from "~@idaho-th/shared";
 import type { EligibleProviderWithContactView } from "~@idaho-th/trpc/routes/housing-common/eligibleProvider.selects";
+import type { OpenInfoRequest } from "~@idaho-th/trpc/routes/messages/messages.types";
 
 import type { PRIVATE_CLOSED_OUTCOMES } from "./applicationDetail.mapper";
 import {
@@ -77,13 +78,13 @@ export type StaffApplicationDetail = ApplicationDetailCore & {
   homePlan: {
     type: HomePlanType;
     selectedProviderId: string | null;
-    releaseDecision: ReleaseDecision | null;
   } | null;
   providerApplications: { providerId: string }[];
   hasDuplicate: boolean;
   closedOutcome: ClosedOutcome | null;
   closedOutcomeNote: string | null;
-  paroleCommissionDecision: ParoleCommissionDecision | null;
+  releaseDecision: ReleaseDecision | null;
+  homePlanInvestigation: HomePlanInvestigationResult | null;
   alerts: VisibleAlert[];
 };
 
@@ -106,4 +107,6 @@ export type ProviderApplicationDetail = ApplicationDetailCore & {
   providerLocation: ProviderLocationCore;
   closedOutcome: ProviderVisibleClosedOutcome | null;
   alerts: VisibleAlert[];
+  /** The open info request with the caller's permissions on it. */
+  openInfoRequest: OpenInfoRequest | null;
 };

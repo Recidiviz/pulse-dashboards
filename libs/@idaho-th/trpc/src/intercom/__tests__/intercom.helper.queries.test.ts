@@ -15,7 +15,13 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import type { HousingProvider } from "~@idaho-th/prisma/client";
+import {
+  ApplicationStage,
+  ApplicationSubStage,
+  type HousingProvider,
+  type Prisma,
+} from "~@idaho-th/prisma/client";
+import { APPLICATION_RECENT_ACTIVITY_DAYS } from "~@idaho-th/shared";
 import {
   listEligibleProviderUserPage,
   listProviderUsersNeedingDigestPage,
@@ -26,6 +32,10 @@ import {
   setProviderUsersIntercomSyncBatch,
   setStaffIntercomSync,
 } from "~@idaho-th/trpc/intercom/intercom.helper";
+import {
+  buildClosedCaseDashboardVisibilityWhere,
+  subtractDays,
+} from "~@idaho-th/trpc/routes/housing-common/applicationRecordQuery";
 import {
   createHousingApplication,
   createHousingApplicationTimelineEvent,
@@ -52,6 +62,10 @@ const NOW = new Date("2026-09-01T18:00:00.000Z");
 const SENT_TODAY = new Date("2026-09-01T17:00:00.000Z");
 const SENT_BEFORE_TODAY = new Date("2026-08-30T17:00:00.000Z");
 
+// Either side of the 7-day dashboard window for closed cases, relative to NOW.
+const RECENT = subtractDays(NOW, 2);
+const OLD = subtractDays(NOW, 30);
+
 type ProviderUserOverrides = {
   email?: string;
   name?: string;
@@ -59,6 +73,7 @@ type ProviderUserOverrides = {
   digestEnabled?: boolean;
   lastDigestSentAt?: Date | null;
   intercomSyncedAt?: Date | null;
+  intercomExternalId?: string | null;
 };
 
 /** A person who can sign in to the portal, assigned to nothing yet. */
@@ -196,11 +211,23 @@ describe("listEligibleProviderUserPage", () => {
 
   it("filters to unsynced people when asked", async () => {
     const unsynced = await createProviderUser();
-    await createProviderUser({ intercomSyncedAt: NOW });
+    await createProviderUser({
+      intercomSyncedAt: NOW,
+      intercomExternalId: "ext-synced",
+    });
 
     await expect(
       listEligibleProviderUserPage(testPrismaClient, 100, undefined, true),
     ).resolves.toEqual([expect.objectContaining({ id: unsynced.id })]);
+  });
+
+  it("treats a person synced under the legacy id scheme as unsynced", async () => {
+    // Synced before the email-hash id: no external_id was ever stored.
+    const legacy = await createProviderUser({ intercomSyncedAt: NOW });
+
+    await expect(
+      listEligibleProviderUserPage(testPrismaClient, 100, undefined, true),
+    ).resolves.toEqual([expect.objectContaining({ id: legacy.id })]);
   });
 
   /**
@@ -234,6 +261,7 @@ describe("listEligibleProviderUserPage", () => {
         // eslint-disable-next-line no-await-in-loop
         await setProviderUserIntercomSync(testPrismaClient, row.id, {
           intercomContactId: `contact-${row.id}`,
+          intercomExternalId: `ext-${row.id}`,
         });
       }
       cursorId = page.at(-1)?.id;
@@ -411,6 +439,198 @@ describe("listProviderUsersNeedingDigestPage", () => {
     ]);
   });
 
+  describe("cases the provider was closed out of", () => {
+    function closeOut(
+      applicationId: string,
+      providerId: string,
+      subStage: ApplicationSubStage,
+    ) {
+      return testPrismaClient.providerHousingApplication.updateMany({
+        where: { applicationId, providerId },
+        data: { stage: ApplicationStage.CLOSED, subStage },
+      });
+    }
+
+    it.each([
+      ApplicationSubStage.CANCELED,
+      ApplicationSubStage.NOT_SELECTED,
+      ApplicationSubStage.DECLINED,
+      ApplicationSubStage.CONDITIONAL_APPROVAL_REVOKED,
+    ])(
+      "does not count unread activity on a case closed as %s",
+      async (subStage) => {
+        const { housingProvider, applicationId } =
+          await seedPersonNeedingDigest();
+        await closeOut(applicationId, housingProvider.id, subStage);
+
+        await expect(digestPage()).resolves.toEqual([]);
+      },
+    );
+
+    it("still returns the person when another case at the organization is open", async () => {
+      const { user, housingProvider, applicationId } =
+        await seedPersonNeedingDigest();
+      await closeOut(
+        applicationId,
+        housingProvider.id,
+        ApplicationSubStage.CANCELED,
+      );
+
+      const openApplication = await createHousingApplication(testPrismaClient);
+      const location = await createHousingProviderLocation(testPrismaClient, {
+        providerId: housingProvider.id,
+      });
+      await createProviderHousingApplication(testPrismaClient, {
+        applicationId: openApplication.id,
+        providerId: housingProvider.id,
+        providerLocationId: location.id,
+      });
+      await createHousingApplicationTimelineEvent(testPrismaClient, {
+        applicationId: openApplication.id,
+        createdAt: EVENT_AT,
+      });
+
+      await expect(digestPage()).resolves.toEqual([
+        expect.objectContaining({ id: user.id }),
+      ]);
+    });
+
+    it("still returns a person closed out at one organization but active at another", async () => {
+      const { user, housingProvider, applicationId } =
+        await seedPersonNeedingDigest();
+      await closeOut(
+        applicationId,
+        housingProvider.id,
+        ApplicationSubStage.NOT_SELECTED,
+      );
+      const activeOrganization = await seedHousingProviderWithActivity();
+      await assign(user.id, activeOrganization.housingProvider);
+
+      await expect(digestPage()).resolves.toEqual([
+        expect.objectContaining({ id: user.id }),
+      ]);
+    });
+
+    it("excludes a person closed out at every organization they manage", async () => {
+      const { user, housingProvider, applicationId } =
+        await seedPersonNeedingDigest();
+      await closeOut(
+        applicationId,
+        housingProvider.id,
+        ApplicationSubStage.NOT_SELECTED,
+      );
+      const second = await seedHousingProviderWithActivity();
+      await assign(user.id, second.housingProvider);
+      await closeOut(
+        second.applicationId,
+        second.housingProvider.id,
+        ApplicationSubStage.CANCELED,
+      );
+
+      await expect(digestPage()).resolves.toEqual([]);
+    });
+
+    it("still returns the person when the provider won the case (CLOSED / SELECTED)", async () => {
+      const { user, housingProvider, applicationId } =
+        await seedPersonNeedingDigest();
+      await closeOut(
+        applicationId,
+        housingProvider.id,
+        ApplicationSubStage.SELECTED,
+      );
+
+      await expect(digestPage()).resolves.toEqual([
+        expect.objectContaining({ id: user.id }),
+      ]);
+    });
+  });
+
+  describe("closed cases outside the dashboard window", () => {
+    async function seedClosedCase({
+      stage,
+      subStage,
+      updatedAt,
+      expectedReleaseDate = null,
+    }: {
+      stage: ApplicationStage;
+      subStage: ApplicationSubStage;
+      updatedAt: Date;
+      expectedReleaseDate?: Date | null;
+    }) {
+      const seeded = await seedPersonNeedingDigest();
+      await testPrismaClient.housingApplication.update({
+        where: { id: seeded.applicationId },
+        data: { expectedReleaseDate },
+      });
+      await testPrismaClient.providerHousingApplication.updateMany({
+        where: {
+          applicationId: seeded.applicationId,
+          providerId: seeded.housingProvider.id,
+        },
+        data: { stage, subStage, updatedAt },
+      });
+      return seeded;
+    }
+
+    it("returns a person for a CLOSED / SELECTED case updated within 7 days", async () => {
+      const { user } = await seedClosedCase({
+        stage: ApplicationStage.CLOSED,
+        subStage: ApplicationSubStage.SELECTED,
+        updatedAt: RECENT,
+      });
+
+      await expect(digestPage()).resolves.toEqual([
+        expect.objectContaining({ id: user.id }),
+      ]);
+    });
+
+    it("excludes a person for a CLOSED / SELECTED case updated over 7 days ago", async () => {
+      await seedClosedCase({
+        stage: ApplicationStage.CLOSED,
+        subStage: ApplicationSubStage.SELECTED,
+        updatedAt: OLD,
+      });
+
+      await expect(digestPage()).resolves.toEqual([]);
+    });
+
+    it("returns a person for a CLOSED / RELEASED case whose release date is within 7 days", async () => {
+      const { user } = await seedClosedCase({
+        stage: ApplicationStage.CLOSED,
+        subStage: ApplicationSubStage.RELEASED,
+        updatedAt: OLD,
+        expectedReleaseDate: RECENT,
+      });
+
+      await expect(digestPage()).resolves.toEqual([
+        expect.objectContaining({ id: user.id }),
+      ]);
+    });
+
+    it("excludes a person for a CLOSED / RELEASED case whose release date is over 7 days ago", async () => {
+      await seedClosedCase({
+        stage: ApplicationStage.CLOSED,
+        subStage: ApplicationSubStage.RELEASED,
+        updatedAt: OLD,
+        expectedReleaseDate: OLD,
+      });
+
+      await expect(digestPage()).resolves.toEqual([]);
+    });
+
+    it("applies the window only to closed cases", async () => {
+      const { user } = await seedClosedCase({
+        stage: ApplicationStage.APPLICATION,
+        subStage: ApplicationSubStage.PROVIDER_REVIEW,
+        updatedAt: OLD,
+      });
+
+      await expect(digestPage()).resolves.toEqual([
+        expect.objectContaining({ id: user.id }),
+      ]);
+    });
+  });
+
   // The split keeps the two audiences apart: a case manager opening the
   // timeline writes staff read state only, and must not silence the provider.
   it("is unaffected by a staff member's read of the same timeline", async () => {
@@ -533,6 +753,249 @@ describe("listStaffNeedingDigestPage", () => {
 
     expect(second[0]?.id).not.toBe(first[0]?.id);
   });
+
+  describe("closed cases outside the dashboard window", () => {
+    const staffPage = () =>
+      listStaffNeedingDigestPage(testPrismaClient, 50, undefined, NOW);
+
+    async function seedStaffCase({
+      stage,
+      subStage,
+      updatedAt,
+      expectedReleaseDate = null,
+    }: {
+      stage: ApplicationStage;
+      subStage: ApplicationSubStage;
+      updatedAt: Date;
+      expectedReleaseDate?: Date | null;
+    }) {
+      const seeded = await seedStaffNeedingDigest();
+      await testPrismaClient.housingApplication.update({
+        where: { id: seeded.applicationId },
+        data: { expectedReleaseDate },
+      });
+      await testPrismaClient.staffHousingApplication.updateMany({
+        where: { applicationId: seeded.applicationId },
+        data: { stage, subStage, updatedAt },
+      });
+      return seeded;
+    }
+
+    it("returns a staff member for an open case", async () => {
+      const { staff } = await seedStaffCase({
+        stage: ApplicationStage.APPLICATION,
+        subStage: ApplicationSubStage.PROVIDER_REVIEW,
+        updatedAt: OLD,
+      });
+
+      await expect(staffPage()).resolves.toEqual([
+        expect.objectContaining({ id: staff.id }),
+      ]);
+    });
+
+    it("returns a staff member for a CLOSED case updated within 7 days", async () => {
+      const { staff } = await seedStaffCase({
+        stage: ApplicationStage.CLOSED,
+        subStage: ApplicationSubStage.SELECTED,
+        updatedAt: RECENT,
+      });
+
+      await expect(staffPage()).resolves.toEqual([
+        expect.objectContaining({ id: staff.id }),
+      ]);
+    });
+
+    it("excludes a staff member for a CLOSED case updated over 7 days ago", async () => {
+      await seedStaffCase({
+        stage: ApplicationStage.CLOSED,
+        subStage: ApplicationSubStage.SELECTED,
+        updatedAt: OLD,
+      });
+
+      await expect(staffPage()).resolves.toEqual([]);
+    });
+
+    it("returns a staff member for a CLOSED / RELEASED case whose release date is within 7 days", async () => {
+      const { staff } = await seedStaffCase({
+        stage: ApplicationStage.CLOSED,
+        subStage: ApplicationSubStage.RELEASED,
+        updatedAt: OLD,
+        expectedReleaseDate: RECENT,
+      });
+
+      await expect(staffPage()).resolves.toEqual([
+        expect.objectContaining({ id: staff.id }),
+      ]);
+    });
+
+    it("excludes a staff member for a CLOSED / RELEASED case whose release date is over 7 days ago", async () => {
+      await seedStaffCase({
+        stage: ApplicationStage.CLOSED,
+        subStage: ApplicationSubStage.RELEASED,
+        updatedAt: OLD,
+        expectedReleaseDate: OLD,
+      });
+
+      await expect(staffPage()).resolves.toEqual([]);
+    });
+  });
+});
+
+/**
+ * The digest's closed-case window is a raw-SQL copy of the dashboard's Prisma
+ * rule. Every case runs through both at the boundary, so the two cannot drift
+ * apart unnoticed.
+ */
+describe("closed-case window parity with the dashboard", () => {
+  const visibilityStart = subtractDays(NOW, APPLICATION_RECENT_ACTIVITY_DAYS);
+  const justBefore = new Date(visibilityStart.getTime() - 1);
+  const justAfter = new Date(visibilityStart.getTime() + 1);
+  const dashboardWindow = buildClosedCaseDashboardVisibilityWhere(NOW);
+
+  type WindowCase = {
+    name: string;
+    stage: ApplicationStage;
+    subStage: ApplicationSubStage;
+    updatedAt: Date;
+    expectedReleaseDate: Date | null;
+    onDashboard: boolean;
+  };
+
+  const closed = (
+    name: string,
+    updatedAt: Date,
+    onDashboard: boolean,
+  ): WindowCase => ({
+    name,
+    stage: ApplicationStage.CLOSED,
+    subStage: ApplicationSubStage.SELECTED,
+    updatedAt,
+    expectedReleaseDate: null,
+    onDashboard,
+  });
+  const released = (
+    name: string,
+    expectedReleaseDate: Date | null,
+    onDashboard: boolean,
+  ): WindowCase => ({
+    name,
+    stage: ApplicationStage.CLOSED,
+    subStage: ApplicationSubStage.RELEASED,
+    updatedAt: OLD,
+    expectedReleaseDate,
+    onDashboard,
+  });
+
+  const CASES: WindowCase[] = [
+    closed("closed, updated just before the window", justBefore, false),
+    closed(
+      "closed, updated exactly at the window start",
+      visibilityStart,
+      true,
+    ),
+    closed("closed, updated just after the window start", justAfter, true),
+    released(
+      "released, release date just before the window",
+      justBefore,
+      false,
+    ),
+    released(
+      "released, release date exactly at the window start",
+      visibilityStart,
+      true,
+    ),
+    released(
+      "released, release date just after the window start",
+      justAfter,
+      true,
+    ),
+    released("released, no release date", null, false),
+    {
+      name: "open, last updated long ago",
+      stage: ApplicationStage.APPLICATION,
+      subStage: ApplicationSubStage.PROVIDER_REVIEW,
+      updatedAt: OLD,
+      expectedReleaseDate: null,
+      onDashboard: true,
+    },
+  ];
+
+  it.each(CASES)(
+    "staff: $name",
+    async ({
+      stage,
+      subStage,
+      updatedAt,
+      expectedReleaseDate,
+      onDashboard,
+    }) => {
+      const { staff, applicationId } = await seedStaffNeedingDigest();
+      await testPrismaClient.housingApplication.update({
+        where: { id: applicationId },
+        data: { expectedReleaseDate },
+      });
+      await testPrismaClient.staffHousingApplication.updateMany({
+        where: { applicationId },
+        data: { stage, subStage, updatedAt },
+      });
+
+      const dashboardRows =
+        await testPrismaClient.staffHousingApplication.count({
+          where: {
+            AND: [
+              { applicationId },
+              dashboardWindow as Prisma.StaffHousingApplicationWhereInput,
+            ],
+          },
+        });
+      const digest = await listStaffNeedingDigestPage(
+        testPrismaClient,
+        50,
+        undefined,
+        NOW,
+      );
+
+      expect(dashboardRows > 0).toBe(onDashboard);
+      expect(digest.some((row) => row.id === staff.id)).toBe(onDashboard);
+    },
+  );
+
+  it.each(CASES)(
+    "provider: $name",
+    async ({
+      stage,
+      subStage,
+      updatedAt,
+      expectedReleaseDate,
+      onDashboard,
+    }) => {
+      const { user, housingProvider, applicationId } =
+        await seedPersonNeedingDigest();
+      await testPrismaClient.housingApplication.update({
+        where: { id: applicationId },
+        data: { expectedReleaseDate },
+      });
+      const record = { applicationId, providerId: housingProvider.id };
+      await testPrismaClient.providerHousingApplication.updateMany({
+        where: record,
+        data: { stage, subStage, updatedAt },
+      });
+
+      const dashboardRows =
+        await testPrismaClient.providerHousingApplication.count({
+          where: {
+            AND: [
+              record,
+              dashboardWindow as Prisma.ProviderHousingApplicationWhereInput,
+            ],
+          },
+        });
+      const digest = await digestPage();
+
+      expect(dashboardRows > 0).toBe(onDashboard);
+      expect(digest.some((row) => row.id === user.id)).toBe(onDashboard);
+    },
+  );
 });
 
 describe("sync and digest mutators", () => {
@@ -542,7 +1005,13 @@ describe("sync and digest mutators", () => {
 
     await setProviderUsersIntercomSyncBatch(
       testPrismaClient,
-      [{ providerUserId: target.id, intercomContactId: "contact-1" }],
+      [
+        {
+          providerUserId: target.id,
+          intercomContactId: "contact-1",
+          intercomExternalId: "ext-1",
+        },
+      ],
       NOW,
     );
 
@@ -583,8 +1052,16 @@ describe("sync and digest mutators", () => {
     await setProviderUsersIntercomSyncBatch(
       testPrismaClient,
       [
-        { providerUserId: first.id, intercomContactId: "contact-a" },
-        { providerUserId: second.id, intercomContactId: "contact-b" },
+        {
+          providerUserId: first.id,
+          intercomContactId: "contact-a",
+          intercomExternalId: "ext-a",
+        },
+        {
+          providerUserId: second.id,
+          intercomContactId: "contact-b",
+          intercomExternalId: "ext-b",
+        },
       ],
       NOW,
     );
@@ -592,12 +1069,20 @@ describe("sync and digest mutators", () => {
     await expect(
       testPrismaClient.housingProviderUser.findMany({
         where: { id: { in: [first.id, second.id] } },
-        select: { id: true, intercomContactId: true },
+        select: { id: true, intercomContactId: true, intercomExternalId: true },
         orderBy: { intercomContactId: "asc" },
       }),
     ).resolves.toEqual([
-      { id: first.id, intercomContactId: "contact-a" },
-      { id: second.id, intercomContactId: "contact-b" },
+      {
+        id: first.id,
+        intercomContactId: "contact-a",
+        intercomExternalId: "ext-a",
+      },
+      {
+        id: second.id,
+        intercomContactId: "contact-b",
+        intercomExternalId: "ext-b",
+      },
     ]);
   });
 
@@ -655,14 +1140,20 @@ describe("sync and digest mutators", () => {
 
       await setProviderUserIntercomSync(testPrismaClient, person.id, {
         intercomContactId: "contact-1",
+        intercomExternalId: "ext-1",
         ...(intercomSyncedAt ? { intercomSyncedAt } : {}),
       });
 
       const row = await testPrismaClient.housingProviderUser.findUnique({
         where: { id: person.id },
-        select: { intercomContactId: true, intercomSyncedAt: true },
+        select: {
+          intercomContactId: true,
+          intercomExternalId: true,
+          intercomSyncedAt: true,
+        },
       });
       expect(row?.intercomContactId).toBe("contact-1");
+      expect(row?.intercomExternalId).toBe("ext-1");
       expect(row?.intercomSyncedAt).toBeInstanceOf(Date);
     },
   );
@@ -679,14 +1170,20 @@ describe("sync and digest mutators", () => {
 
       await setStaffIntercomSync(testPrismaClient, staff.id, {
         intercomContactId: "contact-1",
+        intercomExternalId: "ext-1",
         ...(intercomSyncedAt ? { intercomSyncedAt } : {}),
       });
 
       const row = await testPrismaClient.housingStaff.findUnique({
         where: { id: staff.id },
-        select: { intercomContactId: true, intercomSyncedAt: true },
+        select: {
+          intercomContactId: true,
+          intercomExternalId: true,
+          intercomSyncedAt: true,
+        },
       });
       expect(row?.intercomContactId).toBe("contact-1");
+      expect(row?.intercomExternalId).toBe("ext-1");
       expect(row?.intercomSyncedAt).toBeInstanceOf(Date);
     },
   );

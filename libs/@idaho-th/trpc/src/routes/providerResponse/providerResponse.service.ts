@@ -63,13 +63,17 @@ import {
   type ProviderResponseTransactionClient,
 } from "./providerResponse.types";
 
-/** Responses that open a thread whose first message is the provider's text. */
+/**
+ * Responses that open a typed thread whose first message is the provider's
+ * text. A Decline without a reason opens no thread.
+ */
 const THREAD_TYPE_BY_RESPONSE: Partial<
   Record<ProviderResponseType, ThreadType>
 > = {
   [PROVIDER_RESPONSE_TYPE.INFO_NEEDED]: ThreadType.INFO_REQUEST,
   [PROVIDER_RESPONSE_TYPE.REVOKE_CONDITIONAL_APPROVAL]:
     ThreadType.CONDITIONAL_APPROVAL_REVOKED,
+  [PROVIDER_RESPONSE_TYPE.DECLINE]: ThreadType.DECLINED,
 };
 
 function computeProviderResponseState(
@@ -101,14 +105,30 @@ function computeProviderResponseState(
 }
 
 /**
- * The message and pre-generated thread id for a response that opens a thread.
- * The id is generated here, not read back after the write, so the timeline
- * event can reference the thread before the case is closed.
+ * The message and pre-generated ids for a response that writes one. The ids
+ * are generated here, not read back after the write, so the timeline event can
+ * reference them before the case is closed.
  */
 function buildProviderResponseSideEffects(
   response: ProviderResponseType,
   message?: string,
 ): ProviderResponseSideEffectResult {
+  if (response === PROVIDER_RESPONSE_TYPE.REVOKE_CONDITIONAL_APPROVAL) {
+    // Required: the revoke reason is the thread's opening message, and the
+    // timeline event points at that message.
+    return {
+      message: requireResponseMessage(message),
+      threadId: generateUuid(),
+      messageId: generateUuid(),
+    };
+  }
+  if (response === PROVIDER_RESPONSE_TYPE.DECLINE) {
+    // Optional: a decline without a reason is still a decline.
+    const reason = message?.trim();
+    return reason
+      ? { message: reason, threadId: generateUuid(), messageId: generateUuid() }
+      : {};
+  }
   if (THREAD_TYPE_BY_RESPONSE[response] == null) {
     return {};
   }
@@ -128,7 +148,7 @@ function closeOpenThreads(types: ThreadType[], keepThreadId?: string) {
   };
 }
 
-// Revoke threads stay OPEN while the revoke is the provider's current
+// Revoke and decline threads stay OPEN while the revoke is the provider's current
 // decision, and close the moment they pick any other response.
 function buildThreadWrites(
   response: ProviderResponseType,
@@ -136,10 +156,11 @@ function buildThreadWrites(
   providerPseudonymizedId: string,
 ) {
   const threadType = THREAD_TYPE_BY_RESPONSE[response];
-  if (threadType == null) {
+  if (threadType == null || sideEffects.threadId == null) {
     return closeOpenThreads([
       ThreadType.INFO_REQUEST,
       ThreadType.CONDITIONAL_APPROVAL_REVOKED,
+      ThreadType.DECLINED,
     ]);
   }
 
@@ -150,6 +171,8 @@ function buildThreadWrites(
       status: ThreadStatus.OPEN,
       messages: {
         create: {
+          // Revoke/decline: the id the timeline event already points at.
+          id: sideEffects.messageId,
           senderType: MessageSenderType.PROVIDER,
           senderPseudonymizedId: providerPseudonymizedId,
           body: sideEffects.message ?? "",
@@ -159,7 +182,13 @@ function buildThreadWrites(
     // Prisma runs the nested create before updateMany, so the new thread
     // must be excluded or it is closed in the same write.
     ...closeOpenThreads(
-      [ThreadType.CONDITIONAL_APPROVAL_REVOKED],
+      response === PROVIDER_RESPONSE_TYPE.DECLINE
+        ? [
+            ThreadType.INFO_REQUEST,
+            ThreadType.CONDITIONAL_APPROVAL_REVOKED,
+            ThreadType.DECLINED,
+          ]
+        : [ThreadType.CONDITIONAL_APPROVAL_REVOKED],
       sideEffects.threadId,
     ),
   };
@@ -243,26 +272,32 @@ function requireThreadIdForTimelineEvent(
   return sideEffects.threadId;
 }
 
-function providerNamedTimelineEvent(
-  base: ProviderResponseTimelineEventBase,
-  type:
-    | typeof TimelineEventType.PROVIDER_CONDITIONALLY_APPROVED
-    | typeof TimelineEventType.PROVIDER_DECLINED,
-): RecordTimelineEventArgs {
-  return { ...base, type };
+function requireMessageIdForTimelineEvent(
+  sideEffects: ProviderResponseSideEffectResult,
+): string {
+  if (sideEffects.messageId == null) {
+    throw new TRPCError({
+      code: "INTERNAL_SERVER_ERROR",
+      message: "Missing message id for timeline event",
+    });
+  }
+  return sideEffects.messageId;
 }
 
 const PROVIDER_RESPONSE_TIMELINE_EVENT_BUILDERS: Record<
   ProviderResponseType,
   ProviderResponseTimelineEventBuilder
 > = {
-  [PROVIDER_RESPONSE_TYPE.CONDITIONALLY_APPROVE]: (base) =>
-    providerNamedTimelineEvent(
-      base,
-      TimelineEventType.PROVIDER_CONDITIONALLY_APPROVED,
-    ),
-  [PROVIDER_RESPONSE_TYPE.DECLINE]: (base) =>
-    providerNamedTimelineEvent(base, TimelineEventType.PROVIDER_DECLINED),
+  [PROVIDER_RESPONSE_TYPE.CONDITIONALLY_APPROVE]: (base) => ({
+    ...base,
+    type: TimelineEventType.PROVIDER_CONDITIONALLY_APPROVED,
+  }),
+  // The reason is optional, so only a decline with one links to a message.
+  [PROVIDER_RESPONSE_TYPE.DECLINE]: (base, sideEffects) => ({
+    ...base,
+    type: TimelineEventType.PROVIDER_DECLINED,
+    messageId: sideEffects.messageId,
+  }),
   [PROVIDER_RESPONSE_TYPE.INFO_NEEDED]: (base, sideEffects) => ({
     ...base,
     type: TimelineEventType.PROVIDER_REQUESTED_INFO,
@@ -274,7 +309,7 @@ const PROVIDER_RESPONSE_TIMELINE_EVENT_BUILDERS: Record<
   ) => ({
     ...base,
     type: TimelineEventType.PROVIDER_REVOKED_CONDITIONAL_APPROVAL,
-    threadId: requireThreadIdForTimelineEvent(sideEffects),
+    messageId: requireMessageIdForTimelineEvent(sideEffects),
   }),
 };
 

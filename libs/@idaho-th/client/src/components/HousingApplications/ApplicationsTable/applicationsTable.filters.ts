@@ -48,7 +48,7 @@ export const STATUS_FILTER_OPTIONS = [
   "Waiting on P&P",
   "Awaiting Release",
   "Action Needed",
-  "Ready",
+  "Done",
 ] as const;
 
 export const STAFF_STATUS_FILTER_OPTIONS: readonly StatusFilterOption[] = [
@@ -57,13 +57,13 @@ export const STAFF_STATUS_FILTER_OPTIONS: readonly StatusFilterOption[] = [
   "Waiting on P&P",
   "Awaiting Release",
   "Action Needed",
-  "Ready",
+  "Done",
 ];
 
 export const PROVIDER_STATUS_FILTER_OPTIONS: readonly StatusFilterOption[] = [
   "Waiting On",
   "Action Needed",
-  "Ready",
+  "Done",
   "Awaiting Release",
 ];
 
@@ -86,13 +86,13 @@ const STAFF_STATUS_FILTER_TO_VALUES: StatusFilterValueMap = {
   "Waiting on P&P": ["WAITING_ON_PP"],
   "Awaiting Release": ["AWAITING_RELEASE"],
   "Action Needed": ["ACTION_NEEDED"],
-  Ready: ["DONE"],
+  Done: ["DONE"],
 };
 
 const PROVIDER_STATUS_FILTER_TO_VALUES: StatusFilterValueMap = {
   "Waiting On": ["WAITING"],
   "Action Needed": ["ACTION_NEEDED"],
-  Ready: ["DONE"],
+  Done: ["DONE"],
   "Awaiting Release": ["AWAITING_RELEASE"],
 };
 

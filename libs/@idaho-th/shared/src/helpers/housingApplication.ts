@@ -19,6 +19,10 @@ import {
   GENDER_OPTIONS,
   MEDICAL_ACCOMMODATIONS_OPTIONS,
 } from "~@idaho-th/shared/constants/housingApplication.options";
+import {
+  APPLICATION_SUB_STAGE,
+  type ApplicationSubStage,
+} from "~@idaho-th/shared/constants/housingApplication.record";
 
 /**
  * TODO: drop the null/unknown -> Termer/PV fallback once every row has a valid Q6.
@@ -93,4 +97,26 @@ export function buildMedicalAccommodationSelections(
   if (opts.ongoingMedicalMhTreatment === true)
     push("Ongoing Medical/MH Treatment");
   return out;
+}
+
+/**
+ * Sub-stages of a provider that has left the case: it declined, revoked, or
+ * was passed over by a home plan. A removed provider has no row at all.
+ */
+const INACTIVE_PROVIDER_SUB_STAGES = new Set<ApplicationSubStage>([
+  APPLICATION_SUB_STAGE.DECLINED,
+  APPLICATION_SUB_STAGE.CONDITIONAL_APPROVAL_REVOKED,
+  APPLICATION_SUB_STAGE.NOT_SELECTED,
+  APPLICATION_SUB_STAGE.CANCELED,
+]);
+
+/**
+ * Whether a provider still takes part in the case, and so is told about it
+ * (e.g. a release date change). Shared so the server's broadcast recipients
+ * and the client's choice of Messages view can't disagree.
+ */
+export function isActiveProviderSubStage(
+  subStage: ApplicationSubStage,
+): boolean {
+  return !INACTIVE_PROVIDER_SUB_STAGES.has(subStage);
 }

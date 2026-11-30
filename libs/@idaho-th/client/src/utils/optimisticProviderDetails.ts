@@ -151,6 +151,9 @@ export function createOptimisticLocationUpdate(
                   ...(variables.faithBased !== undefined && {
                     faithBased: variables.faithBased,
                   }),
+                  ...(variables.contactPhone !== undefined && {
+                    contactPhone: variables.contactPhone || null,
+                  }),
                 }
               : location,
           ),

@@ -18,15 +18,17 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 
 import type { ProviderHousingApplication } from "~@idaho-th/client/interfaces/common";
-import { APPLICATION_SUB_STAGE } from "~@idaho-th/shared";
+import { APPLICATION_SUB_STAGE, USER_ROLE } from "~@idaho-th/shared";
 
 import { ProviderDetailView } from "../ProviderDetailView";
 
 vi.mock("~@idaho-th/client/datastores/IdahoTHStoreContext", () => ({
   useIdahoTHStore: () => ({
-    rootStore: { userStore: { user: { role: "STAFF", nickname: "Tester" } } },
+    rootStore: {
+      userStore: { user: { role: USER_ROLE.STAFF, nickname: "Tester" } },
+    },
   }),
-  useUserStore: () => ({ user: { role: "STAFF", nickname: "Tester" } }),
+  useUserStore: () => ({ user: { role: USER_ROLE.STAFF, nickname: "Tester" } }),
   useHousingApplicationsStore: () => ({ currentApplicationId: "app-1" }),
 }));
 
@@ -58,7 +60,7 @@ const RESPONSE: ProviderHousingApplication = {
     populationsServed: null,
     addressUsedForPPInvestigation: false,
   },
-  infoRequests: [],
+  openInfoRequest: null,
   contact: {
     contactName: "Jane Doe",
     email: "jane.doe@example.com",
@@ -90,5 +92,31 @@ describe("ProviderDetailView Location section", () => {
     expect(screen.queryByText("Boise, ID 83702")).not.toBeInTheDocument();
     expect(screen.getByText("District")).toBeInTheDocument();
     expect(screen.getByText("District 1")).toBeInTheDocument();
+  });
+});
+
+describe("ProviderDetailView info requests", () => {
+  it("no longer shows the Requests for Info panel; questions live in Messages", () => {
+    render(
+      <ProviderDetailView
+        provider={{
+          ...RESPONSE,
+          subStage: APPLICATION_SUB_STAGE.INFO_NEEDED,
+          openInfoRequest: {
+            id: "info-request-1",
+            body: "Please share the medication list.",
+            createdAt: new Date("2026-06-12T00:00:00.000Z"),
+            canReply: true,
+            canEdit: false,
+          },
+        }}
+        onBack={noop}
+      />,
+    );
+
+    expect(screen.queryByText("Requests for Info")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Please share the medication list."),
+    ).not.toBeInTheDocument();
   });
 });

@@ -20,7 +20,6 @@ import { TRPCError } from "@trpc/server";
 import {
   ApplicationStage,
   ApplicationSubStage,
-  HomePlanInvestigationResult,
   HomePlanType,
   ReleaseTaskType,
   TaskCompletedByRole,
@@ -35,17 +34,13 @@ import {
   assertStaffCaseModifiable,
   HOUSING_APPLICATION_NOT_FOUND,
 } from "~@idaho-th/trpc/routes/housing-common/housingApplication.errors";
-import {
-  buildApplicationWhereForProvider,
-  isRiderFormData,
-} from "~@idaho-th/trpc/routes/housing-common/housingApplication.helpers";
+import { buildApplicationWhereForProvider } from "~@idaho-th/trpc/routes/housing-common/housingApplication.helpers";
 
 import {
   ACCEPT_HOME_PLAN_APPLICATION_SELECT,
   HOME_PLAN_SELECT,
   providerHomePlanApplicationSelect,
   providerToggleReleaseTaskApplicationSelect,
-  SET_HOME_PLAN_APPROVALS_APPLICATION_SELECT,
   STAFF_HOME_PLAN_APPLICATION_SELECT,
   STAFF_TOGGLE_RELEASE_TASK_APPLICATION_SELECT,
 } from "./homePlan.selects";
@@ -53,16 +48,12 @@ import type {
   AcceptHomePlanApplicationRow,
   AcceptHomePlanApplicationRowWithStaff,
   AcceptProviderHomePlanTarget,
-  ApprovalsDecisions,
   DbClient,
   HomePlanRow,
   ProviderHomePlanViewRow,
   ProviderHomePlanViewRowWithStaff,
   ProviderToggleReleaseTaskRow,
   ProviderToggleReleaseTaskRowWithStaff,
-  SetApprovalsInput,
-  SetHomePlanApprovalsApplicationRow,
-  SetHomePlanApprovalsApplicationRowWithStaff,
   StaffHomePlanViewRow,
   StaffHomePlanViewRowWithStaff,
   StaffToggleReleaseTaskRow,
@@ -90,12 +81,6 @@ export const HOME_PLAN_BAD_REQUEST = {
     "Provider must conditionally approve before being accepted as the home plan",
   PROVIDER_NOT_ON_APPLICATION:
     "Provider is not associated with this housing application",
-  APPROVALS_NOT_IN_PROGRESS:
-    "Approvals can only be recorded during the Approvals stage",
-  RELEASE_DECISION_RIDER_ONLY:
-    "A release decision can only be recorded for a Rider",
-  INVESTIGATION_NOT_APPLICABLE_NOT_ALLOWED:
-    "A Rider's home plan investigation must be approved or rejected",
   RELEASE_TASKS_NOT_ACTIVE:
     "Release tasks are only available during the Release stage",
   RELEASE_TASK_NOT_OWNED: "You cannot update this release task",
@@ -145,28 +130,6 @@ export async function findStaffHomePlan(
   });
 }
 
-export async function findStaffApprovalsHomePlan(
-  client: DbClient,
-  applicationId: string,
-  staffPseudonymizedId: string,
-): Promise<SetHomePlanApprovalsApplicationRow | null> {
-  return client.housingApplication.findFirst({
-    where: {
-      id: applicationId,
-      staffApplication: { staffPseudonymizedId },
-    },
-    select: SET_HOME_PLAN_APPROVALS_APPLICATION_SELECT,
-  });
-}
-
-export function requireStaffApprovalsHomePlan(
-  context: SetHomePlanApprovalsApplicationRow | null,
-): asserts context is SetHomePlanApprovalsApplicationRowWithStaff {
-  if (context == null || context.staffApplication == null) {
-    throwHomePlanNotFound(HOME_PLAN_NOT_FOUND.STAFF_APPLICATION);
-  }
-}
-
 export function resolveSetManualAddressHomePlan(
   context: StaffHomePlanViewRowWithStaff,
 ): void {
@@ -175,68 +138,6 @@ export function resolveSetManualAddressHomePlan(
   }
 
   assertStaffCaseModifiable(context.staffApplication.stage);
-}
-
-/**
- * Being in the Approvals stage is the only gate: a CM must be able to correct
- * one decision while the case waits on the other. Once the case leaves the
- * stage the decisions are frozen, because the stage no longer matches.
- */
-export function resolveSetApprovalsHomePlan(
-  context: SetHomePlanApprovalsApplicationRowWithStaff,
-  input: Pick<SetApprovalsInput, "releaseDecision" | "homePlanInvestigation">,
-): {
-  selectedProviderApplicationId: string | null;
-  persisted: ApprovalsDecisions;
-  isRider: boolean;
-} {
-  if (context.homePlan == null) {
-    throwHomePlanNotFound(HOME_PLAN_NOT_FOUND.HOME_PLAN);
-  }
-
-  if (context.staffApplication.stage !== ApplicationStage.APPROVALS) {
-    throwHomePlanBadRequest(HOME_PLAN_BAD_REQUEST.APPROVALS_NOT_IN_PROGRESS);
-  }
-
-  const isRider = isRiderFormData(context.formData);
-
-  if (!isRider && input.releaseDecision != null) {
-    throwHomePlanBadRequest(HOME_PLAN_BAD_REQUEST.RELEASE_DECISION_RIDER_ONLY);
-  }
-
-  if (
-    isRider &&
-    input.homePlanInvestigation === HomePlanInvestigationResult.NOT_APPLICABLE
-  ) {
-    throwHomePlanBadRequest(
-      HOME_PLAN_BAD_REQUEST.INVESTIGATION_NOT_APPLICABLE_NOT_ALLOWED,
-    );
-  }
-
-  const persisted: ApprovalsDecisions = {
-    paroleCommissionDecision: context.staffApplication.paroleCommissionDecision,
-    releaseDecision: context.homePlan.releaseDecision,
-    homePlanInvestigation: context.homePlan.homePlanInvestigation,
-  };
-
-  const selectedProviderId = context.homePlan.selectedProviderId;
-  if (selectedProviderId == null) {
-    return { selectedProviderApplicationId: null, persisted, isRider };
-  }
-
-  const selectedProviderApplication = context.providerApplications.find(
-    (row) => row.providerId === selectedProviderId,
-  );
-  assertHomePlanValid(
-    selectedProviderApplication,
-    HOME_PLAN_BAD_REQUEST.SELECTED_PROVIDER_NOT_ON_APPLICATION,
-  );
-
-  return {
-    selectedProviderApplicationId: selectedProviderApplication.id,
-    persisted,
-    isRider,
-  };
 }
 
 type ToggleReleaseTaskHomePlanData = {

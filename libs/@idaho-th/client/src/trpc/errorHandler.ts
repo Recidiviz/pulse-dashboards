@@ -25,7 +25,7 @@ import {
 } from "~@idaho-th/shared";
 
 import type { HousingProviderStore } from "../datastores/HousingProviderStore";
-import { toastError } from "../utils/errors/toast";
+import { toastError } from "../utils/toasts";
 import { trpc } from "./client";
 
 const FALLBACK_MESSAGE = "An error occurred";

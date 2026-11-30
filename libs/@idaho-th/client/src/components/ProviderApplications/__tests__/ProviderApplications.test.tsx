@@ -24,6 +24,7 @@ import { ProviderApplications } from "../ProviderApplications";
 const testDoubles = vi.hoisted(() => ({
   setCurrentApplicationId: vi.fn(),
   setInitialTab: vi.fn(),
+  openMessages: vi.fn(),
   openHousingProviderSelection: vi.fn(),
 }));
 
@@ -58,6 +59,7 @@ vi.mock(
     ApplicationsTable: ({
       applications,
       onClick,
+      onNewMessageClick,
       pagination,
     }: {
       applications: Array<{
@@ -72,6 +74,12 @@ vi.mock(
         id: string;
         status: string;
       }) => void;
+      onNewMessageClick?: (application: {
+        clientName: string;
+        formData: { idocNumber?: string };
+        id: string;
+        status: string;
+      }) => void;
       pagination: { totalCount: number };
     }) => (
       <div>
@@ -80,6 +88,12 @@ vi.mock(
           <div key={application.clientName}>
             <button type="button" onClick={() => onClick?.(application)}>
               {application.clientName}
+            </button>
+            <button
+              type="button"
+              onClick={() => onNewMessageClick?.(application)}
+            >
+              New Message
             </button>
             <div>
               {application.status === "ACTION_NEEDED"
@@ -125,6 +139,7 @@ vi.mock("../../../datastores/IdahoTHStoreContext", () => ({
   }),
   usePreviewModalStore: () => ({
     setInitialTab: testDoubles.setInitialTab,
+    openMessages: testDoubles.openMessages,
   }),
 }));
 
@@ -181,6 +196,7 @@ describe("ProviderApplications", () => {
   beforeEach(() => {
     testDoubles.setCurrentApplicationId.mockReset();
     testDoubles.setInitialTab.mockReset();
+    testDoubles.openMessages.mockReset();
     testDoubles.openHousingProviderSelection.mockReset();
   });
 
@@ -239,5 +255,27 @@ describe("ProviderApplications", () => {
     expect(testDoubles.setInitialTab).toHaveBeenCalledWith(
       TAB_IDS.APPLICATION_DETAILS,
     );
+  });
+
+  test("opens the preview modal on Messages when a New Message is clicked", async () => {
+    const user = userEvent.setup();
+
+    render(<ProviderApplications />);
+
+    await act(async () => {
+      await user.click(screen.getByRole("button", { name: "New Message" }));
+    });
+
+    expect(screen.getByTestId("provider-preview-modal")).toHaveAttribute(
+      "data-application-id",
+      "application-1",
+    );
+    expect(testDoubles.setCurrentApplicationId).toHaveBeenCalledWith(
+      "application-1",
+    );
+    expect(testDoubles.openMessages).toHaveBeenCalledOnce();
+    expect(
+      testDoubles.openMessages.mock.invocationCallOrder[0],
+    ).toBeGreaterThan(testDoubles.setInitialTab.mock.invocationCallOrder[0]);
   });
 });

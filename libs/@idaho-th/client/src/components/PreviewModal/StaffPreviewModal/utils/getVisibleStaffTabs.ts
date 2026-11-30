@@ -15,26 +15,18 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { APPLICATION_STAGE, isRider } from "~@idaho-th/shared";
+import { APPLICATION_STAGE } from "~@idaho-th/shared";
 
 import type { StaffApplicationDetail } from "../../../../interfaces/common";
-import type { HousingApplicationForm } from "../../../HousingApplicationForm/types";
 import { TAB_IDS, type TabDef } from "../../constants";
 
-/**
- * The Parole Commission Decision only applies to Termers and Parole Violators,
- * and only once the case is submitted.
- */
+/** Approvals apply to every cohort, once the case is submitted. */
 export const getVisibleStaffTabs = (
   tabs: TabDef[],
   application: StaffApplicationDetail | undefined,
 ): TabDef[] => {
   const showApprovals =
-    application?.stage != null &&
-    application.stage !== APPLICATION_STAGE.DRAFT &&
-    !isRider(
-      (application.formData as HousingApplicationForm).legalCurrentStatus,
-    );
+    application?.stage != null && application.stage !== APPLICATION_STAGE.DRAFT;
 
   return showApprovals
     ? tabs

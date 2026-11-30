@@ -137,7 +137,8 @@ export const staffProcedure = baseProcedure.use(async (opts) => {
 /**
  * A signed-in provider *person*, with no organization resolved.
  *
- * Only the endpoints that list and choose organizations build on this — every
+ * Only the endpoints that list and choose organizations, and the Messenger
+ * identity (scoped to the person, not an organization), build on this — every
  * other provider route needs a verified organization and uses
  * `providerProcedure`. Having no assignments is a valid state here: it is
  * what the selection screen's empty state is drawn from.

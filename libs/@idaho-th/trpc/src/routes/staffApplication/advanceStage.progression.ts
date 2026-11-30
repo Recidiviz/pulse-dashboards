@@ -20,24 +20,24 @@ import {
   ApplicationStatus,
   ApplicationSubStage,
   ClosedOutcome,
-  type ParoleCommissionDecision,
   type Prisma,
   type ReleaseDecision,
 } from "~@idaho-th/prisma/client";
 import { deriveApprovalsOutcome } from "~@idaho-th/shared";
 import {
   ALL_RELEASE_TASKS_INCOMPLETE,
-  computeApprovalsWaitStatus,
   computeReleaseStageStatuses,
 } from "~@idaho-th/trpc/routes/homePlan/homePlan.progression";
-import { isRiderFormData } from "~@idaho-th/trpc/routes/housing-common/housingApplication.helpers";
 
 import {
   ADVANCE_STAGE_BAD_REQUEST,
   CLOSED_OUTCOME_TO_SUB_STAGE,
   STAGE_ORDER,
 } from "./staffApplication.constants";
-import { throwStaffApplicationBadRequest } from "./staffApplication.helpers";
+import {
+  computeApprovalsWaitStatus,
+  throwStaffApplicationBadRequest,
+} from "./staffApplication.helpers";
 import type { AdvanceStageApplicationRowWithStaff } from "./staffApplication.types";
 
 export function isStrictlyForward(
@@ -77,17 +77,14 @@ export function resolveAdvanceStage(
   }
 
   // Nothing in the UI advances straight to Release any more — the Approvals-to-
-  // Release shortcut goes through setHomePlanApprovals — so this only closes the
+  // Release shortcut goes through setApprovalDecision — so this only closes the
   // hole where a direct API call could park a case in Release with no approvals.
   if (
     targetStage === ApplicationStage.RELEASE &&
     deriveApprovalsOutcome({
-      isRider: isRiderFormData(context.formData),
       hasHomePlan: context.homePlan != null,
-      paroleCommissionDecision:
-        context.staffApplication.paroleCommissionDecision,
-      releaseDecision: context.homePlan?.releaseDecision ?? null,
-      homePlanInvestigation: context.homePlan?.homePlanInvestigation ?? null,
+      releaseDecision: context.staffApplication.releaseDecision,
+      homePlanInvestigation: context.staffApplication.homePlanInvestigation,
     }).type !== "ADVANCE"
   ) {
     throwStaffApplicationBadRequest(
@@ -135,8 +132,7 @@ export type BuildAdvanceStageWriteDataArgs = {
   closedOutcomeNote?: string;
   selectedProviderId: string | null;
   providerApplications: AdvanceStageProviderApplication[];
-  // The release-side decisions already recorded, for the Approvals wait status.
-  paroleCommissionDecision?: ParoleCommissionDecision | null;
+  // The release decision already recorded, for the Approvals wait status.
   releaseDecision?: ReleaseDecision | null;
 };
 
@@ -171,7 +167,6 @@ export function buildAdvanceStageWriteData({
   closedOutcomeNote,
   selectedProviderId,
   providerApplications,
-  paroleCommissionDecision = null,
   releaseDecision = null,
 }: BuildAdvanceStageWriteDataArgs): Prisma.HousingApplicationUpdateInput {
   const selectedProviderApplicationId = findSelectedProviderApplicationId(
@@ -185,10 +180,7 @@ export function buildAdvanceStageWriteData({
       staffApplication: {
         update: {
           stage: ApplicationStage.APPROVALS,
-          status: computeApprovalsWaitStatus({
-            paroleCommissionDecision,
-            releaseDecision,
-          }),
+          status: computeApprovalsWaitStatus(releaseDecision),
         },
       },
       providerApplications: buildSelectedProviderUpdate(

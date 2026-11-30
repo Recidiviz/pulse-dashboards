@@ -54,11 +54,23 @@ export const Modal: React.FC<{
   height?: string;
   maxWidth?: string;
   padding?: string;
-}> = ({ children, isOpen, hideModal, width, height, maxWidth, padding }) => {
+  /** Names the dialog for screen readers. */
+  label?: string;
+}> = ({
+  children,
+  isOpen,
+  hideModal,
+  width,
+  height,
+  maxWidth,
+  padding,
+  label,
+}) => {
   return (
     <StyledModal
       isOpen={isOpen}
       onRequestClose={hideModal}
+      contentLabel={label}
       appElement={document.getElementById("root") ?? document.body}
       $width={width}
       $height={height}

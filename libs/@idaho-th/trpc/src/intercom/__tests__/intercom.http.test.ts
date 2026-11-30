@@ -434,13 +434,17 @@ describe("intercomCreateMessage", () => {
 
 describe("upsertContact", () => {
   it("updates an existing contact via search when create conflicts", async () => {
+    const empty = () => jsonResponse(200, { data: [] });
     const fetchFn = vi
       .fn()
-      // create — Intercom already holds this email
+      // external_id and email lookups both miss
+      .mockResolvedValueOnce(empty())
+      .mockResolvedValueOnce(empty())
+      // create — a concurrent sync got there first
       .mockResolvedValueOnce(
         jsonResponse(409, { errors: [{ message: "already exists" }] }),
       )
-      // search resolves the id
+      // the conflict search resolves the id
       .mockResolvedValueOnce(
         jsonResponse(200, { data: [{ id: "c1", email: "a@b.com" }] }),
       )
@@ -448,25 +452,34 @@ describe("upsertContact", () => {
 
     await expect(
       upsertContact(
-        { email: "a@b.com", externalId: "provider:p1", name: "A" },
+        { email: "a@b.com", externalId: "shared-id=", name: "A" },
         { token: "t", fetchFn, baseUrl: "https://api.intercom.io" },
       ),
-    ).resolves.toEqual({ status: "updated", contactId: "c1" });
+    ).resolves.toEqual({
+      status: "updated",
+      contactId: "c1",
+      externalId: "shared-id=",
+    });
   });
 
-  it("creates in a single call when no existing contact", async () => {
-    const fetchFn = vi.fn().mockResolvedValueOnce(
-      // create — no preceding search
-      jsonResponse(200, { id: "new-1" }),
-    );
+  it("creates only after both lookups find no existing contact", async () => {
+    const fetchFn = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(200, { data: [] }))
+      .mockResolvedValueOnce(jsonResponse(200, { data: [] }))
+      .mockResolvedValueOnce(jsonResponse(200, { id: "new-1" }));
 
     await expect(
       upsertContact(
-        { email: "a@b.com", externalId: "provider:p1" },
+        { email: "a@b.com", externalId: "shared-id=" },
         { token: "t", fetchFn, baseUrl: "https://api.intercom.io" },
       ),
-    ).resolves.toEqual({ status: "created", contactId: "new-1" });
-    expect(fetchFn).toHaveBeenCalledTimes(1);
+    ).resolves.toEqual({
+      status: "created",
+      contactId: "new-1",
+      externalId: "shared-id=",
+    });
+    expect(fetchFn).toHaveBeenCalledTimes(3);
   });
 
   it("createContact throws when response has no id", async () => {
@@ -474,7 +487,7 @@ describe("upsertContact", () => {
 
     await expect(
       createContact(
-        { email: "a@b.com", externalId: "provider:p1" },
+        { email: "a@b.com", externalId: "shared-id=" },
         { token: "t", fetchFn, baseUrl: "https://api.intercom.io" },
       ),
     ).rejects.toBeInstanceOf(IntercomApiError);

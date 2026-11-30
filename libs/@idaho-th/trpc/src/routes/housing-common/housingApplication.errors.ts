@@ -90,6 +90,11 @@ export function assertStaffCaseNotDraft(stage: ApplicationStage): void {
   }
 }
 
+/** A case can be modified only while it is neither closed nor a draft. */
+export function isStaffCaseModifiable(stage: ApplicationStage): boolean {
+  return stage !== ApplicationStage.CLOSED && stage !== ApplicationStage.DRAFT;
+}
+
 /** Case must be neither closed nor a draft to be modified. */
 export function assertStaffCaseModifiable(stage: ApplicationStage): void {
   assertStaffCaseNotClosed(stage);

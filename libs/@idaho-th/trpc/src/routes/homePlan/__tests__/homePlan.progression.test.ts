@@ -21,7 +21,7 @@ import {
   ApplicationStage,
   ApplicationStatus,
   ApplicationSubStage,
-  ParoleCommissionDecision,
+  ReleaseDecision,
   ReleaseTaskType,
 } from "~@idaho-th/prisma/client";
 import {
@@ -63,11 +63,11 @@ describe("computeReleaseTaskProgress", () => {
 });
 
 describe("computeAcceptHomePlanUpdates", () => {
-  it("waits on P&P once the Parole Commission has already ruled", () => {
+  it("waits on P&P once the release decision is already in", () => {
     const result = computeAcceptHomePlanUpdates(
       [],
       "provider-a",
-      ParoleCommissionDecision.PAROLE_GRANTED,
+      ReleaseDecision.GRANTED,
     );
 
     expect(result.staffUpdate.status).toBe(ApplicationStatus.WAITING_ON_PP);

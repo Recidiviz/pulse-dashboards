@@ -17,13 +17,13 @@
 
 import { z } from "zod";
 
-import { INFO_REQUEST_MESSAGE_MAX_LENGTH } from "~@idaho-th/shared";
+import { THREAD_MESSAGE_MAX_LENGTH } from "~@idaho-th/shared";
 
 export const infoRequestMessageBodySchema = z
   .string()
   .trim()
   .min(1, "Message is required")
-  .max(INFO_REQUEST_MESSAGE_MAX_LENGTH);
+  .max(THREAD_MESSAGE_MAX_LENGTH);
 
 export const editProviderInfoRequestMessageSchema = z.object({
   applicationId: z.string(),
@@ -36,16 +36,7 @@ export const postStaffInfoReplySchema = z.object({
   message: infoRequestMessageBodySchema,
 });
 
-export const getProviderInfoRequestSchema = z.object({
-  applicationId: z.string(),
-});
-
 export const getStaffInfoRequestSchema = z.object({
-  applicationId: z.string(),
-  providerApplicationId: z.string(),
-});
-
-export const markStaffInfoMessagesReadSchema = z.object({
   applicationId: z.string(),
   providerApplicationId: z.string(),
 });

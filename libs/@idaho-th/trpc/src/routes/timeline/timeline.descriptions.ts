@@ -17,10 +17,13 @@
 
 import {
   type ApplicationStage,
-  type ParoleCommissionDecision,
   type ReleaseTaskType,
   TimelineEventType,
 } from "~@idaho-th/prisma/client";
+import {
+  HOME_PLAN_INVESTIGATION_LABEL,
+  RELEASE_DECISION_LABEL,
+} from "~@idaho-th/shared";
 import { formatIsoDate } from "~@idaho-th/trpc/utils/common";
 
 import type { TimelineEventInput } from "./timeline.types";
@@ -36,8 +39,8 @@ const STAGE_LABEL: Record<ApplicationStage, string> = {
 const RELEASE_TASK_LABEL: Record<ReleaseTaskType, string> = {
   RESIDENT_CONFIRMED_FUNDING: "Resident Has Secured Funding",
   FUNDING_SECURED: "Funding Has Been Received",
-  HOUSING_DATE_REQUESTED: "Release Date Requested",
-  HOUSING_DATE_PROVIDED: "Release Date Provided",
+  HOUSING_DATE_REQUESTED: "Estimated Release Date Requested",
+  HOUSING_DATE_PROVIDED: "Estimated Release Date Provided",
   BED_CONFIRMED: "Bed Confirmed",
   TRANSPORTATION_SECURED: "Transportation Secured",
   TRANSPORTATION_INSTRUCTIONS: "Transportation Instructions",
@@ -56,15 +59,6 @@ function releaseTaskDescription(
   const label = RELEASE_TASK_LABEL[taskType];
   return completed ? toSentenceCase(label) : `${label} marked incomplete`;
 }
-
-const PAROLE_COMMISSION_DECISION_LABEL: Record<
-  ParoleCommissionDecision,
-  string
-> = {
-  PAROLE_GRANTED: "Parole granted",
-  PAROLE_DENIED: "Parole denied",
-  NOT_APPLICABLE: "Not applicable (sentence fully served)",
-};
 
 const CLOSED_STAGE_DESCRIPTION = "Stage set to 'Closed'";
 
@@ -96,15 +90,17 @@ const TIMELINE_EVENT_DESCRIPTION_BUILDERS: {
   [TimelineEventType.HOME_PLAN_ADDRESS_SET]: (input) =>
     `Home plan set: ${input.streetAddress}`,
   [TimelineEventType.EXPECTED_RELEASE_DATE_UPDATED]: (input) =>
-    `Release date changed to: ${formatIsoDate(input.expectedReleaseDate)}`,
+    `Estimated release date changed to: ${formatIsoDate(input.expectedReleaseDate)}`,
   [TimelineEventType.STAGE_ADVANCED]: (input) =>
     `Stage set to '${STAGE_LABEL[input.toStage]}'`,
   [TimelineEventType.APPROVALS_HOUSING_PLAN_APPROVED]: () =>
     "Housing plan approved",
   [TimelineEventType.APPROVALS_HOUSING_PLAN_REJECTED]: () =>
     "Housing plan rejected",
-  [TimelineEventType.PAROLE_COMMISSION_DECISION_RECORDED]: (input) =>
-    `Parole Commission Decision recorded: ${PAROLE_COMMISSION_DECISION_LABEL[input.decision]}`,
+  [TimelineEventType.RELEASE_DECISION_RECORDED]: (input) =>
+    `Release decision recorded: ${RELEASE_DECISION_LABEL[input.decision]}`,
+  [TimelineEventType.HOME_PLAN_INVESTIGATION_RECORDED]: (input) =>
+    `Home plan investigation recorded: ${HOME_PLAN_INVESTIGATION_LABEL[input.decision]}`,
   [TimelineEventType.RELEASE_TASK_UPDATED]: (input) =>
     releaseTaskDescription(input.releaseTaskType, input.completed),
   [TimelineEventType.RELEASE_TASK_NOTE_UPDATED]: (input) =>

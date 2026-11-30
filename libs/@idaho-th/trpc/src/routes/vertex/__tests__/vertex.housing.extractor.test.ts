@@ -23,7 +23,12 @@ import {
   PDF_OUTPUT_MODE,
 } from "~@idaho-th/trpc/pdfSorter/constants";
 import { PdfProcessingError } from "~@idaho-th/trpc/pdfSorter/errors";
-import { VERTEX_HOUSING_PAGE_MAX_EXTRACTION_ATTEMPTS } from "~@idaho-th/trpc/routes/vertex/constants";
+import {
+  VERTEX_HOUSING_EXTRACTION_BUDGET_MS,
+  VERTEX_HOUSING_PAGE_FIRST_ATTEMPT_MS,
+  VERTEX_HOUSING_PAGE_MAX_EXTRACTION_ATTEMPTS,
+  VERTEX_HOUSING_RETRY_BASE_DELAY_MS,
+} from "~@idaho-th/trpc/routes/vertex/constants";
 import {
   VertexExtractionError,
   VertexExtractionTimeoutError,
@@ -372,6 +377,19 @@ describe("runExtraction", () => {
     responseSchema: schemas.responseSchema,
   };
 
+  let randomSpy: ReturnType<typeof vi.spyOn>;
+
+  // Zero jitter keeps the retry waves from sleeping; the backoff tests set
+  // their own value.
+  beforeEach(() => {
+    randomSpy = vi.spyOn(Math, "random").mockReturnValue(0);
+  });
+
+  afterEach(() => {
+    randomSpy.mockRestore();
+    vi.useRealTimers();
+  });
+
   function run(
     prepared: PreparedPdf,
     options: Parameters<typeof resolveExtractionConfig>[0],
@@ -531,6 +549,143 @@ describe("runExtraction", () => {
     expect(
       analyze.mock.calls.filter(([pdf]) => pdf === PDF_BASE64),
     ).toHaveLength(3);
+  });
+});
+
+describe("runExtraction retry resilience", () => {
+  const schemas = buildVertexExtractionSchemas(PROVIDER_NAMES);
+  const baseOptions = {
+    systemPrompt: "system",
+    userPrompt: "user",
+    responseSchema: schemas.responseSchema,
+  };
+  const failingPageBase64 = "failing-page";
+  const perPageBase64 = [PDF_BASE64, failingPageBase64, PDF_BASE64, PDF_BASE64];
+
+  let randomSpy: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(() => {
+    randomSpy = vi.spyOn(Math, "random").mockReturnValue(0);
+  });
+
+  afterEach(() => {
+    randomSpy.mockRestore();
+    vi.useRealTimers();
+  });
+
+  function run(analyze: ReturnType<typeof vi.fn>) {
+    const { deps } = buildDeps(analyze);
+    return {
+      deps,
+      result: runExtraction(
+        buildPrepared({ perPageBase64 }),
+        resolveExtractionConfig(undefined),
+        schemas,
+        PROVIDER_NAMES,
+        baseOptions,
+        META,
+        deps,
+      ),
+    };
+  }
+
+  it("retries a quota error instead of failing the extraction", async () => {
+    let quotaThrown = false;
+    const analyze = vi.fn(async (pdf: string) => {
+      if (pdf === failingPageBase64 && !quotaThrown) {
+        quotaThrown = true;
+        throw new VertexQuotaExceededError();
+      }
+      return { data: PAGE_DATA };
+    });
+
+    await expect(run(analyze).result).resolves.toBeDefined();
+
+    expect(
+      analyze.mock.calls.filter(([pdf]) => pdf === failingPageBase64),
+    ).toHaveLength(2);
+    expect(
+      analyze.mock.calls.filter(([pdf]) => pdf === PDF_BASE64),
+    ).toHaveLength(3);
+  });
+
+  it("reports a page that keeps hitting quota as a quota error, not a generic failure", async () => {
+    const analyze = vi.fn(async (pdf: string) => {
+      if (pdf === failingPageBase64) throw new VertexQuotaExceededError();
+      return { data: PAGE_DATA };
+    });
+
+    const error = await run(analyze).result.catch((caught: unknown) => caught);
+
+    expect(error).toBeInstanceOf(VertexQuotaExceededError);
+    expect(mapVertexProcedureError(error).code).toBe("TOO_MANY_REQUESTS");
+    expect(
+      analyze.mock.calls.filter(([pdf]) => pdf === failingPageBase64),
+    ).toHaveLength(VERTEX_HOUSING_PAGE_MAX_EXTRACTION_ATTEMPTS);
+  });
+
+  it("waits a jittered backoff before a retry wave, not before the initial one", async () => {
+    vi.useFakeTimers();
+    randomSpy.mockReturnValue(0.5);
+    const callTimes: number[] = [];
+    const analyze = vi.fn(async (pdf: string) => {
+      if (pdf === failingPageBase64) {
+        callTimes.push(Date.now());
+        if (callTimes.length === 1) {
+          throw new VertexExtractionError("transient page failure");
+        }
+      }
+      return { data: PAGE_DATA };
+    });
+
+    const { result } = run(analyze);
+
+    // First retry: full jitter over [0, BASE), here 0.5 * BASE.
+    const expectedDelayMs = VERTEX_HOUSING_RETRY_BASE_DELAY_MS * 0.5;
+    await vi.advanceTimersByTimeAsync(expectedDelayMs - 1);
+    expect(callTimes).toHaveLength(1);
+
+    await vi.advanceTimersByTimeAsync(1);
+    await expect(result).resolves.toBeDefined();
+    expect(callTimes).toHaveLength(2);
+    expect((callTimes[1] ?? 0) - (callTimes[0] ?? 0)).toBe(expectedDelayMs);
+  });
+
+  it("never waits past the deadline: a backoff that would use up the budget ends the run as incomplete", async () => {
+    vi.useFakeTimers();
+    randomSpy.mockReturnValue(0.999);
+    const failingCalls: number[] = [];
+    const analyze = vi.fn(async (pdf: string) => {
+      if (pdf !== failingPageBase64) return { data: PAGE_DATA };
+      failingCalls.push(Date.now());
+      if (failingCalls.length === 1) {
+        // Hangs until the first-attempt timeout.
+        return new Promise<never>(() => {
+          /* never settles */
+        });
+      }
+      // Second attempt fails just short of the deadline, leaving less budget
+      // than the next backoff would wait.
+      await new Promise((resolve) => {
+        setTimeout(
+          resolve,
+          VERTEX_HOUSING_EXTRACTION_BUDGET_MS -
+            VERTEX_HOUSING_PAGE_FIRST_ATTEMPT_MS -
+            VERTEX_HOUSING_RETRY_BASE_DELAY_MS -
+            200,
+        );
+      });
+      throw new VertexExtractionError("transient page failure");
+    });
+
+    const { result } = run(analyze);
+    await Promise.all([
+      expect(result).rejects.toThrow(VertexExtractionTimeoutError),
+      vi.advanceTimersByTimeAsync(VERTEX_HOUSING_EXTRACTION_BUDGET_MS),
+    ]);
+
+    expect(failingCalls).toHaveLength(2);
+    expect(vi.getTimerCount()).toBe(0);
   });
 });
 

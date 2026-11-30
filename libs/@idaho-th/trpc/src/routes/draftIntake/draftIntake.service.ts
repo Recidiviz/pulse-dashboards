@@ -57,15 +57,20 @@ import {
 import { ELIGIBLE_PROVIDER_STAFF_SELECT } from "~@idaho-th/trpc/routes/housing-common/eligibleProvider.selects";
 import { handleHousingApplicationWriteError } from "~@idaho-th/trpc/routes/housing-common/housingApplication.errors";
 import {
+  HOUSING_APPLICATION_LOCK_TRANSACTION_OPTIONS,
+  lockHousingApplicationForUpdate,
+} from "~@idaho-th/trpc/routes/housing-common/housingApplication.helpers";
+import {
   preferredProvidersCreate,
   preferredProvidersReplace,
   splitPreferredProviders,
 } from "~@idaho-th/trpc/routes/housing-common/preferredProviders.helpers";
 import {
-  buildInitialApplicationTimelineEventsCreate,
+  buildInitialApplicationTimelineCreate,
   recordTimelineEvent,
   withTimelineAnalytics,
 } from "~@idaho-th/trpc/routes/timeline/timeline.events";
+import { trackStaffOwnTimelineEvents } from "~@idaho-th/trpc/routes/timeline/timeline.helpers";
 import { buildApplicationDocumentFileName } from "~@idaho-th/trpc/storage/applicationDocument/applicationDocumentObjectKey.builder";
 import { deleteGcsObject, gcsConfig } from "~@idaho-th/trpc/storage/gcs";
 import { generateUuid, parseDateString } from "~@idaho-th/trpc/utils/common";
@@ -166,9 +171,10 @@ function buildDraftIntakeCreateData(
         status: ApplicationStatus.ACTION_NEEDED,
       },
     },
-    timelineEvents: {
-      create: buildInitialApplicationTimelineEventsCreate(staffPseudonymizedId),
-    },
+    ...buildInitialApplicationTimelineCreate(
+      staffPseudonymizedId,
+      ApplicationStage.DRAFT,
+    ),
     ...(document
       ? {
           documents: {
@@ -510,62 +516,74 @@ export async function submitDraftIntakeApplication(
     cmEmailOnFile: staff?.email ?? null,
   });
 
-  const updated = await withTimelineAnalytics(prisma, async (tx) => {
-    const flipped = await tx.staffHousingApplication.updateMany({
-      where: {
-        applicationId: input.id,
-        staffPseudonymizedId,
-        intakeStatus: ApplicationIntakeStatus.DRAFT,
-      },
-      data: {
-        intakeStatus: ApplicationIntakeStatus.SUBMITTED,
-        stage: ApplicationStage.APPLICATION,
-        subStage: ApplicationSubStage.PROVIDER_REVIEW,
-        status: ApplicationStatus.ACTION_NEEDED,
-      },
-    });
+  const updated = await withTimelineAnalytics(
+    prisma,
+    async (tx) => {
+      await lockHousingApplicationForUpdate(tx, input.id);
 
-    if (flipped.count !== 1) {
-      throw new TRPCError({
-        code: "CONFLICT",
-        message: "Draft housing application has already been submitted",
+      const flipped = await tx.staffHousingApplication.updateMany({
+        where: {
+          applicationId: input.id,
+          staffPseudonymizedId,
+          intakeStatus: ApplicationIntakeStatus.DRAFT,
+        },
+        data: {
+          intakeStatus: ApplicationIntakeStatus.SUBMITTED,
+          stage: ApplicationStage.APPLICATION,
+          subStage: ApplicationSubStage.PROVIDER_REVIEW,
+          status: ApplicationStatus.ACTION_NEEDED,
+        },
       });
-    }
 
-    await recordTimelineEvent(tx, {
-      applicationId: input.id,
-      actor: {
-        role: TimelineActorRole.SYSTEM,
-      },
-      type: TimelineEventType.STAGE_ADVANCED,
-      fromStage: ApplicationStage.DRAFT,
-      toStage: ApplicationStage.APPLICATION,
-    });
+      if (flipped.count !== 1) {
+        throw new TRPCError({
+          code: "CONFLICT",
+          message: "Draft housing application has already been submitted",
+        });
+      }
 
-    await tx.eligibleHousingProvider.deleteMany({
-      where: { applicationId: { equals: input.id } },
-    });
-
-    return tx.housingApplication.update({
-      where: { id: input.id },
-      data: {
-        clientName,
-        idocNumber,
-        expectedReleaseDate,
-        formData: formData as Prisma.InputJsonValue,
-        preferredProviders: preferredProvidersReplace(preferredProviderIds),
-        eligibleProviders: {
-          create: eligibleCreates,
+      const ownTimelineEvents = await trackStaffOwnTimelineEvents(
+        tx,
+        input.id,
+        staffPseudonymizedId,
+      );
+      await recordTimelineEvent(tx, {
+        applicationId: input.id,
+        actor: {
+          role: TimelineActorRole.SYSTEM,
         },
-      },
-      include: {
-        staffApplication: true,
-        eligibleProviders: {
-          select: ELIGIBLE_PROVIDER_STAFF_SELECT,
+        type: TimelineEventType.STAGE_ADVANCED,
+        fromStage: ApplicationStage.DRAFT,
+        toStage: ApplicationStage.APPLICATION,
+      });
+      await ownTimelineEvents.readThroughOwnEvents();
+
+      await tx.eligibleHousingProvider.deleteMany({
+        where: { applicationId: { equals: input.id } },
+      });
+
+      return tx.housingApplication.update({
+        where: { id: input.id },
+        data: {
+          clientName,
+          idocNumber,
+          expectedReleaseDate,
+          formData: formData as Prisma.InputJsonValue,
+          preferredProviders: preferredProvidersReplace(preferredProviderIds),
+          eligibleProviders: {
+            create: eligibleCreates,
+          },
         },
-      },
-    });
-  }).catch(handleHousingApplicationWriteError);
+        include: {
+          staffApplication: true,
+          eligibleProviders: {
+            select: ELIGIBLE_PROVIDER_STAFF_SELECT,
+          },
+        },
+      });
+    },
+    HOUSING_APPLICATION_LOCK_TRANSACTION_OPTIONS,
+  ).catch(handleHousingApplicationWriteError);
 
   void recordSubmittedOverrides(prisma, staffPseudonymizedId, input);
 

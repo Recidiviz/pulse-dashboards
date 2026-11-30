@@ -68,9 +68,9 @@ describe("release task definitions", () => {
     );
     expect(
       RELEASE_TASK_DEFS[ReleaseTaskType.HOUSING_DATE_REQUESTED].label,
-    ).toBe("Release Date Requested");
+    ).toBe("Estimated Release Date Requested");
     expect(RELEASE_TASK_DEFS[ReleaseTaskType.HOUSING_DATE_PROVIDED].label).toBe(
-      "Release Date Provided",
+      "Estimated Release Date Provided",
     );
     expect(RELEASE_TASK_DEFS[ReleaseTaskType.BED_CONFIRMED].label).toBe(
       "Bed Confirmed",

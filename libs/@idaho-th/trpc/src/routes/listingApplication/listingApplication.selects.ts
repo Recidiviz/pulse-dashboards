@@ -15,7 +15,11 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { type Prisma, TimelineViewerRole } from "~@idaho-th/prisma/client";
+import {
+  MessageSenderType,
+  type Prisma,
+  TimelineViewerRole,
+} from "~@idaho-th/prisma/client";
 import { ALERT_SELECT } from "~@idaho-th/trpc/routes/alert/alert.helpers";
 
 import type {
@@ -91,6 +95,31 @@ function otherViewerEventsSelect(viewer: DashboardViewer) {
   } as const satisfies Prisma.HousingApplication$timelineEventsArgs;
 }
 
+/**
+ * "New Message": is there a message from the other side in this viewer's
+ * threads that nobody has opened? The same rule as the Messages tab badge, so
+ * the flag clears exactly when the thread is opened. Existence is the flag, and
+ * a second match is read only to tell one unread thread (deep-linkable) from
+ * several.
+ */
+function unreadMessagesSelect(
+  unreadFrom: MessageSenderType,
+  providerId?: string,
+) {
+  return {
+    where: {
+      ...(providerId != null ? { providerId } : {}),
+      threads: {
+        some: {
+          messages: { some: { senderType: unreadFrom, readAt: null } },
+        },
+      },
+    },
+    select: { id: true },
+    take: 2,
+  } as const satisfies Prisma.HousingApplication$providerApplicationsArgs;
+}
+
 /** A staff read is the person's own and is invisible to every provider. */
 export function buildStaffApplicationDashboardSelect(
   viewer: StaffDashboardViewer,
@@ -102,6 +131,7 @@ export function buildStaffApplicationDashboardSelect(
       ...LAST_OPENED_MODAL_SELECT,
     },
     timelineEvents: otherViewerEventsSelect(viewer),
+    providerApplications: unreadMessagesSelect(MessageSenderType.PROVIDER),
   } satisfies Prisma.HousingApplicationSelect;
 }
 
@@ -124,5 +154,9 @@ export function buildProviderApplicationDashboardSelect(
       select: ALERT_SELECT,
       orderBy: { createdAt: "desc" },
     },
+    providerApplications: unreadMessagesSelect(
+      MessageSenderType.STAFF,
+      viewer.providerId,
+    ),
   } satisfies Prisma.HousingApplicationSelect;
 }

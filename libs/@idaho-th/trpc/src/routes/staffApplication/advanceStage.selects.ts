@@ -17,20 +17,11 @@
 
 import { type Prisma } from "~@idaho-th/prisma/client";
 
+import { APPROVAL_DECISION_APPLICATION_SELECT } from "./staffApplication.selects";
+
 export const ADVANCE_STAGE_APPLICATION_SELECT = {
   id: true,
-  formData: true,
-  staffApplication: { select: { stage: true, paroleCommissionDecision: true } },
-  homePlan: {
-    select: {
-      selectedProviderId: true,
-      releaseDecision: true,
-      homePlanInvestigation: true,
-    },
-  },
-  providerApplications: {
-    select: { id: true, providerId: true, stage: true, subStage: true },
-  },
+  ...APPROVAL_DECISION_APPLICATION_SELECT,
 } as const satisfies Prisma.HousingApplicationSelect;
 
 export const ADVANCE_STAGE_RESULT_SELECT = {

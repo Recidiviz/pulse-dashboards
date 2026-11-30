@@ -99,7 +99,10 @@ export function buildProviderApplicationDetailRow(
   return {
     ...testApplication,
     formData: { idocNumber: "123456" },
-    staffApplication: { closedOutcome: overrides.closedOutcome ?? null },
+    staffApplication: {
+      closedOutcome: overrides.closedOutcome ?? null,
+      stage: testWorkflow.stage,
+    },
     homePlan: null,
     providerApplications: [
       {
@@ -108,6 +111,7 @@ export function buildProviderApplicationDetailRow(
         createdAt: testApplication.createdAt,
         provider: testProvider,
         providerLocation: testProviderLocation,
+        threads: [],
       },
     ],
   };
@@ -131,7 +135,10 @@ export function buildProviderJoinedApplicationRow(
 ) {
   return {
     ...testApplication,
-    staffApplication: { closedOutcome: overrides.closedOutcome ?? null },
+    staffApplication: {
+      closedOutcome: overrides.closedOutcome ?? null,
+      stage: testWorkflow.stage,
+    },
     homePlan: null,
     providerApplications: [
       {
@@ -140,6 +147,7 @@ export function buildProviderJoinedApplicationRow(
         providerLocation: testProviderLocation,
         createdAt: testApplication.createdAt,
         ...testWorkflow,
+        threads: [],
       },
     ],
   };

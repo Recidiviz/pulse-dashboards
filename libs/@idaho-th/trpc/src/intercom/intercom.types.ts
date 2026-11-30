@@ -76,6 +76,11 @@ export type IntercomContactInput = {
   email: string;
   externalId: string;
   name?: string;
+  /**
+   * The `staff:`/`provider:` id this row's contact was created with under the
+   * old scheme. Matching only — never sent to Intercom.
+   */
+  legacyExternalId?: string;
 };
 
 /**
@@ -91,7 +96,8 @@ export type ProviderContactSource = {
 
 export type StaffContactSource = {
   email: string;
-  pseudonymizedId: string;
+  /** Identifies this row's legacy `staff:` contact; optional. */
+  pseudonymizedId?: string | null;
 };
 
 export type EligibleProviderUserRow = {
@@ -99,6 +105,7 @@ export type EligibleProviderUserRow = {
   email: string;
   name: string;
   intercomContactId: string | null;
+  intercomExternalId: string | null;
   intercomSyncedAt: Date | null;
 };
 
@@ -114,7 +121,11 @@ export type IntercomContactRecord = {
   id: string;
   email?: string | null;
   external_id?: string | null;
+  name?: string | null;
+  role?: string | null;
   archived?: boolean | null;
+  created_at?: number | null;
+  last_seen_at?: number | null;
 };
 
 export type IntercomListResponse = {
@@ -126,6 +137,8 @@ export type UpsertContactResult = {
     | typeof INTERCOM_SYNC_STATUS.CREATED
     | typeof INTERCOM_SYNC_STATUS.UPDATED;
   contactId: string;
+  /** The id the contact actually carries in Intercom — what the Messenger must send. */
+  externalId: string;
 };
 
 export type UpsertContactFn = (
@@ -144,6 +157,7 @@ export type ProviderSyncResult =
         | typeof INTERCOM_SYNC_STATUS.UPDATED;
       providerUserId: string;
       contactId: string;
+      externalId: string;
     }
   | {
       status:
@@ -175,6 +189,7 @@ export type SyncProviderContactDeps = {
     email: string;
     name: string;
     intercomContactId?: string | null;
+    intercomExternalId?: string | null;
     intercomSyncedAt: Date | null;
   };
   force?: boolean;
@@ -198,6 +213,7 @@ export type HousingStaffSyncRow = {
   email: string;
   pseudonymizedId: string;
   intercomContactId: string | null;
+  intercomExternalId: string | null;
   intercomSyncedAt: Date | null;
 };
 
@@ -251,6 +267,29 @@ export type UpsertStaffAndSyncIntercomDeps = {
   requestOptions?: IntercomRequestOptions;
   timeoutMs?: number;
 };
+
+export type SyncStaffContactDeps = {
+  prisma: PrismaClient;
+  staff: HousingStaffSyncRow;
+  /** The login just changed this row's email: don't reuse its stored contact. */
+  emailChanged?: boolean;
+  upsertContact?: UpsertContactFn;
+  requestOptions?: IntercomRequestOptions;
+  timeoutMs?: number;
+};
+
+export type StaffContactSyncOutcome =
+  | {
+      status: typeof INTERCOM_SYNC_STATUS.UPDATED;
+      contactId: string;
+      externalId: string;
+    }
+  | { status: typeof INTERCOM_SYNC_STATUS.DISABLED }
+  | {
+      status: typeof INTERCOM_SYNC_STATUS.FAILED;
+      /** Mapped code only — never Intercom's own error text. */
+      code: IntercomErrorCode;
+    };
 
 export type DigestEmailContent = {
   subject: string;

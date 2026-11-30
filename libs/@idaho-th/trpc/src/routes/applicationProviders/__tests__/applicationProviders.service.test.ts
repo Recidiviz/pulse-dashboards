@@ -92,8 +92,9 @@ describe("getStaffApplicationProviders", () => {
             housingType: null,
             populationsServed: null,
             addressUsedForPPInvestigation: false,
+            contactPhone: null,
           },
-          infoRequests: [],
+          openInfoRequest: null,
           approvalRevoked: null,
         },
       ],
@@ -149,13 +150,15 @@ describe("getStaffApplicationProviders", () => {
       message: "The bed is gone",
       createdAt: new Date("2026-01-05T00:00:00.000Z"),
     });
-    expect(provider?.infoRequests).toEqual([]);
+    expect(provider?.openInfoRequest).toBeNull();
   });
 
-  test("returns all info requests, newest first, with their messages", async () => {
+  test("returns only the open info request, with the CM's reply permission", async () => {
     const { application, providerApplications } =
       await seedStaffApplicationProviders(testPrismaClient, {
-        providers: [{ name: "Alpha Housing" }],
+        providers: [
+          { name: "Alpha Housing", subStage: ApplicationSubStage.INFO_NEEDED },
+        ],
       });
     const providerApplicationId =
       providerApplications[0].providerApplication.id;
@@ -176,13 +179,6 @@ describe("getStaffApplicationProviders", () => {
       body: "Need more info",
       createdAt: new Date("2026-01-01T00:00:00.000Z"),
     });
-    await createThreadMessage(testPrismaClient, {
-      threadId: closedInfoRequest.id,
-      senderType: MessageSenderType.STAFF,
-      senderPseudonymizedId: TEST_STAFF_PSEUDONYMIZED_ID,
-      body: "Here is the info",
-      createdAt: new Date("2026-01-02T00:00:00.000Z"),
-    });
 
     const openInfoRequest = await createProviderApplicationThread(
       testPrismaClient,
@@ -201,22 +197,13 @@ describe("getStaffApplicationProviders", () => {
 
     const result = await getProviders(application.id);
 
-    const infoRequests = result.providers[0]?.infoRequests;
-    expect(infoRequests).toMatchObject([
-      {
-        id: openInfoRequest.id,
-        status: ThreadStatus.OPEN,
-        resolvedAt: null,
-        messages: [{ body: "One more question" }],
-      },
-      {
-        id: closedInfoRequest.id,
-        status: ThreadStatus.CLOSED,
-        resolvedAt: closedInfoRequest.resolvedAt,
-        // Newest message first.
-        messages: [{ body: "Here is the info" }, { body: "Need more info" }],
-      },
-    ]);
+    expect(result.providers[0]?.openInfoRequest).toEqual({
+      id: openInfoRequest.id,
+      body: "One more question",
+      createdAt: new Date("2026-01-03T00:00:00.000Z"),
+      canReply: true,
+      canEdit: false,
+    });
   });
 
   test("sorts providers by subStage priority then provider name", async () => {

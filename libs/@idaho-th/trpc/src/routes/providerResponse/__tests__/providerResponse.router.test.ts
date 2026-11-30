@@ -22,8 +22,8 @@ import {
   ThreadStatus,
 } from "~@idaho-th/prisma/client";
 import {
-  INFO_REQUEST_MESSAGE_MAX_LENGTH,
   PROVIDER_RESPONSE_TYPE,
+  THREAD_MESSAGE_MAX_LENGTH,
 } from "~@idaho-th/shared";
 import {
   providerCaller,
@@ -100,7 +100,7 @@ describe("providerResponseRouter", () => {
         providerCaller().housingApplication.submitProviderResponse({
           applicationId: application.id,
           response: PROVIDER_RESPONSE_TYPE.INFO_NEEDED,
-          message: "a".repeat(INFO_REQUEST_MESSAGE_MAX_LENGTH + 1),
+          message: "a".repeat(THREAD_MESSAGE_MAX_LENGTH + 1),
         }),
       ).rejects.toMatchObject({ code: "BAD_REQUEST" });
     });

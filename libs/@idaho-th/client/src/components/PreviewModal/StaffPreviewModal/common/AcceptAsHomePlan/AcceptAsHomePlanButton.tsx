@@ -53,7 +53,7 @@ export const AcceptAsHomePlanButton: React.FC<AcceptAsHomePlanButtonProps> = ({
         providerId,
       });
       setIsHomePlanModalOpen(false);
-      previewModalStore.setActiveTab(TAB_IDS.HOME_PLAN);
+      previewModalStore.setActiveTab(TAB_IDS.APPROVALS);
     } catch {
       toast.error("Failed to accept provider as home plan.");
     }

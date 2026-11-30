@@ -23,6 +23,9 @@ import {
   ApplicationStatus,
   ApplicationSubStage,
   HomePlanType,
+  MessageSenderType,
+  ThreadStatus,
+  ThreadType,
 } from "~@idaho-th/prisma/client";
 import {
   APPLICATION_FILTER_LAST_UPDATED,
@@ -31,6 +34,10 @@ import {
 } from "~@idaho-th/shared";
 import {
   createHousingApplicationHomePlan,
+  createHousingProviderLocation,
+  createProviderApplicationThread,
+  createProviderHousingApplication,
+  createThreadMessage,
   seedProviderUserWithHousingProviders,
   TEST_PROVIDER_PSEUDONYMIZED_ID,
   TEST_STAFF_PSEUDONYMIZED_ID,
@@ -216,6 +223,7 @@ describe("getHousingApplicationsByStaff", () => {
         releaseTaskProgress: null,
         lastUpdatedAt: expect.any(Date),
         lastUpdatedStatus: null,
+        hasUnreadMessages: false,
       },
     ]);
     // Application form payload and match results are not dashboard data.
@@ -420,6 +428,7 @@ describe("getProviderApplications", () => {
         providerApplicationId: providerApplication?.id,
         isSelectedProvider: false,
         alerts: [],
+        hasUnreadMessages: false,
       },
     ]);
     // Staff-only fields must never reach a provider.
@@ -769,5 +778,128 @@ describe("getProviderApplications", () => {
 
       expect(result.items.map((item) => item.id)).toEqual([application.id]);
     });
+  });
+});
+
+describe("hasUnreadMessages (New Message flag)", () => {
+  async function seedConversation(
+    senderType: MessageSenderType,
+    readAt: Date | null = null,
+    type: ThreadType = ThreadType.MESSAGES,
+  ) {
+    const seeded = await seedDashboardApplication(testPrismaClient, {
+      lastActivityAt: daysAgo(1),
+      provider: { providerId: housingProviderId },
+    });
+    const thread = await createProviderApplicationThread(testPrismaClient, {
+      providerApplicationId: seeded.providerApplication?.id ?? "",
+      type,
+      status: type === ThreadType.MESSAGES ? null : ThreadStatus.OPEN,
+    });
+    const message = await createThreadMessage(testPrismaClient, {
+      threadId: thread.id,
+      senderType,
+      senderPseudonymizedId: "sender",
+      body: "Hello",
+      readAt,
+    });
+    return { ...seeded, thread, message };
+  }
+
+  it("flags the case manager's row for an unread provider message, not the provider's", async () => {
+    await seedConversation(MessageSenderType.PROVIDER);
+
+    await expect(listForStaff()).resolves.toMatchObject({
+      items: [{ hasUnreadMessages: true }],
+    });
+    await expect(listForProvider()).resolves.toMatchObject({
+      items: [{ hasUnreadMessages: false }],
+    });
+  });
+
+  it("flags the provider's row for an unread case manager message, not the case manager's", async () => {
+    await seedConversation(MessageSenderType.STAFF);
+
+    await expect(listForProvider()).resolves.toMatchObject({
+      items: [{ hasUnreadMessages: true }],
+    });
+    await expect(listForStaff()).resolves.toMatchObject({
+      items: [{ hasUnreadMessages: false }],
+    });
+  });
+
+  it.each([ThreadType.INFO_REQUEST, ThreadType.CONDITIONAL_APPROVAL_REVOKED])(
+    "counts an unread message in a %s thread",
+    async (type) => {
+      await seedConversation(MessageSenderType.PROVIDER, null, type);
+
+      await expect(listForStaff()).resolves.toMatchObject({
+        items: [{ hasUnreadMessages: true }],
+      });
+    },
+  );
+
+  it("clears once the message is read", async () => {
+    await seedConversation(MessageSenderType.PROVIDER, new Date());
+
+    await expect(listForStaff()).resolves.toMatchObject({
+      items: [{ hasUnreadMessages: false }],
+    });
+  });
+
+  it("names the unread thread for the case manager when only one has unread messages", async () => {
+    const { providerApplication } = await seedConversation(
+      MessageSenderType.PROVIDER,
+    );
+
+    await expect(listForStaff()).resolves.toMatchObject({
+      items: [{ unreadProviderApplicationId: providerApplication?.id }],
+    });
+  });
+
+  it("names no thread when several providers have unread messages", async () => {
+    const { application, thread } = await seedConversation(
+      MessageSenderType.PROVIDER,
+    );
+    const secondLocation = await createHousingProviderLocation(
+      testPrismaClient,
+      { providerId: otherHousingProviderId },
+    );
+    const secondProviderApplication = await createProviderHousingApplication(
+      testPrismaClient,
+      {
+        applicationId: application.id,
+        providerId: otherHousingProviderId,
+        providerLocationId: secondLocation.id,
+      },
+    );
+    const secondThread = await createProviderApplicationThread(
+      testPrismaClient,
+      {
+        providerApplicationId: secondProviderApplication.id,
+        type: ThreadType.MESSAGES,
+        status: null,
+      },
+    );
+    await createThreadMessage(testPrismaClient, {
+      threadId: secondThread.id,
+      senderType: MessageSenderType.PROVIDER,
+      senderPseudonymizedId: "sender",
+      body: "Hello",
+    });
+
+    const { items } = await listForStaff();
+
+    expect(thread.id).not.toBe(secondThread.id);
+    expect(items[0]).toMatchObject({ hasUnreadMessages: true });
+    expect(items[0].unreadProviderApplicationId).toBeUndefined();
+  });
+
+  it("is not raised for another provider's thread on the same application", async () => {
+    const { application } = await seedConversation(MessageSenderType.STAFF);
+
+    const result = await listForProvider(baseInput, otherHousingProviderId);
+
+    expect(result.items.map((item) => item.id)).not.toContain(application.id);
   });
 });

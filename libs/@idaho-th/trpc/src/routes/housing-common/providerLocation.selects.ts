@@ -33,10 +33,12 @@ export const PROVIDER_LOCATION_DETAIL_SELECT = {
   city: true,
   state: true,
   zip: true,
+  contactPhone: true,
   ...PROVIDER_LOCATION_CORE_SELECT,
 } as const satisfies Prisma.HousingProviderLocationSelect;
 
 export const PROVIDER_LOCATION_STAFF_SELECT = {
   id: true,
+  contactPhone: true,
   ...PROVIDER_LOCATION_CORE_SELECT,
 } as const satisfies Prisma.HousingProviderLocationSelect;

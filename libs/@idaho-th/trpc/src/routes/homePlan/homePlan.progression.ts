@@ -20,25 +20,24 @@ import {
   ApplicationStatus,
   ApplicationSubStage,
   HomePlanType,
-  ParoleCommissionDecision,
   type Prisma,
+  type ReleaseDecision,
   ReleaseTaskType,
   TaskCompletedByRole,
+  ThreadStatus,
+  ThreadType,
 } from "~@idaho-th/prisma/client";
-import type {
-  ActiveReleaseTaskType,
-  ApprovalsOutcome,
-} from "~@idaho-th/shared";
+import type { ActiveReleaseTaskType } from "~@idaho-th/shared";
 import {
   ORDERED_RELEASE_TASK_TYPES,
   RELEASE_TASK_DEFS,
   ReleaseTaskOwnerRole,
 } from "~@idaho-th/shared";
+import { computeApprovalsWaitStatus } from "~@idaho-th/trpc/routes/staffApplication/staffApplication.helpers";
 
 import type {
   AcceptHomePlanProviderUpdate,
   AcceptHomePlanStaffUpdate,
-  ApprovalsDecisions,
   ReleaseStageStatuses,
   ReleaseTaskCompletionState,
 } from "./homePlan.types";
@@ -263,6 +262,18 @@ function buildClosedProviderUpdate(subStage: ApplicationSubStage): {
   };
 }
 
+// A closed provider can no longer get a reply, so its pending info request
+// closes with it. Revoke and decline threads are the provider's own decision
+// and stay as they are.
+function closeOpenInfoRequests() {
+  return {
+    updateMany: {
+      where: { type: ThreadType.INFO_REQUEST, status: ThreadStatus.OPEN },
+      data: { status: ThreadStatus.CLOSED, resolvedAt: new Date() },
+    },
+  };
+}
+
 function buildProviderApplicationUpdates(
   providerUpdates: AcceptHomePlanProviderUpdate[],
 ): Prisma.HousingApplicationUpdateInput["providerApplications"] {
@@ -270,24 +281,17 @@ function buildProviderApplicationUpdates(
     update: providerUpdates.map(
       ({ providerApplicationId, stage, subStage, status }) => ({
         where: { id: providerApplicationId },
-        data: { stage, subStage, status },
+        data: {
+          stage,
+          subStage,
+          status,
+          ...(stage === ApplicationStage.CLOSED
+            ? { threads: closeOpenInfoRequests() }
+            : {}),
+        },
       }),
     ),
   };
-}
-
-export function computeApprovalsWaitStatus(
-  decisions: Pick<
-    ApprovalsDecisions,
-    "paroleCommissionDecision" | "releaseDecision"
-  >,
-): ApplicationStatus {
-  //TODO: After product decision, this may need to be updated.
-  // paroleCommissionDecision == null might have a new status.
-  return decisions.paroleCommissionDecision == null &&
-    decisions.releaseDecision == null
-    ? ApplicationStatus.WAITING_ON_PAROLE_BOARD
-    : ApplicationStatus.WAITING_ON_PP;
 }
 
 export function computeAcceptHomePlanUpdates(
@@ -298,18 +302,15 @@ export function computeAcceptHomePlanUpdates(
     subStage: ApplicationSubStage;
   }>,
   selectedProviderId: string,
-  // A Parole Commission Decision can be recorded before the home plan exists.
-  paroleCommissionDecision: ParoleCommissionDecision | null = null,
+  // A release decision can be recorded before the home plan exists.
+  releaseDecision: ReleaseDecision | null = null,
 ): {
   staffUpdate: AcceptHomePlanStaffUpdate;
   providerUpdates: AcceptHomePlanProviderUpdate[];
 } {
   const staffUpdate: AcceptHomePlanStaffUpdate = {
     stage: ApplicationStage.APPROVALS,
-    status: computeApprovalsWaitStatus({
-      paroleCommissionDecision,
-      releaseDecision: null,
-    }),
+    status: computeApprovalsWaitStatus(releaseDecision),
   };
 
   // Already-closed peers (e.g. Declined) keep their final sub-stage. Only still-
@@ -352,12 +353,12 @@ export function buildAcceptHomePlanWriteData(
     stage: ApplicationStage;
     subStage: ApplicationSubStage;
   }>,
-  paroleCommissionDecision: ParoleCommissionDecision | null = null,
+  releaseDecision: ReleaseDecision | null = null,
 ): Prisma.HousingApplicationUpdateInput {
   const { staffUpdate, providerUpdates } = computeAcceptHomePlanUpdates(
     providerApplications,
     providerId,
-    paroleCommissionDecision,
+    releaseDecision,
   );
 
   return {
@@ -425,122 +426,6 @@ export function buildManualAddressHomePlanWriteData(
       : {
           providerApplications:
             buildProviderApplicationUpdates(providerUpdates),
-        }),
-  };
-}
-
-export function mergeApprovalsDecisions(
-  persisted: ApprovalsDecisions,
-  incoming: Partial<ApprovalsDecisions>,
-): ApprovalsDecisions {
-  return {
-    paroleCommissionDecision:
-      incoming.paroleCommissionDecision ?? persisted.paroleCommissionDecision,
-    releaseDecision: incoming.releaseDecision ?? persisted.releaseDecision,
-    homePlanInvestigation:
-      incoming.homePlanInvestigation ?? persisted.homePlanInvestigation,
-  };
-}
-
-function buildApprovalsHomePlanUpdate(
-  decisions: ApprovalsDecisions,
-  outcome: ApprovalsOutcome,
-  staffPseudonymizedId: string,
-): Prisma.HousingApplicationHomePlanUpdateWithoutApplicationInput {
-  // Field by field: the Parole Commission Decision lives on the staff row.
-  const homePlanDecisions = {
-    releaseDecision: decisions.releaseDecision,
-    homePlanInvestigation: decisions.homePlanInvestigation,
-  };
-
-  // The audit pair is stamped when the approvals reach a terminal state, not
-  // when both columns happen to be set.
-  if (outcome.type === "WAIT") {
-    return homePlanDecisions;
-  }
-
-  return {
-    ...homePlanDecisions,
-    approvalsAt: new Date(),
-    approvalsByStaffPseudonymizedId: staffPseudonymizedId,
-  };
-}
-
-export function buildSetApprovalsWriteData(
-  decisions: ApprovalsDecisions,
-  outcome: ApprovalsOutcome,
-  staffPseudonymizedId: string,
-  selectedProviderApplicationId: string | null,
-): Prisma.HousingApplicationUpdateInput {
-  const homePlan = {
-    update: buildApprovalsHomePlanUpdate(
-      decisions,
-      outcome,
-      staffPseudonymizedId,
-    ),
-  };
-
-  if (outcome.type === "WAIT") {
-    return {
-      homePlan,
-      staffApplication: {
-        update: { status: computeApprovalsWaitStatus(decisions) },
-      },
-    };
-  }
-
-  if (outcome.type === "ADVANCE") {
-    const { staffStatus, selectedProviderStatus } = computeReleaseStageStatuses(
-      ALL_RELEASE_TASKS_INCOMPLETE,
-    );
-    return {
-      homePlan,
-      staffApplication: {
-        update: {
-          stage: ApplicationStage.RELEASE,
-          status: staffStatus,
-        },
-      },
-      ...(selectedProviderApplicationId == null
-        ? {}
-        : {
-            providerApplications: {
-              update: {
-                where: { id: selectedProviderApplicationId },
-                data: {
-                  stage: ApplicationStage.RELEASE,
-                  status: selectedProviderStatus,
-                },
-              },
-            },
-          }),
-    };
-  }
-
-  return {
-    homePlan,
-    staffApplication: {
-      update: {
-        stage: ApplicationStage.CLOSED,
-        subStage: ApplicationSubStage.PLAN_REJECTED,
-        status: ApplicationStatus.DONE,
-        closedOutcome: outcome.closedOutcome,
-        closedOutcomeNote: null,
-      },
-    },
-    ...(selectedProviderApplicationId == null
-      ? {}
-      : {
-          providerApplications: {
-            update: {
-              where: { id: selectedProviderApplicationId },
-              data: {
-                stage: ApplicationStage.CLOSED,
-                subStage: ApplicationSubStage.CANCELED,
-                status: ApplicationStatus.DONE,
-              },
-            },
-          },
         }),
   };
 }

@@ -22,17 +22,31 @@ import React from "react";
 import { USER_ROLE } from "~@idaho-th/shared";
 
 import { useIdahoTHStore } from "../../../../datastores/IdahoTHStoreContext";
+import { useIsTruncated } from "../../../../hooks/useIsTruncated";
 import { HousingApplication } from "../../../../interfaces/common";
 import HomePlanIcon from "../../../assets/home-plan-badge.svg?react";
 import * as Styled from "../ApplicationsTable.styles";
 import { getAvatarInitials } from "../utils";
+
+const TruncatedClientNameText: React.FC<{ clientName: string }> = ({
+  clientName,
+}) => {
+  const [nameRef, isTruncated] =
+    useIsTruncated<HTMLParagraphElement>(clientName);
+
+  return (
+    <Styled.NameTooltipTrigger contents={isTruncated ? clientName : null}>
+      <Styled.ClientNameText ref={nameRef}>{clientName}</Styled.ClientNameText>
+    </Styled.NameTooltipTrigger>
+  );
+};
 
 const StaffClientNameCell: React.FC<{ clientName: string }> = ({
   clientName,
 }) => (
   <Styled.ClientNameContent>
     <Styled.ClientAvatar>{getAvatarInitials(clientName)}</Styled.ClientAvatar>
-    <Styled.ClientNameText>{clientName}</Styled.ClientNameText>
+    <TruncatedClientNameText clientName={clientName} />
   </Styled.ClientNameContent>
 );
 
@@ -48,7 +62,7 @@ const ProviderClientNameCell: React.FC<{
         <Styled.UnselectedProviderAvatar>
           {initials}
         </Styled.UnselectedProviderAvatar>
-        <Styled.ClientNameText>{clientName}</Styled.ClientNameText>
+        <TruncatedClientNameText clientName={clientName} />
       </Styled.ClientNameContent>
     );
   }
@@ -62,7 +76,7 @@ const ProviderClientNameCell: React.FC<{
         </Styled.HomePlanBadge>
       </Styled.AvatarWrapper>
       <Styled.ClientNameTextGroup>
-        <Styled.ClientNameText>{clientName}</Styled.ClientNameText>
+        <TruncatedClientNameText clientName={clientName} />
         <Styled.HomePlanCaptionText>Home Plan</Styled.HomePlanCaptionText>
       </Styled.ClientNameTextGroup>
     </Styled.ClientNameContent>

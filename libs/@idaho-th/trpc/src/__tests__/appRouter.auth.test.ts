@@ -40,8 +40,9 @@ import {
  *              present, and an active organization resolved
  * - PROVIDER_NO_ORG — providerProcedureBase: the same role checks,
  *              but no active organization required. Only the endpoints that let a
- *              caller discover and choose one may sit here, since a procedure
- *              behind this gate sees no verified organization to scope by.
+ *              caller discover and choose one, or that are scoped to the caller's
+ *              own user row alone (the Messenger identity), may sit here, since a
+ *              procedure behind this gate sees no verified organization to scope by.
  * - AUTHED   — baseProcedure: authenticated, any role
  * - PUBLIC   — publicProcedure: no authentication at all
  */
@@ -90,25 +91,34 @@ const PROCEDURE_GATES = {
   "housingApplication.updateProviderProfile": "PROVIDER",
   "housingApplication.updateProviderLocation": "PROVIDER",
   "housingApplication.submitProviderResponse": "PROVIDER",
-  "housingApplication.getProviderInfoRequest": "PROVIDER",
   "housingApplication.editProviderInfoRequestMessage": "PROVIDER",
   "housingApplication.getStaffInfoRequest": "STAFF",
   "housingApplication.postStaffInfoReply": "STAFF",
-  "housingApplication.markStaffInfoMessagesRead": "STAFF",
   "housingApplication.acknowledgeApprovalRevoked": "STAFF",
   "housingApplication.getStaffHomePlan": "STAFF",
   "housingApplication.getProviderHomePlan": "PROVIDER",
   "housingApplication.acceptProviderAsHomePlan": "STAFF",
   "housingApplication.setManualAddressHomePlan": "STAFF",
-  "housingApplication.setHomePlanApprovals": "STAFF",
-  "housingApplication.setParoleCommissionDecision": "STAFF",
+  "housingApplication.setApprovalDecision": "STAFF",
   "housingApplication.toggleStaffHomePlanReleaseTask": "STAFF",
   "housingApplication.toggleProviderHomePlanReleaseTask": "PROVIDER",
   "housingApplication.updateHomePlanReleaseTaskDetail": "STAFF",
   "housingApplication.updateProviderHomePlanReleaseTaskDetail": "PROVIDER",
 
-  "intercom.getMessengerAuthForStaff": "STAFF",
-  "intercom.getMessengerAuthForProvider": "PROVIDER",
+  "intercom.resolveMessengerIdentityForStaff": "STAFF",
+  "intercom.resolveMessengerIdentityForProvider": "PROVIDER_NO_ORG",
+
+  "messages.staff.getInbox": "STAFF",
+  "messages.staff.getThread": "STAFF",
+  "messages.staff.postMessage": "STAFF",
+  "messages.staff.postBroadcast": "STAFF",
+  "messages.staff.markThreadRead": "STAFF",
+  "messages.staff.editMessage": "STAFF",
+  "messages.provider.getThread": "PROVIDER",
+  "messages.provider.postMessage": "PROVIDER",
+  "messages.provider.markThreadRead": "PROVIDER",
+  "messages.provider.editMessage": "PROVIDER",
+  "messages.provider.getUnreadCount": "PROVIDER",
 
   "places.autocompleteAddresses": "STAFF",
   "places.getPlaceDetails": "STAFF",
@@ -166,14 +176,15 @@ async function callAndCatch(
   path: string,
   context: TestContext,
 ): Promise<{ code?: string; message?: string } | null> {
-  const [namespace, procedure] = path.split(".");
-  const caller = appRouter.createCaller(context) as unknown as Record<
-    string,
-    Record<string, (input?: unknown) => Promise<unknown>>
-  >;
+  // Routers can nest (e.g. messages.staff.getInbox), so walk every segment.
+  const segments = path.split(".");
+  const procedure = segments.reduce<unknown>(
+    (node, segment) => (node as Record<string, unknown>)[segment],
+    appRouter.createCaller(context),
+  ) as (input?: unknown) => Promise<unknown>;
 
   try {
-    await caller[namespace][procedure](undefined);
+    await procedure(undefined);
     return null;
   } catch (error) {
     return error as { code?: string; message?: string };

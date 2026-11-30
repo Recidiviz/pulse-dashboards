@@ -33,12 +33,17 @@ export const TIMELINE_EVENT_ORDER_BY = [
   { id: "desc" as const },
 ] as const satisfies Prisma.HousingApplicationTimelineEventOrderByWithRelationInput[];
 
-// Threads whose provider-authored opening message the timeline shows.
+// Typed threads whose provider-authored message the timeline shows. MESSAGES
+// threads are left out so a timeline read never loads whole conversations.
 export const TIMELINE_THREAD_SELECT = {
   threads: {
     where: {
       type: {
-        in: [ThreadType.INFO_REQUEST, ThreadType.CONDITIONAL_APPROVAL_REVOKED],
+        in: [
+          ThreadType.INFO_REQUEST,
+          ThreadType.CONDITIONAL_APPROVAL_REVOKED,
+          ThreadType.DECLINED,
+        ],
       },
     },
     select: {

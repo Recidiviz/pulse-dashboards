@@ -75,9 +75,11 @@ describe("getStaffDocumentDownload", () => {
   function buildStaffPrisma(findFirstResult: unknown) {
     const findFirst = vi.fn().mockResolvedValue(findFirstResult);
     const timelineEventCreate = vi.fn().mockResolvedValue({});
+    const lockApplication = vi.fn().mockResolvedValue([{ id: "app-1" }]);
     const tx = {
       housingApplicationDocument: { findFirst },
       housingApplicationTimelineEvent: { create: timelineEventCreate },
+      $queryRaw: lockApplication,
     };
     const prisma = {
       ...tx,
@@ -85,7 +87,7 @@ describe("getStaffDocumentDownload", () => {
         callback(tx),
       ),
     } as never;
-    return { prisma, findFirst, timelineEventCreate };
+    return { prisma, findFirst, timelineEventCreate, lockApplication };
   }
 
   it("returns a download URL with a Content-Disposition filename", async () => {
@@ -131,6 +133,30 @@ describe("getStaffDocumentDownload", () => {
           actorPseudonymizedId: TEST_STAFF_PSEUDONYMIZED_ID,
         }),
       }),
+    );
+  });
+
+  // A CM's read-through relies on every timeline writer holding this lock.
+  it("locks the application before writing the timeline event", async () => {
+    const { prisma, timelineEventCreate, lockApplication } = buildStaffPrisma({
+      applicationId: "app-1",
+      bucketName: "test-bucket",
+      objectKey: "applications/app-1/documents/doc-1.pdf",
+      fileName: "file.pdf",
+      documentType: HousingApplicationDocumentType.ATTACHMENT,
+      scopedProviderId: null,
+      application: { clientName: "John" },
+    });
+
+    await getStaffDocumentDownload(
+      prisma,
+      TEST_STAFF_PSEUDONYMIZED_ID,
+      documentId,
+    );
+
+    expect(lockApplication).toHaveBeenCalledTimes(1);
+    expect(lockApplication.mock.invocationCallOrder[0]).toBeLessThan(
+      timelineEventCreate.mock.invocationCallOrder[0] ?? 0,
     );
   });
 
@@ -268,6 +294,7 @@ describe("getProviderDocumentDownload", () => {
       housingApplicationDocument: { findFirst: documentFindFirst },
       housingApplication: { findFirst: applicationFindFirst },
       housingApplicationTimelineEvent: { create: timelineEventCreate },
+      $queryRaw: vi.fn().mockResolvedValue([{ id: "app-1" }]),
     };
     const prisma = {
       ...tx,

@@ -18,6 +18,8 @@
 import { SortDirection } from "@tanstack/react-table";
 import styled, { css, keyframes } from "styled-components";
 
+import { TooltipTrigger } from "~design-system";
+
 import { breakpoints } from "../../../hooks/useIsMobile";
 import {
   BodyS1,
@@ -118,6 +120,11 @@ export const CellSlot = styled.div<{ $align?: "start" | "center" | "end" }>`
   }};
   width: 100%;
 `;
+export const CellContentRow = styled.div`
+  align-items: center;
+  display: flex;
+  gap: ${spacing[1]};
+`;
 export const ClientNameCell = styled(Cell)``;
 export const ClientNameContent = styled.div`
   align-items: center;
@@ -180,6 +187,11 @@ export const ClientNameTextGroup = styled.div`
   display: flex;
   flex: 1;
   flex-direction: column;
+  min-width: 0;
+`;
+export const NameTooltipTrigger = styled(TooltipTrigger)`
+  display: flex;
+  flex: 1;
   min-width: 0;
 `;
 export const ClientNameText = styled(BodyS1)`
@@ -338,8 +350,31 @@ export const NewApplicationDot = styled.span`
 export const NewApplicationText = styled(Caption2)`
   color: ${palette.foreground.brand};
 `;
+export const NewMessageDot = styled(NewApplicationDot)`
+  background-color: ${palette.foreground.success};
+`;
+export const NewMessageText = styled(Caption2)`
+  color: ${palette.foreground.success};
+`;
+export const NewMessageButton = styled.button`
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  &:hover ${NewMessageText} {
+    text-decoration: underline;
+  }
+  &:focus-visible {
+    border-radius: ${borderRadius[4]};
+    outline: 0.125rem solid ${palette.state.focus};
+    outline-offset: 0.125rem;
+  }
+`;
 export const LastUpdatedDateText = styled(Caption2)`
   color: ${palette.foreground.secondary};
+`;
+export const LastUpdatedTooltipTrigger = styled(TooltipTrigger)`
+  display: inline-flex;
 `;
 export const SortableHeader = styled.div<{
   $sortable: boolean;

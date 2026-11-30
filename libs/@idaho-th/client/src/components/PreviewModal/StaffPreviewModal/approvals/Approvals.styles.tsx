@@ -65,6 +65,19 @@ export const ApprovalsSummaryRow = styled.div`
   width: 100%;
 `;
 
+export const DecisionHint = styled(BodyS1)`
+  color: ${palette.foreground.secondary};
+`;
+
+export const Divider = styled.hr`
+  align-self: stretch;
+  border: none;
+  border-top: 0.0625rem solid ${palette.border.subtle};
+  height: 0;
+  margin: 0;
+  width: 100%;
+`;
+
 export const DecisionGroup = styled.div`
   align-items: flex-start;
   display: flex;

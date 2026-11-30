@@ -21,8 +21,10 @@ import { ApplicationStage } from "../../../../interfaces/common";
 import { TAB_IDS } from "../../constants";
 import { PreviewTab } from "../../types";
 
-export const getStaffInitialTab = (stage: ApplicationStage): PreviewTab => {
-  return stage === APPLICATION_STAGE.APPLICATION
-    ? TAB_IDS.PROVIDERS
-    : TAB_IDS.HOME_PLAN;
+const INITIAL_TAB_BY_STAGE: Partial<Record<ApplicationStage, PreviewTab>> = {
+  [APPLICATION_STAGE.APPLICATION]: TAB_IDS.PROVIDERS,
+  [APPLICATION_STAGE.APPROVALS]: TAB_IDS.APPROVALS,
 };
+
+export const getStaffInitialTab = (stage: ApplicationStage): PreviewTab =>
+  INITIAL_TAB_BY_STAGE[stage] ?? TAB_IDS.HOME_PLAN;

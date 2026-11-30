@@ -124,6 +124,14 @@ export const ProviderApplications: React.FC = observer(
       [housingApplicationsStore, previewModalStore],
     );
 
+    const handleNewMessageClick = useCallback(
+      (application: HousingApplication) => {
+        handleRowClick(application);
+        previewModalStore.openMessages();
+      },
+      [handleRowClick, previewModalStore],
+    );
+
     return (
       <Styled.PageContainer>
         <AppHeader actions={headerActions} />
@@ -147,6 +155,7 @@ export const ProviderApplications: React.FC = observer(
           hasSearch={hasSearch}
           onFiltersChange={handleFiltersChange}
           onClick={handleRowClick}
+          onNewMessageClick={handleNewMessageClick}
           hideDraftStageFilter
           statusFilterOptions={PROVIDER_STATUS_FILTER_OPTIONS}
           showHomePlanFilter

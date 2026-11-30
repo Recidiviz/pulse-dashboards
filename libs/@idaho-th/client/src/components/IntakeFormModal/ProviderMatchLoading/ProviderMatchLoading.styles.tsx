@@ -71,7 +71,7 @@ export const Card = styled.div`
 
 export const Header = styled.div`
   align-items: center;
-  align-self: flex-start;
+  align-self: center;
   display: flex;
   gap: ${spacing[2.5]};
 `;

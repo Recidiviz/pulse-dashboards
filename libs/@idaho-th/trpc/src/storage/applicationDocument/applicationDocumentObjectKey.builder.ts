@@ -26,6 +26,7 @@ const DOCUMENT_TYPE_FILE_SUFFIX: Record<
     "handwritten-application",
   [HousingApplicationDocumentType.DIGITIZED]: "digitized-application",
   [HousingApplicationDocumentType.ATTACHMENT]: "attachment",
+  [HousingApplicationDocumentType.MESSAGE_ATTACHMENT]: "message-attachment",
 };
 
 export function buildApplicationDocumentFileName(

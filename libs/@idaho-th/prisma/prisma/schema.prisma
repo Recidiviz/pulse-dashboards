@@ -26,6 +26,8 @@ enum HousingApplicationDocumentType {
   HANDWRITTEN_SOURCE
   DIGITIZED
   ATTACHMENT
+  // Reserved for message attachments; nothing writes it yet.
+  MESSAGE_ATTACHMENT
 }
 
 enum HousingApplicationDocumentStatus {
@@ -101,8 +103,14 @@ enum ThreadStatus {
 }
 
 enum ThreadType {
+  // A provider's request for info: opened by Request Info, closed by the CM's reply.
   INFO_REQUEST
+  // A provider's revoke reason: open while the revoke is their current decision.
   CONDITIONAL_APPROVAL_REVOKED
+  // A provider's decline reason: open while the decline is their current decision.
+  DECLINED
+  // The one open-ended staff <-> provider conversation per provider application.
+  MESSAGES
 }
 
 enum HomePlanType {
@@ -118,16 +126,11 @@ enum ScreeningResult {
   REJECTED
 }
 
-// Rider-only court decision. Termers and Parole Violators get theirs from the
-// Parole Commission instead (StaffHousingApplication.paroleCommissionDecision).
+// The court's (Rider) or Parole Commission's (Termer / PV) decision. Values are
+// cohort-neutral; cohort wording lives in the client labels.
 enum ReleaseDecision {
-  PROBATION_GRANTED
-  PROBATION_DENIED
-}
-
-enum ParoleCommissionDecision {
-  PAROLE_GRANTED
-  PAROLE_DENIED
+  GRANTED
+  DENIED
   NOT_APPLICABLE
 }
 
@@ -168,7 +171,8 @@ enum TimelineEventType {
   STAGE_ADVANCED
   APPROVALS_HOUSING_PLAN_APPROVED
   APPROVALS_HOUSING_PLAN_REJECTED
-  PAROLE_COMMISSION_DECISION_RECORDED
+  RELEASE_DECISION_RECORDED
+  HOME_PLAN_INVESTIGATION_RECORDED
   RELEASE_TASK_UPDATED
   RELEASE_TASK_NOTE_UPDATED
   CASE_CLOSED
@@ -307,6 +311,10 @@ model HousingProviderUser {
   digestEnabledAt DateTime?
 
   intercomContactId String?   @unique
+  /// The external_id the Intercom contact actually carries — what the Messenger
+  /// identifies with. Null until a sync has resolved it, which is what makes a
+  /// row synced under the old `provider:<id>` scheme re-sync.
+  intercomExternalId String?
   intercomSyncedAt  DateTime?
   lastDigestSentAt  DateTime?
 
@@ -361,6 +369,8 @@ model HousingStaff {
   pseudonymizedId   String    @unique
   email             String    @unique
   intercomContactId String?   @unique
+  /// See HousingProviderUser.intercomExternalId.
+  intercomExternalId String?
   intercomSyncedAt  DateTime?
   lastDigestSentAt  DateTime?
   createdAt         DateTime  @default(now())
@@ -388,28 +398,34 @@ model HousingProviderLocation {
   populationsServed             String?
   addressUsedForPPInvestigation Boolean @default(false)
 
+  contactPhone String?
+
   eligibleProviders    EligibleHousingProvider[]
   providerApplications ProviderHousingApplication[]
 }
 
 model StaffHousingApplication {
-  id                       String                    @id @default(uuid())
-  applicationId            String                    @unique
-  application              HousingApplication        @relation(fields: [applicationId], references: [id], onDelete: Cascade)
-  staffPseudonymizedId     String
-  intakeStatus             ApplicationIntakeStatus   @default(DRAFT)
+  id                    String                       @id @default(uuid())
+  applicationId         String                       @unique
+  application           HousingApplication           @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  staffPseudonymizedId  String
+  intakeStatus          ApplicationIntakeStatus      @default(DRAFT)
   // Drafts start at DRAFT with no substage; submitDraftIntakeApplication
   // advances to APPLICATION / PROVIDER_REVIEW when intake is confirmed.
-  stage                    ApplicationStage          @default(DRAFT)
-  subStage                 ApplicationSubStage?
-  status                   ApplicationStatus         @default(ACTION_NEEDED)
-  closedOutcome            ClosedOutcome?
-  closedOutcomeNote        String?
-  // Termer / Parole Violator only. Lives on the staff row because it can exist
-  // before a home plan does and is never returned to providers.
-  paroleCommissionDecision ParoleCommissionDecision?
-  createdAt                DateTime                  @default(now())
-  updatedAt                DateTime                  @updatedAt
+  stage                 ApplicationStage             @default(DRAFT)
+  subStage              ApplicationSubStage?
+  status                ApplicationStatus            @default(ACTION_NEEDED)
+  closedOutcome         ClosedOutcome?
+  closedOutcomeNote     String?
+  // Approvals live on the staff row: it is never returned to providers, and the
+  // release decision can exist before a home plan does.
+  releaseDecision       ReleaseDecision?
+  homePlanInvestigation HomePlanInvestigationResult?
+  // Stamped when the approvals reach a terminal state (the case advances or
+  // closes), not when both columns happen to be set.
+  approvalsAt           DateTime?
+  createdAt             DateTime                     @default(now())
+  updatedAt             DateTime                     @updatedAt
 
   @@index([staffPseudonymizedId])
 }
@@ -507,10 +523,13 @@ model ThreadMessage {
   readAt                DateTime?
   createdAt             DateTime          @default(now())
 
-  thread ProviderApplicationThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  thread      ProviderApplicationThread    @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  attachments HousingApplicationDocument[]
 
   @@index([threadId, createdAt])
   @@index([readAt])
+  // Unread counts: unread messages from the other side, per thread.
+  @@index([threadId, senderType, readAt])
 }
 
 model HousingApplicationHomePlan {
@@ -535,17 +554,9 @@ model HousingApplicationHomePlan {
   screeningResultAt                     DateTime?
   screeningResultByStaffPseudonymizedId String?
 
-  releaseDecision                 ReleaseDecision?
-  homePlanInvestigation           HomePlanInvestigationResult?
-  // Stamped when the approvals reach a terminal state (the case advances or
-  // closes), not when both columns happen to be set.
-  approvalsAt                     DateTime?
-  approvalsByStaffPseudonymizedId String?
-
   releaseTasks HousingApplicationReleaseTask[]
 
   @@index([selectedProviderId])
-  @@index([homePlanInvestigation])
 }
 
 model HousingApplicationReleaseTask {
@@ -614,6 +625,11 @@ model HousingApplicationDocument {
   scopedProviderId String?
   scopedProvider   HousingProvider? @relation(fields: [scopedProviderId], references: [id], onDelete: Restrict)
 
+  // Set only for MESSAGE_ATTACHMENT rows (CHECK constraint in the database).
+  // Unused until message attachments ship.
+  messageId String?
+  message   ThreadMessage? @relation(fields: [messageId], references: [id], onDelete: SetNull)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -631,6 +647,7 @@ model HousingApplicationDocument {
   @@index([uploadedByType, uploadedByPseudonymizedId])
   @@index([scopedProviderId])
   @@index([scanStatus])
+  @@index([messageId])
 }
 
 model HousingApplicationTimelineEvent {

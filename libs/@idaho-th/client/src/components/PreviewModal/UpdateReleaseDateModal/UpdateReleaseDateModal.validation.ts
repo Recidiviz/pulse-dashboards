@@ -23,7 +23,7 @@ import {
   toCalendarDay,
 } from "~@idaho-th/shared";
 
-export const RELEASE_DATE_IN_PAST = `Release date can't be more than ${RELEASE_DATE_PAST_GRACE_PERIOD_DAYS} days in the past.`;
+export const RELEASE_DATE_IN_PAST = `Estimated release date can't be more than ${RELEASE_DATE_PAST_GRACE_PERIOD_DAYS} days in the past.`;
 export const RELEASE_DATE_INVALID = "Enter a valid date.";
 export const RELEASE_DATE_INCOMPLETE = "Enter a complete date.";
 

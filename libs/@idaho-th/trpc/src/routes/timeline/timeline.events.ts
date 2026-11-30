@@ -50,8 +50,10 @@ const TIMELINE_EVENT_METADATA_EXTRACTORS: Partial<{
     infoRequestId: input.infoRequestId,
   }),
   [TimelineEventType.PROVIDER_REVOKED_CONDITIONAL_APPROVAL]: (input) => ({
-    threadId: input.threadId,
+    messageId: input.messageId,
   }),
+  [TimelineEventType.PROVIDER_DECLINED]: (input) =>
+    input.messageId != null ? { messageId: input.messageId } : {},
   [TimelineEventType.CM_RESPONDED_TO_INFO_REQUEST]: (input) => ({
     infoRequestId: input.infoRequestId,
     infoRequestMessageId: input.infoRequestMessageId,
@@ -70,7 +72,10 @@ const TIMELINE_EVENT_METADATA_EXTRACTORS: Partial<{
     fromStage: input.fromStage,
     toStage: input.toStage,
   }),
-  [TimelineEventType.PAROLE_COMMISSION_DECISION_RECORDED]: (input) => ({
+  [TimelineEventType.RELEASE_DECISION_RECORDED]: (input) => ({
+    decision: input.decision,
+  }),
+  [TimelineEventType.HOME_PLAN_INVESTIGATION_RECORDED]: (input) => ({
     decision: input.decision,
   }),
   [TimelineEventType.CASE_CLOSED]: (input) => ({
@@ -178,7 +183,10 @@ export async function recordTimelineEvent(
       scopedProviderId: args.scopedProviderId ?? null,
       cmOnly: args.cmOnly ?? false,
       metadata,
-      createdAt: args.createdAt,
+      // Not the column default: Postgres now() is transaction-start time, which
+      // can predate the application lock this writer waited for, and so land
+      // behind a CM's read pointer (trackStaffOwnTimelineEvents).
+      createdAt: args.createdAt ?? new Date(),
     },
   });
 
@@ -273,9 +281,10 @@ export async function updateApplicationLastActivityAt(
   });
 }
 
-export function buildInitialApplicationTimelineEventsCreate(
+function buildInitialApplicationTimelineEventsCreate(
   staffPseudonymizedId: string,
-  stage: ApplicationStage = ApplicationStage.DRAFT,
+  stage: ApplicationStage,
+  createdAt: Date,
 ): Prisma.HousingApplicationTimelineEventCreateWithoutApplicationInput[] {
   const applicationCreated: TimelineEventInput = {
     type: TimelineEventType.APPLICATION_CREATED,
@@ -294,6 +303,7 @@ export function buildInitialApplicationTimelineEventsCreate(
       actorPseudonymizedId: staffPseudonymizedId,
       scopedProviderId: applicationCreated.scopedProviderId ?? null,
       cmOnly: applicationCreated.cmOnly ?? false,
+      createdAt,
     },
     {
       eventType: stageAdvanced.type,
@@ -302,6 +312,34 @@ export function buildInitialApplicationTimelineEventsCreate(
       metadata: timelineEventMetadata(stageAdvanced),
       scopedProviderId: stageAdvanced.scopedProviderId ?? null,
       cmOnly: stageAdvanced.cmOnly ?? false,
+      createdAt,
     },
   ];
+}
+
+/**
+ * A new application's opening timeline, with its creator's read state at the
+ * same instant: the initial SYSTEM STAGE_ADVANCED is the creator's own doing
+ * and must not show as New Updates to them.
+ */
+export function buildInitialApplicationTimelineCreate(
+  staffPseudonymizedId: string,
+  stage: ApplicationStage = ApplicationStage.DRAFT,
+): Pick<
+  Prisma.HousingApplicationCreateInput,
+  "timelineEvents" | "staffReadStates"
+> {
+  const createdAt = new Date();
+  return {
+    timelineEvents: {
+      create: buildInitialApplicationTimelineEventsCreate(
+        staffPseudonymizedId,
+        stage,
+        createdAt,
+      ),
+    },
+    staffReadStates: {
+      create: { staffPseudonymizedId, lastOpenedModalAt: createdAt },
+    },
+  };
 }

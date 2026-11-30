@@ -224,17 +224,18 @@ export const LabelRow = styled.div`
   align-self: stretch;
   display: flex;
   flex-direction: row;
-  gap: ${spacing[2]};
+  gap: ${spacing[3]};
   height: auto;
-  min-height: 1.25rem;
+  min-height: var(--label-row-min-height, 1.25rem);
 `;
 
 export const Label = styled.label`
+  align-items: flex-start;
   display: flex;
   flex: 1;
   flex-direction: row;
   justify-content: flex-start;
-  gap: ${spacing[1.5]};
+  gap: ${spacing[2.5]};
   min-width: 0;
   white-space: normal;
 `;

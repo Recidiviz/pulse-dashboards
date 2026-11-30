@@ -21,5 +21,5 @@ export const ALERT_LABEL: Record<AlertType, string> = {
   SELECTED_AS_HOME_PLAN: "You've been selected as the Home Plan",
   NEW_APPLICATION: "New application",
   // Rendered by SidebarReleaseDateRow's own banner; listed to complete the map.
-  RELEASE_DATE_CHANGED: "Release Date moved",
+  RELEASE_DATE_CHANGED: "Estimated release date moved",
 };

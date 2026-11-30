@@ -32,7 +32,6 @@ import {
 } from "~@idaho-th/trpc/routes/infoRequest/infoRequest.helpers";
 import {
   editProviderInfoRequestMessage,
-  getProviderInfoRequest,
   getStaffInfoRequest,
   postStaffInfoReply,
 } from "~@idaho-th/trpc/routes/infoRequest/infoRequest.service";
@@ -40,7 +39,6 @@ import {
   createHousingProvider,
   TEST_DATES,
   TEST_STAFF_PSEUDONYMIZED_ID,
-  uniqueId,
 } from "~@idaho-th/trpc/test/factories";
 import { createOperationRecordingClient } from "~@idaho-th/trpc/test/operations";
 import {
@@ -469,7 +467,7 @@ describe("editProviderInfoRequestMessage", () => {
     ]);
   });
 
-  it("rejects edits when the provider message has been read by staff", async () => {
+  it("allows an edit after the CM has read it, and marks it unread again", async () => {
     const housingProvider = await seedHousingProvider();
     const { application, providers } = await seedInfoRequestApplication(
       testPrismaClient,
@@ -493,111 +491,48 @@ describe("editProviderInfoRequestMessage", () => {
     );
     const infoRequestId = providers[0].infoRequests[0].infoRequest.id;
 
+    await editProviderInfoRequestMessage(
+      testPrismaClient,
+      housingProvider.id,
+      application.id,
+      UPDATED_BODY,
+    );
+
+    await expect(readMessages(infoRequestId)).resolves.toEqual([
+      expect.objectContaining({ body: UPDATED_BODY, readAt: null }),
+    ]);
+  });
+
+  it("rejects edits once the CM has replied", async () => {
+    const housingProvider = await seedHousingProvider();
+    const { applicationId, providerApplicationId, infoRequestId } =
+      await seedReplyableApplication([], { providerId: housingProvider.id });
+    await postStaffInfoReply(
+      testPrismaClient,
+      TEST_STAFF_PSEUDONYMIZED_ID,
+      applicationId,
+      providerApplicationId,
+      STAFF_REPLY_BODY,
+    );
+
     await expect(
       editProviderInfoRequestMessage(
         testPrismaClient,
         housingProvider.id,
-        application.id,
+        applicationId,
         UPDATED_BODY,
       ),
     ).rejects.toThrow(
       expect.objectContaining({
         code: "BAD_REQUEST",
-        message: INFO_REQUEST_BAD_REQUEST.MESSAGE_NOT_EDITABLE,
+        message: INFO_REQUEST_BAD_REQUEST.NOT_INFO_NEEDED,
       } satisfies Partial<TRPCError>),
     );
 
-    await expect(readMessages(infoRequestId)).resolves.toEqual([
-      expect.objectContaining({ body: "Need more info", originalBody: null }),
+    await expect(
+      readMessages(infoRequestId, MessageSenderType.PROVIDER),
+    ).resolves.toEqual([
+      expect.objectContaining({ body: PROVIDER_REQUEST_BODY }),
     ]);
-  });
-});
-
-describe("getProviderInfoRequest", () => {
-  it("uses a single joined read", async () => {
-    const housingProvider = await seedHousingProvider();
-    const { applicationId, providerApplicationId, infoRequestId } =
-      await seedReplyableApplication([], { providerId: housingProvider.id });
-    const { client, operations } =
-      createOperationRecordingClient(testPrismaClient);
-
-    const result = await getProviderInfoRequest(
-      client,
-      housingProvider.id,
-      applicationId,
-    );
-
-    expect(operations).toEqual(["HousingApplication.findFirst"]);
-    expect(result).toEqual({
-      applicationId,
-      providerApplicationId,
-      infoRequests: [expect.objectContaining({ id: infoRequestId })],
-    });
-  });
-
-  it("returns an empty list when the provider is matched but has no thread", async () => {
-    const housingProvider = await seedHousingProvider();
-    const { application, providers } = await seedInfoRequestApplication(
-      testPrismaClient,
-      {
-        providers: [
-          {
-            providerId: housingProvider.id,
-            subStage: ApplicationSubStage.PROVIDER_REVIEW,
-            infoRequests: [],
-          },
-        ],
-      },
-    );
-
-    await expect(
-      getProviderInfoRequest(
-        testPrismaClient,
-        housingProvider.id,
-        application.id,
-      ),
-    ).resolves.toEqual({
-      applicationId: application.id,
-      providerApplicationId: providers[0].providerApplication.id,
-      infoRequests: [],
-    });
-  });
-
-  it("does not expose a thread belonging to another provider", async () => {
-    const housingProvider = await seedHousingProvider();
-    const otherHousingProvider = await seedHousingProvider(
-      "Second Chance Housing",
-    );
-    const { applicationId } = await seedReplyableApplication([], {
-      providerId: otherHousingProvider.id,
-    });
-
-    await expect(
-      getProviderInfoRequest(
-        testPrismaClient,
-        housingProvider.id,
-        applicationId,
-      ),
-    ).rejects.toThrow(
-      expect.objectContaining({
-        code: "NOT_FOUND",
-        message: INFO_REQUEST_NOT_FOUND.PROVIDER_APPLICATION_FOR_PROVIDER,
-      } satisfies Partial<TRPCError>),
-    );
-  });
-
-  it("throws NOT_FOUND when the application does not exist", async () => {
-    await expect(
-      getProviderInfoRequest(
-        testPrismaClient,
-        (await seedHousingProvider()).id,
-        uniqueId("missing-application"),
-      ),
-    ).rejects.toThrow(
-      expect.objectContaining({
-        code: "NOT_FOUND",
-        message: INFO_REQUEST_NOT_FOUND.PROVIDER_APPLICATION_FOR_PROVIDER,
-      } satisfies Partial<TRPCError>),
-    );
   });
 });

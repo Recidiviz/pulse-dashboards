@@ -82,6 +82,11 @@ vi.mock("../../../../datastores/IdahoTHStoreContext", () => ({
   useIdahoTHStore: () => mockUseIdahoTHStore(),
 }));
 
+const copyToClipboardMock = vi.fn().mockResolvedValue(true);
+vi.mock("~@idaho-th/client/utils/clipboard", () => ({
+  copyToClipboard: (text: string) => copyToClipboardMock(text),
+}));
+
 describe("ApplicationsTable", () => {
   const makePagination = (
     overrides?: Partial<PaginationProps>,
@@ -114,6 +119,7 @@ describe("ApplicationsTable", () => {
     releaseTaskProgress: null,
     lastUpdatedAt: new Date("2026-01-01T00:00:00.000Z"),
     lastUpdatedStatus: null,
+    hasUnreadMessages: false,
   };
 
   const releaseDateAlert = (deltaDays: number) => ({
@@ -266,6 +272,63 @@ describe("ApplicationsTable", () => {
     expect(onClick).toHaveBeenCalledWith(baseApplication);
   });
 
+  it("shows the IDOC# copy button only when the application has an IDOC#", () => {
+    render(
+      <ApplicationsTable
+        applications={[
+          { ...baseApplication, idocNumber: "12345" },
+          {
+            ...baseApplication,
+            id: "app-2",
+            clientName: "John Doe",
+            idocNumber: null,
+          },
+        ]}
+        emptyState={<div data-testid="empty-state">EMPTY</div>}
+        isLoading={false}
+        sorting={baseCommon.sorting}
+        onSortingChange={baseCommon.onSortingChange}
+        filters={EMPTY_APPLICATIONS_TABLE_FILTERS}
+        onFiltersChange={baseCommon.onFiltersChange}
+        statusFilterOptions={STAFF_STATUS_FILTER_OPTIONS}
+        onClick={vi.fn()}
+        pagination={makePagination({ totalCount: 2 })}
+      />,
+    );
+
+    expect(
+      screen.getAllByRole("button", { name: "Copy IDOC# to clipboard" }),
+    ).toHaveLength(1);
+  });
+
+  it("copies the IDOC# without triggering the row click", async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    copyToClipboardMock.mockClear();
+
+    render(
+      <ApplicationsTable
+        applications={[baseApplication]}
+        emptyState={<div data-testid="empty-state">EMPTY</div>}
+        isLoading={false}
+        sorting={baseCommon.sorting}
+        onSortingChange={baseCommon.onSortingChange}
+        filters={EMPTY_APPLICATIONS_TABLE_FILTERS}
+        onFiltersChange={baseCommon.onFiltersChange}
+        statusFilterOptions={STAFF_STATUS_FILTER_OPTIONS}
+        onClick={onClick}
+        pagination={makePagination({ totalCount: 1 })}
+      />,
+    );
+
+    await user.click(
+      screen.getByRole("button", { name: "Copy IDOC# to clipboard" }),
+    );
+
+    expect(copyToClipboardMock).toHaveBeenCalledWith("12345");
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
   it("shows the client name and formatted or placeholder release date", () => {
     render(
       <ApplicationsTable
@@ -297,6 +360,221 @@ describe("ApplicationsTable", () => {
     expect(screen.getByText("Bob Empty")).toBeInTheDocument();
     expect(screen.getByText("Aug 15")).toBeInTheDocument();
     expect(screen.getByText("—")).toBeInTheDocument();
+  });
+
+  describe("client name tooltip", () => {
+    const renderSingleRow = () =>
+      render(
+        <ApplicationsTable
+          applications={[{ ...baseApplication, clientName: "Jane Doe" }]}
+          emptyState={<div data-testid="empty-state">EMPTY</div>}
+          isLoading={false}
+          sorting={baseCommon.sorting}
+          onSortingChange={baseCommon.onSortingChange}
+          filters={EMPTY_APPLICATIONS_TABLE_FILTERS}
+          onFiltersChange={baseCommon.onFiltersChange}
+          statusFilterOptions={STAFF_STATUS_FILTER_OPTIONS}
+          onClick={vi.fn()}
+          pagination={makePagination()}
+        />,
+      );
+
+    const stubWidths = (clientWidth: number, scrollWidth: number) => {
+      const originalClientWidth = Object.getOwnPropertyDescriptor(
+        HTMLElement.prototype,
+        "clientWidth",
+      );
+      const originalScrollWidth = Object.getOwnPropertyDescriptor(
+        HTMLElement.prototype,
+        "scrollWidth",
+      );
+
+      Object.defineProperty(HTMLElement.prototype, "clientWidth", {
+        configurable: true,
+        value: clientWidth,
+      });
+      Object.defineProperty(HTMLElement.prototype, "scrollWidth", {
+        configurable: true,
+        value: scrollWidth,
+      });
+
+      return () => {
+        if (originalClientWidth) {
+          Object.defineProperty(
+            HTMLElement.prototype,
+            "clientWidth",
+            originalClientWidth,
+          );
+        }
+        if (originalScrollWidth) {
+          Object.defineProperty(
+            HTMLElement.prototype,
+            "scrollWidth",
+            originalScrollWidth,
+          );
+        }
+      };
+    };
+
+    it("shows the full client name in a tooltip on hover when the name is truncated", async () => {
+      const restoreWidths = stubWidths(100, 200);
+
+      try {
+        renderSingleRow();
+
+        await userEvent.hover(screen.getByText("Jane Doe"));
+
+        expect(screen.getAllByText("Jane Doe")).toHaveLength(2);
+      } finally {
+        restoreWidths();
+      }
+    });
+
+    it("does not show a tooltip on hover when the name is not truncated", async () => {
+      const restoreWidths = stubWidths(100, 100);
+
+      try {
+        renderSingleRow();
+
+        await userEvent.hover(screen.getByText("Jane Doe"));
+
+        expect(screen.getAllByText("Jane Doe")).toHaveLength(1);
+      } finally {
+        restoreWidths();
+      }
+    });
+  });
+
+  describe("New Message marker", () => {
+    const renderRows = (applications: HousingApplication[]) =>
+      render(
+        <ApplicationsTable
+          applications={applications}
+          emptyState={<div data-testid="empty-state">EMPTY</div>}
+          isLoading={false}
+          sorting={baseCommon.sorting}
+          onSortingChange={baseCommon.onSortingChange}
+          filters={EMPTY_APPLICATIONS_TABLE_FILTERS}
+          onFiltersChange={baseCommon.onFiltersChange}
+          statusFilterOptions={STAFF_STATUS_FILTER_OPTIONS}
+          onClick={vi.fn()}
+          pagination={makePagination({ totalCount: applications.length })}
+        />,
+      );
+    const asRole = (role: string) =>
+      mockUseIdahoTHStore.mockReturnValue({
+        rootStore: { userStore: { user: { role } } },
+      });
+
+    it("shows staff a New Message marker only on rows with unread messages", () => {
+      asRole(USER_ROLE.STAFF);
+      renderRows([
+        { ...baseApplication, clientName: "Jane Doe", hasUnreadMessages: true },
+        { ...baseApplication, id: "app-2", clientName: "John Doe" },
+      ]);
+
+      expect(screen.getAllByText("New Message")).toHaveLength(1);
+      const unreadRow = screen.getByText("Jane Doe").closest("tr");
+      expect(
+        within(unreadRow as HTMLElement).getByText("New Message"),
+      ).toBeInTheDocument();
+    });
+
+    describe("clicking New Message", () => {
+      const renderUnreadRow = () => {
+        const onClick = vi.fn();
+        const onNewMessageClick = vi.fn();
+        const application = {
+          ...baseApplication,
+          clientName: "Jane Doe",
+          hasUnreadMessages: true,
+        };
+        render(
+          <ApplicationsTable
+            applications={[application]}
+            isLoading={false}
+            sorting={baseCommon.sorting}
+            onSortingChange={baseCommon.onSortingChange}
+            filters={EMPTY_APPLICATIONS_TABLE_FILTERS}
+            onFiltersChange={baseCommon.onFiltersChange}
+            statusFilterOptions={STAFF_STATUS_FILTER_OPTIONS}
+            onClick={onClick}
+            onNewMessageClick={onNewMessageClick}
+            pagination={makePagination({ totalCount: 1 })}
+          />,
+        );
+        return { application, onClick, onNewMessageClick };
+      };
+
+      it("reports the row to onNewMessageClick without triggering the row click", async () => {
+        asRole(USER_ROLE.STAFF);
+        const { application, onClick, onNewMessageClick } = renderUnreadRow();
+
+        await userEvent.click(
+          screen.getByRole("button", { name: "New Message" }),
+        );
+
+        expect(onNewMessageClick).toHaveBeenCalledExactlyOnceWith(application);
+        expect(onClick).not.toHaveBeenCalled();
+      });
+
+      it("works from the keyboard without triggering the row click", async () => {
+        asRole(USER_ROLE.STAFF);
+        const { onClick, onNewMessageClick } = renderUnreadRow();
+
+        screen.getByRole("button", { name: "New Message" }).focus();
+        await userEvent.keyboard("{Enter}");
+
+        expect(onNewMessageClick).toHaveBeenCalledOnce();
+        expect(onClick).not.toHaveBeenCalled();
+      });
+
+      it("leaves the rest of the row on the default row click", async () => {
+        asRole(USER_ROLE.STAFF);
+        const { application, onClick, onNewMessageClick } = renderUnreadRow();
+
+        await userEvent.click(screen.getByText("Jane Doe"));
+
+        expect(onClick).toHaveBeenCalledExactlyOnceWith(application);
+        expect(onNewMessageClick).not.toHaveBeenCalled();
+      });
+    });
+
+    it("keeps a provider's Home Plan caption separate from the marker", () => {
+      asRole(USER_ROLE.PROVIDER);
+      renderRows([
+        {
+          ...baseApplication,
+          isSelectedProvider: true,
+          hasUnreadMessages: true,
+        },
+      ]);
+
+      expect(screen.getByText("Home Plan")).toHaveTextContent(/^Home Plan$/);
+      expect(screen.getByText("New Message")).toBeInTheDocument();
+    });
+
+    it("shows New Message over New application and New Updates", () => {
+      asRole(USER_ROLE.PROVIDER);
+      renderRows([
+        {
+          ...baseApplication,
+          hasUnreadMessages: true,
+          lastUpdatedStatus: APPLICATION_LAST_UPDATED_STATUS.NEW_UPDATES,
+          alerts: [
+            {
+              id: "alert-new",
+              type: AlertType.NEW_APPLICATION,
+              metadata: null,
+            },
+          ],
+        },
+      ]);
+
+      expect(screen.getByText("New Message")).toBeInTheDocument();
+      expect(screen.queryByText("New application")).not.toBeInTheDocument();
+      expect(screen.queryByText("New Updates")).not.toBeInTheDocument();
+    });
   });
 
   it("shows the Moved-days annotation to a provider when the Release Date changed", () => {

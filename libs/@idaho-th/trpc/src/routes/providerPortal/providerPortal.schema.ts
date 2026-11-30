@@ -69,6 +69,7 @@ export const updateProviderLocationSchema = z
     acceptsSexOffenders: z.boolean().optional(),
     acceptsViolentCriminals: z.boolean().optional(),
     faithBased: z.boolean().optional(),
+    contactPhone: providerContactFieldSchemas.contactPhone.optional(),
   })
   .strict()
   .refine((value) => Object.keys(value).some((key) => key !== "locationId"), {

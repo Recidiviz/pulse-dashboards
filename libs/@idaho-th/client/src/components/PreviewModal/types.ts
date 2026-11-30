@@ -15,23 +15,13 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import type {
-  ApprovalsDecisionInput,
-  HousingProvider,
-} from "~@idaho-th/client/interfaces/common";
-
-import type { ApprovalsAction } from "./constants";
+import type { HousingProvider } from "~@idaho-th/client/interfaces/common";
 
 export type HomePlanModalState =
   | { type: "addAddress" }
   | { type: "selectProvider" }
   | { type: "confirmProvider"; provider: HousingProvider }
   | { type: "providerSuccess" }
-  | {
-      type: "confirmApprovals";
-      action: ApprovalsAction;
-      decisions: ApprovalsDecisionInput;
-    }
   | { type: "updateReleaseDate" }
   | null;
 
@@ -41,4 +31,5 @@ export type PreviewTab =
   | "approvals"
   | "homePlan"
   | "documents"
-  | "timeline";
+  | "timeline"
+  | "messages";

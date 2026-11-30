@@ -85,6 +85,10 @@ import type {
 } from "~@idaho-th/trpc/routes/documents/documents.types";
 import { resolveOrRejectUpload } from "~@idaho-th/trpc/routes/documents/documents.verifyUpload";
 import {
+  HOUSING_APPLICATION_LOCK_TRANSACTION_OPTIONS,
+  lockHousingApplicationForUpdate,
+} from "~@idaho-th/trpc/routes/housing-common/housingApplication.helpers";
+import {
   findProviderClosedEventAt,
   resolveClosedProviderCutoff,
 } from "~@idaho-th/trpc/routes/housing-common/providerVisibility";
@@ -464,18 +468,25 @@ export async function confirmDocumentUpload(
     ),
   );
 
-  const row = await withTimelineAnalytics(prisma, async (tx) => {
-    await lockUploaderDailyUploadQuota(tx, uploader);
-    await assertDailyUploadQuotaAvailable(tx, uploader);
-    return promotePendingDocumentUpload(
-      tx,
-      documentId,
-      pending.applicationId,
-      uploader,
-      objectRef.bucketName,
-      displayFileName,
-    );
-  });
+  const row = await withTimelineAnalytics(
+    prisma,
+    async (tx) => {
+      // Every timeline writer takes the application lock first, so a CM's
+      // read-through (timeline.helpers) can never skip this event.
+      await lockHousingApplicationForUpdate(tx, pending.applicationId);
+      await lockUploaderDailyUploadQuota(tx, uploader);
+      await assertDailyUploadQuotaAvailable(tx, uploader);
+      return promotePendingDocumentUpload(
+        tx,
+        documentId,
+        pending.applicationId,
+        uploader,
+        objectRef.bucketName,
+        displayFileName,
+      );
+    },
+    HOUSING_APPLICATION_LOCK_TRANSACTION_OPTIONS,
+  );
 
   return mapDocumentListItem(row, uploader);
 }
@@ -573,17 +584,22 @@ export async function getStaffDocumentDownload(
     document.fileName,
   );
 
-  await withTimelineAnalytics(prisma, async (tx) => {
-    await recordDocumentDownloadedTimelineEvent(
-      tx,
-      document.applicationId,
-      document.fileName,
-      document.documentType,
-      document.application.clientName,
-      document.scopedProviderId,
-      staffUploader(staffPseudonymizedId),
-    );
-  });
+  await withTimelineAnalytics(
+    prisma,
+    async (tx) => {
+      await lockHousingApplicationForUpdate(tx, document.applicationId);
+      await recordDocumentDownloadedTimelineEvent(
+        tx,
+        document.applicationId,
+        document.fileName,
+        document.documentType,
+        document.application.clientName,
+        document.scopedProviderId,
+        staffUploader(staffPseudonymizedId),
+      );
+    },
+    HOUSING_APPLICATION_LOCK_TRANSACTION_OPTIONS,
+  );
 
   return result;
 }
@@ -627,17 +643,22 @@ export async function getProviderDocumentDownload(
     document.fileName,
   );
 
-  await withTimelineAnalytics(prisma, async (tx) => {
-    await recordDocumentDownloadedTimelineEvent(
-      tx,
-      document.applicationId,
-      document.fileName,
-      document.documentType,
-      document.application.clientName,
-      document.scopedProviderId,
-      provider,
-    );
-  });
+  await withTimelineAnalytics(
+    prisma,
+    async (tx) => {
+      await lockHousingApplicationForUpdate(tx, document.applicationId);
+      await recordDocumentDownloadedTimelineEvent(
+        tx,
+        document.applicationId,
+        document.fileName,
+        document.documentType,
+        document.application.clientName,
+        document.scopedProviderId,
+        provider,
+      );
+    },
+    HOUSING_APPLICATION_LOCK_TRANSACTION_OPTIONS,
+  );
 
   return result;
 }

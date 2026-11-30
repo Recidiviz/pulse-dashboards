@@ -24,7 +24,6 @@ import {
   ApplicationStage,
   ApplicationStatus,
   ApplicationSubStage,
-  ClosedOutcome,
   type Prisma,
   type PrismaClient,
   TimelineActorRole,
@@ -36,7 +35,6 @@ import {
   createAlerts,
   supersedeAlerts,
 } from "~@idaho-th/trpc/routes/alert/alert.helpers";
-import { computeApprovalsWaitStatus } from "~@idaho-th/trpc/routes/homePlan/homePlan.progression";
 import { ELIGIBLE_PROVIDER_STAFF_SELECT } from "~@idaho-th/trpc/routes/housing-common/eligibleProvider.selects";
 import {
   assertReleaseDateNotInPast,
@@ -45,21 +43,22 @@ import {
   assertStaffCaseNotClosed,
   handleHousingApplicationWriteError,
 } from "~@idaho-th/trpc/routes/housing-common/housingApplication.errors";
+import { isRiderFormData } from "~@idaho-th/trpc/routes/housing-common/housingApplication.helpers";
 import {
   HOUSING_APPLICATION_LOCK_TRANSACTION_OPTIONS,
-  isRiderFormData,
   lockHousingApplicationForUpdate,
 } from "~@idaho-th/trpc/routes/housing-common/housingApplication.helpers";
 import {
   preferredProvidersCreate,
   splitPreferredProviders,
 } from "~@idaho-th/trpc/routes/housing-common/preferredProviders.helpers";
-import { CLOSED_WITHOUT_PROVIDER_WHERE } from "~@idaho-th/trpc/routes/listingApplication/listingApplication.helpers";
+import { CLOSED_WITHOUT_PROVIDER_WHERE } from "~@idaho-th/trpc/routes/housing-common/providerVisibility";
 import {
-  buildInitialApplicationTimelineEventsCreate,
+  buildInitialApplicationTimelineCreate,
   recordTimelineEvent,
   withTimelineAnalytics,
 } from "~@idaho-th/trpc/routes/timeline/timeline.events";
+import { trackStaffOwnTimelineEvents } from "~@idaho-th/trpc/routes/timeline/timeline.helpers";
 
 import {
   buildAdvanceStageTimelineEventArgs,
@@ -72,24 +71,23 @@ import {
   resolveAdvanceStage,
 } from "./advanceStage.progression";
 import {
-  PAROLE_COMMISSION_DECISION_STAGES,
-  RELEASE_FLOW_BAD_REQUEST,
   REVOKED_CLOSED_CASE_WHERE,
   STAFF_APPLICATION_NOT_FOUND,
 } from "./staffApplication.constants";
 import {
+  assertApprovalDecisionAllowed,
   assertCurrentStatusCohortUnchanged,
   buildHousingApplicationUpdatePayload,
+  computeApprovalsWaitStatus,
   deleteHousingApplicationById,
+  findStaffApprovalDecisionApplication,
   findStaffOwnedApplication,
-  findStaffParoleCommissionDecisionApplication,
   insertHousingApplication,
   parseCreateApplicationFormFields,
   patchStoredHousingNeededDate,
   readStoredHousingNeededDate,
   replaceDerivedEligibleProviders,
   resolveEligibleProviderCreates,
-  throwStaffApplicationBadRequest,
   throwStaffApplicationNotFound,
   updateHousingApplicationById,
 } from "./staffApplication.helpers";
@@ -99,7 +97,7 @@ import type {
   AdvanceApplicationStageResult,
   CreateHousingApplicationInput,
   DeleteHousingApplicationInput,
-  SetParoleCommissionDecisionInput,
+  SetApprovalDecisionInput,
   UpdateHousingApplicationInput,
 } from "./staffApplication.types";
 
@@ -135,12 +133,10 @@ export async function createHousingApplication(
         status: ApplicationStatus.ACTION_NEEDED,
       },
     },
-    timelineEvents: {
-      create: buildInitialApplicationTimelineEventsCreate(
-        staffPseudonymizedId,
-        ApplicationStage.APPLICATION,
-      ),
-    },
+    ...buildInitialApplicationTimelineCreate(
+      staffPseudonymizedId,
+      ApplicationStage.APPLICATION,
+    ),
     eligibleProviders: {
       create: eligibleCreates,
     },
@@ -354,9 +350,7 @@ export async function advanceApplicationStage(
           closedOutcomeNote,
           selectedProviderId,
           providerApplications: housingApp.providerApplications,
-          paroleCommissionDecision:
-            housingApp.staffApplication.paroleCommissionDecision,
-          releaseDecision: housingApp.homePlan?.releaseDecision ?? null,
+          releaseDecision: housingApp.staffApplication.releaseDecision,
         }),
       );
 
@@ -476,24 +470,24 @@ export async function toggleEligibleProviderSelection(
 }
 
 /**
- * Records the Parole Commission Decision for a Termer/PV case and runs the
- * release gate: a denial closes the case (and every open provider application),
- * a cleared decision with a cleared home plan investigation advances it to
- * Release, and anything else only stores the value.
+ * Records one approvals decision and runs the release gate for every cohort:
+ * a denial or a rejected plan closes the case (and every open provider
+ * application), a cleared pair with a home plan advances it to Release, and
+ * anything else stores the value while the case keeps waiting.
  */
-export async function setParoleCommissionDecision(
+export async function setApprovalDecision(
   prisma: PrismaClient,
   staffPseudonymizedId: string,
-  input: SetParoleCommissionDecisionInput,
+  input: SetApprovalDecisionInput,
 ): Promise<{ applicationId: string; stage: ApplicationStage }> {
-  const { applicationId, decision } = input;
+  const { applicationId } = input;
 
   return withTimelineAnalytics(
     prisma,
     async (tx) => {
       await lockHousingApplicationForUpdate(tx, applicationId);
 
-      const housingApp = await findStaffParoleCommissionDecisionApplication(
+      const housingApp = await findStaffApprovalDecisionApplication(
         tx,
         applicationId,
         staffPseudonymizedId,
@@ -505,32 +499,32 @@ export async function setParoleCommissionDecision(
         );
       }
 
-      const fromStage = housingApp.staffApplication.stage;
-      if (!PAROLE_COMMISSION_DECISION_STAGES.has(fromStage)) {
-        throwStaffApplicationBadRequest(
-          RELEASE_FLOW_BAD_REQUEST.PAROLE_DECISION_STAGE,
-        );
-      }
+      const { staffApplication, homePlan, formData } = housingApp;
+      const fromStage = staffApplication.stage;
+      const isReleaseDecision = input.type === "RELEASE_DECISION";
+      const stored = isReleaseDecision
+        ? staffApplication.releaseDecision
+        : staffApplication.homePlanInvestigation;
 
-      if (isRiderFormData(housingApp.formData)) {
-        throwStaffApplicationBadRequest(
-          RELEASE_FLOW_BAD_REQUEST.PAROLE_DECISION_NOT_FOR_RIDER,
-        );
-      }
-
-      // A resend from a stale tab or a retry changes nothing, so it records nothing.
-      if (decision === housingApp.staffApplication.paroleCommissionDecision) {
+      // A resend from a stale tab or a retry changes nothing, so it records
+      // nothing. Checked before the stage gate: the save that moved the case
+      // on must not make its own retry fail.
+      if (stored === input.value) {
         return { applicationId, stage: fromStage };
       }
 
-      const outcome = deriveApprovalsOutcome({
-        isRider: false,
-        hasHomePlan: housingApp.homePlan != null,
-        paroleCommissionDecision: decision,
-        releaseDecision: null,
-        homePlanInvestigation:
-          housingApp.homePlan?.homePlanInvestigation ?? null,
-      });
+      assertApprovalDecisionAllowed(
+        input.type,
+        fromStage,
+        homePlan != null,
+        isRiderFormData(formData),
+      );
+
+      const ownTimelineEvents = await trackStaffOwnTimelineEvents(
+        tx,
+        applicationId,
+        staffPseudonymizedId,
+      );
 
       const actor = {
         role: TimelineActorRole.STAFF,
@@ -538,12 +532,36 @@ export async function setParoleCommissionDecision(
       } as const;
 
       // Recorded before any close: no event but CASE_CLOSED lands on a closed case.
-      await recordTimelineEvent(tx, {
-        applicationId,
-        actor,
-        type: TimelineEventType.PAROLE_COMMISSION_DECISION_RECORDED,
-        decision,
-        cmOnly: true,
+      await recordTimelineEvent(
+        tx,
+        isReleaseDecision
+          ? {
+              applicationId,
+              actor,
+              type: TimelineEventType.RELEASE_DECISION_RECORDED,
+              decision: input.value,
+              cmOnly: true,
+            }
+          : {
+              applicationId,
+              actor,
+              type: TimelineEventType.HOME_PLAN_INVESTIGATION_RECORDED,
+              decision: input.value,
+              cmOnly: true,
+            },
+      );
+
+      const decisionWrite = isReleaseDecision
+        ? { releaseDecision: input.value }
+        : { homePlanInvestigation: input.value };
+      const decisions = {
+        releaseDecision: staffApplication.releaseDecision,
+        homePlanInvestigation: staffApplication.homePlanInvestigation,
+        ...decisionWrite,
+      };
+      const outcome = deriveApprovalsOutcome({
+        ...decisions,
+        hasHomePlan: homePlan != null,
       });
 
       await tx.housingApplication.update({
@@ -552,34 +570,25 @@ export async function setParoleCommissionDecision(
           lastActivityAt: new Date(),
           staffApplication: {
             update: {
-              paroleCommissionDecision: decision,
+              ...decisionWrite,
+              ...(outcome.type === "WAIT" ? {} : { approvalsAt: new Date() }),
               // In Application the case still waits on providers, so its
               // status is theirs to set.
               ...(outcome.type === "WAIT" &&
               fromStage === ApplicationStage.APPROVALS
                 ? {
-                    status: computeApprovalsWaitStatus({
-                      paroleCommissionDecision: decision,
-                      releaseDecision: null,
-                    }),
+                    status: computeApprovalsWaitStatus(
+                      decisions.releaseDecision,
+                    ),
                   }
                 : {}),
             },
           },
-          ...(outcome.type === "ADVANCE"
-            ? {
-                homePlan: {
-                  update: {
-                    approvalsAt: new Date(),
-                    approvalsByStaffPseudonymizedId: staffPseudonymizedId,
-                  },
-                },
-              }
-            : {}),
         },
       });
 
       if (outcome.type === "WAIT") {
+        await ownTimelineEvents.readThroughOwnEvents();
         return { applicationId, stage: fromStage };
       }
 
@@ -588,7 +597,7 @@ export async function setParoleCommissionDecision(
           ? ApplicationStage.RELEASE
           : ApplicationStage.CLOSED;
       const closedOutcome =
-        outcome.type === "CLOSE" ? ClosedOutcome.RELEASE_DENIED : undefined;
+        outcome.type === "CLOSE" ? outcome.closedOutcome : undefined;
 
       await updateHousingApplicationAdvanceStage(
         tx,
@@ -596,17 +605,24 @@ export async function setParoleCommissionDecision(
         buildAdvanceStageWriteData({
           targetStage,
           closedOutcome,
-          selectedProviderId: housingApp.homePlan?.selectedProviderId ?? null,
+          selectedProviderId: homePlan?.selectedProviderId ?? null,
           providerApplications: housingApp.providerApplications,
         }),
       );
 
-      // Matches setHomePlanApprovals: the last decision in records the approval.
+      // The selected provider learns the outcome; a denied release reads to
+      // them as a rejected plan. Without a home plan no provider is told.
       if (outcome.type === "ADVANCE") {
         await recordTimelineEvent(tx, {
           applicationId,
           actor,
           type: TimelineEventType.APPROVALS_HOUSING_PLAN_APPROVED,
+        });
+      } else if (homePlan != null) {
+        await recordTimelineEvent(tx, {
+          applicationId,
+          actor,
+          type: TimelineEventType.APPROVALS_HOUSING_PLAN_REJECTED,
         });
       }
 
@@ -620,6 +636,8 @@ export async function setParoleCommissionDecision(
           closedOutcome,
         }),
       );
+
+      await ownTimelineEvents.readThroughOwnEvents();
 
       return { applicationId, stage: targetStage };
     },

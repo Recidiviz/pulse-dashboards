@@ -59,6 +59,7 @@ const PROVIDER: ProviderDetails = {
       acceptsSexOffenders: false,
       acceptsViolentCriminals: false,
       faithBased: false,
+      contactPhone: null,
     },
   ],
 };
@@ -201,6 +202,7 @@ describe("createOptimisticLocationUpdate", () => {
         acceptsSexOffenders: true,
         acceptsViolentCriminals: false,
         faithBased: true,
+        contactPhone: null,
       },
     ]);
   });
@@ -213,6 +215,20 @@ describe("createOptimisticLocationUpdate", () => {
 
     expect(queryUtils.getLatest()?.locations).toEqual([
       { ...PROVIDER.locations[0], city: "Nampa" },
+    ]);
+  });
+
+  it("optimistically writes this address's own contact phone", async () => {
+    const queryUtils = createQueryUtils(PROVIDER);
+    const handlers = createOptimisticLocationUpdate(queryUtils);
+
+    await handlers.onMutate({
+      locationId: "loc-1",
+      contactPhone: "208-555-0199",
+    });
+
+    expect(queryUtils.getLatest()?.locations).toEqual([
+      { ...PROVIDER.locations[0], contactPhone: "208-555-0199" },
     ]);
   });
 

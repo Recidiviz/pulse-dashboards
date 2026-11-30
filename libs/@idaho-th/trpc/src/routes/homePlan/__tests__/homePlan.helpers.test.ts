@@ -23,8 +23,6 @@ import {
   ApplicationSubStage,
   HomePlanInvestigationResult,
   HomePlanType,
-  ParoleCommissionDecision,
-  ReleaseDecision,
   type ReleaseTaskType,
   TaskCompletedByRole,
 } from "~@idaho-th/prisma/client";
@@ -33,7 +31,6 @@ import {
   ORDERED_RELEASE_TASK_TYPES,
 } from "~@idaho-th/shared";
 import {
-  createHousingApplicationHomePlan,
   createHousingProvider,
   TEST_PROVIDER_PSEUDONYMIZED_ID,
   TEST_STAFF_PSEUDONYMIZED_ID,
@@ -41,18 +38,15 @@ import {
 import { testPrismaClient } from "~@idaho-th/trpc/test/setup";
 
 import {
-  findStaffApprovalsHomePlan,
   findStaffHomePlan,
   findStaffHomePlanView,
   findStaffToggleReleaseTask,
   HOME_PLAN_BAD_REQUEST,
   HOME_PLAN_NOT_FOUND,
   requireStaffAcceptHomePlan,
-  requireStaffApprovalsHomePlan,
   requireStaffHomePlanView,
   requireStaffToggleReleaseTask,
   resolveAcceptProviderHomePlanTarget,
-  resolveSetApprovalsHomePlan,
   resolveSetManualAddressHomePlan,
   resolveToggleReleaseTaskHomePlan,
 } from "../homePlan.helpers";
@@ -84,16 +78,6 @@ async function loadHomePlanViewContext(applicationId: string) {
     TEST_STAFF_PSEUDONYMIZED_ID,
   );
   requireStaffHomePlanView(context);
-  return context;
-}
-
-async function loadApprovalsContext(applicationId: string) {
-  const context = await findStaffApprovalsHomePlan(
-    testPrismaClient,
-    applicationId,
-    TEST_STAFF_PSEUDONYMIZED_ID,
-  );
-  requireStaffApprovalsHomePlan(context);
   return context;
 }
 
@@ -305,154 +289,6 @@ describe("resolveSetManualAddressHomePlan", () => {
   });
 });
 
-describe("resolveSetApprovalsHomePlan", () => {
-  it("returns the selected provider application id and the empty decisions", async () => {
-    const { application, providerApplications } =
-      await seedApprovalsStageApplication(testPrismaClient);
-    const context = await loadApprovalsContext(application.id);
-
-    expect(resolveSetApprovalsHomePlan(context, {})).toEqual({
-      selectedProviderApplicationId: providerApplications[0].id,
-      persisted: {
-        paroleCommissionDecision: null,
-        releaseDecision: null,
-        homePlanInvestigation: null,
-      },
-      isRider: false,
-    });
-  });
-
-  it("returns a Termer's stored Parole Commission Decision for the gate", async () => {
-    const { application } = await seedApprovalsStageApplication(
-      testPrismaClient,
-      { paroleCommissionDecision: ParoleCommissionDecision.PAROLE_GRANTED },
-    );
-    const context = await loadApprovalsContext(application.id);
-
-    expect(resolveSetApprovalsHomePlan(context, {})).toMatchObject({
-      persisted: {
-        paroleCommissionDecision: ParoleCommissionDecision.PAROLE_GRANTED,
-      },
-      isRider: false,
-    });
-  });
-
-  it("returns a Rider's recorded decision so a partial save can be merged", async () => {
-    const { application, providerApplications } =
-      await seedApprovalsStageApplication(testPrismaClient, {
-        legalCurrentStatus: "Rider",
-        homePlan: { releaseDecision: ReleaseDecision.PROBATION_GRANTED },
-      });
-    const context = await loadApprovalsContext(application.id);
-
-    expect(resolveSetApprovalsHomePlan(context, {})).toEqual({
-      selectedProviderApplicationId: providerApplications[0].id,
-      persisted: {
-        paroleCommissionDecision: null,
-        releaseDecision: ReleaseDecision.PROBATION_GRANTED,
-        homePlanInvestigation: null,
-      },
-      isRider: true,
-    });
-  });
-
-  it("rejects a release decision for a Termer/PV", async () => {
-    const { application } =
-      await seedApprovalsStageApplication(testPrismaClient);
-    const context = await loadApprovalsContext(application.id);
-
-    expect(() =>
-      resolveSetApprovalsHomePlan(context, {
-        releaseDecision: ReleaseDecision.PROBATION_GRANTED,
-      }),
-    ).toThrow(
-      expect.objectContaining({
-        code: "BAD_REQUEST",
-        message: HOME_PLAN_BAD_REQUEST.RELEASE_DECISION_RIDER_ONLY,
-      } satisfies Partial<TRPCError>),
-    );
-  });
-
-  it("rejects a not-applicable investigation for a Rider", async () => {
-    const { application } = await seedApprovalsStageApplication(
-      testPrismaClient,
-      { legalCurrentStatus: "Rider" },
-    );
-    const context = await loadApprovalsContext(application.id);
-
-    expect(() =>
-      resolveSetApprovalsHomePlan(context, {
-        homePlanInvestigation: HomePlanInvestigationResult.NOT_APPLICABLE,
-      }),
-    ).toThrow(
-      expect.objectContaining({
-        code: "BAD_REQUEST",
-        message: HOME_PLAN_BAD_REQUEST.INVESTIGATION_NOT_APPLICABLE_NOT_ALLOWED,
-      } satisfies Partial<TRPCError>),
-    );
-  });
-
-  it("has no provider application to sync for a manual-address plan", async () => {
-    const { application } = await seedHomePlanApplication(testPrismaClient, {
-      stage: ApplicationStage.APPROVALS,
-      homePlan: { type: HomePlanType.MANUAL_ADDRESS },
-    });
-    const context = await loadApprovalsContext(application.id);
-
-    expect(resolveSetApprovalsHomePlan(context, {})).toMatchObject({
-      selectedProviderApplicationId: null,
-    });
-  });
-
-  it("rejects when no home plan exists", async () => {
-    const { application } = await seedHomePlanApplication(testPrismaClient, {
-      stage: ApplicationStage.APPROVALS,
-    });
-    const context = await loadApprovalsContext(application.id);
-
-    expect(() => resolveSetApprovalsHomePlan(context, {})).toThrow(
-      expect.objectContaining({
-        code: "NOT_FOUND",
-        message: HOME_PLAN_NOT_FOUND.HOME_PLAN,
-      } satisfies Partial<TRPCError>),
-    );
-  });
-
-  it("rejects when the case is not in the Approvals stage", async () => {
-    const { application } = await seedReleaseStageApplication(testPrismaClient);
-    const context = await loadApprovalsContext(application.id);
-
-    expect(() => resolveSetApprovalsHomePlan(context, {})).toThrow(
-      expect.objectContaining({
-        code: "BAD_REQUEST",
-        message: HOME_PLAN_BAD_REQUEST.APPROVALS_NOT_IN_PROGRESS,
-      } satisfies Partial<TRPCError>),
-    );
-  });
-
-  it("rejects when the selected provider is not on the application", async () => {
-    const { application } = await seedHomePlanApplication(testPrismaClient, {
-      stage: ApplicationStage.APPROVALS,
-    });
-    // A plan pointing at a provider that was never added to this application.
-    const unrelatedProvider = await createHousingProvider(testPrismaClient);
-    await createHousingApplicationHomePlan(testPrismaClient, {
-      applicationId: application.id,
-      type: HomePlanType.PROVIDER,
-      address: null,
-      selectedProviderId: unrelatedProvider.id,
-    });
-    const context = await loadApprovalsContext(application.id);
-
-    expect(() => resolveSetApprovalsHomePlan(context, {})).toThrow(
-      expect.objectContaining({
-        code: "BAD_REQUEST",
-        message: HOME_PLAN_BAD_REQUEST.SELECTED_PROVIDER_NOT_ON_APPLICATION,
-      } satisfies Partial<TRPCError>),
-    );
-  });
-});
-
 describe("resolveToggleReleaseTaskHomePlan", () => {
   it("returns the task id for a staff-owned task", async () => {
     const { application, providerApplications } =
@@ -600,10 +436,8 @@ describe("resolveToggleReleaseTaskHomePlan", () => {
   it("allows staff to toggle provider-owned tasks for manual-address home plans", async () => {
     const { application } = await seedHomePlanApplication(testPrismaClient, {
       stage: ApplicationStage.RELEASE,
-      homePlan: {
-        type: HomePlanType.MANUAL_ADDRESS,
-        homePlanInvestigation: HomePlanInvestigationResult.APPROVED,
-      },
+      homePlanInvestigation: HomePlanInvestigationResult.APPROVED,
+      homePlan: { type: HomePlanType.MANUAL_ADDRESS },
     });
     const context = await loadToggleReleaseTaskContext(application.id);
 

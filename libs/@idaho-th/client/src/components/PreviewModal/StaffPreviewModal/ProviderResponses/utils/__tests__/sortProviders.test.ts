@@ -30,7 +30,7 @@ function makeProvider(
     subStage: APPLICATION_SUB_STAGE.PROVIDER_REVIEW,
     status: "WAITING",
     providerLocation: {} as never,
-    infoRequests: [],
+    openInfoRequest: null,
     labels: [],
     isPreferred: false,
     ...overrides,

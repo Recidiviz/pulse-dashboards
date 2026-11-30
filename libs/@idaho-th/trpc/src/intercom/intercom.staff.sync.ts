@@ -35,7 +35,9 @@ import {
 import { intercomErrorCode } from "~@idaho-th/trpc/intercom/intercom.http";
 import { mapStaffToIntercomContact } from "~@idaho-th/trpc/intercom/intercom.mapper";
 import type {
+  StaffContactSyncOutcome,
   StaffLinkSyncResult,
+  SyncStaffContactDeps,
   UpsertContactFn,
   UpsertStaffAndSyncIntercomDeps,
 } from "~@idaho-th/trpc/intercom/intercom.types";
@@ -44,6 +46,64 @@ function isTokenAvailable(
   deps: Pick<UpsertStaffAndSyncIntercomDeps, "requestOptions">,
 ): boolean {
   return Boolean(deps.requestOptions?.token) || isIntercomTokenConfigured();
+}
+
+/**
+ * Resolves and stores one staff member's Intercom contact. Shared by the login
+ * webhook and the Messenger endpoint, so both reach a contact by exactly the
+ * same lookup. Bounded like the login sync — one attempt, a short deadline —
+ * and never throws: Intercom being down must not break either caller.
+ */
+export async function syncStaffContact(
+  deps: SyncStaffContactDeps,
+): Promise<StaffContactSyncOutcome> {
+  const { staff } = deps;
+  if (!isTokenAvailable(deps)) {
+    return { status: INTERCOM_SYNC_STATUS.DISABLED };
+  }
+
+  const contact = mapStaffToIntercomContact({
+    email: staff.email,
+    pseudonymizedId: staff.pseudonymizedId,
+  });
+  if (!contact) {
+    return { status: INTERCOM_SYNC_STATUS.DISABLED };
+  }
+
+  const upsertContact: UpsertContactFn =
+    deps.upsertContact ?? defaultUpsertContact;
+
+  try {
+    const { contactId, externalId } = await upsertContact(
+      contact,
+      {
+        ...deps.requestOptions,
+        maxAttempts:
+          deps.requestOptions?.maxAttempts ?? INTERCOM_LOGIN_SYNC_MAX_ATTEMPTS,
+        timeoutMs:
+          deps.requestOptions?.timeoutMs ??
+          deps.timeoutMs ??
+          INTERCOM_LOGIN_SYNC_TIMEOUT_MS,
+      },
+      // A new email is a new identity: look it up rather than rewrite the
+      // contact the old address belonged to.
+      staff.intercomExternalId && !deps.emailChanged
+        ? staff.intercomContactId
+        : null,
+    );
+
+    await setStaffIntercomSync(deps.prisma, staff.id, {
+      intercomContactId: contactId,
+      intercomExternalId: externalId,
+    });
+
+    return { status: INTERCOM_SYNC_STATUS.UPDATED, contactId, externalId };
+  } catch (err) {
+    return {
+      status: INTERCOM_SYNC_STATUS.FAILED,
+      code: intercomErrorCode(err),
+    };
+  }
 }
 
 export async function upsertStaffAndSyncIntercom(
@@ -67,7 +127,10 @@ export async function upsertStaffAndSyncIntercom(
     pseudonymizedId: staff.pseudonymizedId,
   };
 
-  const needsIntercom = emailChanged || !staff.intercomSyncedAt;
+  // A row synced before the email-hash id has no external_id yet; it re-syncs
+  // so the lookup can move it onto the person's one shared contact.
+  const needsIntercom =
+    emailChanged || !staff.intercomSyncedAt || !staff.intercomExternalId;
   if (!needsIntercom) {
     return {
       status: INTERCOM_SYNC_STATUS.SKIPPED,
@@ -78,50 +141,20 @@ export async function upsertStaffAndSyncIntercom(
     };
   }
 
-  if (!isTokenAvailable(deps)) {
-    return { status: INTERCOM_SYNC_STATUS.DISABLED, ...base };
-  }
-
-  const contact = mapStaffToIntercomContact({
-    email: staff.email,
-    pseudonymizedId: staff.pseudonymizedId,
+  const outcome = await syncStaffContact({
+    prisma: deps.prisma,
+    staff,
+    emailChanged,
+    upsertContact: deps.upsertContact,
+    requestOptions: deps.requestOptions,
+    timeoutMs: deps.timeoutMs,
   });
-  if (!contact) {
+
+  if (outcome.status === INTERCOM_SYNC_STATUS.DISABLED) {
     return { status: INTERCOM_SYNC_STATUS.DISABLED, ...base };
   }
-
-  const upsertContact: UpsertContactFn =
-    deps.upsertContact ?? defaultUpsertContact;
-
-  try {
-    const { contactId } = await upsertContact(
-      contact,
-      {
-        ...deps.requestOptions,
-        maxAttempts:
-          deps.requestOptions?.maxAttempts ?? INTERCOM_LOGIN_SYNC_MAX_ATTEMPTS,
-        timeoutMs:
-          deps.requestOptions?.timeoutMs ??
-          deps.timeoutMs ??
-          INTERCOM_LOGIN_SYNC_TIMEOUT_MS,
-      },
-      staff.intercomContactId,
-    );
-
-    await setStaffIntercomSync(deps.prisma, staff.id, {
-      intercomContactId: contactId,
-    });
-
-    return {
-      status: dbResult.status,
-      ...base,
-      contactId,
-    };
-  } catch (err) {
-    return {
-      status: INTERCOM_SYNC_STATUS.FAILED,
-      ...base,
-      code: intercomErrorCode(err),
-    };
+  if (outcome.status === INTERCOM_SYNC_STATUS.FAILED) {
+    return { status: INTERCOM_SYNC_STATUS.FAILED, ...base, code: outcome.code };
   }
+  return { status: dbResult.status, ...base, contactId: outcome.contactId };
 }

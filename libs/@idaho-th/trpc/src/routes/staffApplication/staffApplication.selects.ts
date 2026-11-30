@@ -22,22 +22,26 @@ export const STAFF_OWNED_APPLICATION_SELECT = {
   id: true,
   applicationId: true,
   stage: true,
-  paroleCommissionDecision: true,
+  releaseDecision: true,
   application: {
     select: {
       expectedReleaseDate: true,
       formData: true,
-      homePlan: { select: { releaseDecision: true } },
     },
   },
 } as const satisfies Prisma.StaffHousingApplicationSelect;
 
-export const PAROLE_COMMISSION_DECISION_APPLICATION_SELECT = {
+// Everything deriveApprovalsOutcome reads off the staff row.
+export const APPROVALS_GATE_STAFF_SELECT = {
+  stage: true,
+  releaseDecision: true,
+  homePlanInvestigation: true,
+} as const satisfies Prisma.StaffHousingApplicationSelect;
+
+export const APPROVAL_DECISION_APPLICATION_SELECT = {
   formData: true,
-  staffApplication: { select: { stage: true, paroleCommissionDecision: true } },
-  homePlan: {
-    select: { selectedProviderId: true, homePlanInvestigation: true },
-  },
+  staffApplication: { select: APPROVALS_GATE_STAFF_SELECT },
+  homePlan: { select: { selectedProviderId: true } },
   providerApplications: {
     select: { id: true, providerId: true, stage: true, subStage: true },
   },

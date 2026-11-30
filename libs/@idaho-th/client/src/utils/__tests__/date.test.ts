@@ -20,6 +20,10 @@
 // America/New_York via `test.env.TZ` in vite.config.mts (Node reads TZ at startup).
 import {
   formatCalendarDate,
+  formatMessageDay,
+  formatMessageTime,
+  formatRelativeTimestamp,
+  formatRelativeTimestampTooltip,
   formatResponseTimestamp,
   formatTimestamp,
   toCalendarDate,
@@ -92,6 +96,107 @@ describe("calendar date helpers (America/New_York)", () => {
     // 2026-01-23T21:05:00Z is 16:05 Eastern Standard Time.
     expect(formatResponseTimestamp(new Date("2026-01-23T21:05:00Z"))).toBe(
       "Jan 23, 2026, 16:05 EST",
+    );
+  });
+});
+
+describe("formatRelativeTimestamp (America/New_York)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-11-19T20:00:00Z"));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("shows 'Just now' for under a minute", () => {
+    expect(formatRelativeTimestamp(new Date("2026-11-19T19:59:30Z"))).toBe(
+      "Just now",
+    );
+  });
+
+  it("shows 'Just now' for a timestamp slightly in the future", () => {
+    expect(formatRelativeTimestamp(new Date("2026-11-19T20:00:30Z"))).toBe(
+      "Just now",
+    );
+  });
+
+  it("shows minutes ago, singular and plural", () => {
+    expect(formatRelativeTimestamp(new Date("2026-11-19T19:59:00Z"))).toBe(
+      "1 minute ago",
+    );
+    expect(formatRelativeTimestamp(new Date("2026-11-19T19:35:00Z"))).toBe(
+      "25 minutes ago",
+    );
+  });
+
+  it("stays in minutes up to the top of the minutes bucket", () => {
+    expect(formatRelativeTimestamp(new Date("2026-11-19T19:01:00Z"))).toBe(
+      "59 minutes ago",
+    );
+  });
+
+  it("shows hours ago, singular and plural", () => {
+    expect(formatRelativeTimestamp(new Date("2026-11-19T19:00:00Z"))).toBe(
+      "1 hour ago",
+    );
+    expect(formatRelativeTimestamp(new Date("2026-11-19T15:00:00Z"))).toBe(
+      "5 hours ago",
+    );
+  });
+
+  it("stays in hours up to the top of the hours bucket", () => {
+    expect(formatRelativeTimestamp(new Date("2026-11-18T20:01:00Z"))).toBe(
+      "23 hours ago",
+    );
+  });
+
+  it("shows days ago, singular and plural", () => {
+    expect(formatRelativeTimestamp(new Date("2026-11-18T20:00:00Z"))).toBe(
+      "1 day ago",
+    );
+    expect(formatRelativeTimestamp(new Date("2026-11-07T20:00:00Z"))).toBe(
+      "12 days ago",
+    );
+  });
+
+  it("falls back to the absolute date at 30 days or more", () => {
+    expect(formatRelativeTimestamp(new Date("2026-10-20T20:00:00Z"))).toBe(
+      "Oct 20, 2026",
+    );
+  });
+
+  it("still shows days ago at 29 days, across the Nov 1 DST fall-back", () => {
+    expect(formatRelativeTimestamp(new Date("2026-10-21T20:00:00Z"))).toBe(
+      "29 days ago",
+    );
+  });
+
+  it("formatRelativeTimestampTooltip shows the local date and time", () => {
+    // 2026-11-19T19:25:00Z is 14:25 Eastern Standard Time.
+    expect(
+      formatRelativeTimestampTooltip(new Date("2026-11-19T19:25:00Z")),
+    ).toBe("Nov 19, 2026, 2:25 PM");
+  });
+});
+
+describe("chat message helpers (America/New_York)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-11-11T17:00:00Z"));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("formats the time of day only", () => {
+    expect(formatMessageTime(new Date("2026-11-11T14:05:00Z"))).toBe("9:05 AM");
+  });
+
+  it("labels days relative to today, falling back to the date", () => {
+    expect(formatMessageDay(new Date("2026-11-11T14:00:00Z"))).toBe("Today");
+    expect(formatMessageDay(new Date("2026-11-10T14:00:00Z"))).toBe(
+      "Yesterday",
+    );
+    expect(formatMessageDay(new Date("2026-11-07T14:00:00Z"))).toBe("Saturday");
+    expect(formatMessageDay(new Date("2026-10-01T14:00:00Z"))).toBe(
+      "Oct 1, 2026",
     );
   });
 });

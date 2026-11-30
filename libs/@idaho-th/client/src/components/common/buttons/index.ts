@@ -20,3 +20,4 @@ export { ActionButton } from "./ActionButton/ActionButton";
 export { CopyButton } from "./CopyButton/CopyButton";
 export type { GhostIconButtonProps } from "./GhostIconButton";
 export { GhostIconButton } from "./GhostIconButton";
+export { TextButton } from "./TextButton";

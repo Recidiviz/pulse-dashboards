@@ -31,6 +31,8 @@ interface DecisionGroupProps<T extends string> {
   options: DecisionOption<T>[];
   persisted: T | null;
   editable: boolean;
+  /** Shown under the options, e.g. why they are disabled. */
+  hint?: React.ReactNode;
   /** Any save in flight: one mutation at a time blocks every group. */
   isSaving: boolean;
   /** Only the group a save came from shows the in-flight label. */
@@ -46,6 +48,7 @@ export function DecisionGroup<T extends string>({
   options,
   persisted,
   editable,
+  hint,
   isSaving,
   isSavingThisGroup,
   onSave,
@@ -71,6 +74,7 @@ export function DecisionGroup<T extends string>({
           />
         ))}
       </Styled.ChipRow>
+      {hint && <Styled.DecisionHint>{hint}</Styled.DecisionHint>}
       {editable && (
         <Styled.ApprovalsSaveButton
           type="button"

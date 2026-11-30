@@ -15,38 +15,148 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import type { PrismaClient } from "~@idaho-th/prisma/client";
+import { INTERCOM_SYNC_STATUS } from "~@idaho-th/trpc/intercom/intercom.constants";
+import { intercomErrorCode } from "~@idaho-th/trpc/intercom/intercom.http";
+import { syncProviderContactBestEffort } from "~@idaho-th/trpc/intercom/intercom.provider.sync";
+import { syncStaffContact } from "~@idaho-th/trpc/intercom/intercom.staff.sync";
+import { getLogger } from "~@idaho-th/trpc/routes/common/logger";
+
 import {
-  providerExternalId,
+  findProviderUserIntercomExternalId,
+  findStaffForMessenger,
   resolveMessengerUserHash,
-  staffExternalId,
 } from "./intercom.helpers";
 import type { MessengerAuth } from "./intercom.types";
 
 /**
- * `userId` is the same namespaced external_id the backend contact sync uses
- * (`staff:<pseudonymizedId>` / `provider:<providerUser.id>`), so the Messenger
- * attaches to the already-synced contact instead of spawning a duplicate.
+ * `userId` is the external_id the person's Intercom contact actually carries —
+ * shared with the Staff Dashboard — so the Messenger attaches to that contact
+ * instead of spawning a duplicate.
+ *
+ * It is normally read from the row a login or digest sync wrote. When none is
+ * stored yet (a session from before the sync existed, or a login sync that
+ * failed), the same bounded lookup runs here once and stores the result. It is
+ * never guessed: if that lookup cannot resolve a contact (Intercom down,
+ * several matching users), the Messenger stays anonymous rather than send an
+ * id that would make Intercom create a duplicate.
  *
  * No PII (name/email) is ever returned here.
  */
-function signMessengerIdentity(userId: string): MessengerAuth {
-  return { userId, userHash: resolveMessengerUserHash(userId) };
+function signMessengerIdentity(userId: string | null): MessengerAuth {
+  return {
+    userId,
+    userHash: userId ? resolveMessengerUserHash(userId) : null,
+  };
 }
 
-export function getStaffMessengerAuth(
+const ANONYMOUS: MessengerAuth = { userId: null, userHash: null };
+
+const messengerLogger = getLogger("intercom-messenger");
+
+/** The caller's own row was not found, so there is nothing to look up. */
+const NO_ROW_STATUS = "no_row";
+
+/**
+ * One line per Messenger that falls back to anonymous, so an Intercom outage
+ * or an ambiguous contact shows up in the logs. Status, error code and row id
+ * only: never the email or Intercom's own error text.
+ */
+function logUnresolved(fields: {
+  audience: "staff" | "provider";
+  rowId?: string;
+  pseudonymizedId?: string;
+  status: string;
+  code?: string;
+}): MessengerAuth {
+  messengerLogger.warning("Intercom Messenger identity unresolved", fields);
+  return ANONYMOUS;
+}
+
+export async function getStaffMessengerAuth(
+  prisma: PrismaClient,
   staffPseudonymizedId: string,
-): MessengerAuth {
-  return signMessengerIdentity(staffExternalId(staffPseudonymizedId));
+): Promise<MessengerAuth> {
+  const staff = await findStaffForMessenger(prisma, staffPseudonymizedId);
+  if (!staff) {
+    // The login webhook has not created the row; logged by pseudonymizedId
+    // since there is no row id.
+    return logUnresolved({
+      audience: "staff",
+      pseudonymizedId: staffPseudonymizedId,
+      status: NO_ROW_STATUS,
+    });
+  }
+  if (staff.intercomExternalId) {
+    return signMessengerIdentity(staff.intercomExternalId);
+  }
+
+  try {
+    const outcome = await syncStaffContact({ prisma, staff });
+    if (outcome.status === INTERCOM_SYNC_STATUS.UPDATED) {
+      return signMessengerIdentity(outcome.externalId);
+    }
+    return logUnresolved({
+      audience: "staff",
+      rowId: staff.id,
+      status: outcome.status,
+      ...(outcome.status === INTERCOM_SYNC_STATUS.FAILED
+        ? { code: outcome.code }
+        : {}),
+    });
+  } catch (err) {
+    // Best-effort: a failure here only leaves this one chat anonymous.
+    return logUnresolved({
+      audience: "staff",
+      rowId: staff.id,
+      status: INTERCOM_SYNC_STATUS.FAILED,
+      code: intercomErrorCode(err),
+    });
+  }
 }
 
 /**
- * The Intercom contact is the person, not the organization, so the external_id
- * is keyed by the HousingProviderUser row id — the same id the contact sync
- * writes. `providerProcedure` has already resolved it from the caller's
- * pseudonymizedId, so there is nothing to look up here.
+ * The Intercom contact is the person, not the organization, so the lookup is
+ * by the HousingProviderUser row id. `providerProcedureBase` has already
+ * resolved it from the caller's pseudonymizedId, with no organization needed.
  */
-export function getProviderMessengerAuth(
+export async function getProviderMessengerAuth(
+  prisma: PrismaClient,
   providerUserId: string,
-): MessengerAuth {
-  return signMessengerIdentity(providerExternalId(providerUserId));
+): Promise<MessengerAuth> {
+  const stored = await findProviderUserIntercomExternalId(
+    prisma,
+    providerUserId,
+  );
+  if (stored) return signMessengerIdentity(stored);
+
+  try {
+    // Reads the row itself; returns FAILED/DISABLED/INELIGIBLE, never throws
+    // for an Intercom error.
+    const result = await syncProviderContactBestEffort({
+      prisma,
+      providerUserId,
+    });
+    if (
+      result.status === INTERCOM_SYNC_STATUS.CREATED ||
+      result.status === INTERCOM_SYNC_STATUS.UPDATED
+    ) {
+      return signMessengerIdentity(result.externalId);
+    }
+    return logUnresolved({
+      audience: "provider",
+      rowId: providerUserId,
+      status: result.status,
+      ...(result.status === INTERCOM_SYNC_STATUS.FAILED
+        ? { code: result.code }
+        : {}),
+    });
+  } catch (err) {
+    return logUnresolved({
+      audience: "provider",
+      rowId: providerUserId,
+      status: INTERCOM_SYNC_STATUS.FAILED,
+      code: intercomErrorCode(err),
+    });
+  }
 }

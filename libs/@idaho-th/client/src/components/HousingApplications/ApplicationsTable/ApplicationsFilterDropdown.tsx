@@ -163,7 +163,7 @@ export const ApplicationsFilterDropdown: React.FC<ApplicationsFilterDropdownProp
       <Styled.FilterDropdownPanel role="dialog" aria-label="Filters">
         <Styled.FilterDropdownSlot>
           <FilterSection
-            title="Release date"
+            title="Estimated release date"
             options={RELEASE_DATE_FILTER_OPTIONS}
             selected={filters.releaseDate}
             onToggle={(option) => updateSection("releaseDate", option, true)}

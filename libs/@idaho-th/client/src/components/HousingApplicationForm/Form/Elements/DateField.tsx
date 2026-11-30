@@ -42,19 +42,26 @@ export type DateFieldProps = {
   name: keyof HousingApplicationForm;
   label: string;
   tooltip?: string;
+  fieldStyle?: React.CSSProperties;
 };
 
 export const DateField: React.FC<DateFieldProps> = ({
   name,
   label,
   tooltip,
+  fieldStyle,
 }) => {
   const { form } = useFormContext();
 
   return (
     <form.Field name={name} mode="value">
       {(field: Field<string | null>) => (
-        <FormField field={field} label={label} tooltip={tooltip}>
+        <FormField
+          field={field}
+          label={label}
+          tooltip={tooltip}
+          fieldStyle={fieldStyle}
+        >
           {(args) => <DateInput {...args} />}
         </FormField>
       )}

@@ -66,6 +66,14 @@ describe("LocationCard — staff", () => {
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
   });
 
+  it("does not show an Accepts Violent Criminals row", () => {
+    render(<LocationCard location={LOCATION} viewerRole="staff" />);
+
+    expect(
+      screen.queryByText("Accepts Violent Criminals"),
+    ).not.toBeInTheDocument();
+  });
+
   it("has no accessibility violations", async () => {
     const { container } = render(
       <LocationCard location={LOCATION} viewerRole="staff" />,
@@ -108,6 +116,19 @@ describe("LocationCard — provider", () => {
     expect(
       screen.getByRole("button", { name: "Cancel editing location" }),
     ).toBeInTheDocument();
+  });
+
+  it("does not show an Accepts Violent Criminals field while editing", () => {
+    render(
+      <LocationCard location={LOCATION} viewerRole="provider" isEditing />,
+    );
+
+    expect(
+      screen.queryByText("Accepts Violent Criminals"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("combobox", { name: "Accepts Violent Criminals" }),
+    ).not.toBeInTheDocument();
   });
 
   it("cancelling restores every field and exits edit mode", async () => {

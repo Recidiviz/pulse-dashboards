@@ -22,10 +22,8 @@ import {
   ApplicationStage,
   ApplicationStatus,
   ApplicationSubStage,
-  ClosedOutcome,
   HomePlanInvestigationResult,
   HomePlanType,
-  ParoleCommissionDecision,
   ReleaseDecision,
   type ReleaseTaskType,
   TaskCompletedByRole,
@@ -42,7 +40,6 @@ import {
   acceptProviderAsHomePlan,
   getProviderHomePlan,
   getStaffHomePlan,
-  setHomePlanApprovals,
   setManualAddressHomePlan,
   toggleProviderHomePlanReleaseTask,
   toggleStaffHomePlanReleaseTask,
@@ -130,36 +127,8 @@ describe("getStaffHomePlan", () => {
       status: "ACCEPTED_AS_HOME_PLAN",
       contact: null,
     });
-    expect(result.approvals?.badge).toBe("PENDING");
-    expect(result.permissions.canSetApprovals).toBe(true);
-    expect(result.releaseTasks?.active).toBe(false);
-  });
-
-  it("returns the rejected approvals badge after a failed home plan investigation", async () => {
-    const { application } = await seedHomePlanApplication(testPrismaClient, {
-      stage: ApplicationStage.CLOSED,
-      subStage: ApplicationSubStage.PLAN_REJECTED,
-      providers: [CONDITIONALLY_APPROVED_PROVIDER],
-      homePlan: {
-        homePlanInvestigation: HomePlanInvestigationResult.REJECTED,
-        approvalsAt: TEST_APPROVALS_AT,
-      },
-    });
-
-    const result = await getStaffHomePlan(
-      testPrismaClient,
-      TEST_STAFF_PSEUDONYMIZED_ID,
-      { applicationId: application.id },
-    );
-
-    expect(result.stage).toBe(ApplicationStage.CLOSED);
-    expect(result.approvals).toEqual({
-      badge: "HOUSING_PLAN_REJECTED",
-      releaseDecision: null,
-      homePlanInvestigation: HomePlanInvestigationResult.REJECTED,
-      approvalsAt: TEST_APPROVALS_AT,
-    });
-    expect(result.permissions.canSetApprovals).toBe(false);
+    // Staff read the decisions from the application, not the home plan.
+    expect(result.approvals).toBeNull();
     expect(result.releaseTasks?.active).toBe(false);
   });
 
@@ -212,14 +181,31 @@ describe("getProviderHomePlan", () => {
 
     expect(result.homePlan?.provider?.providerId).toBe(housingProvider.id);
     expect(result.permissions.isSelectedProvider).toBe(true);
-    expect(result.permissions.canSetApprovals).toBe(false);
-    expect(result.approvals).toEqual({
-      badge: "PENDING",
-      releaseDecision: null,
-      homePlanInvestigation: null,
-      approvalsAt: null,
-    });
+    expect(result.approvals).toEqual({ badge: "PENDING" });
     expect(result.emptyTabMessage).toBeNull();
+  });
+
+  it("shows a denied release to the provider as a rejected plan", async () => {
+    const housingProvider = await seedHousingProvider();
+    const { application } = await seedHomePlanApplication(testPrismaClient, {
+      stage: ApplicationStage.CLOSED,
+      subStage: ApplicationSubStage.PLAN_REJECTED,
+      providers: [
+        { ...CONDITIONALLY_APPROVED_PROVIDER, providerId: housingProvider.id },
+      ],
+      releaseDecision: ReleaseDecision.DENIED,
+      homePlanInvestigation: HomePlanInvestigationResult.APPROVED,
+      approvalsAt: TEST_APPROVALS_AT,
+      homePlan: {},
+    });
+
+    const result = await getProviderHomePlan(
+      testPrismaClient,
+      housingProvider.id,
+      { applicationId: application.id },
+    );
+
+    expect(result.approvals).toEqual({ badge: "HOUSING_PLAN_REJECTED" });
   });
 
   it("does not expose a home plan matched to another provider", async () => {
@@ -443,8 +429,6 @@ describe("acceptProviderAsHomePlan", () => {
       status: "ACCEPTED_AS_HOME_PLAN",
       contact: null,
     });
-    expect(result.approvals?.badge).toBe("PENDING");
-    expect(result.permissions.canSetApprovals).toBe(true);
     expect(result.releaseTasks?.totalCount).toBe(7);
 
     await expect(readHomePlan(application.id)).resolves.toMatchObject({
@@ -487,20 +471,20 @@ describe("acceptProviderAsHomePlan", () => {
     );
   });
 
-  // The Commission can rule in Application, before the home plan exists: the
-  // stored decision decides who the case waits on once it reaches Approvals.
+  // The release decision can be recorded in Application, before the home plan
+  // exists: it decides who the case waits on once it reaches Approvals.
   it.each([
     [undefined, ApplicationStatus.WAITING_ON_PAROLE_BOARD],
-    [ParoleCommissionDecision.PAROLE_GRANTED, ApplicationStatus.WAITING_ON_PP],
-    [ParoleCommissionDecision.NOT_APPLICABLE, ApplicationStatus.WAITING_ON_PP],
+    [ReleaseDecision.GRANTED, ApplicationStatus.WAITING_ON_PP],
+    [ReleaseDecision.NOT_APPLICABLE, ApplicationStatus.WAITING_ON_PP],
   ])(
-    "enters Approvals waiting on the right party when the stored Parole Commission Decision is %s",
-    async (paroleCommissionDecision, expectedStatus) => {
+    "enters Approvals waiting on the right party when the stored release decision is %s",
+    async (releaseDecision, expectedStatus) => {
       const { application, providers } = await seedHomePlanApplication(
         testPrismaClient,
         {
           providers: [CONDITIONALLY_APPROVED_PROVIDER],
-          paroleCommissionDecision,
+          releaseDecision,
         },
       );
 
@@ -675,191 +659,6 @@ describe("acceptProviderAsHomePlan", () => {
   });
 });
 
-describe("setHomePlanApprovals", () => {
-  // The release decision on the home plan is a Rider's; Termer/PV gate cases
-  // are covered by the router and paroleCommissionDecision tests.
-  const RIDER = { legalCurrentStatus: "Rider" };
-
-  it("advances the case to release once both decisions clear", async () => {
-    const { application, providerApplications } =
-      await seedApprovalsStageApplication(testPrismaClient, RIDER);
-
-    const result = await setHomePlanApprovals(
-      testPrismaClient,
-      TEST_STAFF_PSEUDONYMIZED_ID,
-      {
-        applicationId: application.id,
-        releaseDecision: ReleaseDecision.PROBATION_GRANTED,
-        homePlanInvestigation: HomePlanInvestigationResult.APPROVED,
-      },
-    );
-
-    expect(result.stage).toBe(ApplicationStage.RELEASE);
-    expect(result.approvals?.badge).toBe("HOUSING_PLAN_APPROVED");
-    expect(result.permissions.canToggleReleaseTasks).toBe(true);
-
-    await expect(readHomePlan(application.id)).resolves.toMatchObject({
-      releaseDecision: ReleaseDecision.PROBATION_GRANTED,
-      homePlanInvestigation: HomePlanInvestigationResult.APPROVED,
-      approvalsByStaffPseudonymizedId: TEST_STAFF_PSEUDONYMIZED_ID,
-    });
-    await expect(
-      readStaffApplication(testPrismaClient, application.id),
-    ).resolves.toMatchObject({ stage: ApplicationStage.RELEASE });
-    await expect(
-      readProviderApplication(testPrismaClient, providerApplications[0].id),
-    ).resolves.toMatchObject({
-      stage: ApplicationStage.RELEASE,
-      status: ApplicationStatus.ACTION_NEEDED,
-    });
-
-    const timelineEvents = await readTimelineEvents(
-      testPrismaClient,
-      application.id,
-    );
-    expect(timelineEvents).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          eventType: TimelineEventType.APPROVALS_HOUSING_PLAN_APPROVED,
-          actorRole: TimelineActorRole.STAFF,
-          actorPseudonymizedId: TEST_STAFF_PSEUDONYMIZED_ID,
-        }),
-        expect.objectContaining({
-          eventType: TimelineEventType.STAGE_ADVANCED,
-          metadata: {
-            fromStage: ApplicationStage.APPROVALS,
-            toStage: ApplicationStage.RELEASE,
-          },
-        }),
-      ]),
-    );
-  });
-
-  it("closes the case when the home plan investigation is rejected", async () => {
-    const { application, providerApplications } =
-      await seedApprovalsStageApplication(testPrismaClient, {
-        ...RIDER,
-        homePlan: { releaseDecision: ReleaseDecision.PROBATION_GRANTED },
-      });
-
-    const result = await setHomePlanApprovals(
-      testPrismaClient,
-      TEST_STAFF_PSEUDONYMIZED_ID,
-      {
-        applicationId: application.id,
-        homePlanInvestigation: HomePlanInvestigationResult.REJECTED,
-      },
-    );
-
-    expect(result.stage).toBe(ApplicationStage.CLOSED);
-    expect(result.approvals?.badge).toBe("HOUSING_PLAN_REJECTED");
-    expect(result.permissions.canSetApprovals).toBe(false);
-    expect(result.releaseTasks?.active).toBe(false);
-
-    await expect(
-      readStaffApplication(testPrismaClient, application.id),
-    ).resolves.toMatchObject({
-      stage: ApplicationStage.CLOSED,
-      subStage: ApplicationSubStage.PLAN_REJECTED,
-      status: ApplicationStatus.DONE,
-      closedOutcome: ClosedOutcome.HOUSING_PLAN_REJECTED,
-    });
-    await expect(
-      readProviderApplication(testPrismaClient, providerApplications[0].id),
-    ).resolves.toMatchObject({
-      stage: ApplicationStage.CLOSED,
-      subStage: ApplicationSubStage.CANCELED,
-    });
-
-    const timelineEvents = await readTimelineEvents(
-      testPrismaClient,
-      application.id,
-    );
-    expect(timelineEvents).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          eventType: TimelineEventType.APPROVALS_HOUSING_PLAN_REJECTED,
-          actorRole: TimelineActorRole.STAFF,
-        }),
-        expect.objectContaining({
-          eventType: TimelineEventType.CASE_CLOSED,
-          actorRole: TimelineActorRole.SYSTEM,
-          metadata: { closedSubStage: ApplicationSubStage.PLAN_REJECTED },
-        }),
-      ]),
-    );
-  });
-
-  it("closes the case as release denied when probation is denied", async () => {
-    const { application } = await seedApprovalsStageApplication(
-      testPrismaClient,
-      RIDER,
-    );
-
-    await setHomePlanApprovals(testPrismaClient, TEST_STAFF_PSEUDONYMIZED_ID, {
-      applicationId: application.id,
-      releaseDecision: ReleaseDecision.PROBATION_DENIED,
-    });
-
-    await expect(
-      readStaffApplication(testPrismaClient, application.id),
-    ).resolves.toMatchObject({
-      stage: ApplicationStage.CLOSED,
-      closedOutcome: ClosedOutcome.RELEASE_DENIED,
-    });
-  });
-
-  it("keeps a half-recorded case in approvals and off the timeline", async () => {
-    const { application } = await seedApprovalsStageApplication(
-      testPrismaClient,
-      RIDER,
-    );
-
-    const result = await setHomePlanApprovals(
-      testPrismaClient,
-      TEST_STAFF_PSEUDONYMIZED_ID,
-      {
-        applicationId: application.id,
-        releaseDecision: ReleaseDecision.PROBATION_GRANTED,
-      },
-    );
-
-    expect(result.stage).toBe(ApplicationStage.APPROVALS);
-    expect(result.approvals?.badge).toBe("PENDING");
-
-    await expect(readHomePlan(application.id)).resolves.toMatchObject({
-      releaseDecision: ReleaseDecision.PROBATION_GRANTED,
-      homePlanInvestigation: null,
-      // Only a terminal outcome stamps the audit pair.
-      approvalsAt: null,
-      approvalsByStaffPseudonymizedId: null,
-    });
-    await expect(
-      readTimelineEvents(testPrismaClient, application.id),
-    ).resolves.toEqual([]);
-  });
-
-  it("rejects decisions once the case has left the approvals stage", async () => {
-    const { application } = await seedReleaseStageApplication(testPrismaClient);
-
-    await expect(
-      setHomePlanApprovals(testPrismaClient, TEST_STAFF_PSEUDONYMIZED_ID, {
-        applicationId: application.id,
-        homePlanInvestigation: HomePlanInvestigationResult.REJECTED,
-      }),
-    ).rejects.toThrow(
-      expect.objectContaining({
-        code: "BAD_REQUEST",
-        message: HOME_PLAN_BAD_REQUEST.APPROVALS_NOT_IN_PROGRESS,
-      } satisfies Partial<TRPCError>),
-    );
-
-    await expect(readHomePlan(application.id)).resolves.toMatchObject({
-      homePlanInvestigation: HomePlanInvestigationResult.APPROVED,
-    });
-  });
-});
-
 describe("toggleStaffHomePlanReleaseTask", () => {
   it("completes a staff-owned task and records the toggle", async () => {
     const { application } = await seedReleaseStageApplication(testPrismaClient);
@@ -896,7 +695,7 @@ describe("toggleStaffHomePlanReleaseTask", () => {
     expect(timelineEvents).toEqual([
       expect.objectContaining({
         eventType: TimelineEventType.RELEASE_TASK_UPDATED,
-        description: "Release date requested",
+        description: "Estimated release date requested",
         actorRole: TimelineActorRole.STAFF,
         actorPseudonymizedId: TEST_STAFF_PSEUDONYMIZED_ID,
         metadata: {
@@ -936,11 +735,9 @@ describe("toggleStaffHomePlanReleaseTask", () => {
     // No provider on the application at all, so no provider row to sync.
     const { application } = await seedHomePlanApplication(testPrismaClient, {
       stage: ApplicationStage.RELEASE,
-      homePlan: {
-        type: HomePlanType.MANUAL_ADDRESS,
-        homePlanInvestigation: HomePlanInvestigationResult.APPROVED,
-        approvalsAt: TEST_APPROVALS_AT,
-      },
+      homePlanInvestigation: HomePlanInvestigationResult.APPROVED,
+      approvalsAt: TEST_APPROVALS_AT,
+      homePlan: { type: HomePlanType.MANUAL_ADDRESS },
     });
 
     const result = await toggleStaffHomePlanReleaseTask(

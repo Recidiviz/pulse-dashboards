@@ -22,6 +22,7 @@ import { documentsRouter } from "~@idaho-th/trpc/routes/documents";
 import { housingApplicationRouter } from "~@idaho-th/trpc/routes/housingApplication/housingApplication.router";
 import { housingProviderRouter } from "~@idaho-th/trpc/routes/housingProvider";
 import { intercomRouter } from "~@idaho-th/trpc/routes/intercom";
+import { messagesRouter } from "~@idaho-th/trpc/routes/messages";
 import { placesRouter } from "~@idaho-th/trpc/routes/places/places.route";
 import { timelineRouter } from "~@idaho-th/trpc/routes/timeline";
 import { vertexRouter } from "~@idaho-th/trpc/routes/vertex/vertex.route";
@@ -44,6 +45,7 @@ export const appRouter = router({
   documents: documentsRouter,
   housingApplication: housingApplicationRouter,
   intercom: intercomRouter,
+  messages: messagesRouter,
   places: placesRouter,
   housingProvider: housingProviderRouter,
   timeline: timelineRouter,

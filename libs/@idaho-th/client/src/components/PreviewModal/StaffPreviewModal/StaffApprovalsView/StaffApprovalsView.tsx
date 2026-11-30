@@ -24,113 +24,210 @@ import {
   useHousingApplicationsStore,
   usePreviewModalStore,
 } from "~@idaho-th/client/datastores/IdahoTHStoreContext";
-import {
-  useSetParoleCommissionDecision,
-  useStaffHomePlan,
-} from "~@idaho-th/client/hooks/housingApplication";
+import { useSetApprovalDecision } from "~@idaho-th/client/hooks/housingApplication";
 import { useStaffApplicationById } from "~@idaho-th/client/hooks/useApplicationDetail";
-import { APPLICATION_STAGE, ParoleCommissionDecision } from "~@idaho-th/shared";
+import type { ApprovalDecisionInput } from "~@idaho-th/client/interfaces/common";
+import { APPLICATION_STAGE, isRider, ReleaseDecision } from "~@idaho-th/shared";
 
+import { TextButton } from "../../../common/buttons";
+import { SuccessModal } from "../../../common/SuccessModal";
+import type { HousingApplicationForm } from "../../../HousingApplicationForm/types";
 import { StatusBadge } from "../../../StatusBadge/StatusBadge";
-import {
-  APPROVALS_ACTION,
-  type ApprovalsAction,
-  TAB_IDS,
-} from "../../constants";
+import { type ApprovalsAction, TAB_IDS } from "../../constants";
 import * as PanelStyled from "../../PreviewModal.styles";
 import {
   ApprovalsConfirmationModal,
   DecisionGroup,
-  type DecisionOption,
   resolveApprovalsAction,
 } from "../approvals";
 import * as ApprovalsStyled from "../approvals/Approvals.styles";
 import { StaffClosedBanner } from "../StaffClosedBanner";
+import {
+  DECISION_COPY,
+  HOME_PLAN_INVESTIGATION_HINT,
+  HOME_PLAN_INVESTIGATION_OPTIONS,
+  PROVIDERS_TAB_LINK_LABEL,
+  RELEASE_DECISION_EDITABLE_STAGES,
+  RELEASE_DECISION_OPTIONS,
+  RELEASE_DECISION_SAVED_MODAL,
+  RIDER_APPROVALS_HINT,
+} from "./StaffApprovalsView.constants";
 import * as Styled from "./StaffApprovalsView.styles";
 
-const PAROLE_COMMISSION_DECISION_OPTIONS: DecisionOption<ParoleCommissionDecision>[] =
-  [
-    { value: ParoleCommissionDecision.PAROLE_GRANTED, label: "Parole granted" },
-    { value: ParoleCommissionDecision.PAROLE_DENIED, label: "Parole denied" },
-    {
-      value: ParoleCommissionDecision.NOT_APPLICABLE,
-      label: "Not applicable (sentence fully served)",
-    },
-  ];
-
-// The Commission can rule before a home plan exists; the decision freezes once
-// the case reaches Release.
-const EDITABLE_STAGES: ReadonlySet<string> = new Set([
-  APPLICATION_STAGE.APPLICATION,
-  APPLICATION_STAGE.APPROVALS,
-]);
-
-/** Termer / Parole Violator cases only: the Parole Commission Decision. */
+/**
+ * The release decision and the home plan investigation, for every cohort. The
+ * only cohort difference is the order: a Rider's investigation usually comes
+ * before the court hearing, so it is shown first.
+ */
 export const StaffApprovalsView = observer(function StaffApprovalsView() {
   const { currentApplicationId } = useHousingApplicationsStore();
-  const { data: currentApplication } = useStaffApplicationById(
+  const { data: application } = useStaffApplicationById(
     currentApplicationId,
     !!currentApplicationId,
   );
-  const { data: homePlanData } = useStaffHomePlan(currentApplicationId);
-  const { mutate: setDecision, isPending } = useSetParoleCommissionDecision();
+  const {
+    mutate: setApprovalDecision,
+    isPending,
+    variables: savingInput,
+  } = useSetApprovalDecision();
+  const previewModalStore = usePreviewModalStore();
 
   // A decision that closes or advances the case waits here for confirmation.
   const [pendingSave, setPendingSave] = useState<{
-    decision: ParoleCommissionDecision;
+    input: ApprovalDecisionInput;
     action: ApprovalsAction;
   } | null>(null);
-  const previewModalStore = usePreviewModalStore();
 
-  const persisted = currentApplication?.paroleCommissionDecision ?? null;
-  const isClosed = currentApplication?.stage === APPLICATION_STAGE.CLOSED;
-  const editable =
-    currentApplication != null && EDITABLE_STAGES.has(currentApplication.stage);
+  const [showHomePlanPrompt, setShowHomePlanPrompt] = useState(false);
 
-  const save = (
-    decision: ParoleCommissionDecision,
-    action: ApprovalsAction | null,
-  ) => {
-    if (!currentApplicationId) {
-      toast.error("No active application found.");
-      return;
-    }
+  if (application == null) return null;
 
-    setDecision(
-      { applicationId: currentApplicationId, decision },
-      {
-        onSuccess: () => {
-          setPendingSave(null);
-          toast("Parole Commission Decision saved.");
-          if (action === APPROVALS_ACTION.ADVANCE_TO_RELEASE) {
-            previewModalStore.setActiveTab(TAB_IDS.HOME_PLAN);
-            previewModalStore.setHomePlanModal({ type: "updateReleaseDate" });
-          }
-        },
-        onError: () =>
-          toast.error("Failed to save the Parole Commission Decision."),
+  const { stage, releaseDecision, homePlanInvestigation } = application;
+  const hasHomePlan = application.homePlan != null;
+  const isApprovalsStage = stage === APPLICATION_STAGE.APPROVALS;
+  const isLocked =
+    stage === APPLICATION_STAGE.RELEASE || stage === APPLICATION_STAGE.CLOSED;
+  const canSetInvestigation = isApprovalsStage && hasHomePlan;
+  const isRiderCase = isRider(
+    (application.formData as HousingApplicationForm).legalCurrentStatus,
+  );
+  // A Rider's approvals open together, in Approvals with a home plan. A termer
+  // can record the release decision first.
+  const canSetReleaseDecision = isRiderCase
+    ? canSetInvestigation
+    : RELEASE_DECISION_EDITABLE_STAGES.has(stage);
+
+  const openProvidersTab = () =>
+    previewModalStore.setActiveTab(TAB_IDS.PROVIDERS);
+  const homePlanHint = (prefix: string) => (
+    <>
+      {prefix}{" "}
+      <TextButton type="button" onClick={openProvidersTab}>
+        {PROVIDERS_TAB_LINK_LABEL}
+      </TextButton>
+      .
+    </>
+  );
+
+  // The server's stage, not the client's prediction, decides the navigation:
+  // a stale copy of the other decision can predict the wrong outcome.
+  const save = (input: ApprovalDecisionInput) =>
+    setApprovalDecision(input, {
+      onSuccess: ({ stage: savedStage }) => {
+        setPendingSave(null);
+        const promptsHomePlan =
+          input.type === "RELEASE_DECISION" &&
+          !isRiderCase &&
+          !hasHomePlan &&
+          input.value !== ReleaseDecision.DENIED;
+        if (promptsHomePlan) {
+          setShowHomePlanPrompt(true);
+        } else {
+          toast(DECISION_COPY[input.type].saved);
+        }
+        if (savedStage === APPLICATION_STAGE.RELEASE) {
+          previewModalStore.setActiveTab(TAB_IDS.HOME_PLAN);
+          previewModalStore.setHomePlanModal({ type: "updateReleaseDate" });
+        }
       },
-    );
-  };
+      onError: () => toast.error(DECISION_COPY[input.type].failed),
+    });
 
-  const handleSave = (decision: ParoleCommissionDecision) => {
-    const action = resolveApprovalsAction(
-      {
-        paroleCommissionDecision: decision,
-        releaseDecision: null,
-        homePlanInvestigation:
-          homePlanData?.approvals?.homePlanInvestigation ?? null,
-      },
-      { isRider: false, hasHomePlan: homePlanData?.homePlan != null },
-    );
+  // Merged over the persisted value of the other decision, so the modal only
+  // opens when this save would close or advance the case.
+  const handleSave = (input: ApprovalDecisionInput) => {
+    const action = resolveApprovalsAction({
+      releaseDecision,
+      homePlanInvestigation,
+      hasHomePlan,
+      ...(input.type === "RELEASE_DECISION"
+        ? { releaseDecision: input.value }
+        : { homePlanInvestigation: input.value }),
+    });
 
     if (action == null) {
-      save(decision, action);
+      save(input);
       return;
     }
 
-    setPendingSave({ decision, action });
+    setPendingSave({ input, action });
   };
+
+  const isSaving = (type: ApprovalDecisionInput["type"]) =>
+    isPending && savingInput?.type === type;
+
+  const releaseGroup = (
+    <DecisionGroup
+      key="release"
+      title={DECISION_COPY.RELEASE_DECISION.title}
+      name="releaseDecision"
+      options={RELEASE_DECISION_OPTIONS}
+      persisted={releaseDecision}
+      editable={canSetReleaseDecision}
+      isSaving={isPending}
+      isSavingThisGroup={isSaving("RELEASE_DECISION")}
+      onSave={(value) =>
+        handleSave({
+          type: "RELEASE_DECISION",
+          applicationId: application.id,
+          value,
+        })
+      }
+    />
+  );
+
+  const investigationGroup = (
+    <DecisionGroup
+      key="investigation"
+      title={DECISION_COPY.HOME_PLAN_INVESTIGATION.title}
+      name="homePlanInvestigation"
+      options={HOME_PLAN_INVESTIGATION_OPTIONS}
+      persisted={homePlanInvestigation}
+      editable={canSetInvestigation}
+      hint={
+        canSetInvestigation || isRiderCase
+          ? undefined
+          : homePlanHint(HOME_PLAN_INVESTIGATION_HINT)
+      }
+      isSaving={isPending}
+      isSavingThisGroup={isSaving("HOME_PLAN_INVESTIGATION")}
+      onSave={(value) =>
+        handleSave({
+          type: "HOME_PLAN_INVESTIGATION",
+          applicationId: application.id,
+          value,
+        })
+      }
+    />
+  );
+
+  // Locked: each decision reads as a result, not a disabled form.
+  const releaseSummary = (
+    <ApprovalsStyled.ApprovalsSummaryRow key="release">
+      <ApprovalsStyled.SectionTitle>
+        {DECISION_COPY.RELEASE_DECISION.title}
+      </ApprovalsStyled.SectionTitle>
+      {releaseDecision ? <StatusBadge status={releaseDecision} /> : "--"}
+    </ApprovalsStyled.ApprovalsSummaryRow>
+  );
+
+  const investigationSummary = (
+    <ApprovalsStyled.ApprovalsSummaryRow key="investigation">
+      <ApprovalsStyled.SectionTitle>
+        {DECISION_COPY.HOME_PLAN_INVESTIGATION.title}
+      </ApprovalsStyled.SectionTitle>
+      {homePlanInvestigation ? (
+        <StatusBadge status={homePlanInvestigation} />
+      ) : (
+        "--"
+      )}
+    </ApprovalsStyled.ApprovalsSummaryRow>
+  );
+
+  const [first, second] = isLocked
+    ? [releaseSummary, investigationSummary]
+    : [releaseGroup, investigationGroup];
+  const ordered = isRiderCase ? [second, first] : [first, second];
 
   return (
     <>
@@ -140,38 +237,26 @@ export const StaffApprovalsView = observer(function StaffApprovalsView() {
         </PanelStyled.PanelHeader>
 
         <Styled.PanelBody>
-          {isClosed && <StaffClosedBanner />}
+          {stage === APPLICATION_STAGE.CLOSED && <StaffClosedBanner />}
 
-          {editable ? (
-            <AttentionFrame
-              active
-              hideFrame={
-                currentApplication.stage !== APPLICATION_STAGE.APPROVALS
-              }
-            >
+          {isRiderCase && !isLocked && !hasHomePlan && (
+            <ApprovalsStyled.DecisionHint>
+              {homePlanHint(RIDER_APPROVALS_HINT)}
+            </ApprovalsStyled.DecisionHint>
+          )}
+
+          {isLocked ? (
+            <ApprovalsStyled.ApprovalsSummary>
+              {ordered}
+            </ApprovalsStyled.ApprovalsSummary>
+          ) : (
+            <AttentionFrame active hideFrame={!isApprovalsStage}>
               <ApprovalsStyled.ApprovalsSection>
-                <DecisionGroup
-                  title="Parole Commission Decision"
-                  name="paroleCommissionDecision"
-                  options={PAROLE_COMMISSION_DECISION_OPTIONS}
-                  persisted={persisted}
-                  editable
-                  isSaving={isPending}
-                  isSavingThisGroup={isPending}
-                  onSave={handleSave}
-                />
+                {ordered[0]}
+                <ApprovalsStyled.Divider />
+                {ordered[1]}
               </ApprovalsStyled.ApprovalsSection>
             </AttentionFrame>
-          ) : (
-            // Locked: same summary row as the Home Plan Investigation.
-            <ApprovalsStyled.ApprovalsSummary>
-              <ApprovalsStyled.ApprovalsSummaryRow>
-                <ApprovalsStyled.SectionTitle>
-                  Parole Commission Decision
-                </ApprovalsStyled.SectionTitle>
-                {persisted ? <StatusBadge status={persisted} /> : "--"}
-              </ApprovalsStyled.ApprovalsSummaryRow>
-            </ApprovalsStyled.ApprovalsSummary>
           )}
         </Styled.PanelBody>
       </Styled.PanelRoot>
@@ -180,10 +265,22 @@ export const StaffApprovalsView = observer(function StaffApprovalsView() {
         isOpen={pendingSave != null}
         action={pendingSave?.action ?? null}
         onClose={() => setPendingSave(null)}
-        onConfirm={() =>
-          pendingSave != null && save(pendingSave.decision, pendingSave.action)
-        }
+        onConfirm={() => pendingSave != null && save(pendingSave.input)}
         isLoading={isPending}
+      />
+
+      <SuccessModal
+        isOpen={showHomePlanPrompt}
+        onClose={() => setShowHomePlanPrompt(false)}
+        heading={RELEASE_DECISION_SAVED_MODAL.heading}
+        subheading={RELEASE_DECISION_SAVED_MODAL.subheading}
+        action={{
+          label: RELEASE_DECISION_SAVED_MODAL.action,
+          onClick: () => {
+            setShowHomePlanPrompt(false);
+            openProvidersTab();
+          },
+        }}
       />
     </>
   );

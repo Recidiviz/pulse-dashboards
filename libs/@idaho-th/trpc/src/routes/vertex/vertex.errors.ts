@@ -64,14 +64,10 @@ export class VertexExtractionTimeoutError extends VertexExtractionError {
 
 export function isNonRetryableVertexExtractionError(
   error: unknown,
-): error is
-  | VertexResponseValidationError
-  | VertexSafetyBlockedError
-  | VertexQuotaExceededError {
+): error is VertexResponseValidationError | VertexSafetyBlockedError {
   return (
     error instanceof VertexResponseValidationError ||
-    error instanceof VertexSafetyBlockedError ||
-    error instanceof VertexQuotaExceededError
+    error instanceof VertexSafetyBlockedError
   );
 }
 

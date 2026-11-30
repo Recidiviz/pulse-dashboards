@@ -21,6 +21,8 @@ import { ELIGIBLE_PROVIDER_WITH_CONTACT_SELECT } from "~@idaho-th/trpc/routes/ho
 import { PREFERRED_PROVIDERS_SELECT } from "~@idaho-th/trpc/routes/housing-common/preferredProviders.helpers";
 import { PROVIDER_LOCATION_CORE_SELECT } from "~@idaho-th/trpc/routes/housing-common/providerLocation.selects";
 import { COMPLETED_RELEASE_TASK_COUNT_SELECT } from "~@idaho-th/trpc/routes/housing-common/releaseTaskProgress.selects";
+import { OPEN_INFO_REQUEST_THREAD_WHERE } from "~@idaho-th/trpc/routes/infoRequest/infoRequest.selects";
+import { TYPED_THREAD_SUMMARY_SELECT } from "~@idaho-th/trpc/routes/messages/messages.selects";
 
 export const ELIGIBLE_PROVIDER_DETAIL_SELECT = {
   select: ELIGIBLE_PROVIDER_WITH_CONTACT_SELECT,
@@ -30,7 +32,6 @@ const HOME_PLAN_FOR_STAFF_APP_INCLUDE = {
   select: {
     type: true,
     selectedProviderId: true,
-    releaseDecision: true,
     ...COMPLETED_RELEASE_TASK_COUNT_SELECT,
   },
 } as const;
@@ -49,7 +50,8 @@ export function staffApplicationDetailInclude(staffPseudonymizedId: string) {
         status: true,
         closedOutcome: true,
         closedOutcomeNote: true,
-        paroleCommissionDecision: true,
+        releaseDecision: true,
+        homePlanInvestigation: true,
       },
     },
     eligibleProviders: ELIGIBLE_PROVIDER_DETAIL_SELECT,
@@ -77,7 +79,7 @@ export function providerApplicationDetailSelect(providerId: string) {
     preferredProviders: PREFERRED_PROVIDERS_SELECT,
     sentToProvidersAt: true,
     createdAt: true,
-    staffApplication: { select: { closedOutcome: true } },
+    staffApplication: { select: { closedOutcome: true, stage: true } },
     homePlan: HOME_PLAN_RELEASE_TASK_COUNT_INCLUDE,
     alerts: {
       where: { providerId, dismissedAt: null },
@@ -103,6 +105,11 @@ export function providerApplicationDetailSelect(providerId: string) {
         },
         providerLocation: {
           select: { id: true, ...PROVIDER_LOCATION_CORE_SELECT },
+        },
+        threads: {
+          where: OPEN_INFO_REQUEST_THREAD_WHERE,
+          select: TYPED_THREAD_SUMMARY_SELECT,
+          take: 1,
         },
       },
       take: 1,

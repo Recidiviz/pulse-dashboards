@@ -15,24 +15,53 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
 import toast from "react-hot-toast";
 
-import { RELEASE_DATE_IN_PAST_ERROR } from "~@idaho-th/shared";
+import {
+  APPLICATION_SUB_STAGE,
+  type ApplicationSubStage,
+  RELEASE_DATE_IN_PAST_ERROR,
+} from "~@idaho-th/shared";
 
-import { UpdateReleaseDateModal } from "../UpdateReleaseDateModal";
+import type { IdahoTHStore } from "../../../../datastores/IdahoTHStore";
+import { PreviewModalStore } from "../../../../datastores/PreviewModalStore";
+import {
+  RELEASE_DATE_MESSAGE_UNAVAILABLE,
+  UpdateReleaseDateModal,
+} from "../UpdateReleaseDateModal";
 
 const testDoubles = vi.hoisted(() => ({
   updateHousingApplication: vi.fn(),
+  previewModalStore: undefined as unknown as PreviewModalStore,
+  application: undefined as Record<string, unknown> | undefined,
+  // Null: the inbox fetch fails.
+  inboxEntries: [] as Record<string, unknown>[] | null,
+  fetchStaffInbox: vi.fn(),
+  // What the save's async onSuccess returned, so a test can wait for its
+  // inbox routing to finish rather than guess how many ticks it takes.
+  saveSettled: undefined as unknown,
+}));
+
+vi.mock("../../../../datastores/IdahoTHStoreContext", () => ({
+  usePreviewModalStore: () => testDoubles.previewModalStore,
+}));
+
+vi.mock("../../../../hooks/useApplicationDetail", () => ({
+  useStaffApplicationById: () => ({ data: testDoubles.application }),
+}));
+
+vi.mock("../../../../hooks/messages", () => ({
+  useFetchStaffInbox: () => testDoubles.fetchStaffInbox,
 }));
 
 vi.mock("react-hot-toast", () => ({
-  default: {
+  default: Object.assign(vi.fn(), {
     error: vi.fn(),
     success: vi.fn(),
-  },
+  }),
 }));
 
 vi.mock("../../../../hooks/housingApplication", () => ({
@@ -57,7 +86,8 @@ const PAST_DATE = "09/02/2026";
 const WITHIN_GRACE_PERIOD_DATE = "09/09/2026";
 const TODAY_DATE = "09/10/2026";
 const FUTURE_DATE = "10/20/2026";
-const PAST_DATE_MESSAGE = "Release date can't be more than 7 days in the past.";
+const PAST_DATE_MESSAGE =
+  "Estimated release date can't be more than 7 days in the past.";
 const RELEASE_DATE_INVALID = "Enter a valid date.";
 
 const applicationId = "application-1";
@@ -78,7 +108,7 @@ function renderModal(
   return { onClose, ...result };
 }
 
-const dateInput = () => screen.getByLabelText("Release date");
+const dateInput = () => screen.getByLabelText("Estimated release date");
 
 const submitButton = () =>
   screen.getByRole("button", { name: "Update", hidden: true });
@@ -111,12 +141,24 @@ describe("UpdateReleaseDateModal", () => {
     user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 
     testDoubles.updateHousingApplication.mockReset();
+    testDoubles.previewModalStore = new PreviewModalStore({
+      rootStore: { userStore: { user: { role: "STAFF" } } },
+    } as unknown as IdahoTHStore);
+    testDoubles.application = undefined;
+    testDoubles.inboxEntries = [];
+    testDoubles.fetchStaffInbox.mockReset();
+    testDoubles.fetchStaffInbox.mockImplementation(async () => {
+      if (testDoubles.inboxEntries == null) throw new Error("inbox failed");
+      return { entries: testDoubles.inboxEntries };
+    });
+    vi.mocked(toast).mockReset();
     vi.mocked(toast.error).mockReset();
     vi.mocked(toast.success).mockReset();
 
+    testDoubles.saveSettled = undefined;
     testDoubles.updateHousingApplication.mockImplementation(
       (_variables, options) => {
-        options?.onSuccess?.();
+        testDoubles.saveSettled = options?.onSuccess?.();
       },
     );
   });
@@ -129,7 +171,8 @@ describe("UpdateReleaseDateModal", () => {
     renderModal();
 
     await user.hover(
-      screen.getByText("Release date").nextElementSibling as HTMLElement,
+      screen.getByText("Estimated release date")
+        .nextElementSibling as HTMLElement,
     );
     expect(
       await screen.findByText(
@@ -417,7 +460,7 @@ describe("UpdateReleaseDateModal", () => {
 
       expect(onClose).toHaveBeenCalled();
       expect(vi.mocked(toast.success)).toHaveBeenCalledWith(
-        "Release date updated.",
+        "Estimated release date updated.",
       );
     });
   });
@@ -484,7 +527,7 @@ describe("UpdateReleaseDateModal", () => {
       await user.click(submitButton());
 
       expect(vi.mocked(toast.error)).toHaveBeenCalledWith(
-        "Failed to update release date.",
+        "Failed to update estimated release date.",
       );
       expect(screen.queryByText(PAST_DATE_MESSAGE)).not.toBeInTheDocument();
     });
@@ -497,5 +540,213 @@ describe("UpdateReleaseDateModal", () => {
     await user.click(submitButton());
 
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  describe("after a changed date is saved", () => {
+    const inboxEntry = (id: string, subStage: ApplicationSubStage) => ({
+      providerApplicationId: `provider-application-${id}`,
+      providerId: `provider-${id}`,
+      subStage,
+    });
+
+    function givenSentApplication(
+      entries: ReturnType<typeof inboxEntry>[],
+      homePlanProviderId: string | null = null,
+    ) {
+      testDoubles.application = {
+        sentToProvidersAt: new Date("2026-08-01T00:00:00Z"),
+        homePlan:
+          homePlanProviderId == null
+            ? null
+            : { type: "PROVIDER", selectedProviderId: homePlanProviderId },
+      };
+      testDoubles.inboxEntries = entries;
+    }
+
+    async function submitDate() {
+      renderModal();
+      await enterDate(user, FUTURE_DATE);
+      await user.click(submitButton());
+    }
+
+    // Waits for the save's onSuccess to finish, inbox routing included.
+    async function settleSave() {
+      await act(async () => {
+        await testDoubles.saveSettled;
+      });
+    }
+
+    async function updateDate() {
+      await submitDate();
+      await settleSave();
+    }
+
+    const landing = () => {
+      const store = testDoubles.previewModalStore;
+      return {
+        tab: store.activeTab,
+        intent: store.composerIntent,
+        thread: store.activeProviderAppIdInMessages,
+      };
+    };
+
+    it("opens the home-plan provider's thread when a home plan is selected", async () => {
+      givenSentApplication(
+        [
+          inboxEntry("a", APPLICATION_SUB_STAGE.SELECTED),
+          inboxEntry("b", APPLICATION_SUB_STAGE.NOT_SELECTED),
+        ],
+        "provider-a",
+      );
+
+      await updateDate();
+
+      expect(landing()).toEqual({
+        tab: "messages",
+        intent: "releaseDate",
+        thread: "provider-application-a",
+      });
+      expect(vi.mocked(toast.success)).toHaveBeenCalledWith(
+        "Estimated release date updated.",
+      );
+    });
+
+    it("opens the only active provider", async () => {
+      givenSentApplication([
+        inboxEntry("a", APPLICATION_SUB_STAGE.PROVIDER_REVIEW),
+        inboxEntry("b", APPLICATION_SUB_STAGE.DECLINED),
+      ]);
+
+      await updateDate();
+
+      expect(landing()).toEqual({
+        tab: "messages",
+        intent: "releaseDate",
+        thread: "provider-application-a",
+      });
+    });
+
+    it("opens the broadcast view, leaving any thread viewed earlier", async () => {
+      givenSentApplication([
+        inboxEntry("a", APPLICATION_SUB_STAGE.PROVIDER_REVIEW),
+        inboxEntry("b", APPLICATION_SUB_STAGE.CONDITIONALLY_APPROVED),
+      ]);
+      testDoubles.previewModalStore.setActiveProviderAppIdInMessages(
+        "provider-application-a",
+      );
+
+      await updateDate();
+
+      expect(landing()).toEqual({
+        tab: "messages",
+        intent: "releaseDate",
+        thread: null,
+      });
+    });
+
+    it("stays put when the application is not sent to providers", async () => {
+      testDoubles.application = { sentToProvidersAt: null, homePlan: null };
+
+      await updateDate();
+
+      expect(landing().intent).toBe("none");
+      expect(landing().tab).not.toBe("messages");
+      expect(vi.mocked(toast.success)).toHaveBeenCalled();
+    });
+
+    it("stays put when every provider declined or revoked", async () => {
+      givenSentApplication([
+        inboxEntry("a", APPLICATION_SUB_STAGE.DECLINED),
+        inboxEntry("b", APPLICATION_SUB_STAGE.CONDITIONAL_APPROVAL_REVOKED),
+      ]);
+
+      await updateDate();
+
+      expect(testDoubles.fetchStaffInbox).toHaveBeenCalledWith(applicationId);
+      expect(landing().intent).toBe("none");
+      expect(landing().tab).not.toBe("messages");
+    });
+
+    it("routes on an inbox that only arrives after the save", async () => {
+      givenSentApplication([]);
+      let resolveInbox!: (inbox: unknown) => void;
+      testDoubles.fetchStaffInbox.mockReturnValue(
+        new Promise((resolve) => (resolveInbox = resolve)),
+      );
+
+      await submitDate();
+      expect(landing().tab).not.toBe("messages");
+
+      resolveInbox({
+        entries: [inboxEntry("a", APPLICATION_SUB_STAGE.PROVIDER_REVIEW)],
+      });
+      await settleSave();
+
+      expect(landing().thread).toBe("provider-application-a");
+      expect(vi.mocked(toast)).not.toHaveBeenCalledWith(
+        RELEASE_DATE_MESSAGE_UNAVAILABLE,
+      );
+    });
+
+    it("does not read the inbox when the application is not sent to providers", async () => {
+      testDoubles.application = { sentToProvidersAt: null, homePlan: null };
+
+      await updateDate();
+
+      expect(testDoubles.fetchStaffInbox).not.toHaveBeenCalled();
+    });
+
+    it("stays put and says so when the inbox cannot be read", async () => {
+      givenSentApplication([]);
+      testDoubles.inboxEntries = null;
+
+      await updateDate();
+
+      expect(landing().intent).toBe("none");
+      expect(landing().tab).not.toBe("messages");
+      expect(vi.mocked(toast.success)).toHaveBeenCalledWith(
+        "Estimated release date updated.",
+      );
+      expect(vi.mocked(toast)).toHaveBeenCalledWith(
+        RELEASE_DATE_MESSAGE_UNAVAILABLE,
+      );
+    });
+
+    it("ignores the inbox read when the save itself fails", async () => {
+      givenSentApplication([
+        inboxEntry("a", APPLICATION_SUB_STAGE.PROVIDER_REVIEW),
+      ]);
+      // Both fail: an unhandled rejection from the read would fail this test.
+      testDoubles.inboxEntries = null;
+      testDoubles.updateHousingApplication.mockImplementation(
+        (_variables, options) => {
+          options?.onError?.(new Error("Database is on fire"));
+        },
+      );
+
+      await submitDate();
+
+      expect(testDoubles.fetchStaffInbox).toHaveBeenCalledWith(applicationId);
+      expect(vi.mocked(toast.error)).toHaveBeenCalledWith(
+        "Failed to update estimated release date.",
+      );
+      expect(vi.mocked(toast)).not.toHaveBeenCalledWith(
+        RELEASE_DATE_MESSAGE_UNAVAILABLE,
+      );
+      expect(landing().intent).toBe("none");
+      expect(landing().tab).not.toBe("messages");
+    });
+
+    it("just closes when the date did not change", async () => {
+      givenSentApplication([
+        inboxEntry("a", APPLICATION_SUB_STAGE.PROVIDER_REVIEW),
+      ]);
+      const { onClose } = renderModal();
+
+      await user.click(submitButton());
+
+      expect(onClose).toHaveBeenCalled();
+      expect(landing().intent).toBe("none");
+    });
   });
 });

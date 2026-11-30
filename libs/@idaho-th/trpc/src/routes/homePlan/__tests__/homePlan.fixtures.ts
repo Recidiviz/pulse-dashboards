@@ -22,9 +22,8 @@ import {
   HomePlanInvestigationResult,
   HomePlanType,
   type HousingProvider,
-  ParoleCommissionDecision,
   type PrismaClient,
-  type ReleaseDecision,
+  ReleaseDecision,
 } from "~@idaho-th/prisma/client";
 import { buildInitialReleaseTaskRows } from "~@idaho-th/trpc/routes/homePlan/homePlan.progression";
 import {
@@ -128,19 +127,18 @@ export type HomePlanSeed = {
   /** Which seeded provider the plan points at. PROVIDER plans only. */
   selectedProviderIndex?: number;
   address?: string | null;
-  releaseDecision?: ReleaseDecision;
-  homePlanInvestigation?: HomePlanInvestigationResult;
-  /** Stamped only once the approvals reach a terminal state. */
-  approvalsAt?: Date;
   /** The ORDERED_RELEASE_TASK_TYPES rows a real home plan is created with. */
   withReleaseTasks?: boolean;
 };
 
-/** The release-flow cohort and the Termer/PV decision on the staff row. */
+/** The release-flow cohort and the approvals on the staff row. */
 type ReleaseFlowSeed = {
   /** Q6. Left out, the form has none, which counts as Termer/PV. */
   legalCurrentStatus?: string;
-  paroleCommissionDecision?: ParoleCommissionDecision;
+  releaseDecision?: ReleaseDecision;
+  homePlanInvestigation?: HomePlanInvestigationResult;
+  /** Stamped only once the approvals reach a terminal state. */
+  approvalsAt?: Date;
 };
 
 type SeedHomePlanApplicationOptions = ReleaseFlowSeed & {
@@ -160,9 +158,6 @@ function seedHomePlan(
     type = HomePlanType.PROVIDER,
     selectedProviderIndex = 0,
     address,
-    releaseDecision,
-    homePlanInvestigation,
-    approvalsAt,
     withReleaseTasks = true,
   }: HomePlanSeed,
   seededProviders: SeededProvider[],
@@ -186,14 +181,6 @@ function seedHomePlan(
           selectedProviderApplicationId: selected.providerApplication.id,
         }
       : {}),
-    ...(releaseDecision ? { releaseDecision } : {}),
-    ...(homePlanInvestigation ? { homePlanInvestigation } : {}),
-    ...(approvalsAt
-      ? {
-          approvalsAt,
-          approvalsByStaffPseudonymizedId: TEST_STAFF_PSEUDONYMIZED_ID,
-        }
-      : {}),
     ...(withReleaseTasks
       ? { releaseTasks: { create: buildInitialReleaseTaskRows() } }
       : {}),
@@ -214,7 +201,9 @@ export async function seedHomePlanApplication(
     providers = [],
     homePlan,
     legalCurrentStatus,
-    paroleCommissionDecision,
+    releaseDecision,
+    homePlanInvestigation,
+    approvalsAt,
   }: SeedHomePlanApplicationOptions = {},
 ) {
   const { application, staffApplication } = await seedApplicationWithProviders(
@@ -230,7 +219,9 @@ export async function seedHomePlanApplication(
         staffPseudonymizedId,
         stage,
         subStage,
-        paroleCommissionDecision,
+        releaseDecision,
+        homePlanInvestigation,
+        approvalsAt,
       },
     },
   );
@@ -318,11 +309,9 @@ export function seedReleaseStageApplication(
       },
       ...extraProviders,
     ],
-    // A Termer/PV case (no Q6), so the release side is on the staff row.
-    paroleCommissionDecision: ParoleCommissionDecision.PAROLE_GRANTED,
-    homePlan: {
-      homePlanInvestigation: HomePlanInvestigationResult.APPROVED,
-      approvalsAt: TEST_APPROVALS_AT,
-    },
+    releaseDecision: ReleaseDecision.GRANTED,
+    homePlanInvestigation: HomePlanInvestigationResult.APPROVED,
+    approvalsAt: TEST_APPROVALS_AT,
+    homePlan: {},
   });
 }

@@ -118,6 +118,11 @@ export const RowValue = styled(BodyS1)<{ $positive: boolean }>`
     $positive ? palette.foreground.success : palette.foreground.attention};
 `;
 
+// For rows with no positive/negative sense, like a phone number.
+export const PlainRowValue = styled(BodyS1)`
+  color: ${palette.foreground.primary};
+`;
+
 // Fixed width so every edit-mode dropdown matches regardless of label length;
 // the label absorbs the leftover space.
 export const RowValueField = styled.div`

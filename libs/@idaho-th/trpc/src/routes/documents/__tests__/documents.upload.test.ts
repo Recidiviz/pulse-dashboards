@@ -442,6 +442,7 @@ describe("confirmDocumentUpload", () => {
         update: vi.fn(),
       },
       $executeRaw,
+      $queryRaw: vi.fn().mockResolvedValue([{ id: "app-1" }]),
     };
     return {
       prisma: {

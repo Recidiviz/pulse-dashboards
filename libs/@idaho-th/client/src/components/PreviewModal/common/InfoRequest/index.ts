@@ -15,16 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-export type { InfoRequestResponse } from "./InfoRequest";
+export type { InfoRequestAction } from "./InfoRequest";
 export { InfoRequest } from "./InfoRequest";
-export type { InfoResponseModalProps as InfoRequestModalProps } from "./InfoResponseModal";
-export { InfoResponseModal as InfoRequestModal } from "./InfoResponseModal";
-export type { RequestInfoModalProps } from "./RequestInfoModal";
-export { RequestInfoModal } from "./RequestInfoModal";
 export { RevokedApprovalMessage } from "./RevokedApprovalMessage";
-export type {
-  InfoRequestMessage,
-  MessageSenderType,
-  ProviderInfoRequest,
-} from "./types";
-export { MessageSender } from "./types";

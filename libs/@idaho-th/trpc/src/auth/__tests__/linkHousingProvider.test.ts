@@ -150,6 +150,8 @@ describe("linkHousingProvider", () => {
       pseudonymizedId: ACTION_PSEUDONYMIZED_ID,
       email: EMAIL,
       name: NAME,
+      intercomContactId: null,
+      intercomExternalId: null,
       intercomSyncedAt: null,
     });
 
@@ -175,6 +177,8 @@ describe("linkHousingProvider", () => {
       pseudonymizedId: ACTION_PSEUDONYMIZED_ID,
       email: EMAIL,
       name: NAME,
+      intercomContactId: null,
+      intercomExternalId: null,
       intercomSyncedAt: null,
     });
 
@@ -199,6 +203,8 @@ describe("linkHousingProvider", () => {
       pseudonymizedId: MIGRATED_PSEUDONYMIZED_ID,
       email: EMAIL,
       name: NAME,
+      intercomContactId: null,
+      intercomExternalId: null,
       intercomSyncedAt: null,
     });
 

@@ -496,6 +496,7 @@ describe("runHousingDigest", () => {
     upsertContactMock.mockResolvedValue({
       status: "created",
       contactId: "ic-s2",
+      externalId: "/Fb78fO/Aa78dq+pUCRkLHGqFpaMChOB9kCD7YD06So=",
     });
 
     const stats = await runHousingDigest({
@@ -513,10 +514,16 @@ describe("runHousingDigest", () => {
     expect(stats.staffSent).toBe(1);
     expect(setStaffIntercomSyncMock).toHaveBeenCalledWith(mockPrisma, "s2", {
       intercomContactId: "ic-s2",
+      intercomExternalId: "/Fb78fO/Aa78dq+pUCRkLHGqFpaMChOB9kCD7YD06So=",
     });
-    // Namespaced external id, built from pseudonymizedId — never the row id.
+    // The workspace-wide email-hash id the Staff Dashboard uses — never the
+    // row id or the pseudonymizedId.
     expect(upsertContactMock).toHaveBeenCalledWith(
-      { email: "cm@example.test", externalId: "staff:staff-2" },
+      {
+        email: "cm@example.test",
+        externalId: "/Fb78fO/Aa78dq+pUCRkLHGqFpaMChOB9kCD7YD06So=",
+        legacyExternalId: "staff:staff-2",
+      },
       undefined,
     );
   });

@@ -18,17 +18,21 @@
 import { keepPreviousData } from "@tanstack/react-query";
 import type { inferRouterInputs, inferRouterOutputs } from "@trpc/server";
 
-import { PROVIDER_RESPONSE_TYPE } from "~@idaho-th/shared";
 import { SearchParams } from "~@idaho-th/shared/types";
 import type { AppRouter } from "~@idaho-th/trpc-types";
 
 import type { ApplicationFilters } from "../components/HousingApplications/ApplicationsTable/applicationsTable.filters";
 import { trpc } from "../trpc/client";
 import { EligibilityParams } from "../utils/eligibility";
+import {
+  getEditInfoRequestErrorMessage,
+  getStaffInfoReplyErrorMessage,
+} from "../utils/errors/infoRequest.errors";
 import { getSubmitProviderResponseErrorMessage } from "../utils/errors/providerResponse.errors";
-import { toastError } from "../utils/errors/toast";
 import { createOptimisticLocationUpdate } from "../utils/optimisticProviderDetails";
 import { createOptimisticReleaseTaskToggle } from "../utils/optimisticReleaseTasks";
+import { toastError } from "../utils/toasts";
+import { invalidateProviderThread, invalidateStaffThread } from "./messages";
 export type ApplicationsQueryParams = {
   pagination: {
     cursor?: string;
@@ -205,20 +209,17 @@ export const useSubmitProviderResponse = () => {
   const utils = trpc.useUtils();
   return trpc.housingApplication.submitProviderResponse.useMutation({
     meta: { suppressGlobalError: true },
+    networkMode: "always",
     onSuccess: (_, variables) => {
-      void utils.housingApplication.getProviderApplicationById.invalidate({
-        applicationId: variables.applicationId,
-      });
       void utils.housingApplication.getProviderApplications.invalidate();
       void utils.timeline.getForProvider.invalidate({
         applicationId: variables.applicationId,
       });
 
-      if (variables.response === PROVIDER_RESPONSE_TYPE.INFO_NEEDED) {
-        void utils.housingApplication.getProviderInfoRequest.invalidate({
-          applicationId: variables.applicationId,
-        });
-      }
+      // Every response can show up in Messages, a request or reason is written
+      // there, and any other response closes an open request or revoke. This
+      // also re-reads the application detail.
+      invalidateProviderThread(utils, variables.applicationId);
     },
     onError: (error, variables) => {
       toastError(getSubmitProviderResponseErrorMessage(error));
@@ -235,32 +236,35 @@ export const useSubmitProviderResponse = () => {
 export const useEditProviderInfoRequestMessage = () => {
   const utils = trpc.useUtils();
   return trpc.housingApplication.editProviderInfoRequestMessage.useMutation({
-    onSuccess: (_, variables) => {
-      void utils.housingApplication.getProviderInfoRequest.invalidate({
-        applicationId: variables.applicationId,
-      });
+    meta: { suppressGlobalError: true },
+    networkMode: "always",
+    onSuccess: (_, { applicationId }) =>
+      invalidateProviderThread(utils, applicationId),
+    onError: (error, { applicationId }) => {
+      toastError(getEditInfoRequestErrorMessage(error));
+      // A rejected edit usually means the CM replied meanwhile: show that.
+      invalidateProviderThread(utils, applicationId);
     },
   });
 };
 
-export const useProviderInfoRequests = (
-  applicationId: string | undefined,
-  enabled: boolean,
-) => {
-  return trpc.housingApplication.getProviderInfoRequest.useQuery(
-    { applicationId: applicationId ?? "" },
-    { enabled: !!applicationId && enabled, staleTime: 0 },
-  );
-};
 export function usePostStaffInfoReply() {
   const utils = trpc.useUtils();
   return trpc.housingApplication.postStaffInfoReply.useMutation({
-    onSuccess: (_, variables) => {
-      void utils.housingApplication.getStaffApplicationProviders.invalidate();
-      void utils.housingApplication.getByStaff.invalidate();
-      void utils.timeline.getForStaff.invalidate({
-        applicationId: variables.applicationId,
+    meta: { suppressGlobalError: true },
+    networkMode: "always",
+    onSuccess: (_, { applicationId, providerApplicationId }) => {
+      void utils.housingApplication.getStaffApplicationById.invalidate({
+        applicationId,
       });
+      void utils.housingApplication.getByStaff.invalidate();
+      void utils.timeline.getForStaff.invalidate({ applicationId });
+      invalidateStaffThread(utils, { applicationId, providerApplicationId });
+    },
+    onError: (error, variables) => {
+      toastError(getStaffInfoReplyErrorMessage(error));
+      // A rejected reply usually means the provider moved on: show that.
+      invalidateStaffThread(utils, variables);
     },
   });
 }
@@ -317,29 +321,17 @@ export const useSetManualAddressHomePlan = () => {
   });
 };
 
-export const useSetHomePlanApprovals = () => {
+export const useSetApprovalDecision = () => {
   const utils = trpc.useUtils();
-  return trpc.housingApplication.setHomePlanApprovals.useMutation({
-    onSuccess: (_, variables) => {
-      void utils.housingApplication.getStaffHomePlan.invalidate({
-        applicationId: variables.applicationId,
-      });
-      void utils.housingApplication.getByStaff.invalidate();
-      void utils.housingApplication.getStaffApplicationById.invalidate({
-        applicationId: variables.applicationId,
-      });
-      void utils.timeline.getForStaff.invalidate({
-        applicationId: variables.applicationId,
-      });
-    },
-  });
-};
-
-export const useSetParoleCommissionDecision = () => {
-  const utils = trpc.useUtils();
-  return trpc.housingApplication.setParoleCommissionDecision.useMutation({
+  return trpc.housingApplication.setApprovalDecision.useMutation({
+    // The approvals panel toasts its own failure message at the call site.
+    meta: { suppressGlobalError: true },
     onSuccess: (_, variables) => {
       void utils.housingApplication.getStaffApplicationById.invalidate({
+        applicationId: variables.applicationId,
+      });
+      // A closing decision closes every open provider application.
+      void utils.housingApplication.getStaffApplicationProviders.invalidate({
         applicationId: variables.applicationId,
       });
       void utils.housingApplication.getStaffHomePlan.invalidate({

@@ -19,7 +19,7 @@ import type { z } from "zod";
 
 import type { Prisma } from "~@idaho-th/prisma/client";
 import type { HousingProviderContact } from "~@idaho-th/trpc/routes/housing-common/housingProviderContact";
-import type { InfoRequestWithMessages } from "~@idaho-th/trpc/routes/infoRequest/infoRequest.types";
+import type { OpenInfoRequest } from "~@idaho-th/trpc/routes/messages/messages.types";
 
 import type { providerApplicationFiltersShape } from "./applicationProviders.filters";
 import type { getStaffApplicationProvidersSchema } from "./applicationProviders.schema";
@@ -63,7 +63,8 @@ export type ApplicationProvider = {
   /** When the application was sent to this provider. */
   createdAt: ProviderApplicationRow["createdAt"];
   providerLocation: ApplicationProviderLocation;
-  infoRequests: InfoRequestWithMessages[];
+  /** The open info request with the caller's permissions on it. */
+  openInfoRequest: OpenInfoRequest | null;
   /** The provider's reason from their latest revoke, if they ever revoked. */
   approvalRevoked: { message: string; createdAt: Date } | null;
 };

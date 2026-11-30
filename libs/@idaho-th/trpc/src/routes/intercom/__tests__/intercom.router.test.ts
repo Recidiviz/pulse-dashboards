@@ -17,7 +17,6 @@
 
 import { describe, expect, it } from "vitest";
 
-import { INTERCOM_EXTERNAL_ID_NAMESPACE } from "~@idaho-th/trpc/intercom/intercom.constants";
 import {
   anonymousCaller,
   providerCaller,
@@ -28,24 +27,38 @@ import {
 import { seedProviderUserWithHousingProviders } from "~@idaho-th/trpc/test/factories";
 import { testPrismaClient } from "~@idaho-th/trpc/test/setup";
 
-describe("intercomRouter.getMessengerAuthForStaff", () => {
-  it("returns the namespaced staff external_id", async () => {
-    const result = await staffCaller().intercom.getMessengerAuthForStaff();
+describe("intercomRouter.resolveMessengerIdentityForStaff", () => {
+  it("returns the external_id the contact sync stored for the caller", async () => {
+    await testPrismaClient.housingStaff.create({
+      data: {
+        email: "staff@example.com",
+        pseudonymizedId: TEST_STAFF_PSEUDONYMIZED_ID,
+        intercomExternalId: "shared-workspace-id=",
+      },
+    });
 
-    expect(result.userId).toBe(
-      `${INTERCOM_EXTERNAL_ID_NAMESPACE.STAFF}:${TEST_STAFF_PSEUDONYMIZED_ID}`,
-    );
+    const result =
+      await staffCaller().intercom.resolveMessengerIdentityForStaff();
+
+    expect(result.userId).toBe("shared-workspace-id=");
+  });
+
+  it("returns no identity until the caller's contact is resolved", async () => {
+    const result =
+      await staffCaller().intercom.resolveMessengerIdentityForStaff();
+
+    expect(result).toEqual({ userId: null, userHash: null });
   });
 
   it("rejects an unauthenticated caller", async () => {
     await expect(
-      anonymousCaller().intercom.getMessengerAuthForStaff(),
+      anonymousCaller().intercom.resolveMessengerIdentityForStaff(),
     ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
   });
 
   it("rejects a provider caller", async () => {
     await expect(
-      providerCaller().intercom.getMessengerAuthForStaff(),
+      providerCaller().intercom.resolveMessengerIdentityForStaff(),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 
@@ -53,35 +66,52 @@ describe("intercomRouter.getMessengerAuthForStaff", () => {
     await expect(
       staffCaller({
         staffPseudonymizedId: undefined,
-      }).intercom.getMessengerAuthForStaff(),
+      }).intercom.resolveMessengerIdentityForStaff(),
     ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
   });
 });
 
-describe("intercomRouter.getMessengerAuthForProvider", () => {
-  it("returns the namespaced provider external_id", async () => {
-    const { user } = await seedProviderUserWithHousingProviders(
-      testPrismaClient,
-      { user: { pseudonymizedId: TEST_PROVIDER_PSEUDONYMIZED_ID } },
-    );
+describe("intercomRouter.resolveMessengerIdentityForProvider", () => {
+  it("returns the external_id stored on the caller's own user row", async () => {
+    await seedProviderUserWithHousingProviders(testPrismaClient, {
+      user: {
+        pseudonymizedId: TEST_PROVIDER_PSEUDONYMIZED_ID,
+        intercomExternalId: "provider-workspace-id=",
+      },
+    });
 
     const result =
-      await providerCaller().intercom.getMessengerAuthForProvider();
+      await providerCaller().intercom.resolveMessengerIdentityForProvider();
 
-    expect(result.userId).toBe(
-      `${INTERCOM_EXTERNAL_ID_NAMESPACE.PROVIDER}:${user.id}`,
-    );
+    expect(result.userId).toBe("provider-workspace-id=");
+  });
+
+  it("resolves for a provider with several organizations and none chosen yet", async () => {
+    // The Messenger loads before the selection screen; an organization gate
+    // here would leave the whole session anonymous.
+    await seedProviderUserWithHousingProviders(testPrismaClient, {
+      user: {
+        pseudonymizedId: TEST_PROVIDER_PSEUDONYMIZED_ID,
+        intercomExternalId: "provider-workspace-id=",
+      },
+      housingProviders: [{}, {}],
+    });
+
+    const result =
+      await providerCaller().intercom.resolveMessengerIdentityForProvider();
+
+    expect(result.userId).toBe("provider-workspace-id=");
   });
 
   it("rejects an unauthenticated caller", async () => {
     await expect(
-      anonymousCaller().intercom.getMessengerAuthForProvider(),
+      anonymousCaller().intercom.resolveMessengerIdentityForProvider(),
     ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
   });
 
   it("rejects a staff caller", async () => {
     await expect(
-      staffCaller().intercom.getMessengerAuthForProvider(),
+      staffCaller().intercom.resolveMessengerIdentityForProvider(),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 
@@ -89,7 +119,7 @@ describe("intercomRouter.getMessengerAuthForProvider", () => {
     await expect(
       providerCaller({
         providerPseudonymizedId: undefined,
-      }).intercom.getMessengerAuthForProvider(),
+      }).intercom.resolveMessengerIdentityForProvider(),
     ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
   });
 });

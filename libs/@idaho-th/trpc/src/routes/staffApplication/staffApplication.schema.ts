@@ -20,7 +20,8 @@ import { z } from "zod";
 import {
   ApplicationStage,
   ClosedOutcome,
-  ParoleCommissionDecision,
+  HomePlanInvestigationResult,
+  ReleaseDecision,
 } from "~@idaho-th/prisma/client";
 import {
   CLOSED_OUTCOME_NOTE_MAX_LENGTH,
@@ -116,12 +117,24 @@ export const acknowledgeApprovalRevokedSchema = z.object({
   applicationId: z.string(),
 });
 
-export const setParoleCommissionDecisionSchema = z
-  .object({
-    applicationId: z.string(),
-    decision: z.nativeEnum(ParoleCommissionDecision),
-  })
-  .strict();
+// One variant per decision, so a value can only be stored as the decision it
+// belongs to.
+export const setApprovalDecisionSchema = z.discriminatedUnion("type", [
+  z
+    .object({
+      type: z.literal("RELEASE_DECISION"),
+      applicationId: z.string().uuid(),
+      value: z.nativeEnum(ReleaseDecision),
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal("HOME_PLAN_INVESTIGATION"),
+      applicationId: z.string().uuid(),
+      value: z.nativeEnum(HomePlanInvestigationResult),
+    })
+    .strict(),
+]);
 
 export const toggleEligibleProviderSelectionSchema = z.object({
   applicationId: z.string(),

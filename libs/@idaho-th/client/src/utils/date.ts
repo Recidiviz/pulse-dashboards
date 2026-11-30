@@ -15,8 +15,16 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { format, isValid, parse } from "date-fns";
+import {
+  differenceInHours,
+  differenceInMinutes,
+  format,
+  isValid,
+  parse,
+} from "date-fns";
 import moment from "moment-timezone";
+
+import { APPLICATION_STALE_ACTIVITY_DAYS } from "~@idaho-th/shared";
 
 const MM_DD_YYYY = /^\d{2}\/\d{2}\/\d{4}$/;
 
@@ -75,3 +83,40 @@ const LOCAL_TIME_ZONE = moment.tz.guess();
 export const formatResponseTimestamp = (date: Date): string => {
   return moment.tz(date, LOCAL_TIME_ZONE).format("MMM D, YYYY, HH:mm z");
 };
+
+/**
+ * Relative label for a recent timestamp, falling back to an absolute date
+ * once it's APPLICATION_STALE_ACTIVITY_DAYS+ days old: "Just now",
+ * "5 minutes ago", "1 hour ago", "12 days ago", or "Nov 18, 2026".
+ */
+export const formatRelativeTimestamp = (date: Date): string => {
+  const now = new Date();
+  const minutes = differenceInMinutes(now, date);
+  if (minutes < 1) return "Just now";
+  const hours = differenceInHours(now, date);
+  if (hours < 1) return `${minutes} minute${minutes === 1 ? "" : "s"} ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 1) return `${hours} hour${hours === 1 ? "" : "s"} ago`;
+  if (days < APPLICATION_STALE_ACTIVITY_DAYS)
+    return `${days} day${days === 1 ? "" : "s"} ago`;
+  return formatTimestamp(date, "MMM d, yyyy");
+};
+
+/** Absolute local timestamp for the relative-timestamp hover tooltip, e.g. "Nov 18, 2026, 2:25 PM". */
+export const formatRelativeTimestampTooltip = (date: Date): string =>
+  moment.tz(date, LOCAL_TIME_ZONE).format("MMM D, YYYY, h:mm A");
+
+/** Time of day for a chat message, e.g. "2:05 PM". */
+export const formatMessageTime = (date: Date): string =>
+  moment.tz(date, LOCAL_TIME_ZONE).format("h:mm A");
+
+/** Chat day divider label: "Today", "Yesterday", a weekday within the last week, else the date. */
+export const formatMessageDay = (date: Date): string =>
+  moment.tz(date, LOCAL_TIME_ZONE).calendar(null, {
+    sameDay: "[Today]",
+    lastDay: "[Yesterday]",
+    lastWeek: "dddd",
+    nextDay: "MMM D, YYYY",
+    nextWeek: "MMM D, YYYY",
+    sameElse: "MMM D, YYYY",
+  });

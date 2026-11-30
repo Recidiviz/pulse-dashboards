@@ -52,6 +52,7 @@ export type RecordedSetData = {
 export type RecordedFetch = {
   path: string;
   input: unknown;
+  options?: unknown;
 };
 
 type CallHandler = (path: string[], args: unknown[]) => unknown;
@@ -99,7 +100,7 @@ export function createTrpcDouble() {
       return undefined;
     }
     if (method === "fetch") {
-      fetches.push({ path: procedure, input: args[0] });
+      fetches.push({ path: procedure, input: args[0], options: args[1] });
       return Promise.resolve(queryData.get(procedure));
     }
     if (method === "mutate") {

@@ -26,8 +26,8 @@ import {
   APPLICATION_STALE_ACTIVITY_DAYS,
 } from "~@idaho-th/shared";
 import { subtractDays } from "~@idaho-th/trpc/routes/housing-common/applicationRecordQuery";
+import { CLOSED_WITHOUT_PROVIDER_WHERE } from "~@idaho-th/trpc/routes/housing-common/providerVisibility";
 
-import { CLOSED_WITHOUT_PROVIDER_WHERE } from "./listingApplication.helpers";
 import type {
   DashboardViewer,
   ProviderDashboardViewer,

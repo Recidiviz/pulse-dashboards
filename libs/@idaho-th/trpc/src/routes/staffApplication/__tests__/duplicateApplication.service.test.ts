@@ -23,9 +23,11 @@ import {
   ApplicationStatus,
   ApplicationSubStage,
   ClosedOutcome,
+  HomePlanInvestigationResult,
   HousingApplicationDocumentScanStatus,
   HousingApplicationDocumentStatus,
   HousingApplicationDocumentType,
+  ReleaseDecision,
   TimelineActorRole,
   TimelineEventType,
 } from "~@idaho-th/prisma/client";
@@ -552,6 +554,8 @@ describe("duplicating a case closed on a home plan decision", () => {
       subStage: ApplicationSubStage.PLAN_REJECTED,
       status: ApplicationStatus.DONE,
       closedOutcome,
+      releaseDecision: ReleaseDecision.GRANTED,
+      homePlanInvestigation: HomePlanInvestigationResult.REJECTED,
     });
   }
 
@@ -575,6 +579,14 @@ describe("duplicating a case closed on a home plan decision", () => {
         where: { id: duplicateId },
       }),
     ).resolves.toMatchObject({ duplicatedFromId: application.id });
+    // The CM re-confirms both decisions for the new attempt.
+    await expect(
+      readStaffApplication(testPrismaClient, duplicateId),
+    ).resolves.toMatchObject({
+      releaseDecision: null,
+      homePlanInvestigation: null,
+      approvalsAt: null,
+    });
     await expect(
       readStaffApplication(testPrismaClient, application.id),
     ).resolves.toMatchObject({

@@ -71,6 +71,7 @@ describe("syncProviderContact", () => {
           id: "p1",
           email: "a@b.com",
           name: "A",
+          intercomExternalId: "shared-id=",
           intercomSyncedAt: new Date(),
         }),
       },
@@ -79,6 +80,54 @@ describe("syncProviderContact", () => {
     await expect(
       syncProviderContact({ prisma: prisma as never, providerUserId: "p1" }),
     ).resolves.toEqual({ status: "skipped", providerUserId: "p1" });
+  });
+
+  it("re-syncs a provider synced under the legacy provider: id", async () => {
+    const prisma = {
+      housingProviderUser: {
+        findUnique: vi.fn().mockResolvedValue({
+          id: "p1",
+          email: "a@b.com",
+          name: "A",
+          intercomContactId: "legacy-dup",
+          intercomExternalId: null,
+          intercomSyncedAt: new Date(),
+        }),
+      },
+    };
+    const upsertContact = vi.fn().mockResolvedValue({
+      status: "updated",
+      contactId: "original",
+      externalId: "shared-id=",
+    });
+
+    await expect(
+      syncProviderContact({
+        prisma: prisma as never,
+        providerUserId: "p1",
+        upsertContact,
+      }),
+    ).resolves.toEqual({
+      status: "updated",
+      providerUserId: "p1",
+      contactId: "original",
+      externalId: "shared-id=",
+    });
+    // The legacy contact id is not trusted: the upsert looks the person up.
+    expect(upsertContact).toHaveBeenCalledWith(
+      {
+        email: "a@b.com",
+        externalId: "+5jUStdQGpWfP09KPwBP4tnlgepiB+IYxLAsCKTXWt8=",
+        name: "A",
+        legacyExternalId: "provider:p1",
+      },
+      undefined,
+      null,
+    );
+    expect(setProviderUserIntercomSyncMock).toHaveBeenCalledWith(prisma, "p1", {
+      intercomContactId: "original",
+      intercomExternalId: "shared-id=",
+    });
   });
 
   // The re-login path: `linkProvider.ts` passes the row inline with no `force`
@@ -100,6 +149,8 @@ describe("syncProviderContact", () => {
       provider: {
         email: "a@b.com",
         name: "A",
+        intercomContactId: "ic-1",
+        intercomExternalId: "shared-id=",
         intercomSyncedAt: new Date("2026-03-01T00:00:00.000Z"),
       },
       upsertContact,
@@ -204,9 +255,11 @@ describe("syncProviderContact", () => {
 
   it("passes the stored contact id through so the upsert can skip the lookup", async () => {
     const prisma = { housingProviderUser: { findUnique: vi.fn() } };
-    const upsertContact = vi
-      .fn()
-      .mockResolvedValue({ status: "updated", contactId: "ic-9" });
+    const upsertContact = vi.fn().mockResolvedValue({
+      status: "updated",
+      contactId: "ic-9",
+      externalId: "shared-id=",
+    });
 
     await syncProviderContact({
       prisma: prisma as never,
@@ -215,6 +268,7 @@ describe("syncProviderContact", () => {
         email: "a@b.com",
         name: "A",
         intercomContactId: "ic-9",
+        intercomExternalId: "shared-id=",
         intercomSyncedAt: new Date(),
       },
       force: true,
@@ -222,7 +276,12 @@ describe("syncProviderContact", () => {
     });
 
     expect(upsertContact).toHaveBeenCalledWith(
-      { email: "a@b.com", externalId: "provider:p1", name: "A" },
+      {
+        email: "a@b.com",
+        externalId: "+5jUStdQGpWfP09KPwBP4tnlgepiB+IYxLAsCKTXWt8=",
+        name: "A",
+        legacyExternalId: "provider:p1",
+      },
       undefined,
       "ic-9",
     );
@@ -353,6 +412,7 @@ describe("syncAllProviders", () => {
           email: "a@b.com",
           name: "A",
           intercomContactId: "ic-1",
+          intercomExternalId: "id-1=",
           intercomSyncedAt: null,
         },
         {
@@ -360,6 +420,7 @@ describe("syncAllProviders", () => {
           email: "c@d.com",
           name: "C",
           intercomContactId: null,
+          intercomExternalId: null,
           intercomSyncedAt: null,
         },
       ])
@@ -367,8 +428,16 @@ describe("syncAllProviders", () => {
 
     const upsertContact = vi
       .fn()
-      .mockResolvedValueOnce({ status: "updated", contactId: "ic-1" })
-      .mockResolvedValueOnce({ status: "created", contactId: "ic-2" });
+      .mockResolvedValueOnce({
+        status: "updated",
+        contactId: "ic-1",
+        externalId: "id-1=",
+      })
+      .mockResolvedValueOnce({
+        status: "created",
+        contactId: "ic-2",
+        externalId: "id-2=",
+      });
 
     await syncAllProviders({
       prisma: { housingProviderUser: { findUnique: vi.fn() } } as never,
@@ -381,14 +450,27 @@ describe("syncAllProviders", () => {
     expect(setProviderUsersIntercomSyncBatchMock).toHaveBeenCalledWith(
       expect.anything(),
       [
-        { providerUserId: "p1", intercomContactId: "ic-1" },
-        { providerUserId: "p2", intercomContactId: "ic-2" },
+        {
+          providerUserId: "p1",
+          intercomContactId: "ic-1",
+          intercomExternalId: "id-1=",
+        },
+        {
+          providerUserId: "p2",
+          intercomContactId: "ic-2",
+          intercomExternalId: "id-2=",
+        },
       ],
     );
     // The stored id is handed to the upsert so it can skip the search.
     expect(upsertContact).toHaveBeenNthCalledWith(
       1,
-      { email: "a@b.com", externalId: "provider:p1", name: "A" },
+      {
+        email: "a@b.com",
+        externalId: "+5jUStdQGpWfP09KPwBP4tnlgepiB+IYxLAsCKTXWt8=",
+        name: "A",
+        legacyExternalId: "provider:p1",
+      },
       undefined,
       "ic-1",
     );

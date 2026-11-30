@@ -96,25 +96,3 @@ export const ScrollableText = styled(BodyS1)`
     border-radius: ${borderRadius[4]};
   }
 `;
-
-export const ResponseCard = styled.div`
-  background: ${palette.background.secondary};
-  border-radius: ${borderRadius[12]};
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  gap: ${spacing[1]};
-  padding: ${spacing[3]};
-  width: 100%;
-`;
-
-export const ResponseHeader = styled.div`
-  align-items: center;
-  display: flex;
-  flex-direction: row;
-  gap: ${spacing[1]};
-`;
-
-export const ResponderName = styled(BodyS2)`
-  color: ${palette.foreground.primary};
-`;

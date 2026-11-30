@@ -26,19 +26,26 @@ type YesNoSelectFieldProps = {
   name: keyof HousingApplicationForm;
   label: string;
   maxWidth?: string;
+  fieldStyle?: React.CSSProperties;
 };
 
 export const YesNoSelectField: React.FC<YesNoSelectFieldProps> = ({
   name,
   label,
   maxWidth,
+  fieldStyle,
 }) => {
   const { form } = useFormContext();
 
   return (
     <form.Field name={name} mode="value">
       {(field: Field<boolean | null>) => (
-        <FormField field={field} label={label} maxWidth={maxWidth}>
+        <FormField
+          field={field}
+          label={label}
+          maxWidth={maxWidth}
+          fieldStyle={fieldStyle}
+        >
           {({ variant, error, field: f }) => {
             let value = "";
             if (f.state.value === true) {

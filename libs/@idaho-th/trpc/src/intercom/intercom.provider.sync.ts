@@ -87,6 +87,7 @@ export async function syncProviderContact(
           email: deps.provider.email,
           name: deps.provider.name,
           intercomContactId: deps.provider.intercomContactId ?? null,
+          intercomExternalId: deps.provider.intercomExternalId ?? null,
           intercomSyncedAt: deps.provider.intercomSyncedAt,
         }
       : await prisma.housingProviderUser.findUnique({
@@ -96,6 +97,7 @@ export async function syncProviderContact(
             email: true,
             name: true,
             intercomContactId: true,
+            intercomExternalId: true,
             intercomSyncedAt: true,
           },
         });
@@ -104,7 +106,14 @@ export async function syncProviderContact(
       return { status: INTERCOM_SYNC_STATUS.INELIGIBLE, providerUserId };
     }
 
-    if (providerUser.intercomSyncedAt && !deps.force) {
+    // No external_id means the row was synced under the legacy
+    // `provider:<id>` scheme, or it was cleared on an email change, and still
+    // needs looking up.
+    if (
+      providerUser.intercomSyncedAt &&
+      providerUser.intercomExternalId &&
+      !deps.force
+    ) {
       return { status: INTERCOM_SYNC_STATUS.SKIPPED, providerUserId };
     }
 
@@ -113,19 +122,20 @@ export async function syncProviderContact(
       return { status: INTERCOM_SYNC_STATUS.INELIGIBLE, providerUserId };
     }
 
-    const { status, contactId } = await upsertContact(
+    const { status, contactId, externalId } = await upsertContact(
       contact,
       deps.requestOptions,
-      providerUser.intercomContactId,
+      providerUser.intercomExternalId ? providerUser.intercomContactId : null,
     );
 
     if (!deps.deferPersist) {
       await setProviderUserIntercomSync(prisma, providerUserId, {
         intercomContactId: contactId,
+        intercomExternalId: externalId,
       });
     }
 
-    return { status, providerUserId, contactId };
+    return { status, providerUserId, contactId, externalId };
   } catch (err) {
     return {
       status: INTERCOM_SYNC_STATUS.FAILED,
@@ -195,6 +205,7 @@ export async function syncAllProviders(
           email: row.email,
           name: row.name,
           intercomContactId: row.intercomContactId,
+          intercomExternalId: row.intercomExternalId,
           intercomSyncedAt: row.intercomSyncedAt,
         },
         force,
@@ -214,6 +225,7 @@ export async function syncAllProviders(
               {
                 providerUserId: result.providerUserId,
                 intercomContactId: result.contactId,
+                intercomExternalId: result.externalId,
               },
             ]
           : [],

@@ -21,7 +21,9 @@ import {
   ApplicationStage,
   ApplicationStatus,
   ApplicationSubStage,
+  MessageSenderType,
   ThreadStatus,
+  ThreadType,
   TimelineActorRole,
   TimelineEventType,
 } from "~@idaho-th/prisma/client";
@@ -257,6 +259,68 @@ describe("submitProviderApplicationResponse", () => {
       scopedProviderId: actor.providerId,
     });
   });
+
+  test("saves an optional decline reason as a message in a DECLINED thread", async () => {
+    const { application, providerApplication } = await seedApplication();
+    const reason =
+      "Unfortunately we are unable to accept this resident because";
+
+    const result = await submitProviderApplicationResponse(
+      testPrismaClient,
+      actor,
+      application.id,
+      PROVIDER_RESPONSE_TYPE.DECLINE,
+      `  ${reason} of capacity.  `,
+    );
+
+    expect(result.messageId).toEqual(expect.any(String));
+    const threads = await testPrismaClient.providerApplicationThread.findMany({
+      where: { providerApplicationId: providerApplication.id },
+      include: { messages: true },
+    });
+    expect(threads).toHaveLength(1);
+    expect(threads[0].type).toBe(ThreadType.DECLINED);
+    expect(threads[0].messages).toEqual([
+      expect.objectContaining({
+        id: result.messageId,
+        senderType: MessageSenderType.PROVIDER,
+        body: `${reason} of capacity.`,
+      }),
+    ]);
+    const [timelineEvent] = await readTimelineEvents(
+      testPrismaClient,
+      application.id,
+    );
+    expect(timelineEvent).toMatchObject({
+      eventType: TimelineEventType.PROVIDER_DECLINED,
+      metadata: { messageId: result.messageId },
+    });
+    await expect(
+      readProviderApplication(testPrismaClient, providerApplication.id),
+    ).resolves.toMatchObject({ stage: ApplicationStage.CLOSED });
+  });
+
+  test.each([undefined, ""])(
+    "declines without creating a thread when the reason is %j",
+    async (reason) => {
+      const { application, providerApplication } = await seedApplication();
+
+      const result = await submitProviderApplicationResponse(
+        testPrismaClient,
+        actor,
+        application.id,
+        PROVIDER_RESPONSE_TYPE.DECLINE,
+        reason,
+      );
+
+      expect(result.messageId).toBeUndefined();
+      await expect(
+        testPrismaClient.providerApplicationThread.count({
+          where: { providerApplicationId: providerApplication.id },
+        }),
+      ).resolves.toBe(0);
+    },
+  );
 
   test("closes any open information request when a provider conditionally approves or declines", async () => {
     const { application, providerApplication } = await seedApplication({

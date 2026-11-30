@@ -27,10 +27,13 @@ describe("getStaffInitialTab", () => {
     );
   });
 
-  it("opens the Home Plan tab once the case leaves Application stage", () => {
+  it("opens the Approvals tab while the case is in Approvals stage", () => {
     expect(getStaffInitialTab(APPLICATION_STAGE.APPROVALS)).toBe(
-      TAB_IDS.HOME_PLAN,
+      TAB_IDS.APPROVALS,
     );
+  });
+
+  it("opens the Home Plan tab from Release stage onward", () => {
     expect(getStaffInitialTab(APPLICATION_STAGE.RELEASE)).toBe(
       TAB_IDS.HOME_PLAN,
     );

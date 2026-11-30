@@ -18,11 +18,11 @@
 import { TRPCClientError } from "@trpc/client";
 
 import { trpc } from "../trpc/client";
-import { toastError } from "../utils/errors/toast";
 import {
   createOptimisticHousingProviderUpdate,
   createOptimisticProfileUpdate,
 } from "../utils/optimisticProviderDetails";
+import { toastError } from "../utils/toasts";
 import { providerDetailsQueryUtils } from "./housingApplication";
 
 const HOUSING_PROVIDER_SAVE_FAILED = "Failed to save provider settings.";

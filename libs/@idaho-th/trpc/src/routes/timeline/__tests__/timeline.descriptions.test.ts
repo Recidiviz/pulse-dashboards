@@ -121,7 +121,7 @@ describe("buildTimelineEventDescription", () => {
         type: TimelineEventType.EXPECTED_RELEASE_DATE_UPDATED,
         expectedReleaseDate: "2026-04-23",
       }),
-    ).toBe("Release date changed to: 4/23/2026");
+    ).toBe("Estimated release date changed to: 4/23/2026");
   });
 
   it("labels stage advances with human-readable stage names", () => {

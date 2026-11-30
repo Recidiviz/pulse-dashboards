@@ -98,8 +98,8 @@ describe("status filter values by role", () => {
     ]);
   });
 
-  it("staff Ready covers only done", () => {
-    expect(statusFor("Ready", USER_ROLE.STAFF)).toEqual(["DONE"]);
+  it("staff Done covers only done", () => {
+    expect(statusFor("Done", USER_ROLE.STAFF)).toEqual(["DONE"]);
   });
 
   it("provider Waiting On covers only waiting", () => {
@@ -110,6 +110,10 @@ describe("status filter values by role", () => {
     expect(statusFor("Awaiting Release", USER_ROLE.PROVIDER)).toEqual([
       "AWAITING_RELEASE",
     ]);
+  });
+
+  it("provider Done covers only done", () => {
+    expect(statusFor("Done", USER_ROLE.PROVIDER)).toEqual(["DONE"]);
   });
 });
 

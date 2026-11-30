@@ -17,9 +17,9 @@
 
 import { observer } from "mobx-react-lite";
 import React, { useEffect, useState } from "react";
-import toast from "react-hot-toast";
 
 import { formatResponseTimestamp } from "~@idaho-th/client/utils/date";
+import { toastSuccess } from "~@idaho-th/client/utils/toasts";
 import {
   APPLICATION_STAGE,
   APPLICATION_SUB_STAGE,
@@ -28,26 +28,22 @@ import {
   type ProviderResponseType,
 } from "~@idaho-th/shared";
 
-import { useHousingApplicationsStore } from "../../../../../datastores/IdahoTHStoreContext";
 import {
-  useEditProviderInfoRequestMessage,
+  useHousingApplicationsStore,
+  usePreviewModalStore,
+} from "../../../../../datastores/IdahoTHStoreContext";
+import {
   useProviderHomePlan,
-  useProviderInfoRequests,
   useSubmitProviderResponse,
 } from "../../../../../hooks/housingApplication";
 import { useProviderApplicationById } from "../../../../../hooks/useApplicationDetail";
-import {
-  BodyS1,
-  borderRadius,
-  fontWeights,
-  palette,
-} from "../../../../../styles";
+import { BodyS1 } from "../../../../../styles";
 import CheckIcon from "../../../../assets/check.svg?react";
 import MessageIcon from "../../../../assets/message.svg?react";
 import XSolidIcon from "../../../../assets/x-solid.svg?react";
 import { ActionButton } from "../../../../common/buttons";
 import { ConfirmationModal } from "../../../../ConfirmationModal";
-import { RequestInfoModal } from "../../../common/InfoRequest";
+import { COMPOSER_INTENT } from "../../../MessagesView";
 import {
   getSubmittedStatus,
   HOME_PLAN_REVOKABLE_STAGES,
@@ -57,20 +53,14 @@ import {
   SUB_STAGE_TO_RESPONSE_TYPE,
   SUBMITTED_RESPONSE_SUB_STAGES,
 } from "../constants";
-import { getLatestProviderMessage } from "../utils";
 import * as Styled from "./ApplicationResponseSelector.styles";
-import { RevokeApprovalModal } from "./RevokeApprovalModal";
 
-type ActiveModal =
-  | "conditionallyApprove"
-  | "requestInfo"
-  | "decline"
-  | "revokeApproval"
-  | null;
+type ActiveModal = "conditionallyApprove" | null;
 
 export const ApplicationResponseSelector: React.FC = observer(
   function ApplicationResponseSelector() {
     const store = useHousingApplicationsStore();
+    const previewModalStore = usePreviewModalStore();
     const { currentApplicationId: applicationId } = store;
     const { data: currentApplication } = useProviderApplicationById(
       applicationId,
@@ -81,7 +71,6 @@ export const ApplicationResponseSelector: React.FC = observer(
     const isClosed = currentStage === APPLICATION_STAGE.CLOSED;
 
     const submitMutation = useSubmitProviderResponse();
-    const editInfoRequestMutation = useEditProviderInfoRequestMessage();
 
     const [activeModal, setActiveModal] = useState<ActiveModal>(null);
     const [isEditing, setIsEditing] = useState(false);
@@ -93,10 +82,7 @@ export const ApplicationResponseSelector: React.FC = observer(
       currentSubStage != null &&
       (SUBMITTED_RESPONSE_SUB_STAGES.has(currentSubStage) || isClosed);
 
-    const infoRequestQuery = useProviderInfoRequests(applicationId, true);
-    const messages = infoRequestQuery.data?.infoRequests?.[0]?.messages ?? [];
-
-    const providerMessage = getLatestProviderMessage(messages);
+    const openInfoRequest = currentApplication?.openInfoRequest ?? null;
 
     const isSelectedAsHomePlan =
       currentSubStage === PROVIDER_APPLICATION_SUB_STAGE.SELECTED;
@@ -109,23 +95,18 @@ export const ApplicationResponseSelector: React.FC = observer(
       setEditingFromResponse(null);
     }, [applicationId]);
 
-    const isSubmitting =
-      submitMutation.isPending || editInfoRequestMutation.isPending;
-
-    const isEditingInfoRequest =
-      editingFromResponse === PROVIDER_RESPONSE_TYPE.INFO_NEEDED;
-    const savedInfoRequestMessage = isEditingInfoRequest
-      ? providerMessage?.body ?? ""
-      : "";
+    const isSubmitting = submitMutation.isPending;
+    // One open request at a time: while it is open, it is edited, not re-sent.
+    const canEditInfoRequest = openInfoRequest?.canEdit ?? false;
 
     const closeActiveModal = () => {
       if (isSubmitting) return;
       setActiveModal(null);
     };
 
+    // Request Info, Decline and Revoke are sent from the Messages composer.
     const submitResponse = (
-      response: ProviderResponseType,
-      message?: string,
+      response: typeof PROVIDER_RESPONSE_TYPE.CONDITIONALLY_APPROVE,
     ) => {
       if (!applicationId) return;
 
@@ -134,42 +115,8 @@ export const ApplicationResponseSelector: React.FC = observer(
         setIsEditing(false);
         setEditingFromResponse(null);
 
-        toast.success(PROVIDER_RESPONSE_STATUS_MESSAGE[response], {
-          icon: null,
-          style: {
-            background: palette.background.strong,
-            borderRadius: borderRadius[12],
-            color: palette.foreground.onBrand,
-            fontSize: "1rem",
-            fontWeight: fontWeights.medium,
-            lineHeight: "1.5rem",
-          },
-        });
+        toastSuccess(PROVIDER_RESPONSE_STATUS_MESSAGE[response]);
       };
-
-      const isAmendingInfoRequest =
-        response === PROVIDER_RESPONSE_TYPE.INFO_NEEDED &&
-        isEditingInfoRequest &&
-        infoRequestQuery.data?.infoRequests?.[0] != null;
-
-      if (isAmendingInfoRequest) {
-        editInfoRequestMutation.mutate(
-          { applicationId, message: message ?? "" },
-          { onSuccess },
-        );
-        return;
-      }
-
-      if (
-        response === PROVIDER_RESPONSE_TYPE.INFO_NEEDED ||
-        response === PROVIDER_RESPONSE_TYPE.REVOKE_CONDITIONAL_APPROVAL
-      ) {
-        submitMutation.mutate(
-          { applicationId, response, message: message ?? "" },
-          { onSuccess },
-        );
-        return;
-      }
 
       submitMutation.mutate({ applicationId, response }, { onSuccess });
     };
@@ -181,10 +128,6 @@ export const ApplicationResponseSelector: React.FC = observer(
 
       setEditingFromResponse(responseType);
       setIsEditing(true);
-
-      if (currentSubStage === APPLICATION_SUB_STAGE.INFO_NEEDED) {
-        setActiveModal("requestInfo");
-      }
     };
 
     const isRevokableHomePlan =
@@ -217,7 +160,7 @@ export const ApplicationResponseSelector: React.FC = observer(
         currentApplication?.updatedAt ?? null;
 
       if (currentSubStage === APPLICATION_SUB_STAGE.INFO_NEEDED) {
-        submittedAt = providerMessage?.createdAt ?? submittedAt;
+        submittedAt = openInfoRequest?.createdAt ?? submittedAt;
       } else if (isSelectedAsHomePlan) {
         submittedAt = homePlanUpdatedAt ?? submittedAt;
       }
@@ -242,10 +185,10 @@ export const ApplicationResponseSelector: React.FC = observer(
             )}
           </Styled.SubmittedStatusRow>
           {currentSubStage === APPLICATION_SUB_STAGE.INFO_NEEDED &&
-            providerMessage && (
+            openInfoRequest && (
               <Styled.ResponseMessageField>
                 <Styled.SubmittedMessageDisplay>
-                  {providerMessage.body}
+                  {openInfoRequest.body}
                 </Styled.SubmittedMessageDisplay>
               </Styled.ResponseMessageField>
             )}
@@ -258,7 +201,13 @@ export const ApplicationResponseSelector: React.FC = observer(
             <ActionButton
               variant="destructive"
               size="md"
-              onClick={() => setActiveModal("revokeApproval")}
+              onClick={() =>
+                previewModalStore.openMessages(
+                  isSelectedAsHomePlan
+                    ? COMPOSER_INTENT.REVOKE_HOME_PLAN
+                    : COMPOSER_INTENT.REVOKE,
+                )
+              }
             >
               Revoke conditional approval
             </ActionButton>
@@ -270,19 +219,6 @@ export const ApplicationResponseSelector: React.FC = observer(
                 : "Edit response"}
             </ActionButton>
           )}
-
-          <RevokeApprovalModal
-            isOpen={activeModal === "revokeApproval"}
-            onClose={closeActiveModal}
-            onSubmit={(message) =>
-              submitResponse(
-                PROVIDER_RESPONSE_TYPE.REVOKE_CONDITIONAL_APPROVAL,
-                message,
-              )
-            }
-            isLoading={isSubmitting}
-            closesCase={isRevokableHomePlan}
-          />
         </Styled.SubmittedResponseContainer>
       );
     }
@@ -322,16 +258,24 @@ export const ApplicationResponseSelector: React.FC = observer(
               fullWidth
               startIcon={<MessageIcon />}
               disabled={isSubmitting}
-              onClick={() => setActiveModal("requestInfo")}
+              onClick={() =>
+                previewModalStore.openMessages(
+                  canEditInfoRequest
+                    ? COMPOSER_INTENT.EDIT_INFO_REQUEST
+                    : COMPOSER_INTENT.REQUEST_INFO,
+                )
+              }
             >
-              Request Info
+              {canEditInfoRequest ? "Edit info request" : "Request Info"}
             </ActionButton>
             <ActionButton
               variant="destructive"
               size="md"
               startIcon={<XSolidIcon />}
               disabled={isSubmitting}
-              onClick={() => setActiveModal("decline")}
+              onClick={() =>
+                previewModalStore.openMessages(COMPOSER_INTENT.DECLINE)
+              }
             >
               Decline
             </ActionButton>
@@ -347,28 +291,6 @@ export const ApplicationResponseSelector: React.FC = observer(
           heading="Conditionally Approve application?"
           subheading="The Application will be marked as Conditionally Approved. You can update this decision later if needed."
           primaryBtnText="Conditionally Approve"
-          secondaryBtnText="Go back"
-          isLoading={isSubmitting}
-        />
-
-        <RequestInfoModal
-          isOpen={activeModal === "requestInfo"}
-          onClose={closeActiveModal}
-          onSubmit={(message) =>
-            submitResponse(PROVIDER_RESPONSE_TYPE.INFO_NEEDED, message)
-          }
-          initialMessage={savedInfoRequestMessage}
-          isLoading={isSubmitting}
-        />
-
-        <ConfirmationModal
-          isOpen={activeModal === "decline"}
-          onClose={closeActiveModal}
-          onConfirm={() => submitResponse(PROVIDER_RESPONSE_TYPE.DECLINE)}
-          heading="Decline application?"
-          subheading="The application will be declined and this decision cannot be changed later."
-          variant="destructive"
-          primaryBtnText="Decline Application"
           secondaryBtnText="Go back"
           isLoading={isSubmitting}
         />

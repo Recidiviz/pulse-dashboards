@@ -15,24 +15,15 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-/** Rider-only court decision. */
+/** The court's (Rider) or Parole Commission's (Termer / PV) decision. */
 export const ReleaseDecision = {
-  PROBATION_GRANTED: "PROBATION_GRANTED",
-  PROBATION_DENIED: "PROBATION_DENIED",
+  GRANTED: "GRANTED",
+  DENIED: "DENIED",
+  NOT_APPLICABLE: "NOT_APPLICABLE",
 } as const;
 
 export type ReleaseDecision =
   (typeof ReleaseDecision)[keyof typeof ReleaseDecision];
-
-/** Termer / Parole Violator release decision. */
-export const ParoleCommissionDecision = {
-  PAROLE_GRANTED: "PAROLE_GRANTED",
-  PAROLE_DENIED: "PAROLE_DENIED",
-  NOT_APPLICABLE: "NOT_APPLICABLE",
-} as const;
-
-export type ParoleCommissionDecision =
-  (typeof ParoleCommissionDecision)[keyof typeof ParoleCommissionDecision];
 
 export const HomePlanInvestigationResult = {
   APPROVED: "APPROVED",
@@ -42,6 +33,23 @@ export const HomePlanInvestigationResult = {
 
 export type HomePlanInvestigationResult =
   (typeof HomePlanInvestigationResult)[keyof typeof HomePlanInvestigationResult];
+
+// The single source for decision labels: the staff options and new timeline
+// descriptions read these (StatusBadge keeps its own title-case copy).
+export const RELEASE_DECISION_LABEL: Record<ReleaseDecision, string> = {
+  GRANTED: "Probation/parole granted",
+  DENIED: "Probation/parole denied",
+  NOT_APPLICABLE: "Not applicable",
+};
+
+export const HOME_PLAN_INVESTIGATION_LABEL: Record<
+  HomePlanInvestigationResult,
+  string
+> = {
+  APPROVED: "Home plan approved",
+  REJECTED: "Home plan rejected",
+  NOT_APPLICABLE: "Not applicable",
+};
 
 export const HomePlanApprovalsBadge = {
   PENDING: "PENDING",
@@ -148,27 +156,28 @@ export const RELEASE_TASK_DEFS: Record<ActiveReleaseTaskType, ReleaseTaskDef> =
         "The provider has received the necessary funding for the client's stay",
     },
     [ReleaseTaskType.HOUSING_DATE_REQUESTED]: {
-      label: "Release Date Requested",
+      label: "Estimated Release Date Requested",
       ownerRole: ReleaseTaskOwnerRole.STAFF,
       tooltip:
-        "The case manager has submitted a request for an updated release date",
+        "The case manager has submitted a request for an updated estimated release date",
     },
     [ReleaseTaskType.HOUSING_DATE_PROVIDED]: {
-      label: "Release Date Provided",
+      label: "Estimated Release Date Provided",
       ownerRole: ReleaseTaskOwnerRole.STAFF,
-      tooltip: "The case manager has entered the updated release date",
+      tooltip:
+        "The case manager has entered the updated estimated release date",
     },
     [ReleaseTaskType.BED_CONFIRMED]: {
       label: "Bed Confirmed",
       ownerRole: ReleaseTaskOwnerRole.PROVIDER,
       tooltip:
-        "The provider has confirmed a bed is available for the client on their release date",
+        "The provider has confirmed a bed is available for the client on their estimated release date",
     },
     [ReleaseTaskType.TRANSPORTATION_SECURED]: {
       label: "Transportation Secured",
       ownerRole: ReleaseTaskOwnerRole.STAFF,
       tooltip:
-        "The case manager has a plan for how the client will get to the facility on their release date",
+        "The case manager has a plan for how the client will get to the facility on their estimated release date",
     },
     [ReleaseTaskType.TRANSPORTATION_INSTRUCTIONS]: {
       label: "Transportation Instructions",

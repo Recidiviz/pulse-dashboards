@@ -20,6 +20,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 
 import { TAB_IDS } from "../../PreviewModal/constants";
+import { COMPOSER_INTENT } from "../../PreviewModal/MessagesView/messages.constants";
 import { HousingApplications } from "../HousingApplications";
 
 vi.mock("~design-system", () => ({
@@ -36,6 +37,7 @@ vi.mock("~design-system", () => ({
       {children}
     </button>
   ),
+  TooltipTrigger: ({ children }: { children: ReactNode }) => children,
 }));
 
 type ExtractedFormValues = {
@@ -58,6 +60,7 @@ const testDoubles = vi.hoisted(() => ({
   } as PreparedPdf,
   setCurrentApplicationId: vi.fn(),
   setInitialTab: vi.fn(),
+  openMessages: vi.fn(),
 }));
 
 vi.mock("../AppHeader/AppHeader", () => ({
@@ -67,17 +70,48 @@ vi.mock("../AppHeader/AppHeader", () => ({
 vi.mock("../ApplicationsTable/ApplicationsTable", () => ({
   ApplicationsTable: ({
     onClick,
+    onNewMessageClick,
   }: {
     onClick?: (application: { id: string; stage: string }) => void;
+    onNewMessageClick?: (application: {
+      id: string;
+      stage: string;
+      unreadProviderApplicationId?: string;
+    }) => void;
   }) => (
-    <button
-      type="button"
-      onClick={() =>
-        onClick?.({ id: "existing-application-456", stage: "APPROVALS" })
-      }
-    >
-      Open application
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={() =>
+          onClick?.({ id: "existing-application-456", stage: "APPROVALS" })
+        }
+      >
+        Open application
+      </button>
+      <button
+        type="button"
+        onClick={() =>
+          onNewMessageClick?.({
+            id: "existing-application-456",
+            stage: "APPROVALS",
+            unreadProviderApplicationId: "provider-application-789",
+          })
+        }
+      >
+        Open new message
+      </button>
+      <button
+        type="button"
+        onClick={() =>
+          onNewMessageClick?.({
+            id: "existing-application-456",
+            stage: "APPROVALS",
+          })
+        }
+      >
+        Open new messages from several providers
+      </button>
+    </>
   ),
 }));
 
@@ -196,6 +230,7 @@ vi.mock("../../../datastores/IdahoTHStoreContext", () => ({
   }),
   usePreviewModalStore: () => ({
     setInitialTab: testDoubles.setInitialTab,
+    openMessages: testDoubles.openMessages,
   }),
 }));
 
@@ -244,6 +279,68 @@ describe("HousingApplications", () => {
     };
     testDoubles.setCurrentApplicationId.mockReset();
     testDoubles.setInitialTab.mockReset();
+    testDoubles.openMessages.mockReset();
+  });
+
+  test("opens the preview modal on the unread thread when a New Message names one", async () => {
+    const user = userEvent.setup();
+
+    render(<HousingApplications />);
+
+    await act(async () => {
+      await user.click(
+        screen.getByRole("button", { name: "Open new message" }),
+      );
+    });
+
+    expect(screen.getByTestId("preview-modal")).toHaveAttribute(
+      "data-application-id",
+      "existing-application-456",
+    );
+    expect(testDoubles.setCurrentApplicationId).toHaveBeenCalledWith(
+      "existing-application-456",
+    );
+    expect(testDoubles.openMessages).toHaveBeenCalledExactlyOnceWith(
+      COMPOSER_INTENT.NONE,
+      "provider-application-789",
+    );
+    // openMessages must run after setInitialTab, which resets the store.
+    expect(
+      testDoubles.openMessages.mock.invocationCallOrder[0],
+    ).toBeGreaterThan(testDoubles.setInitialTab.mock.invocationCallOrder[0]);
+  });
+
+  test("opens the Messages inbox when a New Message names no single thread", async () => {
+    const user = userEvent.setup();
+
+    render(<HousingApplications />);
+
+    await act(async () => {
+      await user.click(
+        screen.getByRole("button", {
+          name: "Open new messages from several providers",
+        }),
+      );
+    });
+
+    expect(testDoubles.openMessages).toHaveBeenCalledExactlyOnceWith(
+      COMPOSER_INTENT.NONE,
+      null,
+    );
+  });
+
+  test("leaves Messages closed when a row is clicked elsewhere", async () => {
+    const user = userEvent.setup();
+
+    render(<HousingApplications />);
+
+    await act(async () => {
+      await user.click(
+        screen.getByRole("button", { name: "Open application" }),
+      );
+    });
+
+    expect(testDoubles.openMessages).not.toHaveBeenCalled();
   });
 
   test("opens the upload modal when clicking Start an application", async () => {
@@ -423,7 +520,7 @@ describe("HousingApplications", () => {
       );
     });
 
-    expect(testDoubles.setInitialTab).toHaveBeenCalledWith(TAB_IDS.HOME_PLAN);
+    expect(testDoubles.setInitialTab).toHaveBeenCalledWith(TAB_IDS.APPROVALS);
   });
 
   test("seeds the providers tab when a duplicate re-opens the modal", async () => {

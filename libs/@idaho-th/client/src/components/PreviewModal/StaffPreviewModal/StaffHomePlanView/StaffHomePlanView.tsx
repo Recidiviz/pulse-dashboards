@@ -16,7 +16,7 @@
 // =============================================================================
 
 import { observer } from "mobx-react-lite";
-import React, { useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import toast from "react-hot-toast";
 
 import { ActionButton } from "~@idaho-th/client/components/common/buttons";
@@ -27,7 +27,6 @@ import {
 } from "~@idaho-th/client/datastores/IdahoTHStoreContext";
 import {
   useAcceptProviderAsHomePlan,
-  useSetHomePlanApprovals,
   useSetManualAddressHomePlan,
   useStaffHomePlan,
 } from "~@idaho-th/client/hooks/housingApplication";
@@ -36,41 +35,31 @@ import {
   useStaffApplicationById,
   useStaffApplicationProviders,
 } from "~@idaho-th/client/hooks/useApplicationDetail";
-import type {
-  ApprovalsDecisionInput,
-  HousingProvider,
-} from "~@idaho-th/client/interfaces/common";
+import type { HousingProvider } from "~@idaho-th/client/interfaces/common";
+import { copyToClipboard } from "~@idaho-th/client/utils/clipboard";
 import { extractEligibilityParams } from "~@idaho-th/client/utils/eligibility";
 import { generateLabels } from "~@idaho-th/client/utils/labelGenerator";
 import {
   APPLICATION_STAGE,
   APPLICATION_SUB_STAGE,
-  isRider,
+  HomePlanInvestigationResult,
+  ReleaseDecision,
 } from "~@idaho-th/shared";
 
-import { APPROVALS_ACTION, type ApprovalsAction } from "../../constants";
+import { TAB_IDS } from "../../constants";
 import * as PanelStyled from "../../PreviewModal.styles";
 import { useCloseApplication } from "../../Sidebar/common";
 import type { HomePlanModalState } from "../../types";
 import { UpdateReleaseDateModal } from "../../UpdateReleaseDateModal";
-import {
-  ApprovalsConfirmationModal,
-  resolveApprovalsAction,
-} from "../approvals";
 import { AcceptAsHomePlanModal } from "../common/AcceptAsHomePlan";
 import { StaffClosedBanner } from "../StaffClosedBanner";
 import { normalizeParams } from "../utils/prepareEligibleProviders";
 import { AddressInputModal } from "./AddressInputModal";
 import { ApplicationStageEmptyState } from "./ApplicationStageEmptyState";
-import { APPROVALS_SAVED_TOAST } from "./ApprovalsPanel.constants";
-import {
-  type ApprovalsDecisionField,
-  getDecisionField,
-} from "./ApprovalsPanel.utils";
 import { HomePlanRow } from "./HomePlanRow";
+import { ReleaseTasks } from "./ReleaseTasks";
 import { SelectProviderModal } from "./SelectProviderModal";
 import * as Styled from "./StaffHomePlanView.styles";
-import { TaskSections } from "./TaskSections";
 
 const ELIGIBLE_PROVIDER_FILTERS = {
   subStage: [APPLICATION_SUB_STAGE.CONDITIONALLY_APPROVED],
@@ -88,7 +77,12 @@ export const StaffHomePlanView = observer(function StaffHomePlanView() {
   const isClosed = currentApplication?.stage === APPLICATION_STAGE.CLOSED;
   const isApplicationStage =
     currentApplication?.stage === APPLICATION_STAGE.APPLICATION;
-  const isRiderCase = isRider(form?.legalCurrentStatus);
+  // A denied release or a rejected plan closes the case, so there are no
+  // release tasks left to work.
+  const isApprovalsDenied =
+    currentApplication?.releaseDecision === ReleaseDecision.DENIED ||
+    currentApplication?.homePlanInvestigation ===
+      HomePlanInvestigationResult.REJECTED;
   const { openCloseApplicationConfirm, modals: closeApplicationModals } =
     useCloseApplication(currentApplicationId);
 
@@ -114,17 +108,10 @@ export const StaffHomePlanView = observer(function StaffHomePlanView() {
   const { mutate: acceptProviderAsHomePlan, isPending: isAccepting } =
     useAcceptProviderAsHomePlan();
 
-  const { mutate: setHomePlanApprovals, isPending: isSavingApprovals } =
-    useSetHomePlanApprovals();
-  // Which of the two Approvals groups the in-flight save came from, so only
-  // that group's Save button shows a spinner.
-  const [savingApprovalsField, setSavingApprovalsField] =
-    useState<ApprovalsDecisionField | null>(null);
-
   const homePlan = homePlanData?.homePlan ?? null;
 
   // A street-address home plan closes the case outright, so there are no
-  // approvals to record and no release tasks to track.
+  // release tasks to track.
   const isManualAddressPlan = homePlan?.type === HOME_PLAN_TYPE.MANUAL_ADDRESS;
 
   const eligibilityParams = useMemo(
@@ -207,6 +194,7 @@ export const StaffHomePlanView = observer(function StaffHomePlanView() {
         onSuccess: () => {
           setModalState(null);
           toast.success("Provider accepted as home plan.");
+          previewModalStore.setActiveTab(TAB_IDS.APPROVALS);
         },
         onError: () => toast.error("Failed to accept provider as home plan."),
       },
@@ -214,79 +202,6 @@ export const StaffHomePlanView = observer(function StaffHomePlanView() {
   };
 
   const closeModal = () => setModalState(null);
-
-  const saveApprovals = (
-    decisions: ApprovalsDecisionInput,
-    action: ApprovalsAction | null,
-  ) => {
-    if (!currentApplicationId) {
-      toast.error("No active application found.");
-      return;
-    }
-
-    const decisionField = getDecisionField(decisions);
-    setSavingApprovalsField(decisionField);
-
-    setHomePlanApprovals(
-      { applicationId: currentApplicationId, ...decisions },
-      {
-        onSettled: () => setSavingApprovalsField(null),
-        onSuccess: () => {
-          toast(APPROVALS_SAVED_TOAST[decisionField]);
-          // The release-date prompt only follows an advance to Release, so the
-          // CM completes the whole step in one pass.
-          setModalState(
-            action === APPROVALS_ACTION.ADVANCE_TO_RELEASE
-              ? { type: "updateReleaseDate" }
-              : null,
-          );
-        },
-        onError: () => toast.error("Failed to save approvals."),
-      },
-    );
-  };
-
-  // Merged over the persisted values of the other decisions (the Parole
-  // Commission Decision lives on the staff row): a positive decision only
-  // advances the case once the others already cleared.
-  const handleSaveApprovals = (decisions: ApprovalsDecisionInput) => {
-    const persisted = homePlanData?.approvals;
-    const action = resolveApprovalsAction(
-      {
-        paroleCommissionDecision:
-          currentApplication?.paroleCommissionDecision ?? null,
-        releaseDecision:
-          decisions.releaseDecision ?? persisted?.releaseDecision ?? null,
-        homePlanInvestigation:
-          decisions.homePlanInvestigation ??
-          persisted?.homePlanInvestigation ??
-          null,
-      },
-      { isRider: isRiderCase, hasHomePlan: homePlan != null },
-    );
-
-    if (action == null) {
-      saveApprovals(decisions, action);
-      return;
-    }
-
-    setModalState({ type: "confirmApprovals", action, decisions });
-  };
-
-  const handleConfirmApprovals = () => {
-    if (modalState?.type !== "confirmApprovals") return;
-    saveApprovals(modalState.decisions, modalState.action);
-  };
-
-  const copyToClipboard = async (text: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      return true;
-    } catch {
-      toast.error("Failed to copy to clipboard.");
-      return false;
-    }
-  };
 
   return (
     <>
@@ -320,26 +235,26 @@ export const StaffHomePlanView = observer(function StaffHomePlanView() {
 
           {isApplicationStage && <ApplicationStageEmptyState />}
 
-          {!isApplicationStage && !isManualAddressPlan && (
-            <TaskSections
-              homePlanData={homePlanData}
-              isRider={isRiderCase}
-              onSaveApprovals={handleSaveApprovals}
-              savingApprovalsDecision={
-                isSavingApprovals ? savingApprovalsField : null
-              }
-            />
-          )}
+          {!isApplicationStage &&
+            !isManualAddressPlan &&
+            !isApprovalsDenied && (
+              <>
+                <Styled.Divider />
+                <ReleaseTasks homePlanData={homePlanData} />
+              </>
+            )}
         </Styled.PanelBody>
 
         {!isClosed && (
           <PanelStyled.PanelFooter>
             <ActionButton
               variant="primary"
-              width="11.25rem"
+              size="md"
+              width="12.25rem"
+              style={{ padding: "0 1rem 0 1rem" }}
               onClick={openCloseApplicationConfirm}
             >
-              Close Application
+              Mark Application Complete
             </ActionButton>
           </PanelStyled.PanelFooter>
         )}
@@ -369,16 +284,6 @@ export const StaffHomePlanView = observer(function StaffHomePlanView() {
         onConfirm={handleConfirmProvider}
         isLoading={isAccepting}
         secondaryBtnText="Go back"
-      />
-
-      <ApprovalsConfirmationModal
-        isOpen={modalState?.type === "confirmApprovals"}
-        action={
-          modalState?.type === "confirmApprovals" ? modalState.action : null
-        }
-        onClose={closeModal}
-        onConfirm={handleConfirmApprovals}
-        isLoading={isSavingApprovals}
       />
 
       <UpdateReleaseDateModal

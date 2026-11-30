@@ -18,10 +18,6 @@
 import { z } from "zod";
 
 import {
-  HomePlanInvestigationResult,
-  ReleaseDecision,
-} from "~@idaho-th/prisma/client";
-import {
   HOME_PLAN_ADDRESS_MAX_LENGTH,
   ORDERED_RELEASE_TASK_TYPES,
   RELEASE_TASK_DATE_INVALID_ERROR,
@@ -47,21 +43,6 @@ export const setManualAddressHomePlanSchema = z.object({
     .min(1, "Address is required")
     .max(HOME_PLAN_ADDRESS_MAX_LENGTH),
 });
-
-// Either decision alone is a valid save: the CM records them as the information
-// arrives, in whichever order.
-export const setApprovalsSchema = z
-  .object({
-    applicationId: z.string(),
-    releaseDecision: z.nativeEnum(ReleaseDecision).optional(),
-    homePlanInvestigation: z.nativeEnum(HomePlanInvestigationResult).optional(),
-  })
-  .strict()
-  .refine(
-    (input) =>
-      input.releaseDecision != null || input.homePlanInvestigation != null,
-    { message: "At least one approvals decision is required" },
-  );
 
 export const toggleReleaseTaskSchema = z.object({
   applicationId: z.string(),

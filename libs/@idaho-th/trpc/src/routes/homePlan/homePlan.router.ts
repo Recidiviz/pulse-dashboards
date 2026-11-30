@@ -23,7 +23,6 @@ import {
 import {
   acceptProviderAsHomePlanSchema,
   getHomePlanSchema,
-  setApprovalsSchema,
   setManualAddressHomePlanSchema,
   toggleReleaseTaskSchema,
   updateReleaseTaskDetailSchema,
@@ -32,7 +31,6 @@ import {
   acceptProviderAsHomePlan,
   getProviderHomePlan,
   getStaffHomePlan,
-  setHomePlanApprovals,
   setManualAddressHomePlan,
   toggleProviderHomePlanReleaseTask,
   toggleStaffHomePlanReleaseTask,
@@ -63,12 +61,6 @@ export const homePlanRouter = router({
     .input(setManualAddressHomePlanSchema)
     .mutation(({ ctx, input }) =>
       setManualAddressHomePlan(ctx.prisma, ctx.staffPseudonymizedId, input),
-    ),
-
-  setHomePlanApprovals: staffProcedure
-    .input(setApprovalsSchema)
-    .mutation(({ ctx, input }) =>
-      setHomePlanApprovals(ctx.prisma, ctx.staffPseudonymizedId, input),
     ),
 
   toggleStaffHomePlanReleaseTask: staffProcedure

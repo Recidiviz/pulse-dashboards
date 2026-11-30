@@ -20,8 +20,9 @@ import { renderHook } from "@testing-library/react";
 import { TRPCClientError } from "@trpc/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { PROVIDER_RESPONSE_TYPE } from "~@idaho-th/shared";
+import { INFO_REQUEST_ERRORS, PROVIDER_RESPONSE_TYPE } from "~@idaho-th/shared";
 
+import { NETWORK_ERROR_MESSAGE } from "../../utils/errors/common.errors";
 import {
   useAcceptProviderAsHomePlan,
   useAcknowledgeApprovalRevoked,
@@ -36,10 +37,9 @@ import {
   useProviderDetails,
   useProviderHomePlan,
   useProviderHousingApplications,
-  useProviderInfoRequests,
   useProvidersWithEligibility,
   useSendApplicationToProviders,
-  useSetHomePlanApprovals,
+  useSetApprovalDecision,
   useSetManualAddressHomePlan,
   useStaffHomePlan,
   useStaffHousingApplications,
@@ -247,23 +247,6 @@ describe("housingApplication query hooks", () => {
       ).toBe(expected);
     },
   );
-
-  it.each([
-    [true, APPLICATION_ID, true],
-    [false, APPLICATION_ID, false],
-    [true, undefined, false],
-  ])(
-    "gates the provider info request on both id and enabled (%s, %s)",
-    (enabled, applicationId, expected) => {
-      renderHook(() => useProviderInfoRequests(applicationId, enabled));
-
-      expect(
-        double.query("housingApplication.getProviderInfoRequest").options[
-          "enabled"
-        ],
-      ).toBe(expected);
-    },
-  );
 });
 
 /**
@@ -318,7 +301,11 @@ describe("housingApplication mutation cache contracts", () => {
       useEditProviderInfoRequestMessage,
       "housingApplication.editProviderInfoRequestMessage",
       "onSuccess",
-      ["housingApplication.getProviderInfoRequest"],
+      [
+        "housingApplication.getProviderApplicationById",
+        "messages.provider.getThread",
+        "messages.provider.getUnreadCount",
+      ],
     ],
     [
       "usePostStaffInfoReply",
@@ -327,7 +314,10 @@ describe("housingApplication mutation cache contracts", () => {
       "onSuccess",
       [
         "housingApplication.getByStaff",
+        "housingApplication.getStaffApplicationById",
         "housingApplication.getStaffApplicationProviders",
+        "messages.staff.getInbox",
+        "messages.staff.getThread",
         "timeline.getForStaff",
       ],
     ],
@@ -358,13 +348,14 @@ describe("housingApplication mutation cache contracts", () => {
       ],
     ],
     [
-      "useSetHomePlanApprovals",
-      useSetHomePlanApprovals,
-      "housingApplication.setHomePlanApprovals",
+      "useSetApprovalDecision",
+      useSetApprovalDecision,
+      "housingApplication.setApprovalDecision",
       "onSuccess",
       [
         "housingApplication.getByStaff",
         "housingApplication.getStaffApplicationById",
+        "housingApplication.getStaffApplicationProviders",
         "housingApplication.getStaffHomePlan",
         "timeline.getForStaff",
       ],
@@ -460,8 +451,8 @@ describe("housingApplication mutation cache contracts", () => {
 
   it("scopes the id-bearing invalidations to the application that changed", () => {
     invalidationsFor(
-      useSetHomePlanApprovals,
-      "housingApplication.setHomePlanApprovals",
+      useSetApprovalDecision,
+      "housingApplication.setApprovalDecision",
       "onSuccess",
       { applicationId: "app-42" },
     );
@@ -508,7 +499,7 @@ describe("housingApplication mutation cache contracts", () => {
   });
 
   describe("useSubmitProviderResponse", () => {
-    it("refreshes the provider's own views on any response", () => {
+    it("refreshes the provider's views and the Messages thread on a decline", () => {
       expect(
         invalidationsFor(
           useSubmitProviderResponse,
@@ -522,41 +513,10 @@ describe("housingApplication mutation cache contracts", () => {
       ).toEqual([
         "housingApplication.getProviderApplicationById",
         "housingApplication.getProviderApplications",
+        "messages.provider.getThread",
+        "messages.provider.getUnreadCount",
         "timeline.getForProvider",
       ]);
-    });
-
-    it("also refreshes the info request when the response asks for information", () => {
-      expect(
-        invalidationsFor(
-          useSubmitProviderResponse,
-          "housingApplication.submitProviderResponse",
-          "onSuccess",
-          {
-            applicationId: APPLICATION_ID,
-            response: PROVIDER_RESPONSE_TYPE.INFO_NEEDED,
-          },
-        ),
-      ).toEqual([
-        "housingApplication.getProviderApplicationById",
-        "housingApplication.getProviderApplications",
-        "housingApplication.getProviderInfoRequest",
-        "timeline.getForProvider",
-      ]);
-    });
-
-    it("leaves the info request alone on a conditional approval", () => {
-      const paths = invalidationsFor(
-        useSubmitProviderResponse,
-        "housingApplication.submitProviderResponse",
-        "onSuccess",
-        {
-          applicationId: APPLICATION_ID,
-          response: PROVIDER_RESPONSE_TYPE.CONDITIONALLY_APPROVE,
-        },
-      );
-
-      expect(paths).not.toContain("housingApplication.getProviderInfoRequest");
     });
   });
 });
@@ -582,6 +542,21 @@ describe("housingApplication error handling", () => {
       "useSubmitProviderResponse",
       useSubmitProviderResponse,
       "housingApplication.submitProviderResponse",
+    ],
+    [
+      "useEditProviderInfoRequestMessage",
+      useEditProviderInfoRequestMessage,
+      "housingApplication.editProviderInfoRequestMessage",
+    ],
+    [
+      "usePostStaffInfoReply",
+      usePostStaffInfoReply,
+      "housingApplication.postStaffInfoReply",
+    ],
+    [
+      "useSetApprovalDecision",
+      useSetApprovalDecision,
+      "housingApplication.setApprovalDecision",
     ],
   ])("%s opts out of the global error toast", (_name, hook, path) => {
     renderHook(() => hook());
@@ -640,6 +615,51 @@ describe("housingApplication error handling", () => {
         "housingApplication.getProviderApplications",
       ]);
     });
+  });
+
+  const onErrorOf = (hook: () => unknown, path: string) => {
+    renderHook(hook);
+    return double.mutation(path).options["onError"] as (
+      ...args: unknown[]
+    ) => void;
+  };
+
+  it("a rejected info-request edit says the request closed and re-reads it", () => {
+    onErrorOf(
+      useEditProviderInfoRequestMessage,
+      "housingApplication.editProviderInfoRequestMessage",
+    )(trpcError("BAD_REQUEST", INFO_REQUEST_ERRORS.MESSAGE_NOT_EDITABLE), {
+      applicationId: APPLICATION_ID,
+    });
+
+    expect(toastErrorMock).toHaveBeenCalledWith(
+      "This info request has closed.",
+      { id: "This info request has closed." },
+    );
+    expect(double.invalidatedPaths().sort()).toEqual([
+      "housingApplication.getProviderApplicationById",
+      "messages.provider.getThread",
+      "messages.provider.getUnreadCount",
+    ]);
+  });
+
+  it("a failed staff reply toasts the mapped message and re-reads the thread", () => {
+    onErrorOf(usePostStaffInfoReply, "housingApplication.postStaffInfoReply")(
+      new TRPCClientError("offline"),
+      {
+        applicationId: APPLICATION_ID,
+        providerApplicationId: "provider-app-1",
+      },
+    );
+
+    expect(toastErrorMock).toHaveBeenCalledWith(NETWORK_ERROR_MESSAGE, {
+      id: NETWORK_ERROR_MESSAGE,
+    });
+    expect(double.invalidatedPaths().sort()).toEqual([
+      "housingApplication.getStaffApplicationProviders",
+      "messages.staff.getInbox",
+      "messages.staff.getThread",
+    ]);
   });
 
   it("toasts its own message when a provider selection fails to save", () => {

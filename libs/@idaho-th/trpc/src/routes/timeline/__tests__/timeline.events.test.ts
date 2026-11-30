@@ -59,6 +59,7 @@ describe("recordTimelineEvent", () => {
 
     expect(tx.housingApplicationTimelineEvent.create).toHaveBeenCalledWith({
       data: {
+        createdAt: expect.any(Date),
         applicationId,
         eventType: TimelineEventType.CM_RESPONDED_TO_INFO_REQUEST,
         description: "Responded to information request from Sunrise House",
@@ -86,6 +87,7 @@ describe("recordTimelineEvent", () => {
 
     expect(tx.housingApplicationTimelineEvent.create).toHaveBeenCalledWith({
       data: {
+        createdAt: expect.any(Date),
         applicationId,
         eventType: TimelineEventType.PROVIDER_NOT_SELECTED,
         description: "Stage set to 'Closed'",
@@ -95,6 +97,45 @@ describe("recordTimelineEvent", () => {
         cmOnly: false,
         metadata: undefined,
       },
+    });
+  });
+
+  // Postgres now() is transaction-start time, which can predate the
+  // application lock this writer waited for; the insert time cannot.
+  it("stamps createdAt at insert time instead of relying on the column default", async () => {
+    const tx = buildTx();
+    const before = new Date();
+
+    await recordTimelineEvent(tx as never, {
+      applicationId,
+      actor: { role: TimelineActorRole.SYSTEM },
+      type: TimelineEventType.STAGE_ADVANCED,
+      fromStage: ApplicationStage.APPLICATION,
+      toStage: ApplicationStage.APPROVALS,
+    });
+
+    const createdAt = tx.housingApplicationTimelineEvent.create.mock
+      .calls[0]?.[0].data.createdAt as Date;
+    expect(createdAt).toBeInstanceOf(Date);
+    expect(createdAt.getTime()).toBeGreaterThanOrEqual(before.getTime());
+    expect(createdAt.getTime()).toBeLessThanOrEqual(Date.now());
+  });
+
+  it("keeps an explicit createdAt", async () => {
+    const tx = buildTx();
+    const createdAt = new Date("2026-09-01T12:00:00.000Z");
+
+    await recordTimelineEvent(tx as never, {
+      applicationId,
+      actor: { role: TimelineActorRole.SYSTEM },
+      type: TimelineEventType.STAGE_ADVANCED,
+      fromStage: ApplicationStage.APPLICATION,
+      toStage: ApplicationStage.APPROVALS,
+      createdAt,
+    });
+
+    expect(tx.housingApplicationTimelineEvent.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ createdAt }),
     });
   });
 
@@ -114,6 +155,7 @@ describe("recordTimelineEvent", () => {
 
     expect(tx.housingApplicationTimelineEvent.create).toHaveBeenCalledWith({
       data: {
+        createdAt: expect.any(Date),
         applicationId,
         eventType: TimelineEventType.RELEASE_TASK_UPDATED,
         description: "Bed Confirmed marked incomplete",
@@ -142,6 +184,7 @@ describe("recordTimelineEvent", () => {
 
     expect(tx.housingApplicationTimelineEvent.create).toHaveBeenCalledWith({
       data: {
+        createdAt: expect.any(Date),
         applicationId,
         eventType: TimelineEventType.DOCUMENT_UPLOADED,
         description: "Document lease-agreement.pdf uploaded",
@@ -171,6 +214,7 @@ describe("recordTimelineEvent", () => {
 
     expect(tx.housingApplicationTimelineEvent.create).toHaveBeenCalledWith({
       data: {
+        createdAt: expect.any(Date),
         applicationId,
         eventType: TimelineEventType.DOCUMENT_UPLOADED,
         description: "Sunrise House uploaded lease-agreement.pdf",

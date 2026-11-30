@@ -17,8 +17,14 @@
 
 import { ColumnDef } from "@tanstack/react-table";
 
+import { copyToClipboard } from "~@idaho-th/client/utils/clipboard";
+
 import { HousingApplication } from "../../../../interfaces/common";
+import { CopyButton } from "../../../common/buttons";
+import { Tooltip } from "../../../common/Tooltip";
 import * as Styled from "../ApplicationsTable.styles";
+
+const COPY_IDOC_NUMBER_LABEL = "Copy IDOC# to clipboard";
 
 export const idocNumberColumn: ColumnDef<HousingApplication> = {
   id: "idocNumber",
@@ -30,7 +36,20 @@ export const idocNumberColumn: ColumnDef<HousingApplication> = {
     const idocNumber = row.original.idocNumber ?? "";
     return (
       <Styled.ResponsesCell>
-        <Styled.CellSlot $align="end">{idocNumber}</Styled.CellSlot>
+        <Styled.CellSlot $align="end">
+          <Styled.CellContentRow>
+            {idocNumber}
+            {idocNumber ? (
+              <Tooltip content={COPY_IDOC_NUMBER_LABEL}>
+                <CopyButton
+                  text={idocNumber}
+                  ariaLabel={COPY_IDOC_NUMBER_LABEL}
+                  onCopy={copyToClipboard}
+                />
+              </Tooltip>
+            ) : null}
+          </Styled.CellContentRow>
+        </Styled.CellSlot>
       </Styled.ResponsesCell>
     );
   },

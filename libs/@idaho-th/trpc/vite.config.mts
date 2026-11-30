@@ -31,20 +31,24 @@ export default defineConfig(({ mode }) => ({
   //  plugins: [ nxViteTsPaths() ],
   // },
   test: {
-    // DB-backed tests pay a ~200ms resetDb floor before doing any work of their
-    // own; the 5s default left no headroom on a loaded 4-CPU CI runner, and a
-    // timed-out test leaves its query in flight to deadlock the next reset.
+    // The 5s default left no headroom on a loaded 4-CPU CI runner, and a
+    // timed-out test leaves its query in flight to block the next reset.
     testTimeout: 15_000,
     hookTimeout: 15_000,
     mockReset: true,
     unstubEnvs: true,
     globalSetup: ["src/setupTestsGlobal.ts"],
     // env defaults first: importing appRouter reads env at module load.
+    // No DB reset here: DB files opt in via ~@idaho-th/trpc/test/setup, and
+    // dbGuard.ts keeps every other file off Postgres.
     setupFiles: [
       "src/test/setup/env.ts",
       "src/setupTests.ts",
-      "src/test/setup/index.ts",
+      "src/test/setup/dbGuard.ts",
     ],
+    // The DB opt-in needs it: shared modules would register the reset for the
+    // first DB file only. src/test/setup/dbGuard.ts fails the run without it.
+    isolate: true,
     passWithNoTests: true,
     name: "@idaho-th/trpc",
     watch: false,

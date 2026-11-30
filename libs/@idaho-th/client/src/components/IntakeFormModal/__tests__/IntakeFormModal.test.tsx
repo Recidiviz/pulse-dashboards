@@ -44,6 +44,7 @@ const providers = [
 
 vi.mock("~design-system", () => ({
   Icon: () => <svg />,
+  TooltipTrigger: ({ children }: { children: ReactNode }) => children,
 }));
 
 vi.mock("react-datepicker", async () => {
@@ -268,7 +269,9 @@ describe("IntakeFormModal", () => {
     ).toHaveValue("");
     expect(screen.getByRole("textbox", { name: "IDOC# (Q1)" })).toHaveValue("");
     expect(screen.getByLabelText("DOB (Q1)")).toHaveValue("");
-    expect(screen.getByLabelText("Release Date (Q15)")).toHaveValue("");
+    expect(screen.getByLabelText("Estimated Release Date (Q15)")).toHaveValue(
+      "",
+    );
     expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
   });
 
@@ -332,7 +335,7 @@ describe("IntakeFormModal", () => {
       );
       await user.click(screen.getByRole("option", { name: "Termer" }));
       await user.type(
-        screen.getByLabelText("Release Date (Q15)"),
+        screen.getByLabelText("Estimated Release Date (Q15)"),
         "07/01/2026",
       );
     });
@@ -364,7 +367,9 @@ describe("IntakeFormModal", () => {
     );
     expect(screen.getByRole("textbox", { name: "IDOC# (Q1)" })).toHaveValue("");
     expect(screen.getByLabelText("DOB (Q1)")).toHaveValue("");
-    expect(screen.getByLabelText("Release Date (Q15)")).toHaveValue("");
+    expect(screen.getByLabelText("Estimated Release Date (Q15)")).toHaveValue(
+      "",
+    );
     expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
   }, 10000);
 

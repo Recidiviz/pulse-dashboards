@@ -47,6 +47,7 @@ import { getStaffInitialTab, StaffPreviewModal } from "../PreviewModal";
 import * as PreviewStyled from "../PreviewModal/ApplicationDetailsView/ApplicationDetailsView.styles";
 import { DigitizedApplicationPdfTemplate } from "../PreviewModal/ApplicationDetailsView/digitizedApplicationPdf/DigitizedApplicationPdfTemplate";
 import { generateDigitizedApplicationPdfFile } from "../PreviewModal/ApplicationDetailsView/digitizedApplicationPdf/generateDigitizedApplicationPdf";
+import { COMPOSER_INTENT } from "../PreviewModal/MessagesView/messages.constants";
 import { Loader } from "../UploadPdfApplicationModal/Loader";
 import { UploadPdfApplicationModal } from "../UploadPdfApplicationModal/UploadPdfApplicationModal";
 import { AppHeader } from "./AppHeader/AppHeader";
@@ -302,6 +303,17 @@ export const HousingApplications: React.FC = function HousingApplications() {
     [housingApplicationsStore, openDraftIntake, openPreviewModal],
   );
 
+  const handleNewMessageClick = useCallback(
+    (application: HousingApplication) => {
+      handleRowClick(application);
+      previewModalStore.openMessages(
+        COMPOSER_INTENT.NONE,
+        application.unreadProviderApplicationId ?? null,
+      );
+    },
+    [handleRowClick, previewModalStore],
+  );
+
   return (
     <Styled.PageContainer>
       <AppHeader actions={HEADER_ACTIONS} />
@@ -320,6 +332,7 @@ export const HousingApplications: React.FC = function HousingApplications() {
         sorting={sorting}
         onSortingChange={handleSortingChange}
         onClick={handleRowClick}
+        onNewMessageClick={handleNewMessageClick}
         pagination={pagination.getProps({
           data,
           pageSize: PAGE_SIZE,

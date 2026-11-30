@@ -20,6 +20,7 @@ import {
   ACCEPTED_GENDER,
   AcceptedGender,
   DISTRICT_OPTIONS,
+  providerContactFieldSchemas,
   ProviderLocationAddress,
   providerLocationAddressSchema,
 } from "~@idaho-th/shared";
@@ -59,6 +60,7 @@ export interface LocationFormValues {
   acceptsSexOffenders: boolean;
   acceptsViolentCriminals: boolean;
   faithBased: boolean;
+  contactPhone: string;
 }
 
 /** The subset of a card's fields that a save actually needs to write. */
@@ -76,7 +78,7 @@ export const diffLocationFormValues = (
 
 export type LocationFormErrors = Partial<
   Record<keyof ProviderLocationAddress, string>
->;
+> & { contactPhone?: string };
 
 // Validates only the fields a save sends, so an untouched legacy value never
 // blocks a save.
@@ -84,15 +86,28 @@ export const validateLocationPatch = (
   patch: LocationFormPatch,
 ): LocationFormErrors => {
   const result = providerLocationAddressSchema.partial().safeParse(patch);
-  if (result.success) return {};
+  const errors: LocationFormErrors = result.success
+    ? {}
+    : (() => {
+        const { fieldErrors } = result.error.flatten();
+        return {
+          streetAddress: fieldErrors.streetAddress?.[0],
+          city: fieldErrors.city?.[0],
+          state: fieldErrors.state?.[0],
+          zip: fieldErrors.zip?.[0],
+        };
+      })();
 
-  const { fieldErrors } = result.error.flatten();
-  return {
-    streetAddress: fieldErrors.streetAddress?.[0],
-    city: fieldErrors.city?.[0],
-    state: fieldErrors.state?.[0],
-    zip: fieldErrors.zip?.[0],
-  };
+  if (patch.contactPhone !== undefined) {
+    const phoneResult = providerContactFieldSchemas.contactPhone.safeParse(
+      patch.contactPhone,
+    );
+    if (!phoneResult.success) {
+      errors.contactPhone = phoneResult.error.flatten().formErrors[0];
+    }
+  }
+
+  return errors;
 };
 
 export const toLocationFormValues = (
@@ -111,4 +126,5 @@ export const toLocationFormValues = (
   acceptsSexOffenders: location.acceptsSexOffenders,
   acceptsViolentCriminals: location.acceptsViolentCriminals,
   faithBased: location.faithBased,
+  contactPhone: location.contactPhone ?? "",
 });

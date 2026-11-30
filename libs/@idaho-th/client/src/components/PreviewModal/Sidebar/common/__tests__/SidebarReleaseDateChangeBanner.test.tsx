@@ -36,7 +36,7 @@ test("shows the new release date and how far it moved later", () => {
 
   expect(screen.getByText("April 20, 2026")).toBeInTheDocument();
   expect(
-    screen.getByText("Release Date moved 7 days later"),
+    screen.getByText("Estimated release date moved 7 days later"),
   ).toBeInTheDocument();
 });
 
@@ -50,7 +50,7 @@ test("uses the singular day form and the earlier direction", () => {
   );
 
   expect(
-    screen.getByText("Release Date moved 1 day earlier"),
+    screen.getByText("Estimated release date moved 1 day earlier"),
   ).toBeInTheDocument();
 });
 
@@ -65,6 +65,8 @@ test("invokes the dismiss callback from its close control", () => {
     />,
   );
 
-  fireEvent.click(screen.getByLabelText("Dismiss release date change"));
+  fireEvent.click(
+    screen.getByLabelText("Dismiss estimated release date change"),
+  );
   expect(onDismiss).toHaveBeenCalledTimes(1);
 });

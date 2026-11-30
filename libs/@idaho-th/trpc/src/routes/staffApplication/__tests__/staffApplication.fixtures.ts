@@ -24,7 +24,6 @@ import {
   HomePlanInvestigationResult,
   HomePlanType,
   HousingApplicationDocumentType,
-  type ParoleCommissionDecision,
   type Prisma,
   type PrismaClient,
   ReleaseDecision,
@@ -161,15 +160,11 @@ function toProviderSeed(seed: ProviderApplicationSeed) {
 type SeededProviderApplication =
   SeededApplicationProvider["providerApplication"];
 
-/**
- * Decisions that clear Approvals, for cases seeded past that stage. The default
- * form is a Rider's, so the release side is the court's probation decision.
- */
+/** Decisions that clear Approvals, for cases seeded past that stage. */
 const CLEARED_APPROVALS = {
-  releaseDecision: ReleaseDecision.PROBATION_GRANTED,
+  releaseDecision: ReleaseDecision.GRANTED,
   homePlanInvestigation: HomePlanInvestigationResult.APPROVED,
   approvalsAt: TEST_DATES.LAST_ACTIVITY,
-  approvalsByStaffPseudonymizedId: TEST_STAFF_PSEUDONYMIZED_ID,
 };
 
 function seedHomePlan(
@@ -177,15 +172,9 @@ function seedHomePlan(
   applicationId: string,
   kind: "provider" | "address",
   selected: SeededProviderApplication | undefined,
-  approvalsCleared: boolean,
 ) {
-  const approvals = approvalsCleared ? CLEARED_APPROVALS : {};
-
   if (kind === "address") {
-    return createHousingApplicationHomePlan(prismaClient, {
-      applicationId,
-      ...approvals,
-    });
+    return createHousingApplicationHomePlan(prismaClient, { applicationId });
   }
 
   if (selected == null) {
@@ -200,7 +189,6 @@ function seedHomePlan(
     address: null,
     selectedProviderId: selected.providerId,
     selectedProviderApplicationId: selected.id,
-    ...approvals,
   });
 }
 
@@ -210,8 +198,8 @@ type SeedStaffApplicationOptions = {
   subStage?: ApplicationSubStage;
   status?: ApplicationStatus;
   closedOutcome?: ClosedOutcome;
-  /** Termer/PV only; a Rider's release decision lives on the home plan. */
-  paroleCommissionDecision?: ParoleCommissionDecision;
+  releaseDecision?: ReleaseDecision;
+  homePlanInvestigation?: HomePlanInvestigationResult;
   formData?: CreateHousingApplicationInput["formData"];
   lastActivityAt?: Date;
   /** One provider — with its own location and provider application — per entry listed. */
@@ -236,7 +224,8 @@ export async function seedStaffApplication(
     subStage = ApplicationSubStage.PROVIDER_REVIEW,
     status = ApplicationStatus.ACTION_NEEDED,
     closedOutcome,
-    paroleCommissionDecision,
+    releaseDecision,
+    homePlanInvestigation,
     formData = TEST_APPLICATION_FORM_DATA,
     lastActivityAt = TEST_DATES.LAST_ACTIVITY,
     providerApplicationStages = [],
@@ -263,7 +252,9 @@ export async function seedStaffApplication(
       subStage,
       status,
       closedOutcome,
-      paroleCommissionDecision,
+      releaseDecision,
+      homePlanInvestigation,
+      ...(approvalsCleared ? CLEARED_APPROVALS : {}),
     },
     providers: providerApplicationStages.map(toProviderSeed),
   });
@@ -282,7 +273,6 @@ export async function seedStaffApplication(
           application.id,
           homePlan,
           providerApplications[0],
-          approvalsCleared,
         )
       : undefined,
     document: withHandwrittenSourceDocument

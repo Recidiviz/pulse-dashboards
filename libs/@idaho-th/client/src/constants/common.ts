@@ -21,13 +21,7 @@ import type {
   ApplicationStage,
   ApplicationSubStage,
   HomePlan,
-  InfoRequestStatusType,
 } from "../interfaces/common";
-
-export const InfoRequestStatus = {
-  OPEN: "OPEN",
-  CLOSED: "CLOSED",
-} as const satisfies Record<string, InfoRequestStatusType>;
 
 export const HOME_PLAN_TYPE = {
   MANUAL_ADDRESS: "MANUAL_ADDRESS",

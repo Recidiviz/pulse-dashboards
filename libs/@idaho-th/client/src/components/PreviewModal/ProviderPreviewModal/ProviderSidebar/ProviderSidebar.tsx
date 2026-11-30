@@ -32,6 +32,7 @@ import { PROVIDER_TABS, TabDef } from "../../constants";
 import * as Styled from "../../PreviewModal.styles";
 import {
   SidebarAlerts,
+  SidebarMessageAlert,
   SidebarReleaseDateRow,
   SidebarStageSection,
   SidebarTabNav,
@@ -85,7 +86,10 @@ export const ProviderSidebar: React.FC<ProviderSidebarProps> = observer(
 
     return (
       <Styled.Sidebar>
-        <SidebarUserHeader clientName={currentApplication?.clientName} />
+        <SidebarUserHeader
+          clientName={currentApplication?.clientName}
+          idocNumber={currentApplication?.idocNumber}
+        />
         <Styled.SidebarBodySection>
           <Styled.SidebarTopContainer>
             <SidebarReleaseDateRow
@@ -95,6 +99,7 @@ export const ProviderSidebar: React.FC<ProviderSidebarProps> = observer(
               alert={releaseDateAlert}
               onDismissAlert={onDismissAlert}
             />
+            <SidebarMessageAlert isStaff={false} detailLoaded={detailLoaded} />
             <SidebarAlerts alerts={bannerAlerts} onDismiss={onDismissAlert} />
             {showRequirementWarning && (
               <SidebarWarningBanner

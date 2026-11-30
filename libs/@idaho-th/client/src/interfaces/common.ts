@@ -45,11 +45,10 @@ export type HousingProviderOption = Pick<
 > &
   Partial<Pick<ResolvedHousingProvider, "locationsCount" | "districts">>;
 
-export type InfoRequest = NonNullable<
-  HousingApplicationOutputs["getStaffInfoRequest"]["infoRequest"]
->;
-
-export type InfoRequestStatusType = InfoRequest["status"];
+/** One message in the Messages tab, plain or typed (info request, revoke). */
+export type ThreadMessage =
+  inferRouterOutputs<AppRouter>["messages"]["provider"]["getThread"]["messages"][number];
+export type MessageTag = NonNullable<ThreadMessage["tag"]>;
 
 type StaffHousingApplicationRow =
   HousingApplicationOutputs["getByStaff"]["items"][number];
@@ -71,6 +70,7 @@ type HousingApplicationCommon = Pick<
   | "lastUpdatedStatus"
   | "providerApplicationId"
   | "isSelectedProvider"
+  | "hasUnreadMessages"
 >;
 
 // Dashboard list row (staff + provider tables). Providers never receive
@@ -82,6 +82,7 @@ export type HousingApplication = HousingApplicationCommon & {
   intakeStatus?: StaffHousingApplicationRow["intakeStatus"];
   closedOutcome?: StaffHousingApplicationRow["closedOutcome"];
   closedOutcomeNote?: StaffHousingApplicationRow["closedOutcomeNote"];
+  unreadProviderApplicationId?: StaffHousingApplicationRow["unreadProviderApplicationId"];
 };
 
 export type ApplicationSubStage = NonNullable<HousingApplication["subStage"]>;
@@ -116,20 +117,9 @@ export type EligibleProviderSearchRow =
 export type StaffHomePlan = HousingApplicationOutputs["getStaffHomePlan"];
 
 export type HomePlan = NonNullable<StaffHomePlan["homePlan"]>;
-export type Approvals = NonNullable<StaffHomePlan["approvals"]>;
-// The merged state the release gate reasons about (any decision may be
-// unrecorded). Only one release-side decision is ever set: the Parole
-// Commission's for a Termer/PV, the court's for a Rider.
-export type ApprovalsDecisions = Pick<
-  Approvals,
-  "releaseDecision" | "homePlanInvestigation"
-> &
-  Pick<StaffApplicationDetail, "paroleCommissionDecision">;
-// What a single Save sends: one or both decisions, never an explicit null.
-export type ApprovalsDecisionInput = Omit<
-  HousingApplicationInputs["setHomePlanApprovals"],
-  "applicationId"
->;
+// One decision per save; the union pairs each decision type with its values.
+export type ApprovalDecisionInput =
+  HousingApplicationInputs["setApprovalDecision"];
 export type HomePlanType = NonNullable<HomePlan["type"]>;
 
 export type ProviderHomePlan = HousingApplicationOutputs["getProviderHomePlan"];
@@ -140,6 +130,11 @@ type ApplicationProviderRow =
   HousingApplicationOutputs["getStaffApplicationProviders"]["providers"][number];
 
 type ProviderLocationRow = ApplicationProviderRow["providerLocation"];
+
+/** The open info request with the caller's permissions, as list and detail both carry it. */
+export type OpenInfoRequest = NonNullable<
+  ApplicationProviderRow["openInfoRequest"]
+>;
 
 type ProviderLocationDetailRow =
   HousingApplicationOutputs["getProviderDetails"]["locations"][number];
@@ -164,7 +159,10 @@ export type HousingProviderLocation = Pick<
     >
   > &
   Partial<
-    Pick<ProviderLocationDetailRow, "streetAddress" | "city" | "state" | "zip">
+    Pick<
+      ProviderLocationDetailRow,
+      "streetAddress" | "city" | "state" | "zip" | "contactPhone"
+    >
   >;
 
 type HousingProviderRow = EligibleHousingProviderRow["provider"];
@@ -201,7 +199,7 @@ export type ProviderHousingApplication = Pick<
       | "stage"
       | "subStage"
       | "status"
-      | "infoRequests"
+      | "openInfoRequest"
       | "approvalRevoked"
       | "createdAt"
     >

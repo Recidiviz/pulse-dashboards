@@ -33,4 +33,5 @@ export const HOUSING_APPLICATION_ERRORS = {
   CASE_CLOSED: "This application is closed and cannot be modified",
   CASE_DRAFT:
     "This application is still a draft and cannot be modified until submitted",
+  NO_ACTIVE_PROVIDERS: "No provider is still considering this application",
 } as const;

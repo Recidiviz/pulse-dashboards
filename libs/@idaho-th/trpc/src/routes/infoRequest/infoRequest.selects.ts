@@ -73,27 +73,22 @@ export const OPEN_INFO_REQUEST_WITH_MESSAGES_SELECT = {
   take: 1,
 } as const;
 
-export const INFO_REQUESTS_WITH_MESSAGES_SELECT = {
-  where: INFO_REQUEST_THREAD_WHERE,
-  select: INFO_REQUEST_WITH_MESSAGES_SELECT,
-  orderBy: { createdAt: "desc" as const },
-} as const;
-
 export const EDITABLE_PROVIDER_MESSAGE_SELECT = {
   id: true,
   body: true,
   originalBody: true,
 } as const;
 
+/**
+ * The request stays editable while its thread is open, read by the CM or not:
+ * the CM's reply closes the thread, and that is the lock.
+ */
 export const OPEN_INFO_REQUEST_FOR_EDIT_SELECT = {
   where: OPEN_INFO_REQUEST_THREAD_WHERE,
   select: {
     id: true,
     messages: {
-      where: {
-        senderType: MessageSenderType.PROVIDER,
-        readAt: null,
-      },
+      where: { senderType: MessageSenderType.PROVIDER },
       orderBy: { createdAt: "desc" as const },
       take: 1,
       select: EDITABLE_PROVIDER_MESSAGE_SELECT,
@@ -131,6 +126,7 @@ export function providerOwnedApplicationSelect<
 >(providerId: string, infoRequestsSelect: TInfoRequestsSelect) {
   return {
     id: true,
+    staffApplication: { select: { stage: true } },
     providerApplications: {
       where: { providerId },
       select: {

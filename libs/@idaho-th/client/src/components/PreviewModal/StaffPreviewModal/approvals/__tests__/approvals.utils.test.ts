@@ -18,117 +18,37 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import type {
-  HomePlanInvestigationResult,
-  ParoleCommissionDecision,
-  ReleaseDecision,
-} from "~@idaho-th/shared";
-
-import { APPROVALS_ACTION, type ApprovalsAction } from "../../../constants";
+import { APPROVALS_ACTION } from "../../../constants";
 import { resolveApprovalsAction, useDecisionDraft } from "../approvals.utils";
 
-// The gate is the shared deriveApprovalsOutcome the server also runs; these
-// tables pin how each outcome maps to the confirmation the CM sees.
-describe("resolveApprovalsAction — Termer/PV", () => {
-  const termer = (
-    paroleCommissionDecision: ParoleCommissionDecision | null,
-    homePlanInvestigation: HomePlanInvestigationResult | null,
-    hasHomePlan = true,
-  ) =>
-    resolveApprovalsAction(
-      {
-        paroleCommissionDecision,
-        releaseDecision: null,
-        homePlanInvestigation,
-      },
-      { isRider: false, hasHomePlan },
-    );
-
-  it.each<
-    [
-      ParoleCommissionDecision | null,
-      HomePlanInvestigationResult | null,
-      ApprovalsAction | null,
-    ]
-  >([
-    // A denial closes the case whichever order the two were recorded in.
-    ["PAROLE_DENIED", null, APPROVALS_ACTION.CLOSE_CASE],
-    ["PAROLE_DENIED", "APPROVED", APPROVALS_ACTION.CLOSE_CASE],
-    [null, "REJECTED", APPROVALS_ACTION.CLOSE_CASE],
-    ["PAROLE_GRANTED", "REJECTED", APPROVALS_ACTION.CLOSE_CASE],
-    ["NOT_APPLICABLE", "REJECTED", APPROVALS_ACTION.CLOSE_CASE],
-
-    // Advances only once both are cleared.
-    ["PAROLE_GRANTED", "APPROVED", APPROVALS_ACTION.ADVANCE_TO_RELEASE],
-    ["PAROLE_GRANTED", "NOT_APPLICABLE", APPROVALS_ACTION.ADVANCE_TO_RELEASE],
-    ["NOT_APPLICABLE", "APPROVED", APPROVALS_ACTION.ADVANCE_TO_RELEASE],
-    ["NOT_APPLICABLE", "NOT_APPLICABLE", APPROVALS_ACTION.ADVANCE_TO_RELEASE],
-
-    // A fully served sentence still needs an investigation result.
-    ["NOT_APPLICABLE", null, null],
-    ["PAROLE_GRANTED", null, null],
-    [null, "APPROVED", null],
-    [null, null, null],
-  ])("%s + %s resolves to %s", (pcd, investigation, expected) => {
-    expect(termer(pcd, investigation)).toBe(expected);
-  });
-
-  it("closes on a parole denial before any home plan exists", () => {
-    expect(termer("PAROLE_DENIED", null, false)).toBe(
-      APPROVALS_ACTION.CLOSE_CASE,
-    );
-  });
-
-  it("waits on a cleared decision until a home plan exists", () => {
-    expect(termer("PAROLE_GRANTED", null, false)).toBeNull();
-  });
-});
-
-describe("resolveApprovalsAction — Rider", () => {
-  const rider = (
-    releaseDecision: ReleaseDecision | null,
-    homePlanInvestigation: HomePlanInvestigationResult | null,
-  ) =>
-    resolveApprovalsAction(
-      {
-        paroleCommissionDecision: null,
-        releaseDecision,
-        homePlanInvestigation,
-      },
-      { isRider: true, hasHomePlan: true },
-    );
-
-  it.each<
-    [
-      ReleaseDecision | null,
-      HomePlanInvestigationResult | null,
-      ApprovalsAction | null,
-    ]
-  >([
-    ["PROBATION_DENIED", null, APPROVALS_ACTION.CLOSE_CASE],
-    ["PROBATION_DENIED", "APPROVED", APPROVALS_ACTION.CLOSE_CASE],
-    [null, "REJECTED", APPROVALS_ACTION.CLOSE_CASE],
-    ["PROBATION_GRANTED", "REJECTED", APPROVALS_ACTION.CLOSE_CASE],
-    ["PROBATION_GRANTED", "APPROVED", APPROVALS_ACTION.ADVANCE_TO_RELEASE],
-    ["PROBATION_GRANTED", null, null],
-    [null, "APPROVED", null],
-    [null, null, null],
-  ])("%s + %s resolves to %s", (release, investigation, expected) => {
-    expect(rider(release, investigation)).toBe(expected);
-  });
-
-  it("ignores a Parole Commission Decision", () => {
-    expect(
-      resolveApprovalsAction(
-        {
-          paroleCommissionDecision: "PAROLE_DENIED",
-          releaseDecision: null,
-          homePlanInvestigation: "APPROVED",
-        },
-        { isRider: true, hasHomePlan: true },
-      ),
-    ).toBeNull();
-  });
+// The gate is the shared deriveApprovalsOutcome (truth table in shared); this
+// pins how each outcome maps to the confirmation the CM sees.
+describe("resolveApprovalsAction", () => {
+  it.each([
+    {
+      input: { releaseDecision: "DENIED", homePlanInvestigation: null },
+      expected: APPROVALS_ACTION.CLOSE_CASE,
+    },
+    {
+      input: { releaseDecision: "GRANTED", homePlanInvestigation: "REJECTED" },
+      expected: APPROVALS_ACTION.CLOSE_CASE,
+    },
+    {
+      input: { releaseDecision: "GRANTED", homePlanInvestigation: "APPROVED" },
+      expected: APPROVALS_ACTION.ADVANCE_TO_RELEASE,
+    },
+    {
+      input: { releaseDecision: "GRANTED", homePlanInvestigation: null },
+      expected: null,
+    },
+  ] as const)(
+    "$input.releaseDecision + $input.homePlanInvestigation -> $expected",
+    ({ input, expected }) => {
+      expect(resolveApprovalsAction({ ...input, hasHomePlan: true })).toBe(
+        expected,
+      );
+    },
+  );
 });
 
 describe("useDecisionDraft", () => {

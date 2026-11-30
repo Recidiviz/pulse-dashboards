@@ -23,6 +23,7 @@ import type {
 } from "~@idaho-th/client/interfaces/common";
 import { APPLICATION_SUB_STAGE } from "~@idaho-th/shared";
 
+import { TextButton } from "../../../../common/buttons";
 import { StatusBadge } from "../../../../StatusBadge/StatusBadge";
 import { RevokedApprovalMessage } from "../../../common/InfoRequest";
 import {
@@ -45,6 +46,7 @@ interface ApprovalRevokedCardProps {
   approvalRevoked: ProviderHousingApplication["approvalRevoked"];
   sentAt?: Date | string | null;
   onClick?: () => void;
+  onViewMessages?: () => void;
 }
 
 export const ApprovalRevokedCard: React.FC<ApprovalRevokedCardProps> = ({
@@ -54,6 +56,7 @@ export const ApprovalRevokedCard: React.FC<ApprovalRevokedCardProps> = ({
   approvalRevoked,
   sentAt,
   onClick,
+  onViewMessages,
 }) => (
   <Styled.ColumnCardWrapper>
     <Styled.CardTop
@@ -79,6 +82,11 @@ export const ApprovalRevokedCard: React.FC<ApprovalRevokedCardProps> = ({
         <Styled.Divider />
         <RevokedApprovalMessage message={approvalRevoked.message} />
       </>
+    )}
+    {onViewMessages && (
+      <TextButton type="button" onClick={onViewMessages}>
+        View in Messages
+      </TextButton>
     )}
   </Styled.ColumnCardWrapper>
 );

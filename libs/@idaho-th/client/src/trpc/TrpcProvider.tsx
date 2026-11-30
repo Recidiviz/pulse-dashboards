@@ -30,7 +30,7 @@ import { IDAHO_TH_ACTIVE_PROVIDER_HEADER } from "~@idaho-th/shared";
 import type { IdahoTHStore } from "../datastores/IdahoTHStore";
 import { IdahoTHStoreContext } from "../datastores/IdahoTHStoreContext";
 import { getIdahoThRuntimeConfig } from "../runtimeConfig";
-import { toastError } from "../utils/errors/toast";
+import { toastError } from "../utils/toasts";
 import { trpc } from "./client";
 import {
   getErrorMessage,

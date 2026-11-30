@@ -25,15 +25,12 @@ import type {
 
 import type {
   editProviderInfoRequestMessageSchema,
-  getProviderInfoRequestSchema,
   getStaffInfoRequestSchema,
-  markStaffInfoMessagesReadSchema,
   postStaffInfoReplySchema,
 } from "./infoRequest.schema";
 import {
   INFO_REQUEST_WITH_MESSAGES_SELECT,
   OPEN_INFO_REQUEST_FOR_EDIT_SELECT,
-  OPEN_INFO_REQUEST_ID_SELECT,
   OPEN_INFO_REQUEST_WITH_MESSAGES_SELECT,
   providerOwnedApplicationSelect,
   staffInfoReplySelect,
@@ -47,23 +44,9 @@ export type InfoRequestWithMessages =
     select: typeof INFO_REQUEST_WITH_MESSAGES_SELECT;
   }>;
 
-export type StaffProviderApplicationRow = Prisma.HousingApplicationGetPayload<{
-  select: ReturnType<
-    typeof staffProviderApplicationSelect<typeof OPEN_INFO_REQUEST_ID_SELECT>
-  >;
-}>;
-
 export type StaffInfoRequestRow = Prisma.HousingApplicationGetPayload<{
   select: ReturnType<
     typeof staffProviderApplicationSelect<
-      typeof OPEN_INFO_REQUEST_WITH_MESSAGES_SELECT
-    >
-  >;
-}>;
-
-export type ProviderInfoRequestRow = Prisma.HousingApplicationGetPayload<{
-  select: ReturnType<
-    typeof providerOwnedApplicationSelect<
       typeof OPEN_INFO_REQUEST_WITH_MESSAGES_SELECT
     >
   >;
@@ -80,12 +63,6 @@ export type ProviderInfoEditRow = Prisma.HousingApplicationGetPayload<{
 export type StaffInfoReplyRow = Prisma.HousingApplicationGetPayload<{
   select: ReturnType<typeof staffInfoReplySelect>;
 }>;
-
-export type ResolvedProviderInfoRequest = {
-  applicationId: string;
-  providerApplicationId: string;
-  infoRequests: InfoRequestWithMessages[];
-};
 
 export type ResolvedProviderInfoEdit = {
   applicationId: string;
@@ -113,9 +90,6 @@ export type ResolvedStaffInfoReply = {
   providerApplications: Array<{ id: string; subStage: ApplicationSubStage }>;
 };
 
-export type GetProviderInfoRequestInput = z.infer<
-  typeof getProviderInfoRequestSchema
->;
 export type EditProviderInfoRequestMessageInput = z.infer<
   typeof editProviderInfoRequestMessageSchema
 >;
@@ -123,6 +97,3 @@ export type GetStaffInfoRequestInput = z.infer<
   typeof getStaffInfoRequestSchema
 >;
 export type PostStaffInfoReplyInput = z.infer<typeof postStaffInfoReplySchema>;
-export type MarkStaffInfoMessagesReadInput = z.infer<
-  typeof markStaffInfoMessagesReadSchema
->;

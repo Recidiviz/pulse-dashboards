@@ -16,11 +16,6 @@
 // =============================================================================
 
 import {
-  ApplicationStage,
-  ApplicationSubStage,
-  type Prisma,
-} from "~@idaho-th/prisma/client";
-import {
   APPLICATION_LAST_UPDATED_STATUS,
   APPLICATION_STALE_ACTIVITY_DAYS,
   type ApplicationLastUpdatedStatus,
@@ -33,6 +28,7 @@ import {
 } from "~@idaho-th/trpc/routes/alert/alert.helpers";
 import { subtractDays } from "~@idaho-th/trpc/routes/housing-common/applicationRecordQuery";
 import type { WorkflowRecordWithUpdatedAt } from "~@idaho-th/trpc/routes/housing-common/housingApplication.types";
+import { isClosedWithoutProvider } from "~@idaho-th/trpc/routes/housing-common/providerVisibility";
 
 import type {
   ApplicationDashboardCore,
@@ -88,41 +84,6 @@ export function deriveLastUpdatedStatus(
   return null;
 }
 
-/**
- * A match that closed without this provider: the application went on and they
- * are not on it. The badge, the frozen date and the last-updated filter all
- * resolve the rule from here, so a stage or sub-stage added to it cannot reach
- * one of them and miss the others.
- */
-export const CLOSED_WITHOUT_PROVIDER_WHERE = {
-  stage: ApplicationStage.CLOSED,
-  subStage: {
-    in: [
-      ApplicationSubStage.CANCELED,
-      ApplicationSubStage.NOT_SELECTED,
-      ApplicationSubStage.DECLINED,
-      ApplicationSubStage.CONDITIONAL_APPROVAL_REVOKED,
-    ],
-  },
-} satisfies Prisma.ProviderHousingApplicationWhereInput;
-
-const CLOSED_WITHOUT_PROVIDER_SUB_STAGES = new Set<ApplicationSubStage>(
-  CLOSED_WITHOUT_PROVIDER_WHERE.subStage.in,
-);
-
-// Checks if the provider is no longer a part of the application
-export function isClosedWithoutProvider(providerApplication: {
-  stage: ApplicationStage;
-  subStage: ApplicationSubStage | null;
-}): boolean {
-  const { stage, subStage } = providerApplication;
-  return (
-    stage === CLOSED_WITHOUT_PROVIDER_WHERE.stage &&
-    subStage != null &&
-    CLOSED_WITHOUT_PROVIDER_SUB_STAGES.has(subStage)
-  );
-}
-
 /** A provider closed out of the application sees none of its alerts. */
 export function toProviderVisibleAlerts(
   providerApplication: Parameters<typeof isClosedWithoutProvider>[0],
@@ -171,6 +132,7 @@ function mapDashboardListItem(
       completedReleaseTaskCount,
     ),
     lastUpdatedAt,
+    hasUnreadMessages: application.providerApplications.length > 0,
   };
 }
 
@@ -183,6 +145,10 @@ export function toStaffListItem(
   return {
     ...mapDashboardListItem(application, record, application.lastActivityAt),
     lastUpdatedStatus: deriveLastUpdatedStatus(application),
+    unreadProviderApplicationId:
+      application.providerApplications.length === 1
+        ? application.providerApplications[0].id
+        : undefined,
     intakeStatus: intakeStatus,
     closedOutcome: closedOutcome,
     closedOutcomeNote: closedOutcomeNote,

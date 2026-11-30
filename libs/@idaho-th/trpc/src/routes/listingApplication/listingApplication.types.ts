@@ -75,6 +75,8 @@ export type ApplicationDashboardListItem = {
   releaseTaskProgress: ReleaseTaskProgress | null;
   lastUpdatedAt: Date;
   lastUpdatedStatus?: ApplicationLastUpdatedStatus | null;
+  /** A message from the other side has not been opened: the "New Message" flag. */
+  hasUnreadMessages: boolean;
   providerApplicationId?: string;
   /** Provider viewers only — is this provider the home plan's selected provider? */
   isSelectedProvider?: boolean;
@@ -85,6 +87,8 @@ export type ApplicationDashboardListItem = {
 // dedicated type — rather than optional fields on the shared dashboard item —
 // so a provider mapper can't be extended to populate them by accident.
 export type StaffApplicationDashboardListItem = ApplicationDashboardListItem & {
+  /** Set only when exactly one provider thread is unread, so the row can deep-link to it. */
+  unreadProviderApplicationId?: string;
   intakeStatus: ApplicationIntakeStatus;
   closedOutcome: ClosedOutcome | null;
   closedOutcomeNote: string | null;

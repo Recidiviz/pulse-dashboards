@@ -18,6 +18,7 @@
 import { z } from "zod";
 
 export const messengerAuthSchema = z.object({
-  userId: z.string(),
+  /** Null until a sync has resolved this person's contact. */
+  userId: z.string().nullable(),
   userHash: z.string().nullable(),
 });

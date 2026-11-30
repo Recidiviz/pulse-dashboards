@@ -15,7 +15,40 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { ApplicationStage, TimelineEventType } from "~@idaho-th/prisma/client";
+import {
+  ApplicationStage,
+  ApplicationSubStage,
+  type Prisma,
+  TimelineEventType,
+} from "~@idaho-th/prisma/client";
+
+export const CLOSED_WITHOUT_PROVIDER_WHERE = {
+  stage: ApplicationStage.CLOSED,
+  subStage: {
+    in: [
+      ApplicationSubStage.CANCELED,
+      ApplicationSubStage.NOT_SELECTED,
+      ApplicationSubStage.DECLINED,
+      ApplicationSubStage.CONDITIONAL_APPROVAL_REVOKED,
+    ],
+  },
+} satisfies Prisma.ProviderHousingApplicationWhereInput;
+
+const CLOSED_WITHOUT_PROVIDER_SUB_STAGES = new Set<ApplicationSubStage>(
+  CLOSED_WITHOUT_PROVIDER_WHERE.subStage.in,
+);
+
+export function isClosedWithoutProvider(providerApplication: {
+  stage: ApplicationStage;
+  subStage: ApplicationSubStage | null;
+}): boolean {
+  const { stage, subStage } = providerApplication;
+  return (
+    stage === CLOSED_WITHOUT_PROVIDER_WHERE.stage &&
+    subStage != null &&
+    CLOSED_WITHOUT_PROVIDER_SUB_STAGES.has(subStage)
+  );
+}
 
 // Single source of truth for "this provider's application is closed without
 // having won a home plan" — shared by both the timeline and documents

@@ -33,6 +33,7 @@ import { STAFF_TABS, TabDef } from "../../constants";
 import * as Styled from "../../PreviewModal.styles";
 import {
   SidebarAlerts,
+  SidebarMessageAlert,
   SidebarReleaseDateRow,
   SidebarStageSection,
   SidebarTabNav,
@@ -72,13 +73,17 @@ export const StaffSidebar: React.FC<StaffSidebarProps> = observer(
     return (
       <>
         <Styled.Sidebar>
-          <SidebarUserHeader clientName={currentApplication?.clientName} />
+          <SidebarUserHeader
+            clientName={currentApplication?.clientName}
+            idocNumber={currentApplication?.idocNumber}
+          />
           <Styled.SidebarBodySection>
             <Styled.SidebarTopContainer>
               <SidebarAlerts
                 alerts={currentApplication?.alerts ?? []}
                 onDismiss={(alertId) => dismissAlert({ alertId })}
               />
+              <SidebarMessageAlert isStaff detailLoaded={detailLoaded} />
               <SidebarReleaseDateRow
                 onEditClick={
                   // Release date is read-only on closed applications

@@ -99,4 +99,18 @@ describe("validateLocationPatch", () => {
       zip: "ZIP must be exactly 5 digits",
     });
   });
+
+  it("accepts a valid contact phone", () => {
+    expect(validateLocationPatch({ contactPhone: "1234567890" })).toEqual({});
+  });
+
+  it("accepts clearing the contact phone", () => {
+    expect(validateLocationPatch({ contactPhone: "" })).toEqual({});
+  });
+
+  it("reports a message for an invalid contact phone", () => {
+    expect(validateLocationPatch({ contactPhone: "123-1234" })).toMatchObject({
+      contactPhone: "Phone number must be a valid 10-digit US phone number",
+    });
+  });
 });

@@ -36,9 +36,9 @@ test("formats the expected release date for display", () => {
   );
 
   expect(screen.getByText("April 20, 2026")).toBeInTheDocument();
-  expect(screen.getByText("Release date")).toBeInTheDocument();
+  expect(screen.getByText("Estimated release date")).toBeInTheDocument();
   expect(
-    screen.queryByLabelText("Update release date"),
+    screen.queryByLabelText("Update estimated release date"),
   ).not.toBeInTheDocument();
 });
 
@@ -57,7 +57,7 @@ test("exposes the calendar edit control only for CMs", () => {
     />,
   );
 
-  fireEvent.click(screen.getByLabelText("Update release date"));
+  fireEvent.click(screen.getByLabelText("Update estimated release date"));
   expect(onEditClick).toHaveBeenCalledTimes(1);
 });
 
@@ -80,11 +80,13 @@ test("replaces the row with the dismissible banner once the release date changed
 
   expect(screen.getByText("April 20, 2026")).toBeInTheDocument();
   expect(
-    screen.getByText("Release Date moved 7 days later"),
+    screen.getByText("Estimated release date moved 7 days later"),
   ).toBeInTheDocument();
-  expect(screen.queryByText("Release date")).not.toBeInTheDocument();
+  expect(screen.queryByText("Estimated release date")).not.toBeInTheDocument();
 
-  fireEvent.click(screen.getByLabelText("Dismiss release date change"));
+  fireEvent.click(
+    screen.getByLabelText("Dismiss estimated release date change"),
+  );
   expect(onDismissAlert).toHaveBeenCalledExactlyOnceWith(releaseDateAlert.id);
 });
 
@@ -96,9 +98,9 @@ test("keeps the plain row when the release date has not changed", () => {
     />,
   );
 
-  expect(screen.getByText("Release date")).toBeInTheDocument();
+  expect(screen.getByText("Estimated release date")).toBeInTheDocument();
   expect(
-    screen.queryByLabelText("Dismiss release date change"),
+    screen.queryByLabelText("Dismiss estimated release date change"),
   ).not.toBeInTheDocument();
 });
 

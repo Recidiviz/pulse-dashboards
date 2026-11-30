@@ -88,6 +88,7 @@ const PERMANENT_RECIPIENT_ERROR_CODES: ReadonlySet<IntercomErrorCode> = new Set(
     INTERCOM_ERROR_CODE.CONTACT_OWNED_BY_ANOTHER_IDENTITY,
     INTERCOM_ERROR_CODE.CONTACT_EMAIL_MISMATCH,
     INTERCOM_ERROR_CODE.CONTACT_INELIGIBLE,
+    INTERCOM_ERROR_CODE.CONTACT_AMBIGUOUS,
   ],
 );
 
@@ -196,7 +197,7 @@ async function resolveStaffContactId(
 ): Promise<string> {
   const contact = mapStaffToIntercomContact({
     email: row.email,
-    pseudonymizedId: row.pseudonymizedId ?? "",
+    pseudonymizedId: row.pseudonymizedId,
   });
   if (!contact) {
     throw new IntercomCodedError(
@@ -205,9 +206,13 @@ async function resolveStaffContactId(
     );
   }
 
-  const { contactId } = await upsertContact(contact, deps.requestOptions);
+  const { contactId, externalId } = await upsertContact(
+    contact,
+    deps.requestOptions,
+  );
   await setStaffIntercomSync(deps.prisma, row.id, {
     intercomContactId: contactId,
+    intercomExternalId: externalId,
   });
   return contactId;
 }

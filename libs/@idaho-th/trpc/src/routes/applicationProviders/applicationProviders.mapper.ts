@@ -15,9 +15,14 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { MessageSenderType, ThreadType } from "~@idaho-th/prisma/client";
+import { type ApplicationStage, ThreadType } from "~@idaho-th/prisma/client";
 import { compareProviderApplicationSubStages } from "~@idaho-th/trpc/routes/housing-common/applicationProgression";
-import { toHousingProviderContact } from "~@idaho-th/trpc/routes/housing-common/housingProviderContact";
+import { isStaffCaseModifiable } from "~@idaho-th/trpc/routes/housing-common/housingApplication.errors";
+import {
+  toHousingProviderContact,
+  withLocationContactPhone,
+} from "~@idaho-th/trpc/routes/housing-common/housingProviderContact";
+import { toOpenInfoRequest } from "~@idaho-th/trpc/routes/messages/messages.helpers";
 
 import type {
   ApplicationProvider,
@@ -31,28 +36,31 @@ function toApprovalRevoked(
   const latestRevoke = threads.find(
     (thread) => thread.type === ThreadType.CONDITIONAL_APPROVAL_REVOKED,
   );
-  const reason = latestRevoke?.messages.find(
-    (message) => message.senderType === MessageSenderType.PROVIDER,
-  );
+  const reason = latestRevoke?.messages[0];
   return reason ? { message: reason.body, createdAt: reason.createdAt } : null;
 }
 
 export function mapProviderApplicationRow(
   providerApplication: ProviderApplicationRow,
+  caseStage: ApplicationStage,
 ): ApplicationProvider {
   return {
     providerApplicationId: providerApplication.id,
     providerId: providerApplication.providerId,
     providerName: providerApplication.provider.name,
-    contact: toHousingProviderContact(providerApplication.provider),
+    contact: withLocationContactPhone(
+      toHousingProviderContact(providerApplication.provider),
+      providerApplication.providerLocation.contactPhone,
+    ),
     stage: providerApplication.stage,
     subStage: providerApplication.subStage,
     status: providerApplication.status,
     createdAt: providerApplication.createdAt,
     providerLocation: providerApplication.providerLocation,
-    infoRequests: providerApplication.threads.filter(
-      (thread) => thread.type === ThreadType.INFO_REQUEST,
-    ),
+    openInfoRequest: toOpenInfoRequest(providerApplication.threads, "STAFF", {
+      caseIsOpen: isStaffCaseModifiable(caseStage),
+      providerSubStage: providerApplication.subStage,
+    }),
     approvalRevoked: toApprovalRevoked(providerApplication.threads),
   };
 }

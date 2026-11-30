@@ -18,12 +18,6 @@
 import { observer } from "mobx-react-lite";
 import React from "react";
 
-import { RequestsForInfo } from "~@idaho-th/client/components/PreviewModal/common/RequestsForInfo";
-import { APPLICATION_STAGE } from "~@idaho-th/shared";
-
-import { useHousingApplicationsStore } from "../../../../datastores/IdahoTHStoreContext";
-import { useProviderInfoRequests } from "../../../../hooks/housingApplication";
-import { useProviderApplicationById } from "../../../../hooks/useApplicationDetail";
 import * as Styled from "../../ApplicationDetailsView/ApplicationDetailsView.styles";
 import { ApplicationSectionsPanel } from "../../ApplicationDetailsView/components/ApplicationSectionsPanel";
 import * as PanelStyled from "../../PreviewModal.styles";
@@ -31,17 +25,6 @@ import { ApplicationResponseSelector } from "./components/ApplicationResponseSel
 
 export const ProviderApplicationDetailsView: React.FC = observer(
   function ProviderApplicationDetailsView() {
-    const { currentApplicationId: applicationId } =
-      useHousingApplicationsStore();
-    const { data: currentApplication } = useProviderApplicationById(
-      applicationId,
-      false,
-    );
-    const { data } = useProviderInfoRequests(applicationId, true);
-    const infoRequests = data?.infoRequests ?? [];
-    const shouldShowInfoRequests =
-      currentApplication?.stage === APPLICATION_STAGE.APPLICATION;
-
     return (
       <Styled.PanelRoot>
         <PanelStyled.PanelHeader>
@@ -52,16 +35,6 @@ export const ProviderApplicationDetailsView: React.FC = observer(
           <Styled.ResponseSection>
             <ApplicationResponseSelector />
           </Styled.ResponseSection>
-
-          {shouldShowInfoRequests && (
-            <RequestsForInfo
-              infoRequests={infoRequests}
-              providerName={currentApplication?.provider?.name ?? ""}
-              staffName=""
-              readOnly
-            />
-          )}
-
           <ApplicationSectionsPanel />
         </Styled.PanelBody>
       </Styled.PanelRoot>

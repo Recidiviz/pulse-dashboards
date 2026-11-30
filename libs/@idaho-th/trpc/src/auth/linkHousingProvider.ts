@@ -34,6 +34,8 @@ export type LinkHousingProviderSuccess = {
   pseudonymizedId: string;
   email: string;
   name: string;
+  intercomContactId: string | null;
+  intercomExternalId: string | null;
   intercomSyncedAt: Date | null;
 };
 
@@ -207,6 +209,8 @@ function toLinkSuccess(
     id: string;
     email: string;
     name: string;
+    intercomContactId: string | null;
+    intercomExternalId: string | null;
     intercomSyncedAt: Date | null;
   },
   pseudonymizedId: string,
@@ -217,6 +221,8 @@ function toLinkSuccess(
     pseudonymizedId,
     email: providerUser.email,
     name: providerUser.name,
+    intercomContactId: providerUser.intercomContactId,
+    intercomExternalId: providerUser.intercomExternalId,
     intercomSyncedAt: providerUser.intercomSyncedAt,
   };
 }

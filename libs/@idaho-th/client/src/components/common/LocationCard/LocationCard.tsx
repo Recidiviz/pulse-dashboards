@@ -18,7 +18,7 @@
 import React, { useEffect, useState } from "react";
 
 import type { HousingProviderLocation } from "~@idaho-th/client/interfaces/common";
-import { USER_ROLE, type UserRole } from "~@idaho-th/shared";
+import { formatPhone, USER_ROLE, type UserRole } from "~@idaho-th/shared";
 
 import CheckOutlineIcon from "../../assets/check-outline.svg?react";
 import PencilIcon from "../../assets/pencil.svg?react";
@@ -100,7 +100,6 @@ const LOCATION_ROWS: LocationRow[] = [
     }),
   },
   booleanRow("Accepts Riders", "acceptsRiders"),
-  booleanRow("Accepts Violent Criminals", "acceptsViolentCriminals"),
   booleanRow("Accepts Sex Offenders", "acceptsSexOffenders"),
   booleanRow("Faith-based", "faithBased"),
 ];
@@ -215,6 +214,20 @@ export const LocationCard: React.FC<LocationCardProps> = ({
                 />
               </Styled.EditField>
             </Styled.EditFieldRow>
+            <TextInput
+              aria-label="Contact phone for this address"
+              value={draft.contactPhone}
+              onChange={(value) =>
+                setDraft((prev) => ({
+                  ...prev,
+                  contactPhone: formatPhone(value),
+                }))
+              }
+              disabled={isSaving}
+              placeholder="Contact phone for this address"
+              hasError={!!errors.contactPhone}
+              errorText={errors.contactPhone}
+            />
           </Styled.EditFields>
           <Styled.HeaderControls>
             <GhostIconButton
@@ -288,6 +301,14 @@ export const LocationCard: React.FC<LocationCardProps> = ({
             </Styled.RowValue>
           </Styled.Row>
         ))}
+        {canEdit && (
+          <Styled.Row>
+            <Styled.RowLabel>Contact phone for this address</Styled.RowLabel>
+            <Styled.PlainRowValue>
+              {location.contactPhone || "—"}
+            </Styled.PlainRowValue>
+          </Styled.Row>
+        )}
       </Styled.Body>
     </Styled.Card>
   );

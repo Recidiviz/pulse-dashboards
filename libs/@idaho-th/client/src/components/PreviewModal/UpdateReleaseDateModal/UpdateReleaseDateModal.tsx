@@ -25,7 +25,10 @@ import {
   RELEASE_DATE_IN_PAST_ERROR,
 } from "~@idaho-th/shared";
 
+import { usePreviewModalStore } from "../../../datastores/IdahoTHStoreContext";
 import { useUpdateHousingApplication } from "../../../hooks/housingApplication";
+import { useFetchStaffInbox } from "../../../hooks/messages";
+import { useStaffApplicationById } from "../../../hooks/useApplicationDetail";
 import { Heading5, palette } from "../../../styles";
 import InfoIcon from "../../assets/information-circle.svg?react";
 import XIcon from "../../assets/x.svg?react";
@@ -33,6 +36,11 @@ import { ActionButton } from "../../common/buttons";
 import { DatePickerInput } from "../../common/inputs/DatePickerInput";
 import { Tooltip } from "../../common/Tooltip";
 import { Modal } from "../../Modal/Modal";
+import { COMPOSER_INTENT } from "../MessagesView";
+import {
+  type ReleaseDateMessageInput,
+  resolveReleaseDateMessageTarget,
+} from "./releaseDateMessageTarget";
 import * as Styled from "./UpdateReleaseDateModal.styles";
 import {
   RELEASE_DATE_IN_PAST,
@@ -40,6 +48,8 @@ import {
 } from "./UpdateReleaseDateModal.validation";
 
 const DATE_HINT_ID = "update-release-date-hint";
+export const RELEASE_DATE_MESSAGE_UNAVAILABLE =
+  "Couldn't open Messages. Consider using the Messages tab to tell providers why the date changed.";
 export const RELEASE_DATE_GUIDANCE =
   "If you don't know the exact date, pick the 1st of the month. You can update this later.";
 
@@ -74,6 +84,11 @@ export const UpdateReleaseDateModal: React.FC<UpdateReleaseDateModalProps> = ({
 }) => {
   const { mutate: updateHousingApplication, isPending: isLoading } =
     useUpdateHousingApplication();
+  const previewModalStore = usePreviewModalStore();
+  // Read from the cache the preview modal already filled; never fetched here.
+  const { data: application } = useStaffApplicationById(applicationId, false);
+  const isSentToProviders = application?.sentToProvidersAt != null;
+  const fetchStaffInbox = useFetchStaffInbox();
 
   const currentDateFormatted = toMmDdYyyy(currentDate);
   const initialDate = prefillDate ? currentDateFormatted : null;
@@ -101,7 +116,7 @@ export const UpdateReleaseDateModal: React.FC<UpdateReleaseDateModalProps> = ({
 
   const hasDateChanged = newDate !== currentDateFormatted;
   // Only a date the case manager actually entered is judged; an application
-  // that already holds a past release date opens without complaint.
+  // that already holds a past estimated release date opens without complaint.
   const dateValidation = validateReleaseDate(newDate, hasDateChanged);
   // The rules are only reported once Submit is pressed — a date is judged when
   // the case manager says it is finished, never halfway through typing it.
@@ -113,6 +128,25 @@ export const UpdateReleaseDateModal: React.FC<UpdateReleaseDateModalProps> = ({
     setNewDate(value);
     setWasRejectedByServer(false);
     setHasAttemptedSubmit(false);
+  };
+
+  // After a change, take the CM to Messages to tell providers why (optional).
+  const openReleaseDateMessage = (
+    inboxEntries: ReleaseDateMessageInput["inboxEntries"],
+  ) => {
+    const target = resolveReleaseDateMessageTarget({
+      isSentToProviders,
+      homePlanProviderId: application?.homePlan?.selectedProviderId ?? null,
+      inboxEntries,
+    });
+    if (target.type === "thread") {
+      previewModalStore.openMessages(
+        COMPOSER_INTENT.RELEASE_DATE,
+        target.providerApplicationId,
+      );
+    } else if (target.type === "broadcast") {
+      previewModalStore.openBroadcast();
+    }
   };
 
   const handleSubmit = () => {
@@ -127,22 +161,32 @@ export const UpdateReleaseDateModal: React.FC<UpdateReleaseDateModalProps> = ({
       toast.error("No active application found.");
       return;
     }
+    // Read alongside the save, not before it, so Messages opens without a
+    // second wait and routes on current sub-stages. Null when it fails.
+    const inboxRequest = isSentToProviders
+      ? fetchStaffInbox(applicationId).catch(() => null)
+      : null;
     updateHousingApplication(
       {
         id: applicationId,
         data: { expectedReleaseDate: toIsoDate(newDate) },
       },
       {
-        onSuccess: () => {
+        onSuccess: async () => {
           onClose();
-          toast.success("Release date updated.");
+          toast.success("Estimated release date updated.");
+          if (!inboxRequest) return;
+          const inbox = await inboxRequest;
+          // Without the inbox there's no telling where to go, so say so instead.
+          if (inbox) openReleaseDateMessage(inbox.entries);
+          else toast(RELEASE_DATE_MESSAGE_UNAVAILABLE);
         },
         onError: (error) => {
           if (error.message === RELEASE_DATE_IN_PAST_ERROR) {
             setWasRejectedByServer(true);
             return;
           }
-          toast.error("Failed to update release date.");
+          toast.error("Failed to update estimated release date.");
         },
       },
     );
@@ -167,7 +211,7 @@ export const UpdateReleaseDateModal: React.FC<UpdateReleaseDateModalProps> = ({
         <Styled.ModalHeader>
           <Styled.HeaderTextGroup>
             <Heading5 $color={palette.foreground.primary}>
-              Update release date
+              Update estimated release date
             </Heading5>
           </Styled.HeaderTextGroup>
 
@@ -182,8 +226,14 @@ export const UpdateReleaseDateModal: React.FC<UpdateReleaseDateModalProps> = ({
 
         <Styled.ModalBody>
           <Styled.InputGroup>
-            <Styled.LabelRow>
-              <Styled.Label>Release date</Styled.Label>
+            <Styled.LabelRow
+              style={
+                {
+                  "--tooltip-trigger-align": "flex-start",
+                } as React.CSSProperties
+              }
+            >
+              <Styled.Label>Estimated release date</Styled.Label>
               <Tooltip content={RELEASE_DATE_GUIDANCE}>
                 <Styled.IconBox>
                   <InfoIcon />
@@ -191,7 +241,7 @@ export const UpdateReleaseDateModal: React.FC<UpdateReleaseDateModalProps> = ({
               </Tooltip>
             </Styled.LabelRow>
             <DatePickerInput
-              aria-label="Release date"
+              aria-label="Estimated release date"
               aria-describedby={showHint ? DATE_HINT_ID : undefined}
               value={newDate}
               onChange={handleDateChange}
