@@ -25,6 +25,13 @@ resource "helm_release" "typesense_operator" {
   version          = var.operator_chart_version
   create_namespace = false
 
+  # The chart renders the image as <repository>:<tag> and tags each operator image with
+  # the chart version, so appending the digest to the tag pins the image by content.
+  set {
+    name  = "controllerManager.manager.image.tag"
+    value = "${var.operator_chart_version}@${var.operator_image_digest}"
+  }
+
   # The cluster + at least one node must be ready before scheduling the operator.
   depends_on = [
     google_container_node_pool.primary_nodes,

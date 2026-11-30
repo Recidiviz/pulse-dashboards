@@ -88,6 +88,23 @@ variable "operator_chart_version" {
   description = "Pinned version of the akyriako/typesense-operator (TyKO) Helm chart"
 }
 
+variable "operator_image_digest" {
+  type        = string
+  description = <<-EOT
+    Digest (sha256:...) of the quay.io/akyriako/typesense-operator image whose tag equals
+    operator_chart_version. The operator runs by tag and digest, and the digest wins, so
+    change both together: a chart bump with a stale digest keeps running the old operator.
+    Read it from the registry with:
+      curl -sI -H 'Accept: application/vnd.oci.image.index.v1+json' \
+        https://quay.io/v2/akyriako/typesense-operator/manifests/<version>
+  EOT
+
+  validation {
+    condition     = can(regex("^sha256:[a-f0-9]{64}$", var.operator_image_digest))
+    error_message = "operator_image_digest must be a sha256 digest, e.g. \"sha256:<64 hex characters>\"."
+  }
+}
+
 variable "node_machine_type" {
   type        = string
   description = "Machine type for the Typesense node pool"
