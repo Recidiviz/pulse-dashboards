@@ -26,13 +26,17 @@ export type ParoleBoardReportRef = { recordId: string; reportId: string };
 /**
  * The row a PHI edit applies to. Every edit writes source and atlasLabel
  * along with the value, so the row can still be named after it drops out of
- * Atlas.
+ * Atlas, and atlasCopy for a section that keeps one, so the row can still be
+ * shown in full.
  */
 export type ParoleBoardReportRow = {
   // The row's Atlas id, or a generated id for a row the PHI added.
   id: string;
   source: "ATLAS" | "PHI";
   atlasLabel?: string;
+  // A copy of the row's Atlas data, such as a tagged case note's date, type,
+  // and text, in the shape the section's schema gives it.
+  atlasCopy?: Record<string, unknown>;
 };
 
 type SectionInput<Section extends ParoleBoardReportSectionKey> = NonNullable<

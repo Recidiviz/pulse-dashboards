@@ -59,16 +59,24 @@ export function phiValueSchema<T extends z.ZodTypeAny>(valueSchema: T) {
  *
  * @param fields - The row's editable fields, each a phiValueSchema marked
  *   optional.
+ * @param atlasCopy - The schema for a copy of the row's Atlas data, for a
+ *   section that shows a row from its copy once it leaves Atlas, such as a
+ *   tagged case note. Other sections leave it out, and their rows carry no
+ *   copy.
  */
-export function reportRowEntrySchema<Fields extends z.ZodRawShape>(
-  fields: Fields,
-) {
+export function reportRowEntrySchema<
+  Fields extends z.ZodRawShape,
+  Copy extends z.ZodTypeAny = z.ZodUndefined,
+>(fields: Fields, atlasCopy?: Copy) {
   return z.object({
     // ATLAS for a row keyed by its Atlas id, PHI for a row the PHI added.
     source: z.enum(["ATLAS", "PHI"]),
     // A label copied from Atlas, so the row can still be named after it drops
     // out of Atlas.
     atlasLabel: z.string().optional(),
+    // A copy of the row's Atlas data, which writers refresh with every edit,
+    // so the row can still be shown in full after it drops out of Atlas.
+    atlasCopy: (atlasCopy ?? z.undefined()).optional() as z.ZodOptional<Copy>,
     // Set when the PHI removes an Atlas row. Undo deletes it.
     removed: z
       .object({ by: z.string(), at: firestoreTimestampSchema })
@@ -86,14 +94,19 @@ export function reportRowEntrySchema<Fields extends z.ZodRawShape>(
  *   optional.
  * @param rowFields - The fields on each row, each a phiValueSchema marked
  *   optional.
+ * @param atlasCopy - The schema for each row's copy of its Atlas data, for a
+ *   section that keeps one. See reportRowEntrySchema.
  */
 export function reportSectionInputSchema<
   Fields extends z.ZodRawShape,
   RowFields extends z.ZodRawShape,
->(fields: Fields, rowFields: RowFields) {
+  Copy extends z.ZodTypeAny = z.ZodUndefined,
+>(fields: Fields, rowFields: RowFields, atlasCopy?: Copy) {
   return z.object({
     fields: z.object(fields).optional(),
-    rows: z.record(z.string(), reportRowEntrySchema(rowFields)).optional(),
+    rows: z
+      .record(z.string(), reportRowEntrySchema(rowFields, atlasCopy))
+      .optional(),
   });
 }
 
@@ -248,15 +261,30 @@ export type ParoleReportCaseNoteTag = z.infer<
 >;
 
 /**
+ * A tagged case note's copy of itself, which keeps the note in the report
+ * after it ages out of the profile or Atlas strikes it out. Dates are
+ * YYYY-MM-DD.
+ */
+export const caseNoteCopySchema = z.object({
+  date: z.string(),
+  type: z.string(),
+  contactTypes: z.array(z.string()),
+  contactTypeCodes: z.array(z.string()),
+  body: z.string(),
+});
+export type CaseNoteCopy = z.infer<typeof caseNoteCopySchema>;
+
+/**
  * Case Notes: the PHI's tag on each case note they put in the report, one row
  * per tagged note, keyed by the note's Atlas ID. A note carries one tag at
- * most, and an untagged note has no row.
+ * most, and an untagged note has no row. Each row keeps a copy of its note.
  */
 export const caseNotesInputSchema = reportSectionInputSchema(
   {},
   {
     tag: phiValueSchema(PAROLE_REPORT_CASE_NOTE_TAG).optional(),
   },
+  caseNoteCopySchema,
 );
 export type CaseNotesInput = z.infer<typeof caseNotesInputSchema>;
 

@@ -297,6 +297,24 @@ export class ParoleBoardReportPresenter implements Hydratable {
   }
 
   /**
+   * Deletes a row and the PHI's input on it, with no undo, such as when the
+   * PHI untags a case note. Unlike removeRow, it deletes a row still in Atlas
+   * too, rather than marking it removed, for a section whose rows exist only
+   * while the PHI has input on them.
+   *
+   * @param section - The section's key in the report, such as "caseNotes".
+   * @param rowId - The row's id.
+   */
+  deleteRow<Section extends ParoleBoardReportSectionKey>(
+    section: Section,
+    rowId: string,
+  ): Promise<void> {
+    return this.editReport((report) =>
+      this.firestoreStore.deleteParoleBoardReportRow(report, section, rowId),
+    );
+  }
+
+  /**
    * Saves the PHI's value for a field that belongs to a section as a whole,
    * such as the Summary's text. A null value records that the PHI cleared the
    * field. Like every edit, the first one creates the report.

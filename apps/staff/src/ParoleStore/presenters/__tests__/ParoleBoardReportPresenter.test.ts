@@ -615,6 +615,30 @@ describe("editReport", () => {
   });
 });
 
+describe("deleteRow", () => {
+  test("deletes a row still in Atlas, such as an untagged case note, rather than marking it removed", async () => {
+    givenReportsForResident({
+      stateCode: "US_ID",
+      activeReportId: "report_1",
+      latestReport: null,
+    });
+    givenReport("report_1", makeReport("IN_PROGRESS"));
+    const presenter = makePresenter();
+    await presenter.hydrate();
+
+    await presenter.deleteRow("caseNotes", "910001");
+
+    expect(firestoreStore.deleteParoleBoardReportRow).toHaveBeenCalledWith(
+      { recordId: RECORD_ID, reportId: "report_1" },
+      "caseNotes",
+      "910001",
+    );
+    expect(
+      firestoreStore.setParoleBoardReportRowRemoved,
+    ).not.toHaveBeenCalled();
+  });
+});
+
 describe("removeRow", () => {
   const REPORT_REF = { recordId: RECORD_ID, reportId: "report_1" };
   const ADDED_ROW_ID = "phi_1793800000000_a1b2c3d4";

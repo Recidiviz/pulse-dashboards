@@ -548,6 +548,57 @@ describe("paroleBoardReportSchema", () => {
     ).toBe(true);
   });
 
+  it("parses a tagged case note's copy of itself", () => {
+    const copy = {
+      date: "2026-03-14",
+      type: "Supervision Notes",
+      contactTypes: ["Positive"],
+      contactTypeCodes: ["POS"],
+      body: "Attended the scheduled office meeting.",
+    };
+    const report = paroleBoardReportSchema.parse({
+      ...baseReport,
+      sections: {
+        caseNotes: {
+          rows: {
+            "910001": {
+              source: "ATLAS",
+              atlasLabel: "03/14/2026, Supervision Notes",
+              atlasCopy: copy,
+              fields: { tag: phiEdit("FACILITY") },
+            },
+          },
+        },
+      },
+    });
+
+    expect(report.sections.caseNotes?.rows?.["910001"].atlasCopy).toEqual(copy);
+  });
+
+  it("rejects a case note copy missing the note's text", () => {
+    expect(
+      paroleBoardReportSchema.safeParse({
+        ...baseReport,
+        sections: {
+          caseNotes: {
+            rows: {
+              "910001": {
+                source: "ATLAS",
+                atlasCopy: {
+                  date: "2026-03-14",
+                  type: "Supervision Notes",
+                  contactTypes: [],
+                  contactTypeCodes: [],
+                },
+                fields: { tag: phiEdit("FACILITY") },
+              },
+            },
+          },
+        },
+      }).success,
+    ).toBe(false);
+  });
+
   it("parses a report with a Community Reentry Plan", () => {
     const report = paroleBoardReportSchema.parse({
       ...baseReport,

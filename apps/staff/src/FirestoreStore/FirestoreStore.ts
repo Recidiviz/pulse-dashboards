@@ -895,23 +895,23 @@ export default class FirestoreStore {
   }
 
   // Every edit to a row also writes its source and label, so the row can
-  // still be named after it drops out of Atlas.
+  // still be named after it drops out of Atlas, and its copy of its Atlas
+  // data when the section keeps one, so it can still be shown in full.
   private paroleBoardReportRowUpdates(
     section: ParoleBoardReportSectionKey,
     row: ParoleBoardReportRow,
   ): Array<[FieldPath, unknown]> {
     const rowPath = ["sections", section, "rows", row.id];
-    return [
+    const updates: Array<[FieldPath, unknown]> = [
       [new FieldPath(...rowPath, "source"), row.source],
-      ...(row.atlasLabel === undefined
-        ? []
-        : [
-            [new FieldPath(...rowPath, "atlasLabel"), row.atlasLabel] as [
-              FieldPath,
-              unknown,
-            ],
-          ]),
     ];
+    if (row.atlasLabel !== undefined) {
+      updates.push([new FieldPath(...rowPath, "atlasLabel"), row.atlasLabel]);
+    }
+    if (row.atlasCopy !== undefined) {
+      updates.push([new FieldPath(...rowPath, "atlasCopy"), row.atlasCopy]);
+    }
+    return updates;
   }
 
   /** Reverts a section-level field to its Atlas value by deleting the PHI's. */

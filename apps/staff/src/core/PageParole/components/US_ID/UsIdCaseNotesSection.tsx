@@ -24,6 +24,7 @@ import styled from "styled-components";
 import { ParoleCaseNote } from "~datatypes";
 import { palette } from "~design-system";
 
+import { CASE_NOTE_YEARS } from "../../../../ParoleStore/report/caseNotes";
 import {
   CaseNote,
   CaseNoteModal,
@@ -51,13 +52,6 @@ import {
 
 /** How many notes one page of the list holds. */
 export const US_ID_NOTES_PER_PAGE = 10;
-
-/**
- * How far back the list reaches. Anything older is dropped here rather than
- * relied on from the backend, so the caption's promise holds whatever the
- * backend sends -- the same approach the sibling DOR subsection takes.
- */
-export const US_ID_CASE_NOTE_YEARS = 3;
 
 const SubsectionHeader = styled.div`
   display: flex;
@@ -206,7 +200,7 @@ export function UsIdCaseNotesSection({
     // A count of calendar years, not a duration: subYears lands on the same
     // day N years back, so a note can't drift across the boundary as leap
     // days accumulate.
-    const cutoff = subYears(new Date(), US_ID_CASE_NOTE_YEARS);
+    const cutoff = subYears(new Date(), CASE_NOTE_YEARS);
     return (caseNotes ?? [])
       .map(toCaseNote)
       .filter((note) => note.date >= cutoff)
@@ -307,8 +301,8 @@ export function UsIdCaseNotesSection({
           <ParoleSubsectionTitle>Case Notes</ParoleSubsectionTitle>
           <ParoleSubsectionCaption>
             {notes.length === 0
-              ? `No case notes in the last ${US_ID_CASE_NOTE_YEARS} years`
-              : `Showing case notes from the last ${US_ID_CASE_NOTE_YEARS} years`}
+              ? `No case notes in the last ${CASE_NOTE_YEARS} years`
+              : `Showing case notes from the last ${CASE_NOTE_YEARS} years`}
           </ParoleSubsectionCaption>
         </ParoleSubsectionHeading>
         {filterGroups.length > 0 && (

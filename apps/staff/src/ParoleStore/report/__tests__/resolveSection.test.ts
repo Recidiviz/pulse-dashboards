@@ -426,6 +426,85 @@ describe("resolveSection", () => {
     ]);
   });
 
+  describe("a section that holds only the Atlas rows the PHI picked", () => {
+    // A stand-in for Case Notes, whose rows are the notes the PHI tagged, and
+    // which keeps a copy of each tagged note.
+    type Note = { id: string; date: string; body: string };
+    const notesConfig: SectionConfig<
+      Note[],
+      Note,
+      Record<never, never>,
+      { tag: string; date: string; body: string }
+    > = {
+      fields: {},
+      rows: {
+        fromAtlas: (notes) => notes,
+        id: (note) => note.id,
+        label: (note) => note.date,
+        phiAddsRows: false,
+        onlyRowsWithInput: true,
+        fromCopy: (copy, id) => {
+          const { date, body } = copy as Partial<Note>;
+          return date && body ? { id, date, body } : undefined;
+        },
+        fields: {
+          tag: {},
+          date: { fromAtlas: (note) => note.date },
+          body: { fromAtlas: (note) => note.body },
+        },
+      },
+    };
+    const notes: Note[] = [
+      { id: "1", date: "2026-03-14", body: "Attended the office meeting." },
+      { id: "2", date: "2026-04-02", body: "Missed a work shift." },
+    ];
+
+    it("leaves out the rows the PHI hasn't entered a value on", () => {
+      const { rows } = resolveSection(notesConfig, notes, {
+        rows: {
+          "2": { source: "ATLAS", fields: { tag: phiEdit("FACILITY") } },
+        },
+      });
+
+      expect(rows.map((row) => row.id)).toEqual(["2"]);
+      expect(rows[0].fields.body.value).toBe("Missed a work shift.");
+    });
+
+    it("shows a row that left Atlas from its saved copy", () => {
+      const [row] = resolveSection(notesConfig, [], {
+        rows: {
+          "1": {
+            source: "ATLAS",
+            atlasLabel: "2026-03-14",
+            atlasCopy: { date: "2026-03-14", body: "Attended the meeting." },
+            fields: { tag: phiEdit("FACILITY") },
+          },
+        },
+      }).rows;
+
+      expect(row).toMatchObject({ id: "1", status: "NO_LONGER_IN_ATLAS" });
+      expect(row.fields.body).toMatchObject({
+        value: "Attended the meeting.",
+        source: "ATLAS",
+      });
+    });
+
+    it("leaves a row's Atlas values empty when its copy can't be read", () => {
+      const [row] = resolveSection(notesConfig, [], {
+        rows: {
+          "1": {
+            source: "ATLAS",
+            atlasCopy: { date: "2026-03-14" },
+            fields: { tag: phiEdit("FACILITY") },
+          },
+        },
+      }).rows;
+
+      expect(row.fields.body.value).toBeNull();
+      expect(row.fields.tag.value).toBe("FACILITY");
+    });
+  });
+
   it("returns no rows for a section without row config", () => {
     expect(
       resolveSection({ fields: { victim: {} } }, {}, undefined).rows,

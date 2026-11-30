@@ -30,6 +30,7 @@ type PhiValueInput<Value> = {
 type RowEntryInput<RowFields> = {
   source: "ATLAS" | "PHI";
   atlasLabel?: string;
+  atlasCopy?: unknown;
   removed?: unknown;
   fields?: { [Name in keyof RowFields]?: PhiValueInput<RowFields[Name]> };
 };
@@ -62,6 +63,15 @@ type AtlasRowsConfig<AtlasSection, AtlasRow> = {
   // False for a section whose rows all come from Atlas, such as Offense
   // Information, where the PHI can't add a row. Defaults to true.
   phiAddsRows?: boolean;
+  // True for a section that holds only the Atlas rows the PHI picked, such
+  // as Case Notes, whose rows are the notes the PHI tagged. A row from Atlas
+  // is then left out until the PHI enters a value on it. Defaults to false.
+  onlyRowsWithInput?: boolean;
+  // Reads a row's saved copy of its Atlas data, for a section whose writers
+  // keep one. A row that has dropped out of Atlas then resolves its fields
+  // from the copy rather than showing no Atlas values. Returns undefined for
+  // a copy it can't read.
+  fromCopy?: (copy: unknown, id: string) => AtlasRow | undefined;
 };
 
 // A section whose rows all come from the PHI, such as Past Actions, reads no
@@ -71,6 +81,8 @@ type NoAtlasRows = {
   id?: never;
   label?: never;
   phiAddsRows?: never;
+  onlyRowsWithInput?: never;
+  fromCopy?: never;
 };
 
 /**
@@ -221,6 +233,11 @@ function hasAnyValue<Atlas, RowFields>(
  * sets phiAddsRows to false, such as Offense Information, leaves out a row
  * marked as the PHI's, which would otherwise show with no Atlas label.
  *
+ * A section whose config sets onlyRowsWithInput, such as Case Notes, leaves
+ * out every row from Atlas the PHI hasn't entered a value on. A row no longer
+ * in Atlas resolves its fields from its saved copy when the config's fromCopy
+ * can read one, so it can still be shown in full.
+ *
  * Every missing value is null rather than undefined, because submitting a
  * report writes this output to Firestore as its snapshot.
  *
@@ -253,6 +270,12 @@ export function resolveSection<
       atlasIds.add(id);
       const entry = entries[id];
       if (entry?.removed) return;
+      if (
+        atlasRowsConfig.onlyRowsWithInput &&
+        !(entry && hasAnyValue(rowConfig.fields, entry))
+      ) {
+        return;
+      }
       atlasRows.push({
         id,
         status: "IN_ATLAS",
@@ -280,7 +303,13 @@ export function resolveSection<
     id,
     status: entry.source === "PHI" ? "ADDED_BY_PHI" : "NO_LONGER_IN_ATLAS",
     label: entry.atlasLabel ?? null,
-    fields: resolveFields(rowConfig.fields, undefined, entry.fields),
+    fields: resolveFields(
+      rowConfig.fields,
+      entry.atlasCopy === undefined
+        ? undefined
+        : rowConfig.fromCopy?.(entry.atlasCopy, id),
+      entry.fields,
+    ),
   });
 
   const rows = [

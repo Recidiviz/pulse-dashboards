@@ -341,6 +341,39 @@ describe("FirestoreStore PHI report methods", () => {
       });
     });
 
+    test("saves a row's copy of its Atlas data with its label, such as a tagged case note's", async () => {
+      const atlasCopy = {
+        date: "2026-03-14",
+        type: "Supervision Notes",
+        contactTypes: ["Positive"],
+        contactTypeCodes: ["POS"],
+        body: "Attended the scheduled office meeting.",
+      };
+      await store.setParoleBoardReportRowValues(
+        REPORT,
+        "caseNotes",
+        {
+          id: "910001",
+          source: "ATLAS",
+          atlasLabel: "03/14/2026, Supervision Notes",
+          atlasCopy,
+        },
+        { tag: "FACILITY" },
+      );
+
+      expect(updatedFields().fields).toEqual({
+        "sections.caseNotes.rows.910001.source": "ATLAS",
+        "sections.caseNotes.rows.910001.atlasLabel":
+          "03/14/2026, Supervision Notes",
+        "sections.caseNotes.rows.910001.atlasCopy": atlasCopy,
+        "sections.caseNotes.rows.910001.fields.tag": {
+          value: "FACILITY",
+          ...PHI_EDIT,
+        },
+        ...PHI_EDIT,
+      });
+    });
+
     test("reverts a section field to Atlas by deleting the PHI's value", async () => {
       await store.revertParoleBoardReportFieldValue(
         REPORT,
