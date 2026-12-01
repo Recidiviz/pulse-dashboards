@@ -15,6 +15,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import { parseISO } from "date-fns";
+
 import { home } from "../../defaults";
 import { ResidentsConfig } from "../../types";
 
@@ -22,5 +24,16 @@ export const usNycResidentsConfig: ResidentsConfig = {
   home,
   translation: {
     additionalLanguages: [],
+  },
+  enabledResidentFacilityFlags: {
+    GRVC: {
+      usNycSentenceDatesV1: parseISO("2026-12-02T09:30:00-05:00"),
+    },
+    EMTC: {
+      usNycSentenceDatesV1: parseISO("2026-12-02T09:30:00-05:00"),
+    },
+    RMSC: {
+      usNycSentenceDatesV1: parseISO("2026-12-02T09:30:00-05:00"),
+    },
   },
 };
