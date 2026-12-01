@@ -28,6 +28,21 @@ To add a state:
 3. Ask the modules team for the `module-TimeCalculation-us_<state>` database
    and the `TIME_CALCULATION__US_<STATE>_DATABASE_URL` secret.
 
+## Residents
+
+`createResidentRouter` in `src/residents/` builds a state's
+`searchResidents` and `getResident` procedures from the state's sort keys,
+its zod schemas for a list row and a resident page, and a `ResidentSource`.
+Every state shares the input checks, the paging, and the audit log line,
+which names residents only by pseudonymized ID and the actor only by a hash
+of their email. A state's router refuses a request whose `TenantId` header
+names another state. The audit line records that refusal and a request for
+an ID no resident has, as well as every read served.
+
+Until a state's calculated dates are stored in its database, its source is
+`createInMemoryResidentSource` over synthetic residents, so these procedures
+run on `timeCalculationAccessProcedure` and open no database.
+
 ## Tests
 
 ```bash

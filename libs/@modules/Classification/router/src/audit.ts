@@ -37,6 +37,9 @@ export function logClassificationAccess({
   console.info("Classification records accessed", {
     action,
     stateCode,
+    // TODO(OBT-57798): Use the hash shared with the Time Calculation module's
+    // audit line, which lowercases the email first, so one person's actorHash
+    // matches across modules.
     actorHash: createHash("sha256").update(actorEmail).digest("hex"),
     formIds,
   });
