@@ -15,7 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { FallbackRender } from "@sentry/react";
 import { FC, lazy } from "react";
 
 import { useUsMaTranslations } from "~@jii/translation";
@@ -39,7 +38,9 @@ const FactSheetDocument = lazy(() =>
   ),
 );
 
-const FactSheetLoadError: FC<{ resetError: () => void }> = ({ resetError }) => {
+// Reloads rather than resetting the boundary, because a deploy can rename the
+// viewer's code file and React.lazy keeps the failed import until a reload
+const FactSheetLoadError: FC = () => {
   const { t } = useUsMaTranslations();
 
   return (
@@ -47,16 +48,12 @@ const FactSheetLoadError: FC<{ resetError: () => void }> = ({ resetError }) => {
       <ErrorMessage>
         {t(($) => $.reentry.resources.detail.factSheet.loadError)}
       </ErrorMessage>
-      <Button kind="secondary" onClick={resetError}>
+      <Button kind="secondary" onClick={() => window.location.reload()}>
         {t(($) => $.reentry.resources.detail.factSheet.tryAgain)}
       </Button>
     </ErrorState>
   );
 };
-
-const renderLoadError: FallbackRender = ({ resetError }) => (
-  <FactSheetLoadError resetError={resetError} />
-);
 
 export type FactSheetViewerProps = {
   isOpen: boolean;
@@ -87,7 +84,7 @@ export const FactSheetViewer: FC<FactSheetViewerProps> = ({
         </Button>
       </Header>
 
-      <SuspenseQueryBoundary errorFallback={renderLoadError}>
+      <SuspenseQueryBoundary errorFallback={<FactSheetLoadError />}>
         <FactSheetDocument resourceId={resourceId} />
       </SuspenseQueryBoundary>
     </ViewerModal>
