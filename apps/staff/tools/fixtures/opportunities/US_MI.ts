@@ -292,6 +292,7 @@ export const mockApiOpportunityConfigurationResponse = {
             "In Progress",
             "Ready for Supervisor Approval",
             "Marked Ineligible",
+            "Finalized",
           ],
         },
       ],
@@ -705,6 +706,20 @@ export const mockApiOpportunityConfigurationResponse = {
           sortingFn: null,
         },
         {
+          cellValue:
+            "{{record.eligibleCriteria.usMiCustodyLevelHigherThanRecommended2026Policy.custodyLevel}}",
+          columnHeader: "Current Level",
+          columnId: "CURRENT_LEVEL",
+          sortingFn: null,
+        },
+        {
+          cellValue:
+            "{{record.eligibleCriteria.usMiCustodyLevelHigherThanRecommended2026Policy.recommendedCustodyLevel}}",
+          columnHeader: "Calculated Level",
+          columnId: "CALCULATED_LEVEL",
+          sortingFn: null,
+        },
+        {
           cellValue: null,
           columnHeader: null,
           columnId: "LAST_VIEWED",
@@ -773,11 +788,7 @@ export const mockApiOpportunityConfigurationResponse = {
         },
         {
           key: "usMiNoWaiverOrBedspaceWaiverAbove2026PolicyRecommended",
-          text: "Latest assessment included a <strong>waiver</strong> that may prevent movement to lower level",
-        },
-        {
-          key: "Departure is prohibitive",
-          text: "Latest assessment included a departure that may prevent movement to lower level",
+          text: "Latest assessment included a waiver that may prevent movement to lower level",
         },
       ],
       subcategoryHeadings: [
@@ -805,6 +816,7 @@ export const mockApiOpportunityConfigurationResponse = {
             "In Progress",
             "Ready for Supervisor Approval",
             "Marked Ineligible",
+            "Finalized",
           ],
         },
       ],
@@ -1187,6 +1199,7 @@ export const mockApiOpportunityConfigurationResponse = {
             "In Progress",
             "Ready for Supervisor Approval",
             "Marked Ineligible",
+            "Finalized",
           ],
         },
       ],
@@ -1681,6 +1694,20 @@ export const mockApiOpportunityConfigurationResponse = {
           sortingFn: null,
         },
         {
+          cellValue:
+            "{{record.eligibleCriteria.usMiCustodyLevelLowerThanRecommended2026Policy.custodyLevel}}",
+          columnHeader: "Current Level",
+          columnId: "CURRENT_LEVEL",
+          sortingFn: null,
+        },
+        {
+          cellValue:
+            "{{record.eligibleCriteria.usMiCustodyLevelLowerThanRecommended2026Policy.recommendedCustodyLevel}}",
+          columnHeader: "Calculated Level",
+          columnId: "CALCULATED_LEVEL",
+          sortingFn: null,
+        },
+        {
           cellValue: null,
           columnHeader: null,
           columnId: "LAST_VIEWED",
@@ -1777,6 +1804,7 @@ export const mockApiOpportunityConfigurationResponse = {
             "In Progress",
             "Ready for Supervisor Approval",
             "Marked Ineligible",
+            "Finalized",
           ],
         },
       ],
