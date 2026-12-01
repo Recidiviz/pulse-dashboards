@@ -28,6 +28,7 @@ import {
 import { modulesBackend } from "./modules.mts";
 import {
   oppsBackend,
+  oppsBackendMigrateAfter,
   oppsDemoFrontend,
   oppsFrontend,
   oppsProxyServer,
@@ -49,6 +50,7 @@ export const services = {
   jiiTexting,
   caseNotes,
   oppsBackend,
+  oppsBackendMigrateAfter,
   oppsFrontend,
   oppsDemoFrontend,
   oppsStorybook,

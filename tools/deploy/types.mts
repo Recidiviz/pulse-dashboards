@@ -39,6 +39,10 @@ export type DeployEnv = PreviewDeployEnv | "staging" | "demo" | "production";
  * `deploy` gets the shared Octokit client too, for services that deploy by triggering a
  * GitHub Action instead (e.g. dispatching a workflow_dispatch).
  */
+
+/** Names for sets of services where only one can be deployed at a time; see {@link ServiceDefinition.exclusiveGroup}. */
+export type ExclusiveGroup = "opps-backend";
+
 export interface ServiceDefinition {
   /** Shown in the selection prompt and sent to slack on success. */
   displayName: string;
@@ -46,6 +50,8 @@ export interface ServiceDefinition {
   environments: DeployEnv[];
   /** Envs where the prompt pre-checks it. Defaults to {@link environments} when omitted. */
   defaultChecked?: DeployEnv[];
+  /** Services that share a group are alternatives, so the prompt allows selecting only one. */
+  exclusiveGroup?: ExclusiveGroup;
   /** Backend Docker images that must exist before deploying (built in GitHub Actions). */
   requiredImages?: (env: DeployEnv) => string[];
   /**

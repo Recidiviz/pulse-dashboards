@@ -216,7 +216,7 @@ module "server" {
 # Configure a job that will migrate the database schema
 module "migrate_db_job" {
   source                        = "../../vendor/cloud-run-job-exec"
-  exec                          = true
+  exec                          = false # The deploy script runs this before the server
   name                          = var.migrate_db_name
   image                         = "${var.artifact_registry_repo}/${local.migrate_db_image_name}:${var.migrate_db_container_version}"
   project_id                    = var.project_id

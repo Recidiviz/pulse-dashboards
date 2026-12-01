@@ -18,7 +18,11 @@
 import inquirer from "inquirer";
 
 import { services } from "./services/index.mts";
-import type { DeployEnv, SelectedServices } from "./types.mts";
+import type {
+  DeployEnv,
+  SelectedServices,
+  ServiceDefinition,
+} from "./types.mts";
 
 /** Ask which environment to deploy. */
 export async function promptDeployEnv(): Promise<DeployEnv> {
@@ -36,6 +40,30 @@ export async function promptDeployEnv(): Promise<DeployEnv> {
     default: "staging",
   })) as { deployEnv: DeployEnv };
   return deployEnv;
+}
+
+/**
+ * Returns true when no two selected services share an exclusive group, otherwise a message
+ * naming the conflicting services for the prompt to show.
+ */
+export function validateExclusiveGroups(
+  selectedServices: Pick<ServiceDefinition, "displayName" | "exclusiveGroup">[],
+): true | string {
+  for (const service of selectedServices) {
+    if (!service.exclusiveGroup) continue;
+
+    const conflictingServices = selectedServices.filter(
+      (other) => other.exclusiveGroup === service.exclusiveGroup,
+    );
+
+    if (conflictingServices.length > 1) {
+      const displayNames = conflictingServices.map(
+        (other) => other.displayName,
+      );
+      return `Select only one of: ${displayNames.join(", ")}`;
+    }
+  }
+  return true;
 }
 
 /**
@@ -59,6 +87,14 @@ export async function promptServices(
       name: svc.displayName,
       checked: (svc.defaultChecked ?? svc.environments).includes(deployEnv),
     })),
+    validate: (selectedDisplayNames: string[]) =>
+      validateExclusiveGroups(
+        available
+          .map(([, service]) => service)
+          .filter((service) =>
+            selectedDisplayNames.includes(service.displayName),
+          ),
+      ),
   })) as { deployServices: string[] };
 
   // Map the chosen display names back to their service keys.

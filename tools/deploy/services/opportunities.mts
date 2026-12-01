@@ -29,23 +29,75 @@ function deployMessage(plan: ReleasePlan): string {
     : `${plan.currentRevision}`;
 }
 
-/** Deploy the Opportunities (JII) backend server via atmos. */
+/**
+ * Applies the Opportunities backend stack with every image pointed at the plan's commit,
+ * limited to the target module when one is given.
+ */
+async function applyOppsBackendStack(
+  plan: ReleasePlan,
+  targetModule?: string,
+): Promise<void> {
+  const { env, currentRevision } = plan;
+  const targetArgs = targetModule ? [`-target=${targetModule}`] : [];
+  const versionVars = [
+    "server_container_version",
+    "migrate_db_container_version",
+    "import_job_container_version",
+    "seed_job_container_version",
+    "program_catalog_job_container_version",
+  ].flatMap((name) => ["-var", `${name}=${currentRevision}`]);
+
+  await $`yarn atmos:apply apps/jii -s recidiviz-jii-${env}--jii -- -auto-approve \
+        ${targetArgs} ${versionVars}`.pipe(process.stdout);
+}
+
+/** Points the migrate job at the plan's image without touching the server. */
+async function updateOppsMigrateJob(plan: ReleasePlan): Promise<void> {
+  await applyOppsBackendStack(plan, "module.migrate_db_job");
+}
+
+/** Runs the migrate job and waits for it to finish, so a failed migration throws. */
+async function runOppsMigrations(plan: ReleasePlan): Promise<void> {
+  await $`gcloud run jobs execute jii-migrate-db --project ${jiiProject(plan.env)} \
+        --region us-central1 --wait`.pipe(process.stdout);
+}
+
+/** Deploy the Opportunities (JII) backend server via atmos, running migrations first. */
 export const oppsBackend: ServiceDefinition = {
   displayName: "Opportunities Backend Services",
   environments: ["staging", "production"],
+  exclusiveGroup: "opps-backend",
   pamProjects: (env) => [jiiProject(env)],
   requiredImages: () => ["@jii/server", "@jii/import"],
   async deploy(plan) {
-    const { env, currentRevision } = plan;
+    // Point the migrate job at the new image without touching the server
+    await updateOppsMigrateJob(plan);
+
+    // Migrate before the server deploys, since the new server's queries need the new columns
+    await runOppsMigrations(plan);
+
     // Deploy the server infrastructure changes for the applicable environment
-    await $`yarn atmos:apply apps/jii -s recidiviz-jii-${env}--jii -- -auto-approve \
-          -var server_container_version=${currentRevision} \
-          -var migrate_db_container_version=${currentRevision} \
-          -var import_job_container_version=${currentRevision} \
-          -var seed_job_container_version=${currentRevision} \
-          -var program_catalog_job_container_version=${currentRevision}`.pipe(
-      process.stdout,
-    );
+    await applyOppsBackendStack(plan);
+  },
+};
+
+/**
+ * Deploy the Opportunities (JII) backend server via atmos, running migrations after it. For
+ * destructive migrations (like removing an enum value) that the running server would break on.
+ */
+export const oppsBackendMigrateAfter: ServiceDefinition = {
+  displayName: "Opportunities Backend Services (migrate after deploy)",
+  environments: ["staging", "production"],
+  defaultChecked: [],
+  exclusiveGroup: "opps-backend",
+  pamProjects: (env) => [jiiProject(env)],
+  requiredImages: () => ["@jii/server", "@jii/import"],
+  async deploy(plan) {
+    // Deploy the server first, since it no longer depends on what the migration removes
+    await applyOppsBackendStack(plan);
+
+    // Migrate once the old server is gone, so nothing running breaks on the change
+    await runOppsMigrations(plan);
   },
 };
 
