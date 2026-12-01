@@ -20,6 +20,7 @@ import { ParoleBoardReport, ParoleCase } from "~datatypes";
 import {
   ParoleBoardReportMode,
   ParoleBoardReportPresenter,
+  reportRowFor,
 } from "../../../../ParoleStore/presenters/ParoleBoardReportPresenter";
 import {
   caseNoteReportRow,
@@ -31,6 +32,10 @@ import {
   resolveInstitutionalWorkHistory,
   resolveSecurityThreatGroup,
 } from "../../../../ParoleStore/report/institutionalHistory";
+import {
+  programRevertFields,
+  resolveProgramming,
+} from "../../../../ParoleStore/report/programming";
 import type { ParoleConfig } from "../../../models/types";
 import { usIdVisibleDisciplinaryReports } from "./UsIdDisciplinaryReportsSection";
 import {
@@ -58,7 +63,11 @@ export function institutionalHistoryReport(
   mode: ParoleBoardReportMode,
   presenter: { report?: Pick<ParoleBoardReport, "sections"> } & Pick<
     ParoleBoardReportPresenter,
-    "setFieldValue" | "setRowValues" | "deleteRow"
+    | "setFieldValue"
+    | "setRowValues"
+    | "revertRowValue"
+    | "removeRow"
+    | "deleteRow"
   >,
   caseDetail: ParoleCase,
   config: ParoleConfig,
@@ -72,6 +81,23 @@ export function institutionalHistoryReport(
     ),
     onSaveWorkHistory: (value) =>
       presenter.setFieldValue("institutionalWorkHistory", "workHistory", value),
+    programming: {
+      section: resolveProgramming(
+        caseDetail.docPrograms,
+        sections?.programming,
+      ),
+      onSaveRow: (row, changes) =>
+        presenter.setRowValues("programming", reportRowFor(row), changes),
+      onRevert: (row, field) =>
+        presenter.revertRowValue(
+          "programming",
+          row.id,
+          ...programRevertFields(row, field),
+        ),
+      onRemove: (row) => presenter.removeRow("programming", row),
+      onSaveComments: (value) =>
+        presenter.setFieldValue("programming", "residentComments", value),
+    },
     disciplinaryReports: {
       section: resolveDisciplinaryReports(
         usIdVisibleDisciplinaryReports(caseDetail.conductHistory),

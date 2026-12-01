@@ -910,6 +910,19 @@ function buildAndersonCaseProfile(
         statusRawText: "REMOVED: NON-COMPLIANCE",
         requiredForRelease: false,
       },
+      {
+        // Suspended has no report status, so the PHI report's Programming
+        // table starts it empty.
+        name: "Thinking for a Change",
+        referralDate: iso(subMonths(today, 6)),
+        startDate: iso(subMonths(today, 5)),
+        completionDate: null,
+        type: "Treatment",
+        criminogenicNeed: "Antisocial Thinking",
+        status: "INTERNAL_UNKNOWN",
+        externalId: "900206",
+        statusRawText: "SUSPENDED",
+      },
     ],
     edovoPrograms: [
       {

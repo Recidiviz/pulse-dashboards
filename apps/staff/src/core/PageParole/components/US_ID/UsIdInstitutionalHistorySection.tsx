@@ -37,6 +37,7 @@ import {
   UsIdHealthAndAssessmentsReport,
   UsIdHealthAndAssessmentsSection,
 } from "./UsIdHealthAndAssessmentsSection";
+import { UsIdProgrammingReport } from "./UsIdProgrammingReportSection";
 import { UsIdProgrammingSection } from "./UsIdProgrammingSection";
 import { UsIdStgReport, UsIdStgSection } from "./UsIdStgSection";
 
@@ -49,6 +50,7 @@ export type UsIdInstitutionalHistoryReport = {
   mode: ParoleBoardReportMode;
   workHistory: ResolvedInstitutionalWorkHistory;
   onSaveWorkHistory: (value: string | null) => Promise<void>;
+  programming: Omit<UsIdProgrammingReport, "mode">;
   disciplinaryReports: Omit<UsIdDisciplinaryReportsReport, "mode">;
   caseNotes: Omit<UsIdCaseNotesReport, "mode">;
   securityThreatGroup: Omit<UsIdStgReport, "mode">;
@@ -58,9 +60,9 @@ export type UsIdInstitutionalHistoryReport = {
 /**
  * US_ID's Institutional History card. The V1 design folds what were four
  * separate cards into this one, as subsections. With the PHI report, the card
- * opens with an Institutional Work History box, the DORs, Gang/STG, and
- * Health and Assessments subsections show the report's sections, and the PHI
- * tags case notes to put them in the report.
+ * opens with an Institutional Work History box, the Programming, DORs,
+ * Gang/STG, and Health and Assessments subsections show the report's
+ * sections, and the PHI tags case notes to put them in the report.
  *
  * @param caseDetail - The case whose institutional record to show.
  * @param config - Idaho's paroleConfig, for its conduct classification colors
@@ -93,6 +95,7 @@ export function UsIdInstitutionalHistorySection({
       <UsIdProgrammingSection
         docPrograms={caseDetail.docPrograms}
         edovoPrograms={caseDetail.edovoPrograms}
+        report={report && { mode: report.mode, ...report.programming }}
       />
       <UsIdDisciplinaryReportsSection
         conductHistory={caseDetail.conductHistory}

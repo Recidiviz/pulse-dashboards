@@ -27,6 +27,7 @@ import {
   IdentifiedCaseNote,
   identifiedCaseNotes,
 } from "../../src/ParoleStore/report/caseNotes";
+import { programLabel } from "../../src/ParoleStore/report/programming";
 
 // The first US_ID resident on the Parole docket fixture, so the report is for
 // the same hearing the offline docket shows.
@@ -94,6 +95,25 @@ const struckOutNote: IdentifiedCaseNote = {
     "Unit staff reported the resident missed two scheduled work shifts this " +
     "week.",
 };
+
+// The resident's programs in the offline case fixture, which the report's
+// Programming rows key on.
+const programs =
+  paroleCasesFixtureByState.US_ID[hearing.pseudonymizedId].docPrograms;
+
+function programFor(externalId: string) {
+  const program = programs.find(
+    (candidate) => candidate.externalId === externalId,
+  );
+  if (!program) throw new Error(`No program ${externalId} in the fixture`);
+  return program;
+}
+
+// The waitlisted program, whose waitlist date the PHI moved two days later.
+const WAITLISTED_PROGRAM = programFor("900204");
+const correctedWaitlistDate = WAITLISTED_PROGRAM.referralDate
+  ? format(addDays(parseISO(WAITLISTED_PROGRAM.referralDate), 2), "yyyy-MM-dd")
+  : "2026-10-26";
 
 /**
  * A US_ID PHI report in progress, for nx offline staff. Offline Parole cases
@@ -248,6 +268,88 @@ export const paroleBoardReportsFixture = {
               "Worked in the facility laundry before that.",
             updatedBy: PHI_EMAIL,
             updatedAt: EDITED_AT,
+          },
+        },
+      },
+      programming: {
+        fields: {
+          residentComments: {
+            value:
+              "Says they were enrolled in welding after a long wait and want " +
+              "to finish it before release.",
+            updatedBy: PHI_EMAIL,
+            updatedAt: EDITED_AT,
+          },
+        },
+        rows: {
+          // A program the PHI renamed.
+          "900203": {
+            source: "ATLAS",
+            atlasLabel: programLabel(programFor("900203")),
+            fields: {
+              program: {
+                value: "Vocational Training - Welding I",
+                updatedBy: PHI_EMAIL,
+                updatedAt: EDITED_AT,
+              },
+            },
+          },
+          // A waitlist date the PHI corrected, which saved the status shown
+          // with it.
+          "900204": {
+            source: "ATLAS",
+            atlasLabel: programLabel(WAITLISTED_PROGRAM),
+            fields: {
+              date: {
+                value: correctedWaitlistDate,
+                updatedBy: PHI_EMAIL,
+                updatedAt: EDITED_AT,
+              },
+              status: {
+                value: "WAITLISTED",
+                updatedBy: PHI_EMAIL,
+                updatedAt: EDITED_AT,
+              },
+            },
+          },
+          // A program the PHI removed.
+          "900202": {
+            source: "ATLAS",
+            atlasLabel: programLabel(programFor("900202")),
+            removed: { by: PHI_EMAIL, at: EDITED_AT },
+          },
+          // A program the PHI dated that has since dropped out of Atlas.
+          "900199": {
+            source: "ATLAS",
+            atlasLabel: "Welding Basics, Completed 08/14/2023",
+            fields: {
+              date: {
+                value: "2023-08-16",
+                updatedBy: PHI_EMAIL,
+                updatedAt: EDITED_AT,
+              },
+            },
+          },
+          // A program the PHI added.
+          phi_1793800000000_a1b2c3d4: {
+            source: "PHI",
+            fields: {
+              program: {
+                value: "Resume Writing",
+                updatedBy: PHI_EMAIL,
+                updatedAt: EDITED_AT,
+              },
+              status: {
+                value: "COMPLETED",
+                updatedBy: PHI_EMAIL,
+                updatedAt: EDITED_AT,
+              },
+              date: {
+                value: "2025-06-12",
+                updatedBy: PHI_EMAIL,
+                updatedAt: EDITED_AT,
+              },
+            },
           },
         },
       },

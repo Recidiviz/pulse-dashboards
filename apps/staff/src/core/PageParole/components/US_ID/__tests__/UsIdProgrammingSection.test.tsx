@@ -19,6 +19,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 
 import { ParoleDocProgram, ParoleEdovoProgram } from "~datatypes";
 
+import { resolveProgramming } from "../../../../../ParoleStore/report/programming";
 import { UsIdProgrammingSection } from "../UsIdProgrammingSection";
 
 function docProgram(fields: Partial<ParoleDocProgram>): ParoleDocProgram {
@@ -289,5 +290,40 @@ describe("UsIdProgrammingSection", () => {
       behavior: "smooth",
       block: "start",
     });
+  });
+
+  it("shows the PHI report's Programming in place of today's list", () => {
+    const program = docProgram({
+      externalId: "900201",
+      statusRawText: "ENROLLED",
+    });
+    render(
+      <UsIdProgrammingSection
+        docPrograms={[program]}
+        edovoPrograms={[edovoProgram({})]}
+        report={{
+          mode: "EDIT",
+          section: resolveProgramming([program], undefined),
+          onSaveRow: vi.fn(),
+          onRevert: vi.fn(),
+          onRemove: vi.fn(),
+          onSaveComments: vi.fn(),
+        }}
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: "Add Additional Programming" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByDisplayValue("Thinking for a Change"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("columnheader", { name: "Assigned or Voluntary" }),
+    ).not.toBeInTheDocument();
+    // Idaho's profile sends no Edovo programs, and the report shows Atlas's.
+    expect(
+      screen.queryByText("Financial Literacy Basics"),
+    ).not.toBeInTheDocument();
   });
 });

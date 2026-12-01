@@ -37,6 +37,10 @@ import {
 } from "../ParoleCaseProfileStyles";
 import { SectionAnchor } from "../SectionAnchor";
 import { formatDateNumeric } from "../shared";
+import {
+  UsIdProgrammingReport,
+  UsIdProgrammingReportSection,
+} from "./UsIdProgrammingReportSection";
 
 type ProgramDateType = "completion" | "start" | "referral";
 
@@ -211,10 +215,34 @@ function programRows(
  * whatever its status. Idaho's design shows enrolled and waitlisted programs
  * alongside finished ones, so nothing is filtered out here.
  *
+ * With the PHI report, it shows the report's Programming in its place: Atlas's
+ * programs, which the PHI edits in place, and the resident's comments.
+ *
  * @param docPrograms - Programs from the resident's DOC record.
  * @param edovoPrograms - Programs from the Edovo tablet.
+ * @param report - The PHI report's Programming, or undefined when the
+ *   profile shows no report.
  */
 export function UsIdProgrammingSection({
+  docPrograms,
+  edovoPrograms,
+  report,
+}: {
+  docPrograms: Array<ParoleDocProgram>;
+  edovoPrograms: Array<ParoleEdovoProgram>;
+  report?: UsIdProgrammingReport;
+}) {
+  if (report) return <UsIdProgrammingReportSection {...report} />;
+  return (
+    <UsIdProgrammingList
+      docPrograms={docPrograms}
+      edovoPrograms={edovoPrograms}
+    />
+  );
+}
+
+// Today's read-only list of every DOC and Edovo program.
+function UsIdProgrammingList({
   docPrograms,
   edovoPrograms,
 }: {

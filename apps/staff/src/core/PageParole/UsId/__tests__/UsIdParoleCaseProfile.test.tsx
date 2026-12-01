@@ -32,6 +32,7 @@ import {
   caseNoteReportRow,
   identifiedCaseNotes,
 } from "../../../../ParoleStore/report/caseNotes";
+import { programLabel } from "../../../../ParoleStore/report/programming";
 import { RootStore } from "../../../../RootStore";
 import US_ID_CONFIG from "../../../../tenants/US_ID";
 import { PAROLE_SECTION_IDS } from "../../components/shared";
@@ -349,7 +350,7 @@ describe("UsIdParoleCaseProfile with the PHI report", () => {
     );
   });
 
-  it("saves the resident's comments on their DORs, Gang/STG, and the Physical notes to their sections", async () => {
+  it("saves the resident's comments on their programming, DORs, and Gang/STG, and the Physical notes, to their sections", async () => {
     render(
       <MemoryRouter>
         <UsIdParoleCaseProfile
@@ -372,16 +373,23 @@ describe("UsIdParoleCaseProfile with the PHI report", () => {
       fireEvent.change(box, { target: { value: text } });
       fireEvent.blur(box);
     };
-    // DORs' box comes before Gang/STG's in the card.
-    const [dorComments, stgComments] = within(
+    // The boxes run Programming, DORs, then Gang/STG in the card.
+    const [programmingComments, dorComments, stgComments] = within(
       institutionalHistory,
     ).getAllByLabelText("Resident's Comments");
+    type(programmingComments, "Wants to finish welding.");
     type(dorComments, "Says it was self-defense.");
     type(stgComments, "Denies any affiliation.");
     type(screen.getByLabelText("Physical"), "Managed hypertension.");
 
     const report = { recordId: "us_id_000001", reportId: "new_report" };
     await waitFor(() => {
+      expect(setParoleBoardReportFieldValue).toHaveBeenCalledWith(
+        report,
+        "programming",
+        "residentComments",
+        "Wants to finish welding.",
+      );
       expect(setParoleBoardReportFieldValue).toHaveBeenCalledWith(
         report,
         "disciplinaryReports",
@@ -432,6 +440,47 @@ describe("UsIdParoleCaseProfile with the PHI report", () => {
         "caseNotes",
         caseNoteReportRow(newest),
         { tag: "FACILITY" },
+      ),
+    );
+  });
+
+  it("saves the status the PHI picks to the program's row, with its label", async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <UsIdParoleCaseProfile
+          caseDetail={{
+            ...CASE,
+            recordId: "us_id_000001",
+            hearingDate: "2026-12-01",
+          }}
+          config={US_ID_CONFIG.paroleConfig}
+        />
+      </MemoryRouter>,
+    );
+
+    const waitlisted = CASE.docPrograms.find(
+      (program) => program.statusRawText === "WAITLISTED",
+    );
+    if (!waitlisted?.externalId) throw new Error("No waitlisted program");
+    const row = (await screen.findByDisplayValue(waitlisted.name)).closest(
+      "tr",
+    ) as HTMLElement;
+    await user.click(
+      within(row).getByRole("button", { name: "Status: Waitlisted" }),
+    );
+    await user.click(within(row).getByRole("menuitem", { name: "Enrolled" }));
+
+    await waitFor(() =>
+      expect(setParoleBoardReportRowValues).toHaveBeenCalledWith(
+        { recordId: "us_id_000001", reportId: "new_report" },
+        "programming",
+        {
+          id: waitlisted.externalId,
+          source: "ATLAS",
+          atlasLabel: programLabel(waitlisted),
+        },
+        { status: "ENROLLED" },
       ),
     );
   });

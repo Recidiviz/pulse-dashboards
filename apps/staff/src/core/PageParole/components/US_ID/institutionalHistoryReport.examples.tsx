@@ -15,27 +15,25 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { useState } from "react";
-
 import {
   ParoleBoardReport,
   ParoleCase,
   paroleCasesFixtureByState,
 } from "~datatypes";
 
-import {
-  ParoleBoardReportMode,
-  ParoleBoardReportPresenter,
-} from "../../../../ParoleStore/presenters/ParoleBoardReportPresenter";
+import StyledToaster from "../../../../components/StyledToaster";
+import { ParoleBoardReportMode } from "../../../../ParoleStore/presenters/ParoleBoardReportPresenter";
 import type { ParoleConfig } from "../../../models/types";
 import {
   ParoleSectionCard,
   ParoleSectionTitle,
 } from "../ParoleCaseProfileStyles";
+import { useLocalReportPresenter } from "./__fixtures__/localReportPresenter";
 import { institutionalHistoryReport } from "./institutionalHistoryReport";
 import { ReportLongTextField } from "./report/ReportLongTextField";
 import { UsIdDisciplinaryReportsSection } from "./UsIdDisciplinaryReportsSection";
 import { UsIdHealthAndAssessmentsSection } from "./UsIdHealthAndAssessmentsSection";
+import { UsIdProgrammingReportSection } from "./UsIdProgrammingReportSection";
 import { UsIdStgSection } from "./UsIdStgSection";
 
 // Required by the custom CSF indexer. Title auto-derives from the file path.
@@ -64,14 +62,15 @@ const CONFIG: ParoleConfig = {
   },
 };
 
-// The first US_ID case in the offline fixtures, which has DORs, an STG
-// affiliation, and assessments on file.
+// The first US_ID case in the offline fixtures, which has programs, DORs, an
+// STG affiliation, and assessments on file.
 const CASE = Object.values(paroleCasesFixtureByState.US_ID)[0];
 
-// A case with nothing in Atlas for the DORs, Gang/STG, or Health and
-// Assessments subsections.
+// A case with nothing in Atlas for the Programming, DORs, Gang/STG, or
+// Health and Assessments subsections.
 const NOTHING_IN_ATLAS: ParoleCase = {
   ...CASE,
+  docPrograms: [],
   conductHistory: [],
   stg: undefined,
   riskAssessments: [],
@@ -90,6 +89,13 @@ const FILLED_IN: Sections = {
       workHistory: phiValue(
         "Kitchen crew since 2024, promoted to lead cook in 2025. Worked in " +
           "the facility laundry before that.",
+      ),
+    },
+  },
+  programming: {
+    fields: {
+      residentComments: phiValue(
+        "Wants to finish the welding program before release.",
       ),
     },
   },
@@ -118,9 +124,8 @@ const FILLED_IN: Sections = {
  * by institutionalHistoryReport as the case profile builds them, and backed by
  * local state so the boxes save as they would against the report.
  *
- * It leaves out the card's Programming and Case Notes lists, which the report
- * doesn't change yet. They can't render here, because the Case Notes filter
- * loads the app's root store.
+ * It leaves out the card's Case Notes list, which can't render here because
+ * its filter loads the app's root store.
  */
 function InstitutionalHistory({
   mode,
@@ -131,30 +136,10 @@ function InstitutionalHistory({
   caseDetail?: ParoleCase;
   startingSections?: Sections;
 }) {
-  const [sections, setSections] = useState<Sections>(startingSections);
-
-  const setFieldValue: ParoleBoardReportPresenter["setFieldValue"] = async (
-    section,
-    field,
-    value,
-  ) =>
-    setSections((current) => ({
-      ...current,
-      [section]: {
-        ...current[section],
-        fields: { ...current[section]?.fields, [field]: phiValue(value) },
-      },
-    }));
-
+  const presenter = useLocalReportPresenter(startingSections);
   const report = institutionalHistoryReport(
     mode,
-    {
-      report: { sections },
-      setFieldValue,
-      // Only Case Notes saves rows, and it can't render here.
-      setRowValues: async () => undefined,
-      deleteRow: async () => undefined,
-    },
+    presenter,
     caseDetail,
     CONFIG,
   );
@@ -171,6 +156,7 @@ function InstitutionalHistory({
           maxLength={1000}
           placeholder="Enter notes"
         />
+        <UsIdProgrammingReportSection mode={mode} {...report.programming} />
         <UsIdDisciplinaryReportsSection
           conductHistory={caseDetail.conductHistory}
           conductClassificationColors={
@@ -189,6 +175,7 @@ function InstitutionalHistory({
           report={{ mode, ...report.healthAssessments }}
         />
       </ParoleSectionCard>
+      <StyledToaster />
     </div>
   );
 }
