@@ -79,7 +79,10 @@ import type {
 } from "./types";
 import { importBatch, projectWithMerges } from "./utils";
 
-// A bulk import of thousands of docs can legitimately stall this long.
+// Applies to the prune's export and deletes, not to imports: Typesense's client
+// turns its timeout off for imports. A slow import is cut off instead by the
+// Typesense load balancer's backend timeout, which answers 408. That timeout
+// is backend_timeout_seconds in libs/atmos/components/terraform/apps/typesense.
 const CONNECTION_TIMEOUT_SECONDS = 60;
 
 // Two things bound this scan:

@@ -267,6 +267,7 @@ resource "kubectl_manifest" "typesense_backend_policy" {
     spec = {
       default = {
         securityPolicy = google_compute_region_security_policy.typesense[0].name
+        timeoutSec     = var.backend_timeout_seconds
 
         # Enable LB backend-service request logging. Cloud Armor decisions are
         # emitted ONLY as part of these request logs — without this, the policy's

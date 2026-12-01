@@ -120,12 +120,14 @@ export async function importBatch(
 ): Promise<{ imported: number; failed: number }> {
   let imported = 0;
   let failed = 0;
+  let startedAt = Date.now();
 
   try {
     // Gate every import through the shared limiter so the combined request
     // rate across all concurrent collections doesn't overwhelm the shared
     // Typesense cluster (which also serves live search). No-op when disabled.
     await limiter.take();
+    startedAt = Date.now();
 
     // Typesense bulk import returns per-doc results — a 200 on the request as
     // a whole still has individual `success` booleans per doc.
@@ -152,6 +154,12 @@ export async function importBatch(
     failed += docs.length;
     reportBatchFailure(tag, docs.length, err as TypesenseImportError);
   }
+
+  // The Typesense load balancer's request log records the same request by its
+  // start time, so a slow import can be found there and in the cluster's logs.
+  console.log(
+    `${tag} import of ${docs.length} doc(s) started ${new Date(startedAt).toISOString()}, took ${Date.now() - startedAt}ms`,
+  );
 
   return { imported, failed };
 }

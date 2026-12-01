@@ -71,6 +71,18 @@ variable "cors_domains" {
   }
 }
 
+variable "backend_timeout_seconds" {
+  type        = number
+  default     = 120
+  description = <<-EOT
+    How long the load balancer waits on one request to the Typesense backend before
+    answering 408 (GCP's default is 30). A bulk import usually takes a few seconds, but
+    production has had one stall for 27 seconds, and a cut-off import loses its whole
+    batch. The same limit applies to searches, so a hung search also waits this long
+    before it fails.
+  EOT
+}
+
 variable "typesense_image" {
   type        = string
   description = "Typesense container image (pin a specific version)"
