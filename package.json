@@ -425,7 +425,7 @@
     "expo-doctor": "^1.17.7",
     "fast-glob": "^3.3.3",
     "flat": "^6.0.1",
-    "glob": "^10.4.5",
+    "glob": "^13.0.7",
     "google-spreadsheet": "^4.1.1",
     "husky": "^9.0.11",
     "inquirer": "^9.1.5",
