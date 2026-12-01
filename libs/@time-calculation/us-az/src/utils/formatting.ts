@@ -50,3 +50,18 @@ export const RELEASE_STATUS_LABELS: Record<UsAzReleaseStatus, string> = {
 export function formatReleaseType(release: UsAzEarliestRelease): string {
   return `${release.type}${release.isDpr ? " (DPR)" : ""}`;
 }
+
+/**
+ * The whole days from fromIsoDate to toIsoDate, negative when toIsoDate is
+ * earlier. Counted in UTC so no time zone can shift a day.
+ *
+ * @param fromIsoDate A YYYY-MM-DD string.
+ * @param toIsoDate A YYYY-MM-DD string.
+ */
+export function daysBetween(fromIsoDate: string, toIsoDate: string): number {
+  const utc = (isoDate: string) => {
+    const [year, month, day] = isoDate.split("-").map(Number);
+    return Date.UTC(year, month - 1, day);
+  };
+  return Math.round((utc(toIsoDate) - utc(fromIsoDate)) / 86_400_000);
+}

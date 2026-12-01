@@ -65,9 +65,12 @@ describe("ResidentPage", () => {
     expect(screen.getByText("ADC 100001")).toBeInTheDocument();
     expect(screen.getByText("ASPC-Test · North unit")).toBeInTheDocument();
     expect(screen.getByText("STP · 12/10/2029")).toBeInTheDocument();
-    expect(screen.getByText("Tentative")).toBeInTheDocument();
+    expect(screen.getAllByText("Tentative").length).toBeGreaterThan(0);
     expect(screen.getByText("Medium · risk level 3")).toBeInTheDocument();
     expect(screen.getByText("Not a violator")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Sentence calculation" }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back" })).toHaveAttribute(
       "href",
       "/timeCalculation",

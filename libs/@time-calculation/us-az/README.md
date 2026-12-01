@@ -4,7 +4,8 @@ The Arizona Time Comp pages. The staff app mounts `UsAzTimeCalculationRoutes`
 under the shared `timeCalculation` route when the tenant is `US_AZ`; every
 other tenant gets the shared page in `libs/time-calculation`. The package
 holds the resident list, laid out like the parole docket, and a resident's
-page, laid out like the parole case profile. A row in the list opens the
+page, laid out like the parole case profile, with the info card and the
+sentence calculation table. A row in the list opens the
 resident's page at `/timeCalculation/<pseudonymizedId>`; the URL never
 carries the state's own ID.
 

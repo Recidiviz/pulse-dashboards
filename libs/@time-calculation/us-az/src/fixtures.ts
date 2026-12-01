@@ -19,6 +19,7 @@ import {
   UsAzResidentDetail,
   UsAzResidentSearchResponse,
   UsAzResidentSummary,
+  UsAzSentenceCalculation,
 } from "./types";
 
 /** Synthetic residents for tests. Every value is invented. */
@@ -63,6 +64,60 @@ export const searchResponseFixture: UsAzResidentSearchResponse = {
   lastSyncedDate: "2026-11-12",
 };
 
+/** A calculation whose every date matches ACIS, on the standard track. */
+export const calculationFixture: UsAzSentenceCalculation = {
+  calculatedAsOf: "2026-11-12",
+  acisSyncedDate: "2026-11-12",
+  isDprApplied: false,
+  dates: [
+    {
+      key: "STP",
+      label: "Standard transition (STP)",
+      derivation: "CSBD − 90 days",
+      status: "TENTATIVE",
+      date: "2029-12-10",
+      standardDate: null,
+      acisDate: "2029-12-10",
+    },
+    {
+      key: "CSBD",
+      label: "Community supervision begin (CSBD)",
+      derivation: "ERCD − 77 days",
+      status: "ELIGIBLE",
+      date: "2030-03-10",
+      standardDate: null,
+      acisDate: "2030-03-10",
+    },
+    {
+      key: "ERCD",
+      label: "Earned release credit (ERCD)",
+      derivation: "SED − net release credits",
+      status: "CALCULATED",
+      date: "2030-05-26",
+      standardDate: null,
+      acisDate: "2030-05-26",
+    },
+    {
+      key: "CSED",
+      label: "Community supervision end (CSED)",
+      derivation: "ERCD + 209 days community supervision term",
+      status: "CALCULATED",
+      date: "2030-12-21",
+      standardDate: null,
+      acisDate: "2030-12-21",
+    },
+    {
+      key: "SED",
+      label: "Sentence expiration (SED)",
+      derivation: "100% of sentence",
+      status: "CALCULATED",
+      date: "2030-12-20",
+      standardDate: null,
+      acisDate: "2030-12-20",
+    },
+  ],
+};
+
 export const residentDetailFixture: UsAzResidentDetail = {
   ...residentSummaryFixture,
   custody: "Medium",
@@ -72,4 +127,5 @@ export const residentDetailFixture: UsAzResidentDetail = {
   pending: { disciplinary: 0, forfeitures: "None", restorations: "None" },
   releaseAudit: [{ label: "Home plan", value: "Approved" }],
   details: [{ label: "Admission date", value: "12/02/2022" }],
+  calculation: calculationFixture,
 };

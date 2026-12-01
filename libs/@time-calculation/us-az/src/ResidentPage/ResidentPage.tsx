@@ -32,13 +32,14 @@ import {
 } from "./caseProfileStyles";
 import { ResidentPresenter } from "./ResidentPresenter";
 import { ResidentSidebar } from "./ResidentSidebar";
+import { SentenceCalculationSection } from "./SentenceCalculationSection";
 
 type Props = { host: TimeCalculationHost };
 
 /**
  * One resident's page, laid out like the parole case profile: a back link to
- * the list, the resident info card in a sidebar, and a main column for the
- * sentence calculation, which has nothing to show yet.
+ * the list, the resident info card in a sidebar, and the sentence calculation
+ * in the main column.
  */
 export const ResidentPage = observer(function ResidentPage(_props: Props) {
   const { pseudonymizedId = "" } = useParams();
@@ -70,9 +71,7 @@ export const ResidentPage = observer(function ResidentPage(_props: Props) {
             <ResidentSidebar resident={resident} />
           </SidebarColumn>
           <MainColumn>
-            <Message>
-              Sentence calculation details are not available yet.
-            </Message>
+            <SentenceCalculationSection resident={resident} />
           </MainColumn>
         </CaseProfileLayout>
       )}

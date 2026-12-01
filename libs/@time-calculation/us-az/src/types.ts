@@ -56,7 +56,12 @@ export type UsAzCalculationStatus =
 
 export type UsAzFullName = { givenNames: string; surname: string };
 
-/** A resident's earliest possible release and how firm it is. */
+/**
+ * The release the module picks as the resident's earliest from the
+ * calculation's dates. Its date equals that row's date; the module is the
+ * source of truth for which row that is. It adds the DPR label, the tentative
+ * note, and how firm the release is, which the rows do not carry.
+ */
 export type UsAzEarliestRelease = {
   type: UsAzDateKey;
   isDpr: boolean;
@@ -97,7 +102,40 @@ export type UsAzPendingItems = {
   restorations: string;
 };
 
-/** A resident as the resident page shows them: the summary plus the info card's fields. */
+/** One release date in the sentence calculation table. */
+export type UsAzCalculatedDate = {
+  key: UsAzDateKey;
+  label: string;
+  /** How the date is derived, as shown under the label, such as "CSBD − 90 days". */
+  derivation: string;
+  status: UsAzReleaseStatus;
+  /** Our date as an ISO date, or null when the date does not apply. */
+  date: string | null;
+  /**
+   * The standard track's ISO date when the drug possession release track
+   * applies and date holds the DPR date; otherwise null.
+   */
+  standardDate: string | null;
+  /**
+   * ACIS's ISO date for the track that applies, the DPR date when DPR
+   * applies, or null when ACIS has none to compare.
+   */
+  acisDate: string | null;
+};
+
+/** The sentence calculation section: the release dates and when they were computed. */
+export type UsAzSentenceCalculation = {
+  /** The ISO date the dates were last calculated. */
+  calculatedAsOf: string;
+  /** The ISO date the resident's record was last synced from ACIS. */
+  acisSyncedDate: string;
+  /** Whether the drug possession release track applies, which adds the DPR column. */
+  isDprApplied: boolean;
+  /** The dates, in the order the table lists them. */
+  dates: UsAzCalculatedDate[];
+};
+
+/** A resident as the resident page shows them: the summary plus the page's sections. */
 export type UsAzResidentDetail = UsAzResidentSummary & {
   custody: string;
   internalRiskLevel: string;
@@ -110,6 +148,7 @@ export type UsAzResidentDetail = UsAzResidentSummary & {
   releaseAudit: UsAzLabeledValue[];
   /** Further resident facts, in the order the info card lists them. */
   details: UsAzLabeledValue[];
+  calculation: UsAzSentenceCalculation;
 };
 
 export type UsAzResidentSearchResponse = {
