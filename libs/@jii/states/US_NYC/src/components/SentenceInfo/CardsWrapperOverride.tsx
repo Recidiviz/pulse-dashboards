@@ -18,7 +18,7 @@
 import { rem } from "polished";
 import styled from "styled-components";
 
-import { CopyWrapper } from "~@jii/common-ui";
+import { AnnouncementBanner, CopyWrapper } from "~@jii/common-ui";
 import {
   defaultComponents,
   SentenceDatesComponents,
@@ -33,6 +33,8 @@ const HiddenSubHeading = styled(CopyWrapper)`
 
 /**
  * Adds a sub-heading above the cards: an explanation of the hidden sentence dates
+ * while they are hidden, or a banner reminding the resident that the projected discharge
+ * date can move while they are shown.
  */
 export const CardsWrapperOverride: SentenceDatesComponents["CardsWrapper"] = (
   props,
@@ -45,7 +47,11 @@ export const CardsWrapperOverride: SentenceDatesComponents["CardsWrapper"] = (
         <HiddenSubHeading>
           {t(($) => $.sentenceInfo.hiddenSubHeading)}
         </HiddenSubHeading>
-      ) : null}
+      ) : (
+        <AnnouncementBanner
+          message={t(($) => $.sentenceInfo.visibleSubHeading)}
+        />
+      )}
       <defaultComponents.CardsWrapper {...props} />
     </>
   );

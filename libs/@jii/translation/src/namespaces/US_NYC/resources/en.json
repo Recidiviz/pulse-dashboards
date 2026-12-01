@@ -3,7 +3,7 @@
     "dates": {
       "projectedDischargeDate": {
         "label": "Projected Discharge Date",
-        "description": "This is the estimated date you are expected to be released. This date counts the good time credit you have now, so the date can move if your good time changes. The exact date of release may be impacted by holidays and weekends. If the date doesn't match what you expect, check with your attorney or social services to confirm the date."
+        "description": "This is the estimated date you are expected to be released. This date counts the good time credit you have now, so the date can move if your good time changes. The exact date of release may be impacted by holidays and weekends. This date may change if you have open court cases, warrants, or are transferred to state prison. If the date doesn't match what you expect, check with your attorney or social services to confirm the date."
       },
       "sentencedDate": {
         "label": "Sentenced Date",
@@ -26,7 +26,8 @@
     "noDatesBanner": "Your court date or sentence date information is not available right now. This data updates each day based on information in the NYC DOC system. If you think something is missing, ask your attorney or counselor to confirm your dates."
   },
   "sentenceInfo": {
-    "hiddenSubHeading": "Your projected discharge date and sentenced date are hidden so they don't show on your screen until you choose to see them. Use the switch below to show them."
+    "hiddenSubHeading": "Your projected discharge date and sentenced date are hidden so they don't show on your screen until you choose to see them. Use the switch below to show them.",
+    "visibleSubHeading": "NOTE: Your Projected Discharge Date may change if you have open court cases, outstanding warrants, or are awaiting transfer to state prison."
   },
   "scheduledCourtDates": {
     "dates": {},
