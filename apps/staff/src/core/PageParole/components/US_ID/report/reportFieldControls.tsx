@@ -20,7 +20,13 @@ import { rem } from "polished";
 import { forwardRef } from "react";
 import styled, { css } from "styled-components";
 
-import { DropdownMenu, DropdownToggle, Icon, palette } from "~design-system";
+import {
+  Button,
+  DropdownMenu,
+  DropdownToggle,
+  Icon,
+  palette,
+} from "~design-system";
 
 // Controls that more than one report field input uses, so the fields look
 // and behave alike.
@@ -138,3 +144,106 @@ export const ReportDropdownMenu = styled(DropdownMenu).attrs({
   max-height: ${rem(240)};
   overflow-y: auto;
 `;
+
+/**
+ * A report row list's text button, such as Save or Cancel. The design-system
+ * pill is roomier than the design draws these.
+ */
+export const ReportCompactButton = styled(Button)`
+  && {
+    min-width: 0;
+    min-height: ${rem(32)};
+    padding: ${rem(6)} ${rem(spacing.md)};
+  }
+`;
+
+const AddButtonContent = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: ${rem(spacing.sm)};
+`;
+
+// The design's Add button has a thin plus, which the design-system icons
+// don't include.
+function PlusIcon() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden>
+      <path
+        d="M6 1v10M1 6h10"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+/**
+ * The button below a list of report rows that adds a row, such as "Add
+ * Additional Programming".
+ *
+ * @param label - The button's text.
+ * @param onClick - Adds the row.
+ * @param disabled - Whether the button is disabled, such as while a new row
+ *   is open.
+ */
+export function ReportAddButton({
+  label,
+  onClick,
+  disabled = false,
+}: {
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <ReportCompactButton kind="secondary" onClick={onClick} disabled={disabled}>
+      <AddButtonContent>
+        <PlusIcon />
+        {label}
+      </AddButtonContent>
+    </ReportCompactButton>
+  );
+}
+
+/** A small icon button at the end of a report row, such as Edit or Remove. */
+export const ReportIconButton = styled.button.attrs({ type: "button" })`
+  display: inline-flex;
+  padding: ${rem(spacing.xs)};
+  border: none;
+  border-radius: ${rem(4)};
+  background: transparent;
+  color: ${palette.pine4};
+  cursor: pointer;
+
+  &:hover {
+    color: ${palette.pine2};
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${palette.signal.links};
+  }
+`;
+
+/**
+ * The button at the end of a report row that removes it.
+ *
+ * @param label - Names the button for screen readers, such as "Remove Past
+ *   Action".
+ * @param onClick - Removes the row.
+ */
+export function ReportRemoveRowButton({
+  label,
+  onClick,
+}: {
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <ReportIconButton aria-label={label} onClick={onClick}>
+      {/* The Minus glyph is half as wide as its box, so it needs a taller box
+          to match the edit icon's width. */}
+      <Icon kind="Minus" width={9} height={18} color="currentColor" />
+    </ReportIconButton>
+  );
+}

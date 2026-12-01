@@ -20,13 +20,19 @@ import { rem } from "polished";
 import { Fragment, ReactNode, useEffect, useRef, useState } from "react";
 import styled from "styled-components";
 
-import { Button, Icon, palette } from "~design-system";
+import { Icon, palette } from "~design-system";
 
 import { ParoleBoardReportMode } from "../../../../../ParoleStore/presenters/ParoleBoardReportPresenter";
 import { newPhiRowId } from "../../../../../ParoleStore/report/newPhiRowId";
 import { ResolvedRow } from "../../../../../ParoleStore/report/resolveSection";
 import { EmptyState } from "../../shared";
 import { MISSING_VALUE_TEXT } from "./constants";
+import {
+  ReportAddButton,
+  ReportCompactButton,
+  ReportIconButton,
+  ReportRemoveRowButton,
+} from "./reportFieldControls";
 import { ReportRowColumn } from "./reportRowColumn";
 import { ReportRowModal, SAVE_FAILED_MESSAGE } from "./ReportRowModal";
 import {
@@ -95,58 +101,10 @@ const NewRowButtonsCell = styled(ActionsCell)`
   padding-top: 0;
 `;
 
-// The design-system pill is roomier than the design draws the list's buttons.
-const CompactButton = styled(Button)`
-  && {
-    min-width: 0;
-    min-height: ${rem(32)};
-    padding: ${rem(6)} ${rem(spacing.md)};
-  }
-`;
-
-const AddButtonContent = styled.span`
-  display: inline-flex;
-  align-items: center;
-  gap: ${rem(spacing.sm)};
-`;
-
-// The design's Add button has a thin plus, which the design-system icons
-// don't include.
-function PlusIcon() {
-  return (
-    <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden>
-      <path
-        d="M6 1v10M1 6h10"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
 const Actions = styled.div`
   display: inline-flex;
   align-items: center;
   gap: ${rem(spacing.sm)};
-`;
-
-const IconButton = styled.button.attrs({ type: "button" })`
-  display: inline-flex;
-  padding: ${rem(spacing.xs)};
-  border: none;
-  border-radius: ${rem(4)};
-  background: transparent;
-  color: ${palette.pine4};
-  cursor: pointer;
-
-  &:hover {
-    color: ${palette.pine2};
-  }
-
-  &:focus-visible {
-    outline: 2px solid ${palette.signal.links};
-  }
 `;
 
 const ErrorText = styled.div`
@@ -352,25 +310,16 @@ export function ReportRowList<Fields>({
                 {editable && (
                   <ActionsCell>
                     <Actions>
-                      <IconButton
+                      <ReportIconButton
                         aria-label={`Edit ${itemName}`}
                         onClick={() => setEditingRowId(row.id)}
                       >
                         <Icon kind="Edit" size={12} color="currentColor" />
-                      </IconButton>
-                      <IconButton
-                        aria-label={`Remove ${itemName}`}
+                      </ReportIconButton>
+                      <ReportRemoveRowButton
+                        label={`Remove ${itemName}`}
                         onClick={() => remove(row.id, () => onRemove(row))}
-                      >
-                        {/* The Minus glyph is half as wide as its box, so it
-                            needs a taller box to match the edit icon's width. */}
-                        <Icon
-                          kind="Minus"
-                          width={9}
-                          height={18}
-                          color="currentColor"
-                        />
-                      </IconButton>
+                      />
                     </Actions>
                   </ActionsCell>
                 )}
@@ -407,14 +356,14 @@ export function ReportRowList<Fields>({
                 <tr>
                   <NewRowButtonsCell colSpan={columns.length + 1}>
                     <Actions>
-                      <CompactButton
+                      <ReportCompactButton
                         kind="borderless"
                         onClick={() => setNewRow(undefined)}
                         disabled={newRow.saving}
                       >
                         Cancel
-                      </CompactButton>
-                      <CompactButton
+                      </ReportCompactButton>
+                      <ReportCompactButton
                         onClick={() => saveNewRow(newRow)}
                         disabled={
                           newRow.saving ||
@@ -422,7 +371,7 @@ export function ReportRowList<Fields>({
                         }
                       >
                         Save
-                      </CompactButton>
+                      </ReportCompactButton>
                     </Actions>
                     {newRow.failed && (
                       <ErrorText role="alert">{SAVE_FAILED_MESSAGE}</ErrorText>
@@ -435,12 +384,11 @@ export function ReportRowList<Fields>({
         </Table>
       )}
       {editable && (
-        <CompactButton kind="secondary" onClick={addRow} disabled={!!newRow}>
-          <AddButtonContent>
-            <PlusIcon />
-            {addLabel}
-          </AddButtonContent>
-        </CompactButton>
+        <ReportAddButton
+          label={addLabel}
+          onClick={addRow}
+          disabled={!!newRow}
+        />
       )}
       {editable && editingRow && (
         <ReportRowModal

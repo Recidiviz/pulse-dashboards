@@ -15,12 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { spacing, typography } from "@recidiviz/design-system";
-import { rem } from "polished";
-import styled from "styled-components";
-
-import { palette, TooltipTrigger } from "~design-system";
-
 import { ParoleBoardReportMode } from "../../../../ParoleStore/presenters/ParoleBoardReportPresenter";
 import { ResolvedField } from "../../../../ParoleStore/report/resolveSection";
 import {
@@ -28,60 +22,10 @@ import {
   ParoleSmallFactValue,
 } from "../ParoleCaseProfileStyles";
 import { formatDateLong } from "../shared";
-import {
-  AUTOSAVE_FAILED_MESSAGE,
-  MISSING_VALUE_TEXT,
-} from "./report/constants";
-import { ReportDateInput } from "./report/ReportDateInput";
-import { reportLinkButtonStyles } from "./report/reportFieldControls";
-import { usePickedOption } from "./report/usePickedOption";
+import { MISSING_VALUE_TEXT } from "./report/constants";
+import { ReportDateCell } from "./report/ReportEditableCells";
 
 const LABEL = "Sentencing Date";
-
-const EditedRow = styled.div`
-  display: flex;
-  align-items: center;
-  gap: ${rem(spacing.sm)};
-`;
-
-// Focusable, so keyboard users can open the tooltip that says what changed.
-const EditedMarker = styled.button.attrs({ type: "button" })`
-  ${typography.Sans12}
-  padding: ${rem(2)} ${rem(spacing.xs)};
-  border: 1px solid ${palette.slate20};
-  border-radius: ${rem(4)};
-  background: ${palette.white};
-  color: ${palette.slate70};
-  cursor: default;
-
-  &:focus-visible {
-    outline: 2px solid ${palette.signal.links};
-    outline-offset: 2px;
-  }
-`;
-
-const RevertButton = styled.button.attrs({ type: "button" })`
-  ${reportLinkButtonStyles}
-  ${typography.Sans12}
-`;
-
-const ErrorText = styled.div`
-  ${typography.Sans12}
-  color: ${palette.signal.error};
-`;
-
-/**
- * Says who corrected the date, when, and what Atlas has now, for the Edited
- * marker's tooltip. Reports store the editor's email, not their name.
- */
-function editedDescription(field: ResolvedField<string>): string {
-  const editor = field.editedBy ? ` by ${field.editedBy}` : "";
-  const when = field.editedAt ? ` on ${formatDateLong(field.editedAt)}` : "";
-  const atlas = field.atlasValue
-    ? formatDateLong(field.atlasValue)
-    : "no sentencing date";
-  return `Changed${editor}${when}. Atlas shows ${atlas}.`;
-}
 
 /**
  * An instant offense's Sentencing Date fact in the PHI report. It shows Atlas's
@@ -91,7 +35,9 @@ function editedDescription(field: ResolvedField<string>): string {
  * the date is different from reverting it: a cleared date stays empty, while
  * a reverted one shows Atlas's date again.
  *
- * In read mode it shows the date as plain text, with no marker or actions.
+ * Edit mode is a ReportDateCell, so the date and the marker work the way they
+ * do in the report's tables. In read mode it shows the date as plain text,
+ * with no marker or actions.
  *
  * @param mode - EDIT or READ.
  * @param field - The offense's resolved sentencing date.
@@ -109,12 +55,6 @@ export function UsIdSentencingDate({
   onSave: (value: string | null) => Promise<void>;
   onRevert: () => Promise<void>;
 }) {
-  // Null is a value here: a cleared date.
-  const { shown, pick, saveFailed } = usePickedOption<string | null>({
-    value: field.value,
-    onSave,
-  });
-
   if (mode === "READ") {
     return (
       <>
@@ -126,34 +66,21 @@ export function UsIdSentencingDate({
     );
   }
 
-  // Hidden while a different value saves, such as a revert showing Atlas's.
-  const isEdited = field.source === "PHI" && shown === field.value;
-  const description = editedDescription(field);
-
   return (
     <>
       <ParoleFactLabel>{LABEL}</ParoleFactLabel>
-      <ReportDateInput
-        value={shown}
+      <ReportDateCell
+        field={field}
         label={LABEL}
+        onSave={onSave}
+        onRevert={onRevert}
+        // An instant offense always comes from Atlas.
+        marksEdits
+        describeAtlas={(date) =>
+          date ? formatDateLong(date) : "no sentencing date"
+        }
         dateFormat="MMMM d, yyyy"
-        onChange={(value) => pick(value)}
       />
-      {isEdited && (
-        <EditedRow>
-          <TooltipTrigger contents={description} maxWidth={260}>
-            <EditedMarker aria-label={`Edited. ${description}`}>
-              Edited
-            </EditedMarker>
-          </TooltipTrigger>
-          <RevertButton onClick={() => pick(field.atlasValue, onRevert)}>
-            Revert to Atlas
-          </RevertButton>
-        </EditedRow>
-      )}
-      {saveFailed && (
-        <ErrorText role="alert">{AUTOSAVE_FAILED_MESSAGE}</ErrorText>
-      )}
     </>
   );
 }
