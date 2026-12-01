@@ -1450,6 +1450,50 @@ describe("ParoleAPIClient", () => {
       ]);
     });
 
+    it("carries whether each program is required before release, and leaves it unset when the profile doesn't say", async () => {
+      vi.spyOn(rootStore.firestoreStore, "getResident").mockResolvedValue(
+        buildUsIdResident({
+          metadata: {
+            stateCode: "US_ID",
+            crcFacilities: [],
+          },
+        }),
+      );
+      stubProfile(rootStore, {
+        demographics: {},
+        programs: [
+          {
+            programName: "Anger Management",
+            programStatus: "IN_PROGRESS",
+            programIsRequiredForRelease: true,
+          },
+          {
+            programName: "Welding",
+            programStatus: "PENDING",
+            programIsRequiredForRelease: false,
+          },
+          {
+            programName: "GED Preparation",
+            programStatus: "PENDING",
+            programIsRequiredForRelease: null,
+          },
+        ],
+      });
+
+      const result = await client.caseDetail("RES999");
+
+      expect(
+        result.docPrograms.map(({ name, requiredForRelease }) => ({
+          name,
+          requiredForRelease,
+        })),
+      ).toEqual([
+        { name: "Anger Management", requiredForRelease: true },
+        { name: "Welding", requiredForRelease: false },
+        { name: "GED Preparation", requiredForRelease: undefined },
+      ]);
+    });
+
     it("maps edovoPrograms, dropping a WITHDRAWN entry since PAROLE_EDOVO_STATUS has no bucket for it", async () => {
       vi.spyOn(rootStore.firestoreStore, "getResident").mockResolvedValue(
         buildUsIdResident({

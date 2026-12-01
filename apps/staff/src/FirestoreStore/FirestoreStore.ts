@@ -927,21 +927,25 @@ export default class FirestoreStore {
     ]);
   }
 
-  /** Reverts a field on one row to its Atlas value by deleting the PHI's. */
+  /**
+   * Reverts fields on one row to their Atlas values by deleting the PHI's, in
+   * one write.
+   */
   async revertParoleBoardReportRowValue<
     Section extends ParoleBoardReportSectionKey,
   >(
     report: ParoleBoardReportRef,
     section: Section,
     rowId: string,
-    field: ParoleBoardReportRowFieldName<Section>,
+    ...fields: Array<ParoleBoardReportRowFieldName<Section>>
   ): Promise<void> {
-    return this.updateParoleBoardReport(report, [
-      [
+    return this.updateParoleBoardReport(
+      report,
+      fields.map((field): [FieldPath, unknown] => [
         new FieldPath("sections", section, "rows", rowId, "fields", field),
         deleteField(),
-      ],
-    ]);
+      ]),
+    );
   }
 
   /**

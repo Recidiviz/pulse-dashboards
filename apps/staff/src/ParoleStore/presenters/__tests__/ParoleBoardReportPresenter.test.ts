@@ -578,6 +578,30 @@ describe("editReport", () => {
     );
   });
 
+  test("revertRowValue reverts several fields in one write", async () => {
+    givenReportsForResident({
+      stateCode: "US_ID",
+      activeReportId: "report_1",
+      latestReport: null,
+    });
+    givenReport("report_1", makeReport("IN_PROGRESS"));
+    const presenter = makePresenter();
+    await presenter.hydrate();
+
+    await presenter.revertRowValue("programming", "900204", "date", "status");
+
+    expect(
+      firestoreStore.revertParoleBoardReportRowValue,
+    ).toHaveBeenCalledTimes(1);
+    expect(firestoreStore.revertParoleBoardReportRowValue).toHaveBeenCalledWith(
+      { recordId: RECORD_ID, reportId: "report_1" },
+      "programming",
+      "900204",
+      "date",
+      "status",
+    );
+  });
+
   test("revertRowValue refuses a report the profile shows read-only", async () => {
     givenReportsForResident({
       stateCode: "US_ID",

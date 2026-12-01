@@ -19,7 +19,12 @@ import { Timestamp } from "firebase/firestore";
 
 import { OffenseInformationInput } from "~datatypes";
 
-import { byDate, resolveSection, SectionConfig } from "../resolveSection";
+import {
+  byDate,
+  byDateNewestFirst,
+  resolveSection,
+  SectionConfig,
+} from "../resolveSection";
 
 // A stand-in for the Offense Information section's Atlas data, so the
 // Section 1 scenarios in the PHI report design doc can be tested without the
@@ -505,6 +510,63 @@ describe("resolveSection", () => {
     });
   });
 
+  it("gives each Atlas reader the PHI's entries, for a value that follows another field", () => {
+    // A stand-in for Programming, where the date Atlas shows depends on the
+    // status the row shows, which may be the PHI's.
+    type Enrollment = {
+      id: string;
+      status: string;
+      startDate: string;
+      endDate: string;
+    };
+    // The stand-in has no section-level fields.
+    type NoFields = Record<never, never>;
+    const enrollmentConfig: SectionConfig<
+      Enrollment[],
+      Enrollment,
+      NoFields,
+      { status: string; date: string }
+    > = {
+      fields: {},
+      rows: {
+        fromAtlas: (enrollments) => enrollments,
+        id: (enrollment) => enrollment.id,
+        label: (enrollment) => enrollment.id,
+        fields: {
+          status: { fromAtlas: (enrollment) => enrollment.status },
+          date: {
+            fromAtlas: (enrollment, entries) => {
+              const status = entries.status
+                ? entries.status.value
+                : enrollment.status;
+              return status === "DONE"
+                ? enrollment.endDate
+                : enrollment.startDate;
+            },
+          },
+        },
+      },
+    };
+    const enrollment = {
+      id: "1",
+      status: "ENROLLED",
+      startDate: "2026-01-05",
+      endDate: "2026-04-30",
+    };
+
+    const untouched = resolveSection(enrollmentConfig, [enrollment], undefined);
+    const markedDone = resolveSection(enrollmentConfig, [enrollment], {
+      rows: { "1": { source: "ATLAS", fields: { status: phiEdit("DONE") } } },
+    });
+
+    expect(untouched.rows[0].fields.date.value).toBe("2026-01-05");
+    expect(markedDone.rows[0].fields.date).toMatchObject({
+      value: "2026-04-30",
+      source: "ATLAS",
+      atlasValue: "2026-04-30",
+    });
+  });
+
   it("returns no rows for a section without row config", () => {
     expect(
       resolveSection({ fields: { victim: {} } }, {}, undefined).rows,
@@ -541,6 +603,41 @@ describe("byDate", () => {
       "2015",
       "2015 again",
       "2019",
+      "first undated",
+      "second undated",
+    ]);
+  });
+});
+
+describe("byDateNewestFirst", () => {
+  const datedRow = (id: string, date: string | null) => ({
+    id,
+    status: "ADDED_BY_PHI" as const,
+    label: null,
+    fields: {
+      date: {
+        value: date,
+        source: "PHI" as const,
+        atlasValue: null,
+        editedBy: "phi@us_id.gov",
+        editedAt: EDITED_AT,
+      },
+    },
+  });
+
+  it("puts rows newest first and undated rows last, leaving ties in their order", () => {
+    const rows = [
+      datedRow("first undated", null),
+      datedRow("2015", "2015-03-20"),
+      datedRow("2019", "2019-06-01"),
+      datedRow("second undated", null),
+      datedRow("2015 again", "2015-03-20"),
+    ];
+
+    expect(rows.sort(byDateNewestFirst).map((row) => row.id)).toEqual([
+      "2019",
+      "2015",
+      "2015 again",
       "first undated",
       "second undated",
     ]);

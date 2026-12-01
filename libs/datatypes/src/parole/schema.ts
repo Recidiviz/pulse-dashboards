@@ -263,6 +263,9 @@ export const paroleDocProgramSchema = z.object({
   // "REMOVED: DISCIPLINARY". status holds its normalized value. Absent outside
   // US_ID.
   statusRawText: z.string().optional(),
+  // Whether the program is required before release, such as Atlas's
+  // IsRequiredForRelease. Undefined when the profile doesn't say.
+  requiredForRelease: z.boolean().optional(),
 });
 export type ParoleDocProgram = z.infer<typeof paroleDocProgramSchema>;
 

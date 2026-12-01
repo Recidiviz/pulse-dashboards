@@ -401,6 +401,25 @@ describe("FirestoreStore PHI report methods", () => {
       ).toBe("delete-field");
     });
 
+    test("reverts several of a row's fields in one write", async () => {
+      await store.revertParoleBoardReportRowValue(
+        REPORT,
+        "programming",
+        "900204",
+        "date",
+        "status",
+      );
+
+      expect(updateDoc).toHaveBeenCalledTimes(1);
+      const { fields } = updatedFields();
+      expect(fields["sections.programming.rows.900204.fields.date"]).toBe(
+        "delete-field",
+      );
+      expect(fields["sections.programming.rows.900204.fields.status"]).toBe(
+        "delete-field",
+      );
+    });
+
     test("deletes all of the PHI's input for a row", async () => {
       await store.deleteParoleBoardReportRow(
         REPORT,

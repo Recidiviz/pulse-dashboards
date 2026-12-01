@@ -369,27 +369,28 @@ export class ParoleBoardReportPresenter implements Hydratable {
   }
 
   /**
-   * Reverts a correctable field on one row, such as an instant offense's
-   * sentencing date, to its Atlas value by deleting the PHI's. Unlike saving
-   * null, which records that the PHI cleared the field, this shows Atlas's
-   * value again.
+   * Reverts correctable fields on one row, such as an instant offense's
+   * sentencing date, to their Atlas values by deleting the PHI's, in one
+   * write. Unlike saving null, which records that the PHI cleared a field,
+   * this shows Atlas's value again.
    *
    * @param section - The section's key in the report, such as
    *   "offenseInformation".
    * @param rowId - The row's Atlas id.
-   * @param field - The field's name within the row.
+   * @param fields - The fields' names within the row. Most reverts name one,
+   *   but reverting a program's date can take the status saved with it too.
    */
   revertRowValue<Section extends ParoleBoardReportSectionKey>(
     section: Section,
     rowId: string,
-    field: ParoleBoardReportRowFieldName<Section>,
+    ...fields: Array<ParoleBoardReportRowFieldName<Section>>
   ): Promise<void> {
     return this.editReport((report) =>
       this.firestoreStore.revertParoleBoardReportRowValue(
         report,
         section,
         rowId,
-        field,
+        ...fields,
       ),
     );
   }

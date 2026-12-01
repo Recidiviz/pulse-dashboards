@@ -795,6 +795,7 @@ export class ParoleAPIClient implements ParoleAPI {
           enrollmentType: enrollmentTypeForProgram(program),
           externalId: program.programExternalId,
           statusRawText: program.programStatusRawText,
+          requiredForRelease: program.programIsRequiredForRelease,
         },
       ];
     });

@@ -395,6 +395,18 @@ describe("formatStrings", () => {
     });
   });
 
+  describe("formatISODateString", () => {
+    it("formats an ISO date as a short date by default", () => {
+      expect(utils.formatISODateString("2024-06-12")).toBe("6/12/24");
+    });
+
+    it("formats an ISO date with a pattern, on the same day", () => {
+      expect(utils.formatISODateString("2024-06-12", "MM/dd/yyyy")).toBe(
+        "06/12/2024",
+      );
+    });
+  });
+
   describe("formatWorkflowsDateString", () => {
     beforeEach(() => {
       // the test setup configures UTC by default, which would mask a date-only

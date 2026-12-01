@@ -205,8 +205,16 @@ function formatPercent(
   return `${numeral(percent).format("0")}%`;
 }
 
-function formatISODateString(date: string): string {
-  return format(parseISO(date), "M/d/yy");
+/**
+ * Formats an ISO date string, such as "2024-06-12", as "6/12/24", or with
+ * another date-fns pattern. A date without a time is read as local midnight,
+ * so it formats as the same day.
+ *
+ * @param date - The ISO date string.
+ * @param pattern - The date-fns pattern, such as "MM/dd/yyyy".
+ */
+function formatISODateString(date: string, pattern = "M/d/yy"): string {
+  return format(parseISO(date), pattern);
 }
 
 function formatDateToISO(date: Date, pattern = "yyyy-MM-dd"): string {

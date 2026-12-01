@@ -47,10 +47,20 @@ export type SectionInput<SectionFields, RowFields> = {
   rows?: Record<string, RowEntryInput<RowFields>>;
 };
 
-type FieldConfig<Atlas, Value> = {
+type FieldEntries<Fields> = {
+  [Name in keyof Fields]?: PhiValueInput<Fields[Name]>;
+};
+
+type FieldConfig<Atlas, Value, Fields> = {
   // Reads the field's current value from Atlas. Omit it for a field Atlas
-  // doesn't have.
-  fromAtlas?: (atlas: Atlas) => Value | null | undefined;
+  // doesn't have. It also receives the PHI's entries for the section's
+  // fields, or for the row's on a row field, for a value that depends on
+  // another field the PHI may have changed, such as a program's date, which
+  // follows the status the row shows.
+  fromAtlas?: (
+    atlas: Atlas,
+    entries: FieldEntries<Fields>,
+  ) => Value | null | undefined;
 };
 
 type AtlasRowsConfig<AtlasSection, AtlasRow> = {
@@ -94,12 +104,17 @@ export type SectionConfig<AtlasSection, AtlasRow, SectionFields, RowFields> = {
   fields: {
     [Name in keyof SectionFields]: FieldConfig<
       AtlasSection,
-      SectionFields[Name]
+      SectionFields[Name],
+      SectionFields
     >;
   };
   rows?: (AtlasRowsConfig<AtlasSection, AtlasRow> | NoAtlasRows) & {
     fields: {
-      [Name in keyof RowFields]: FieldConfig<AtlasRow, RowFields[Name]>;
+      [Name in keyof RowFields]: FieldConfig<
+        AtlasRow,
+        RowFields[Name],
+        RowFields
+      >;
     };
     // Orders the resolved rows, as a sort comparator. Rows it ranks equal
     // keep the order resolveSection gives them without one.
@@ -140,24 +155,21 @@ export type ResolvedSection<SectionFields, RowFields> = {
 };
 
 type FieldConfigs<Atlas, Fields> = {
-  [Name in keyof Fields]: FieldConfig<Atlas, Fields[Name]>;
-};
-
-type FieldEntries<Fields> = {
-  [Name in keyof Fields]?: PhiValueInput<Fields[Name]>;
+  [Name in keyof Fields]: FieldConfig<Atlas, Fields[Name], Fields>;
 };
 
 function toDate(timestamp: ReportTimestamp): Date {
   return timestamp instanceof Date ? timestamp : timestamp.toDate();
 }
 
-function resolveField<Atlas, Value>(
-  config: FieldConfig<Atlas, Value>,
+function resolveField<Atlas, Value, Fields>(
+  config: FieldConfig<Atlas, Value, Fields>,
   atlas: Atlas | undefined,
+  entries: FieldEntries<Fields>,
   entry: PhiValueInput<Value> | undefined,
 ): ResolvedField<Value> {
   const atlasValue =
-    atlas === undefined ? null : config.fromAtlas?.(atlas) ?? null;
+    atlas === undefined ? null : config.fromAtlas?.(atlas, entries) ?? null;
   if (!entry) {
     return {
       value: atlasValue,
@@ -182,10 +194,11 @@ function resolveFields<Atlas, Fields>(
   entries: FieldEntries<Fields> | undefined,
 ): { [Name in keyof Fields]: ResolvedField<Fields[Name]> } {
   const names = Object.keys(configs) as Array<keyof Fields>;
+  const allEntries: FieldEntries<Fields> = entries ?? {};
   return Object.fromEntries(
     names.map((name) => [
       name,
-      resolveField(configs[name], atlas, entries?.[name]),
+      resolveField(configs[name], atlas, allEntries, allEntries[name]),
     ]),
   ) as { [Name in keyof Fields]: ResolvedField<Fields[Name]> };
 }
@@ -336,4 +349,16 @@ export function byDate(a: DatedRow, b: DatedRow): number {
   if (aDate === null) return 1;
   if (bDate === null) return -1;
   return aDate < bDate ? -1 : 1;
+}
+
+/**
+ * Orders rows newest date first, with undated rows last, for a section
+ * config's rows.compare. Like byDate, it compares dates as strings, and rows
+ * it ranks equal keep the order resolveSection gives them.
+ */
+export function byDateNewestFirst(a: DatedRow, b: DatedRow): number {
+  const aDate = a.fields.date.value;
+  const bDate = b.fields.date.value;
+  if (aDate === null || bDate === null) return byDate(a, b);
+  return byDate(b, a);
 }

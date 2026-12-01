@@ -861,6 +861,7 @@ function buildAndersonCaseProfile(
         // keys its Programming rows on.
         externalId: "900201",
         statusRawText: "COMPLETE",
+        requiredForRelease: true,
       },
       {
         name: "Substance Abuse Treatment",
@@ -883,6 +884,7 @@ function buildAndersonCaseProfile(
         status: "IN_PROGRESS",
         externalId: "900203",
         statusRawText: "ENROLLED",
+        requiredForRelease: true,
       },
       {
         // Waitlisted, so it has a referral but never started -- the case the
@@ -906,6 +908,7 @@ function buildAndersonCaseProfile(
         status: "DISCHARGED_UNSUCCESSFUL",
         externalId: "900205",
         statusRawText: "REMOVED: NON-COMPLIANCE",
+        requiredForRelease: false,
       },
     ],
     edovoPrograms: [
