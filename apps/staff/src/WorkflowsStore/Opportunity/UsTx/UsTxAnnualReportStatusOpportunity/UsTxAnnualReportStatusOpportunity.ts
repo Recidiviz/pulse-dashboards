@@ -35,6 +35,8 @@ export class UsTxAnnualReportStatusOpportunity extends OpportunityBase<
   UsTxAnnualReportStatusRecord["output"],
   OpportunityUpdateWithForm<UsTxAnnualReportStatusDraftData>
 > {
+  readonly hideUnknownCaseNoteDates = true;
+
   form: UsTxAnnualReportStatusForm;
 
   constructor(client: Client, record: DocumentData) {

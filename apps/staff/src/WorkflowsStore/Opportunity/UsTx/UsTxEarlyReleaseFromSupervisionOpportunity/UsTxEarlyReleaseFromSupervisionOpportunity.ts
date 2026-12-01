@@ -35,6 +35,8 @@ export class UsTxEarlyReleaseFromSupervisionOpportunity extends OpportunityBase<
   UsTxEarlyReleaseFromSupervisionRecord["output"],
   OpportunityUpdateWithForm<UsTxEarlyReleaseFromSupervisionDraftData>
 > {
+  readonly hideUnknownCaseNoteDates = true;
+
   form: UsTxEarlyReleaseFromSupervisionForm;
 
   constructor(client: Client, record: DocumentData) {

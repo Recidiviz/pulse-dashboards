@@ -33,6 +33,8 @@ export abstract class UsTxArsErsV2OpportunityBase<
   ReferralRecord extends DocumentData,
   UpdateRecord extends OpportunityUpdateWithForm<any>,
 > extends OpportunityBase<Client, ReferralRecord, UpdateRecord> {
+  readonly hideUnknownCaseNoteDates = true;
+
   // The record's opportunityId gives each eligibility cycle its own updates
   // document.
   get opportunityId(): string | undefined {
