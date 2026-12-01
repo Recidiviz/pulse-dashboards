@@ -21,7 +21,7 @@ import tsconfigPaths from "vite-tsconfig-paths";
 
 export default defineConfig(() => ({
   root: __dirname,
-  cacheDir: "../../node_modules/.vite/libs/time-calculation",
+  cacheDir: "../../../node_modules/.vite/libs/@time-calculation/common",
 
   plugins: [
     react({
@@ -43,13 +43,15 @@ export default defineConfig(() => ({
     unstubEnvs: true,
     globalSetup: ["src/setupTestsGlobal.ts"],
     setupFiles: ["src/setupTests.ts"],
+    // Without this, `nx test` stays in watch mode and never exits.
+    watch: false,
     globals: true,
 
     environment: "jsdom",
     include: ["src/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}"],
     reporters: ["default"],
     coverage: {
-      reportsDirectory: "../../coverage/libs/time-calculation",
+      reportsDirectory: "../../../coverage/libs/@time-calculation/common",
       provider: "v8",
     },
   },

@@ -17,25 +17,20 @@
 
 import { Route, Routes } from "react-router-dom";
 
-import { residentRelativePath, TimeCalculationHost } from "~time-calculation";
+import { residentRelativePath } from "~@time-calculation/common";
 
 import { ResidentListPage } from "./ResidentListPage/ResidentListPage";
 import { ResidentPage } from "./ResidentPage/ResidentPage";
-
-type Props = { host: TimeCalculationHost };
 
 /**
  * The Arizona Time Comp pages. The staff app mounts this at the feature's root
  * route; the resident list is the index and a resident's page sits beneath it.
  */
-export function UsAzTimeCalculationRoutes({ host }: Props) {
+export function UsAzTimeCalculationRoutes() {
   return (
     <Routes>
-      <Route index element={<ResidentListPage host={host} />} />
-      <Route
-        path={residentRelativePath}
-        element={<ResidentPage host={host} />}
-      />
+      <Route index element={<ResidentListPage />} />
+      <Route path={residentRelativePath} element={<ResidentPage />} />
     </Routes>
   );
 }

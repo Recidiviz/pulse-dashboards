@@ -19,9 +19,9 @@
 
 import { groupBy } from "lodash";
 
+import { timeCalculationRootPath } from "~@time-calculation/common";
 import { SystemId } from "~datatypes";
 import { psiRootPath, sarRootPath } from "~sentencing-client";
-import { timeCalculationRootPath } from "~time-calculation";
 
 export const UNRESTRICTED_PAGES = ["profile", "methodology", ""];
 

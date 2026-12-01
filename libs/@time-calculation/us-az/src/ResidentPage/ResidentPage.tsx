@@ -19,7 +19,7 @@ import { observer } from "mobx-react-lite";
 import { useEffect, useMemo } from "react";
 import { useParams } from "react-router-dom";
 
-import { TIME_CALCULATION_PATHS, TimeCalculationHost } from "~time-calculation";
+import { TIME_CALCULATION_PATHS } from "~@time-calculation/common";
 
 import { createUsAzApiClient } from "../client";
 import {
@@ -34,14 +34,12 @@ import { ResidentPresenter } from "./ResidentPresenter";
 import { ResidentSidebar } from "./ResidentSidebar";
 import { SentenceCalculationSection } from "./SentenceCalculationSection";
 
-type Props = { host: TimeCalculationHost };
-
 /**
  * One resident's page, laid out like the parole case profile: a back link to
  * the list, the resident info card in a sidebar, and the sentence calculation
  * in the main column.
  */
-export const ResidentPage = observer(function ResidentPage(_props: Props) {
+export const ResidentPage = observer(function ResidentPage() {
   const { pseudonymizedId = "" } = useParams();
   const presenter = useMemo(
     () => new ResidentPresenter(createUsAzApiClient(), pseudonymizedId),

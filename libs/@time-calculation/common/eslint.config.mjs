@@ -15,4 +15,10 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-export * from "./TimeCalculationPage";
+// @ts-check
+
+import tseslint from "typescript-eslint";
+
+import baseConfig, { reactConfig } from "../../../eslint.config.mjs";
+
+export default tseslint.config(baseConfig, reactConfig);

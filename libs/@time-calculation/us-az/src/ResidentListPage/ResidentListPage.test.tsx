@@ -20,18 +20,11 @@ import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
 import { MemoryRouter } from "react-router-dom";
 
-import { TimeCalculationHost } from "~time-calculation";
-
 import { createUsAzApiClient } from "../client";
 import { searchResponseFixture } from "../fixtures";
 import { ResidentListPage } from "./ResidentListPage";
 
 vi.mock("../client", () => ({ createUsAzApiClient: vi.fn() }));
-
-const host: TimeCalculationHost = {
-  currentTenantId: "US_AZ",
-  userStore: { getToken: () => Promise.resolve("token") },
-};
 
 function serve(searchResidents: () => Promise<unknown>) {
   vi.mocked(createUsAzApiClient).mockReturnValue({
@@ -42,7 +35,7 @@ function serve(searchResidents: () => Promise<unknown>) {
 function renderPage() {
   return render(
     <MemoryRouter>
-      <ResidentListPage host={host} />
+      <ResidentListPage />
     </MemoryRouter>,
   );
 }

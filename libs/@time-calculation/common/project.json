@@ -1,7 +1,7 @@
 {
-  "name": "time-calculation",
-  "$schema": "../../node_modules/nx/schemas/project-schema.json",
-  "sourceRoot": "libs/time-calculation/src",
+  "name": "@time-calculation/common",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/@time-calculation/common/src",
   "projectType": "library",
   "tags": ["scope:client", "type:feature"],
   "targets": {

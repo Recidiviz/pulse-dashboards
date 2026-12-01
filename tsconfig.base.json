@@ -166,6 +166,9 @@
       "~@sentencing/trpc": ["./libs/@sentencing/trpc/src/index.ts"],
       "~@sentencing/trpc-types": ["./libs/@sentencing/trpc-types/src/index.ts"],
       "~@sentencing/trpc/*": ["./libs/@sentencing/trpc/src/*"],
+      "~@time-calculation/common": [
+        "./libs/@time-calculation/common/src/index.ts"
+      ],
       "~@time-calculation/us-az": [
         "./libs/@time-calculation/us-az/src/index.ts"
       ],
@@ -200,7 +203,6 @@
       "~shared-pathways": ["./libs/shared-pathways/src/index.ts"],
       "~shared-pathways/*": ["./libs/shared-pathways/src/*"],
       "~staff-shared-filters": ["./libs/staff-shared-filters/src/index.ts"],
-      "~time-calculation": ["./libs/time-calculation/src/index.ts"],
       "~trpc-client-utils": ["./libs/trpc-client-utils/src/index.ts"],
       "~twilio-api": ["./libs/twilio-api/src/index.ts"],
       "~ui": ["./libs/ui/src/index.ts"],

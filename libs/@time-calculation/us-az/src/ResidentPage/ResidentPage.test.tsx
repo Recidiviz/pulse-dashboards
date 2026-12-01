@@ -18,18 +18,11 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
-import { TimeCalculationHost } from "~time-calculation";
-
 import { createUsAzApiClient } from "../client";
 import { residentDetailFixture } from "../fixtures";
 import { ResidentPage } from "./ResidentPage";
 
 vi.mock("../client", () => ({ createUsAzApiClient: vi.fn() }));
-
-const host: TimeCalculationHost = {
-  currentTenantId: "US_AZ",
-  userStore: { getToken: () => Promise.resolve("token") },
-};
 
 function serve(getResident: (pseudonymizedId: string) => Promise<unknown>) {
   const client = { getResident: vi.fn(getResident) };
@@ -45,7 +38,7 @@ function renderAt(pseudonymizedId: string) {
       <Routes>
         <Route
           path="/timeCalculation/:pseudonymizedId"
-          element={<ResidentPage host={host} />}
+          element={<ResidentPage />}
         />
       </Routes>
     </MemoryRouter>,

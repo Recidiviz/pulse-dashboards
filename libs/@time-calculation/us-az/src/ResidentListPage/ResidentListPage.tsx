@@ -23,7 +23,6 @@ import {
   HydratorWithoutErrorLogging,
   withPresenterManager,
 } from "~hydration-utils";
-import { TimeCalculationHost } from "~time-calculation";
 import useIsMobile from "~utils/react/useIsMobile";
 
 import { createUsAzApiClient } from "../client";
@@ -40,12 +39,7 @@ import {
   Wrapper,
 } from "./tableStyles";
 
-type Props = { host: TimeCalculationHost };
-
-function usePresenter(
-  // The host is unused until the page reads tenant settings from it.
-  _props: Props,
-) {
+function usePresenter() {
   return useMemo(() => new ResidentListPresenter(createUsAzApiClient()), []);
 }
 
@@ -91,7 +85,9 @@ const PageHydrator: FC<{ children: ReactNode; hydratable: Hydratable }> = ({
  */
 const ManagedComponent = observer(function ResidentListPage({
   presenter,
-}: Props & { presenter: ResidentListPresenter }) {
+}: {
+  presenter: ResidentListPresenter;
+}) {
   const { response } = presenter;
   const { query } = presenter.request;
   if (!response) return null;

@@ -17,7 +17,7 @@
 
 import { observer } from "mobx-react-lite";
 
-import { residentUrl } from "~time-calculation";
+import { residentUrl } from "~@time-calculation/common";
 import useIsMobile from "~utils/react/useIsMobile";
 
 import { UsAzResidentSortKey, UsAzResidentSummary } from "../types";

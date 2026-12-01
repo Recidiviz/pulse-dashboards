@@ -15,21 +15,18 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { spacing, typography } from "@recidiviz/design-system";
 import { observer } from "mobx-react-lite";
 import { rem } from "polished";
 import React from "react";
 import { useMatch } from "react-router-dom";
 import styled from "styled-components";
 
-import { UsAzTimeCalculationRoutes } from "~@time-calculation/us-az";
-import { palette } from "~design-system";
 import {
   residentRelativePath,
   TIME_CALCULATION_PATHS,
-  TimeCalculationHost,
-  TimeCalculationPage,
-} from "~time-calculation";
+} from "~@time-calculation/common";
+import { UsAzTimeCalculationRoutes } from "~@time-calculation/us-az";
+import { palette, spacing, typography } from "~design-system";
 
 import { useRootStore } from "../../components/StoreProvider";
 import useIsMobile from "../../hooks/useIsMobile";
@@ -42,12 +39,10 @@ import {
 import { MaxWidth } from "../sharedComponents";
 
 /**
- * The feature's routes for each tenant that has its own pages. A tenant not
- * listed here gets the shared page.
+ * The feature's routes for each tenant that has them. A tenant not listed
+ * here sees a notice that the feature isn't available.
  */
-const TENANT_ROUTES: Partial<
-  Record<TenantId, React.FC<{ host: TimeCalculationHost }>>
-> = {
+const TENANT_ROUTES: Partial<Record<TenantId, React.FC>> = {
   US_AZ: UsAzTimeCalculationRoutes,
 };
 
@@ -97,9 +92,9 @@ const PageTimeCalculation: React.FC = observer(function PageTimeCalculation() {
       </NavigationLayout>
       <Main $isMobile={isMobile} $isFullWidth={!isResidentPage}>
         {TenantRoutes ? (
-          <TenantRoutes host={rootStore} />
+          <TenantRoutes />
         ) : (
-          <TimeCalculationPage host={rootStore} />
+          <p>Time Comp isn’t available for this state yet.</p>
         )}
       </Main>
     </Wrapper>
