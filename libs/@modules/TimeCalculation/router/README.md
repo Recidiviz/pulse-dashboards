@@ -2,9 +2,10 @@
 
 `~@modules/TimeCalculation/router` is the Time Calculation module's tRPC
 router, mounted by the Modules server as `TimeCalculation`. Every procedure
-works on the database of the state named in the request's `StateCode` header,
-read through `~@modules/TimeCalculation/prisma`, so Arizona and Nevada share
-one API and each state's pages call the same procedures.
+serves the state named in the request's `TenantId` header, and those that read
+the state's database open it through `~@modules/TimeCalculation/prisma`, so
+Arizona and Nevada share one API and each state's pages call the same
+procedures.
 
 ## States
 
@@ -13,10 +14,12 @@ lives in its own `src/us_<state>/` folder. A config sets the staff route a
 state user needs. Generic code never imports a `us_<state>` folder; ESLint
 enforces this, and `src/states.ts` is the one exception.
 
-Every procedure builds on `timeCalculationProcedure` in `src/procedures.ts`.
-It requires the `StateCode` header to name a served state, requires a state
-user to hold that state's route (a Recidiviz user needs none), and then opens
-that state's database as `ctx.prisma`. US_AZ and US_NV are the states today.
+Every procedure builds on `timeCalculationAccessProcedure` in
+`src/procedures.ts`. It requires the `TenantId` header to name a served
+state and requires a state user to hold that state's route (a Recidiviz user
+needs none). `timeCalculationProcedure` adds that state's database as
+`ctx.prisma`, opened only after those checks pass. US_AZ and US_NV are the
+states today.
 
 To add a state:
 
@@ -31,5 +34,6 @@ To add a state:
 nx test @modules/TimeCalculation/router
 ```
 
-The procedure tests need no database: every refusal happens before one is
-opened, and the one that passes mocks the client.
+The procedure tests need no database. Every refusal happens before one is
+opened, the access-only procedure never opens one, and the database procedure
+that passes mocks the client.

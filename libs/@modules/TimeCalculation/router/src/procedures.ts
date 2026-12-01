@@ -29,10 +29,10 @@ const { protectedProcedure } = getModuleProcedures("TimeCalculation");
 
 /**
  * A user acting in a state the module serves, with the state's required route
- * unless they're a Recidiviz user. Every check runs before ctx.prisma, that
- * state's database, is opened.
+ * unless they're a Recidiviz user. Procedures that don't read the state's
+ * database build on this one, so they work before that database exists.
  */
-export const timeCalculationProcedure = protectedProcedure.use(
+export const timeCalculationAccessProcedure = protectedProcedure.use(
   async ({ ctx, next }) => {
     const config = getStateConfig(ctx.tenantId);
     if (!config) {
@@ -50,8 +50,15 @@ export const timeCalculationProcedure = protectedProcedure.use(
         message: "Time Calculation access required",
       });
     }
-    return next({
-      ctx: { config, prisma: getPrismaClient(ctx.tenantId) },
-    });
+    return next({ ctx: { config } });
   },
+);
+
+/**
+ * timeCalculationAccessProcedure with the state's database open as
+ * ctx.prisma. Every access check runs before the database is opened.
+ */
+export const timeCalculationProcedure = timeCalculationAccessProcedure.use(
+  async ({ ctx, next }) =>
+    next({ ctx: { prisma: getPrismaClient(ctx.tenantId) } }),
 );

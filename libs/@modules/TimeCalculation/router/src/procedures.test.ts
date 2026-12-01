@@ -22,7 +22,10 @@ import { getPrismaClient } from "~@modules/TimeCalculation/prisma";
 import type { AuthUser } from "~@modules-server/trpc-base";
 import { router } from "~@modules-server/trpc-base";
 
-import { timeCalculationProcedure } from "./procedures";
+import {
+  timeCalculationAccessProcedure,
+  timeCalculationProcedure,
+} from "./procedures";
 
 vi.mock("~@modules/TimeCalculation/prisma", () => ({
   getPrismaClient: vi.fn(),
@@ -79,6 +82,7 @@ const testRouter = router({
     requiredRoute: ctx.config.requiredRoute,
     prisma: ctx.prisma,
   })),
+  accessOnly: timeCalculationAccessProcedure.query(({ ctx }) => ctx.tenantId),
 });
 
 /** A tRPC context for a request with the given token and TenantId header. */
@@ -169,5 +173,18 @@ describe("timeCalculationProcedure", () => {
         code: "UNAUTHORIZED",
       },
     );
+  });
+
+  it("checks access without opening the database for the access-only procedure", async () => {
+    expect(await callerFor(nvStaff, "US_NV").accessOnly()).toBe("US_NV");
+    expect(getPrismaClient).not.toHaveBeenCalled();
+  });
+
+  it("refuses the access-only procedure without the route", async () => {
+    expect(
+      await errorOf(
+        callerFor({ ...nvStaff, routes: {} }, "US_NV").accessOnly(),
+      ),
+    ).toMatchObject({ code: "FORBIDDEN" });
   });
 });
