@@ -15,12 +15,26 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import * as Sentry from "@sentry/node";
 import { TRPCError } from "@trpc/server";
 import { cloneDeep, pick } from "lodash-es";
 
 import { requireStateCodeHeader } from "~@modules-server/trpc-base/requireTenantIdHeader";
 
 import { t } from "./init";
+
+export const addSentryProcedureMetricsMiddleware = t.middleware((opts) => {
+  const { meta, next } = opts;
+
+  if (meta !== undefined) {
+    Sentry.setAttribute("module", meta.moduleName);
+  }
+
+  Sentry.setAttribute("procedure", opts.path);
+  Sentry.metrics.count("procedure_called", 1);
+
+  return next();
+});
 
 export const enforceAuth0Middleware = t.middleware(async (opts) => {
   const { isAuth0Authorized, user } = opts.ctx;

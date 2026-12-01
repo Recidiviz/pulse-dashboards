@@ -20,6 +20,7 @@ import { procedurePlugin } from "~server-setup-plugin";
 
 import { t } from "./init";
 import {
+  addSentryProcedureMetricsMiddleware,
   enforceAuth0Middleware,
   protectedModuleRouteMiddleware,
 } from "./middleware";
@@ -27,7 +28,9 @@ import { ModuleProcedureMetadata } from "./types";
 
 const plugin = procedurePlugin();
 
-export const baseProcedure = t.procedure.concat(plugin);
+export const baseProcedure = t.procedure
+  .concat(plugin)
+  .use(addSentryProcedureMetricsMiddleware);
 
 export const auth0Procedure = baseProcedure.use(enforceAuth0Middleware);
 
@@ -40,10 +43,10 @@ export function getModuleProcedures(moduleName: ModuleName) {
     gatingFeatureVariant: moduleRecord.gatingFeatureVariant,
   };
 
+  const publicProcedure = baseProcedure.meta(moduleMeta);
+
   return {
-    publicProcedure: baseProcedure.meta(moduleMeta),
-    protectedProcedure: baseProcedure
-      .use(protectedModuleRouteMiddleware)
-      .meta(moduleMeta),
+    publicProcedure,
+    protectedProcedure: publicProcedure.use(protectedModuleRouteMiddleware),
   };
 }

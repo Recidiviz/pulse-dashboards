@@ -15,7 +15,10 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import type { FastifyReply, FastifyRequest } from "fastify";
+import * as Sentry from "@sentry/node";
+import { FastifyReply, FastifyRequest } from "fastify";
+import sentryTestkit from "sentry-testkit";
+import { beforeAll } from "vitest";
 
 import { protectedModuleRouteMiddleware } from "~@modules-server/trpc-base/middleware";
 import { baseProcedure } from "~@modules-server/trpc-base/procedures";
@@ -25,6 +28,8 @@ import type {
 } from "~@modules-server/trpc-base/types";
 
 import { router } from "./init";
+
+const { testkit, sentryTransport } = sentryTestkit();
 
 const testRouter = router({
   miProtected: baseProcedure
@@ -68,6 +73,15 @@ const testRouter = router({
       featureVariants: ["FV1", "FV2"],
     })
     .query(({ ctx }) => ctx.user.featureVariants),
+  sentryProcedure: baseProcedure.query(({ ctx }) => ctx.user),
+  sentryModuleProcedure: baseProcedure
+    .use(protectedModuleRouteMiddleware)
+    .meta({
+      moduleName: "SentryModuleName",
+      enabledTenants: ["RECIDIVIZ"],
+      featureVariants: [],
+    })
+    .query(({ ctx }) => ctx.user),
 });
 
 const tnUser: AuthUser = {
@@ -116,6 +130,20 @@ function callerForUser(user: AuthUser, tenantIdHeader?: string) {
   return callerForCtx({ isAuth0Authorized: true, user }, tenantIdHeader);
 }
 
+beforeAll(async () => {
+  Sentry.init({
+    dsn: "https://fake@o777777.ingest.us.sentry.io/9999999999",
+    transport: sentryTransport,
+    maxValueLength: 10000,
+    tracesSampleRate: 1,
+  });
+});
+
+beforeEach(async () => {
+  await Sentry.flush();
+  testkit.reset();
+});
+
 describe("enforceAuth0Middleware", () => {
   it("throws when isAuth0Authorized is not true", async () => {
     await expect(callerForCtx().miProtected()).rejects.toMatchObject({
@@ -131,6 +159,37 @@ describe("enforceAuth0Middleware", () => {
     ).rejects.toMatchObject({
       code: "UNAUTHORIZED",
     });
+  });
+});
+
+describe("addSentryProcedureMetricsMiddleware", () => {
+  it("sets the procedure attribute and logs a count", async () => {
+    await expect(
+      callerForUser(recidivizUser, "US_OZ").sentryProcedure(),
+    ).resolves.toEqual(recidivizUser);
+
+    await Sentry.flush();
+
+    const [metric] = await testkit.waitForMetrics(1);
+    expect(metric.name).toEqual("procedure_called");
+    expect(metric.type).toEqual("counter");
+    expect(metric.value).toEqual(1);
+    expect(metric.attributes["procedure"]).toEqual("sentryProcedure");
+  });
+
+  it("sets the module attribute when metadata is set on procedure and logs a count", async () => {
+    await expect(
+      callerForUser(recidivizUser, "US_OZ").sentryModuleProcedure(),
+    ).resolves.toEqual(recidivizUser);
+
+    await Sentry.flush();
+
+    const [metric] = await testkit.waitForMetrics(1);
+    expect(metric.name).toEqual("procedure_called");
+    expect(metric.type).toEqual("counter");
+    expect(metric.value).toEqual(1);
+    expect(metric.attributes["procedure"]).toEqual("sentryModuleProcedure");
+    expect(metric.attributes["module"]).toEqual("SentryModuleName");
   });
 });
 
