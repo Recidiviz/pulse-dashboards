@@ -209,6 +209,29 @@ describe("getMostSevereCharges", () => {
     expect(result).toHaveLength(2);
   });
 
+  test("returns multiple counts of the same offense once, not as a tie", () => {
+    const result = getMostSevereCharges([
+      charge("Robbery", "FELONY", "A"),
+      charge("Robbery", "FELONY", "A"),
+      charge("Theft", "MISDEMEANOR", "B"),
+    ]);
+    expect(result).toEqual([
+      { offenseName: "Robbery", offenseClass: "Felony A" },
+    ]);
+  });
+
+  test("returns each offense once when a tie includes repeated counts", () => {
+    const result = getMostSevereCharges([
+      charge("Robbery", "FELONY", "U"),
+      charge("Robbery", "FELONY", "U"),
+      charge("Burglary", "FELONY", "C"),
+    ]);
+    expect(result).toEqual([
+      { offenseName: "Robbery", offenseClass: "Felony U" },
+      { offenseName: "Burglary", offenseClass: "Felony C" },
+    ]);
+  });
+
   test("no-op: same single winner returns the same offense name", () => {
     // The update loop skips writing when stored value === computed new value.
     // This test documents what getMostSevereCharges returns in the no-op case.

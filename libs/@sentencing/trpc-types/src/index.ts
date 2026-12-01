@@ -118,7 +118,8 @@ function hasNoOffenseLevel(charge: {
 
 // Returns the most severe charge(s) from a list. If there is a clear winner,
 // returns a single-element array. If multiple charges share the top severity
-// rank (a tie), returns all of them. Returns [] if the input is empty.
+// rank (a tie), returns all of them, one per offense name, so several counts
+// of the same offense don't count as a tie. Returns [] if the input is empty.
 //
 // Only the most severe classification type present (the "top tier") is
 // considered. If any charge in the top tier has no offense level, severity
@@ -151,11 +152,17 @@ export function getMostSevereCharges(
   }
 
   const topTier = charges.filter((_, i) => ranks[i][0] === topRank[0]);
-  if (topTier.some(hasNoOffenseLevel)) {
-    return topTier.map(toMostSevereCharge);
-  }
+  const mostSevere = topTier.some(hasNoOffenseLevel)
+    ? topTier
+    : charges.filter((_, i) => compareSeverityRanks(ranks[i], topRank) === 0);
 
-  return charges
-    .filter((_, i) => compareSeverityRanks(ranks[i], topRank) === 0)
+  // Multiple counts of the same offense are one candidate, not a tie.
+  const seenOffenseNames = new Set<string>();
+  return mostSevere
+    .filter((c) => {
+      if (seenOffenseNames.has(c.offense)) return false;
+      seenOffenseNames.add(c.offense);
+      return true;
+    })
     .map(toMostSevereCharge);
 }
