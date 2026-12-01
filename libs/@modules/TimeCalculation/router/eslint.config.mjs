@@ -38,9 +38,9 @@ export default tseslint.config(
   },
   {
     // Generic code must work for every state, so only a state's own folder
-    // and src/states.ts, which registers the states, import a us_<state> folder.
+    // and the files that register the states import a us_<state> folder.
     files: ["**/*.{ts,tsx,mts,cts}"],
-    ignores: ["**/us_*/**", "src/states.ts"],
+    ignores: ["**/us_*/**", "src/states.ts", "src/stateResidentRouters.ts"],
     rules: {
       "no-restricted-imports": [
         "error",

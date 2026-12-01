@@ -23,7 +23,10 @@ states today.
 
 To add a state:
 
-1. Add `src/us_<state>/config.ts` and register it in `src/states.ts`.
+1. Add `src/us_<state>/config.ts` and register it in `src/states.ts`. If the
+   state has resident pages, add its resident router in
+   `src/us_<state>/residents.ts` and register it in
+   `src/stateResidentRouters.ts`.
 2. Add the state to the manifest's `enabledTenants` in `~module-registry`.
 3. Ask the modules team for the `module-TimeCalculation-us_<state>` database
    and the `TIME_CALCULATION__US_<STATE>_DATABASE_URL` secret.
@@ -41,7 +44,8 @@ an ID no resident has, as well as every read served.
 
 Until a state's calculated dates are stored in its database, its source is
 `createInMemoryResidentSource` over synthetic residents, so these procedures
-run on `timeCalculationAccessProcedure` and open no database.
+run on `timeCalculationAccessProcedure` and open no database. Nevada's are in
+`src/us_nv/fixtures/residents.ts` and serve as `TimeCalculation.usNv`.
 
 ## Tests
 

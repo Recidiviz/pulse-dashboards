@@ -17,15 +17,19 @@
 
 import { getModuleProcedures, router } from "~@modules-server/trpc-base";
 
+import { stateResidentRouters } from "./stateResidentRouters";
+
 const { publicProcedure } = getModuleProcedures("TimeCalculation");
 
 /**
  * The Time Calculation module's router, which the Modules server mounts as
- * TimeCalculation from the manifest. Every procedure works on the database
- * of the state in the TenantId header, so Arizona and Nevada share one
- * API and each state's pages call the same procedures. stub stays because
- * the Modules server's test checks the mount with it.
+ * TimeCalculation from the manifest. Every procedure works on the state in
+ * the TenantId header. Each state's resident procedures sit under its own
+ * key, such as usNv.searchResidents, because each state's records have their
+ * own shape; createResidentRouter builds them all the same way. stub stays
+ * because the Modules server's test checks the mount with it.
  */
 export const moduleRouter = router({
   stub: publicProcedure.query(() => "stubbed"),
+  ...stateResidentRouters,
 });

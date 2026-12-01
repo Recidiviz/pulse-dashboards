@@ -1,0 +1,211 @@
+// Recidiviz - a data platform for criminal justice reform
+// Copyright (C) 2026 Recidiviz, Inc.
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+// =============================================================================
+
+import { z } from "zod";
+
+import { isoDateSchema } from "../residents/residents.schema";
+
+export const usNvResidentSortKeys = [
+  "NAME",
+  "NDOC_ID",
+  "BOOKING_NUMBER",
+  "PAROLE_ELIGIBILITY_DATE",
+  "MAX_DISCHARGE_DATE",
+  "SENTENCING_REGIME",
+  "IMPRISONMENT_STATUS",
+] as const;
+export type UsNvResidentSortKey = (typeof usNvResidentSortKeys)[number];
+
+/** Why NDOC is holding the resident. A safekeeper is held for another jurisdiction. */
+// TODO(NV-125): These are not real categories from Nevada. Update this list when
+// we know the range of values this should hold.
+const imprisonmentStatusSchema = z.enum([
+  "NEW_COMMIT",
+  "PROBATION_VIOLATOR",
+  "PAROLE_VIOLATOR",
+  "SAFEKEEPER",
+]);
+
+/**
+ * Whether Recidiviz calculated the resident's SB 413 dates, and if not, why
+ * not: the sentence data has errors, no sentences are recorded yet, or the
+ * resident's dates should not be calculated.
+ */
+const calculationStatusSchema = z.enum([
+  "CALCULATED",
+  "CALCULATION_ERROR",
+  "NOT_YET_CALCULATED",
+  "NOT_APPLICABLE",
+]);
+
+const fullNameSchema = z.object({
+  givenNames: z.string(),
+  surname: z.string(),
+});
+
+/**
+ * A projected date. The date is null when the resident has no such date, and
+ * isNotApplicable says when that's because a LIFE, LWO, or DEATH sentence
+ * means the date can't exist.
+ */
+const projectedDateSchema = z.object({
+  date: isoDateSchema.nullable(),
+  /** True when a LIFE, LWO, or DEATH sentence means the date can't exist. */
+  isNotApplicable: z.boolean(),
+});
+
+/** A row of the Nevada resident list. Its dates are OSM's pre-SB 413 dates. */
+export const usNvResidentSummarySchema = z.object({
+  pseudonymizedId: z.string(),
+  fullName: fullNameSchema,
+  ndocId: z.string(),
+  bookingNumber: z.string(),
+  imprisonmentStatus: imprisonmentStatusSchema,
+  calculationStatus: calculationStatusSchema,
+  /** Null when the resident has no sentence data. */
+  // TODO(NV-126): Set from each resident's regime election once elections are
+  // recorded. Until then everyone with sentence data serves under CLASSICAL.
+  sentencingRegime: z.enum(["CLASSICAL", "SB_413"]).nullable(),
+  paroleEligibilityDate: projectedDateSchema,
+  maxDischargeDate: projectedDateSchema,
+});
+export type UsNvResidentSummary = z.infer<typeof usNvResidentSummarySchema>;
+
+export type DerivationNode = {
+  label: string;
+  /** A count of days, a multiplier, or an ISO date. */
+  value: string | number;
+  /** How the value was computed from derivedFrom, or null for an input. */
+  formula: string | null;
+  rule: string | null;
+  derivedFrom: DerivationNode[];
+};
+
+/** One step in how the calculator arrived at a value, with the steps beneath it. */
+const derivationNodeSchema: z.ZodType<DerivationNode> = z.lazy(() =>
+  z.object({
+    label: z.string(),
+    value: z.union([z.string(), z.number()]),
+    formula: z.string().nullable(),
+    rule: z.string().nullable(),
+    derivedFrom: z.array(derivationNodeSchema),
+  }),
+);
+
+/** A projected date and how it was derived. */
+const trackedDateSchema = projectedDateSchema.extend({
+  derivation: derivationNodeSchema.nullable(),
+});
+
+/** The four projected dates under one sentencing regime. */
+const regimeDatesSchema = z.object({
+  bottomParoleEligibilityDate: trackedDateSchema,
+  paroleEligibilityDate: trackedDateSchema,
+  mandatoryParoleReleaseDate: trackedDateSchema,
+  maxDischargeDate: trackedDateSchema,
+});
+
+// TODO(NV-127): When it exists, add a check to keep this in sync with the backend.
+/** A term as the court ordered it, such as 1 year 6 months. */
+const termSchema = z.object({
+  years: z.number().int().nonnegative(),
+  months: z.number().int().nonnegative(),
+  days: z.number().int().nonnegative(),
+});
+
+const baseSentenceSchema = z.object({
+  sequenceNumber: z.number().int().positive(),
+  offenseDescription: z.string(),
+  /** The Nevada Offense Code, such as "50402". */
+  offenseCode: z.string(),
+  statute: z.string(),
+  caseNumber: z.string(),
+  minTerm: termSchema,
+  maxTerm: termSchema,
+  beginDate: isoDateSchema,
+  jailCreditDays: z.number().int().nonnegative(),
+  /**
+   * The sentences this one is consecutive to: one sentence, or every sentence
+   * in the aggregate it follows. Empty when the sentence runs concurrently.
+   */
+  consecutiveToSequenceNumbers: z.array(z.number().int().positive()),
+  isMinTermEligible: z.boolean(),
+  /**
+   * UNKNOWN when NDOC's status doesn't say whether the sentence is being
+   * served, waiting to start, or finished, such as a suspended sentence.
+   */
+  status: z.enum(["ACTIVE", "PENDING", "DISCHARGED", "UNKNOWN"]),
+  /**
+   * Whether this sentence controls the resident's next-up PED. Only an active
+   * sentence can be controlling.
+   */
+  isControllingPed: z.boolean(),
+  /**
+   * Whether this sentence controls the resident's next-up PEXD. Only an active
+   * sentence can be controlling.
+   */
+  isControllingPexd: z.boolean(),
+});
+
+/** A sentence with the enhancements that add to it. */
+const sentenceSchema = baseSentenceSchema.extend({
+  enhancements: z.array(
+    baseSentenceSchema.extend({ enhancements: z.array(z.never()) }),
+  ),
+});
+
+/** Sentences NDOC aggregates and serves as one. */
+const aggregateSchema = z.object({
+  /** The sequence numbers of the sentences in this aggregate. */
+  sequenceNumbers: z.array(z.number().int().positive()).min(2),
+  /**
+   * Whether this aggregate sentence controls the resident's next-up PED. Only
+   * an active sentence can be controlling.
+   */
+  isControllingPed: z.boolean(),
+  /**
+   * Whether this aggregate sentence controls the resident's next-up PEXD. Only
+   * an active sentence can be controlling.
+   */
+  isControllingPexd: z.boolean(),
+});
+
+/** Everything the Nevada resident page shows for one resident. */
+export const usNvResidentDetailSchema = z.object({
+  pseudonymizedId: z.string(),
+  fullName: fullNameSchema,
+  ndocId: z.string(),
+  bookingNumber: z.string(),
+  imprisonmentStatus: imprisonmentStatusSchema,
+  custodyLevel: z.enum(["MINIMUM", "MEDIUM", "CLOSE", "MAXIMUM"]),
+  facilityName: z.string(),
+  /** The agency a safekeeper is held for; null for everyone else. */
+  safekeepingAgency: z.string().nullable(),
+  /** Whether the resident already serves under SB 413, so pre-SB 413 dates don't apply. */
+  isServingUnderSb413: z.boolean(),
+  calculationStatus: calculationStatusSchema,
+  /** Problems in the sentence data, worded for display. Empty unless CALCULATION_ERROR. */
+  calculationErrors: z.array(z.string()),
+  /** From OSM. Null without sentence data or when serving under SB 413. */
+  preSb413Dates: regimeDatesSchema.nullable(),
+  /** Calculated by Recidiviz. Null unless calculationStatus is CALCULATED. */
+  sb413Dates: regimeDatesSchema.nullable(),
+  sentences: z.array(sentenceSchema),
+  /** Each sentence in an aggregate also appears in sentences. */
+  aggregates: z.array(aggregateSchema),
+});
+export type UsNvResidentDetail = z.infer<typeof usNvResidentDetailSchema>;
