@@ -15,6 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import * as Sentry from "@sentry/react-native";
 import { useCallback } from "react";
 import { useAuth0 } from "react-native-auth0";
 import uuid from "react-native-uuid";
@@ -113,6 +114,28 @@ type MeetingEventQueueStoreState = {
   clear: (userId: string) => void;
 };
 
+type Version1State = Pick<MeetingEventQueueStoreState, "eventsByUser">;
+
+// Version-1 queues on native were saved as plain JSON, so their Dates load as
+// strings. Version-1 queues on web already hold Dates, so each conversion checks
+// the type first. Person ids stay JS numbers; only the server can recover them.
+export function migrateVersion1Event(event: MeetingEvent): MeetingEvent {
+  const toDate = (value: unknown) =>
+    typeof value === "string" ? new Date(value) : value;
+  const metadata = event.metadata as Record<string, unknown>;
+  return {
+    ...event,
+    createdAt: toDate(event.createdAt) as Date,
+    metadata: {
+      ...metadata,
+      ...("startTime" in metadata && {
+        startTime: toDate(metadata["startTime"]),
+      }),
+      ...("endTime" in metadata && { endTime: toDate(metadata["endTime"]) }),
+    } as OfflineEvent,
+  };
+}
+
 const STORE_NAME = "meeting_events";
 
 const useMeetingEventQueueStore = create<MeetingEventQueueStoreState>()(
@@ -192,8 +215,25 @@ const useMeetingEventQueueStore = create<MeetingEventQueueStoreState>()(
     {
       name: STORE_NAME,
       storage: createEventQueueStorage(),
-      version: 1,
-      migrate: () => ({ eventsByUser: {} }),
+      // Version 2 switched native storage to superjson. Migrating also makes
+      // zustand write the queue back right after loading it, which saves old
+      // native queues in the new format.
+      version: 2,
+      migrate: (persistedState, version) => {
+        if (version !== 1) return { eventsByUser: {} };
+        const { eventsByUser } = persistedState as Version1State;
+        Sentry.logger.info("eventQueue.legacyFormat", {
+          eventCount: Object.values(eventsByUser).flat().length,
+        });
+        return {
+          eventsByUser: Object.fromEntries(
+            Object.entries(eventsByUser).map(([userId, events]) => [
+              userId,
+              events.map(migrateVersion1Event),
+            ]),
+          ),
+        };
+      },
       partialize: (state) => ({ eventsByUser: state.eventsByUser }),
     },
   ),

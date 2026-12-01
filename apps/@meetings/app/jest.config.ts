@@ -56,7 +56,7 @@ module.exports = {
     "^lodash-es$": require.resolve("lodash"),
   },
   transformIgnorePatterns: [
-    "node_modules/(?!(jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/|@expo-google-fonts/|react-navigation|@react-navigation/|@unimodules/|unimodules|sentry-expo|native-base|react-native-svg|@rneui/|@paralleldrive/cuid2|@sentry/)",
+    "node_modules/(?!(jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/|@expo-google-fonts/|react-navigation|@react-navigation/|@unimodules/|unimodules|sentry-expo|native-base|react-native-svg|@rneui/|@paralleldrive/cuid2|@sentry/|superjson|copy-anything|is-what)",
   ],
   transform: {
     "\\.[jt]sx?$": [

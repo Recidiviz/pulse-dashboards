@@ -32,8 +32,9 @@ type TestEvent = {
   metadata: {
     type: string;
     meetingId: string;
-    startTime?: Date;
     endTime?: Date;
+    personId?: bigint;
+    person?: { personId: bigint };
   };
 };
 
@@ -46,8 +47,95 @@ function getTestStorage() {
 }
 
 describe("createEventQueueStorage (native)", () => {
-  it("revives createdAt, startTime, and endTime as Date instances", async () => {
-    const persisted = {
+  it("round-trips Dates through setItem and getItem", async () => {
+    const storage = getTestStorage();
+    await storage?.setItem(STORAGE_KEY, {
+      state: {
+        eventsByUser: {
+          "user-1": [
+            {
+              eventId: "event-1",
+              createdAt: new Date("2026-06-01T12:00:00.000Z"),
+              metadata: {
+                type: "ended",
+                meetingId: "meeting-1",
+                endTime: new Date("2026-06-01T13:00:00.000Z"),
+              },
+            },
+          ],
+        },
+      },
+      version: 2,
+    });
+
+    const result = await storage?.getItem(STORAGE_KEY);
+    const event = result?.state.eventsByUser["user-1"]?.[0];
+    expect(event?.createdAt).toBeInstanceOf(Date);
+    expect(event?.createdAt.toISOString()).toBe("2026-06-01T12:00:00.000Z");
+    expect(event?.metadata.endTime?.toISOString()).toBe(
+      "2026-06-01T13:00:00.000Z",
+    );
+  });
+
+  describe("person ids", () => {
+    // Above Number.MAX_SAFE_INTEGER, like production person ids.
+    const PERSON_ID = 3111383482209170123n;
+    const originalToJSON = Object.getOwnPropertyDescriptor(
+      BigInt.prototype,
+      "toJSON",
+    );
+
+    beforeEach(() => {
+      // Mirrors the patch the app installs at startup.
+      // eslint-disable-next-line no-extend-native
+      Object.defineProperty(BigInt.prototype, "toJSON", {
+        configurable: true,
+        value(this: bigint) {
+          return Number.parseInt(this.toString());
+        },
+      });
+    });
+
+    afterEach(() => {
+      if (originalToJSON) {
+        // eslint-disable-next-line no-extend-native
+        Object.defineProperty(BigInt.prototype, "toJSON", originalToJSON);
+      } else {
+        delete (BigInt.prototype as { toJSON?: unknown }).toJSON;
+      }
+    });
+
+    it("round-trips a large bigint personId without losing precision", async () => {
+      const storage = getTestStorage();
+      await storage?.setItem(STORAGE_KEY, {
+        state: {
+          eventsByUser: {
+            "user-1": [
+              {
+                eventId: "event-1",
+                createdAt: new Date("2026-06-01T12:00:00.000Z"),
+                metadata: {
+                  type: "ended",
+                  meetingId: "meeting-1",
+                  personId: PERSON_ID,
+                  person: { personId: PERSON_ID },
+                },
+              },
+            ],
+          },
+        },
+        version: 2,
+      });
+
+      const result = await storage?.getItem(STORAGE_KEY);
+      const event = result?.state.eventsByUser["user-1"]?.[0];
+      expect(event?.metadata.personId).toBe(PERSON_ID);
+      expect(event?.metadata.person?.personId).toBe(PERSON_ID);
+    });
+  });
+
+  it("returns a legacy plain-JSON queue as parsed, leaving conversion to migrate", async () => {
+    const legacy = {
       state: {
         eventsByUser: {
           "user-1": [
@@ -57,16 +145,7 @@ describe("createEventQueueStorage (native)", () => {
               metadata: {
                 type: "created",
                 meetingId: "meeting-1",
-                startTime: "2026-06-01T12:00:00.000Z",
-              },
-            },
-            {
-              eventId: "event-2",
-              createdAt: "2026-06-02T09:30:00.000Z",
-              metadata: {
-                type: "ended",
-                meetingId: "meeting-1",
-                endTime: "2026-06-02T09:30:00.000Z",
+                personId: 12345,
               },
             },
           ],
@@ -74,87 +153,11 @@ describe("createEventQueueStorage (native)", () => {
       },
       version: 1,
     };
-    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(persisted));
+    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(legacy));
 
-    const storage = getTestStorage();
-    const result = await storage?.getItem(STORAGE_KEY);
+    const result = await getTestStorage()?.getItem(STORAGE_KEY);
 
-    const events = result?.state.eventsByUser["user-1"] ?? [];
-    expect(events[0]?.createdAt).toBeInstanceOf(Date);
-    expect(events[0]?.createdAt.toISOString()).toBe("2026-06-01T12:00:00.000Z");
-    expect(events[0]?.metadata.startTime).toBeInstanceOf(Date);
-    expect(events[0]?.metadata.startTime?.toISOString()).toBe(
-      "2026-06-01T12:00:00.000Z",
-    );
-
-    expect(events[1]?.createdAt).toBeInstanceOf(Date);
-    expect(events[1]?.metadata.endTime).toBeInstanceOf(Date);
-    expect(events[1]?.metadata.endTime?.toISOString()).toBe(
-      "2026-06-02T09:30:00.000Z",
-    );
-  });
-
-  it("leaves non-date fields as strings", async () => {
-    const persisted = {
-      state: {
-        eventsByUser: {
-          "user-1": [
-            {
-              eventId: "event-1",
-              createdAt: "2026-06-01T12:00:00.000Z",
-              metadata: {
-                type: "ended",
-                meetingId: "meeting-1",
-                endTime: "2026-06-01T12:00:00.000Z",
-              },
-            },
-          ],
-        },
-      },
-      version: 1,
-    };
-    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(persisted));
-
-    const storage = getTestStorage();
-    const result = await storage?.getItem(STORAGE_KEY);
-
-    const event = result?.state.eventsByUser["user-1"]?.[0];
-    expect(typeof event?.metadata.type).toBe("string");
-    expect(typeof event?.metadata.meetingId).toBe("string");
-    expect(event?.eventId).toBe("event-1");
-  });
-
-  it("round-trips through setItem and getItem preserving date values", async () => {
-    const storage = getTestStorage();
-    const value = {
-      state: {
-        eventsByUser: {
-          "user-1": [
-            {
-              eventId: "event-1",
-              createdAt: new Date("2026-06-01T12:00:00.000Z"),
-              metadata: {
-                type: "ended" as const,
-                meetingId: "meeting-1",
-                endTime: new Date("2026-06-01T13:00:00.000Z"),
-              },
-            },
-          ],
-        },
-      },
-      version: 1,
-    };
-
-    await storage?.setItem(STORAGE_KEY, value);
-    const result = await storage?.getItem(STORAGE_KEY);
-
-    const event = result?.state.eventsByUser["user-1"]?.[0];
-    expect(event?.createdAt.getTime()).toBe(
-      new Date("2026-06-01T12:00:00.000Z").getTime(),
-    );
-    expect(event?.metadata.endTime?.getTime()).toBe(
-      new Date("2026-06-01T13:00:00.000Z").getTime(),
-    );
+    expect(result).toEqual(legacy);
   });
 
   it("returns null when nothing has been persisted", async () => {
