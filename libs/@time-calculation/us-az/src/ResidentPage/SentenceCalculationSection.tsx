@@ -15,9 +15,11 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import { useState } from "react";
+
 import { pluralize } from "~utils";
 
-import { UsAzCalculatedDate, UsAzResidentDetail } from "../types";
+import { UsAzCalculatedDate, UsAzDateKey, UsAzResidentDetail } from "../types";
 import {
   daysBetween,
   formatIsoDate,
@@ -28,24 +30,55 @@ import {
   AsOfPill,
   Card,
   Cell,
+  DateCard,
+  DateCardAbbreviation,
+  DateCardAcis,
+  DateCardDate,
+  DateCardDerivation,
+  DateCardGrid,
+  DateCardName,
+  DateCardStandard,
   DateTypeDerivation,
   DateTypeLabel,
   DateValue,
-  EarliestRelease,
   EarliestReleaseDate,
-  EarliestReleaseHeadline,
-  EarliestReleaseNote,
   EarliestReleasePill,
   HeaderCell,
+  HeaderControls,
   Row,
-  Section,
-  SectionHeader,
   SectionTitle,
+  SectionTitleRow,
   StatusPill,
+  SubsectionCaption,
+  SubsectionHeading,
+  SubsectionTitle,
   Table,
+  ViewSwitch,
+  ViewSwitchButton,
+  VisuallyHidden,
 } from "./calculationStyles";
 
 const NO_DATE = "—";
+
+/** The two ways the dates can be laid out. */
+type CalculationView = "TABLE" | "CARDS";
+
+const VIEW_LABELS: Record<CalculationView, string> = {
+  TABLE: "Table",
+  CARDS: "Cards",
+};
+
+const ABBREVIATION_SUFFIX = / \([A-Z]+\)$/;
+
+/**
+ * The date's name without its trailing abbreviation, such as "Standard
+ * transition" from "Standard transition (STP)".
+ *
+ * @param label The date's full label.
+ */
+function nameWithoutAbbreviation(label: string): string {
+  return label.replace(ABBREVIATION_SUFFIX, "");
+}
 
 /**
  * What the date column prints when a row has no date: "Not eligible" when
@@ -132,12 +165,109 @@ function DateRow({
   );
 }
 
+/** What every layout of the dates needs. */
+type DatesProps = {
+  dates: UsAzCalculatedDate[];
+  /** The key of the resident's earliest release, whose row or card is marked. */
+  earliestKey: UsAzDateKey;
+  isDprApplied: boolean;
+};
+
 /**
- * The sentence calculation: the earliest release on top, then every release
- * date with its status, our date, and ACIS's, as the Time Comp prototype's
- * table view lays it out. When the drug possession release track applies,
- * the main column shows the standard track's date and a second column shows
- * the DPR date, which is the date that applies.
+ * The dates as a table, one row per date.
+ *
+ * @param dates The dates, in order.
+ * @param earliestKey The earliest release's key.
+ * @param isDprApplied Whether the DPR column shows.
+ */
+function DateTable({ dates, earliestKey, isDprApplied }: DatesProps) {
+  return (
+    <Table>
+      <thead>
+        <tr>
+          <HeaderCell>Date type</HeaderCell>
+          <HeaderCell>Status</HeaderCell>
+          <HeaderCell $align="right">
+            {isDprApplied ? "Standard" : "Recidiviz"}
+          </HeaderCell>
+          {isDprApplied && (
+            <HeaderCell $align="right">DPR (applies)</HeaderCell>
+          )}
+          <HeaderCell>ACIS</HeaderCell>
+        </tr>
+      </thead>
+      <tbody>
+        {dates.map((row) => (
+          <DateRow
+            key={row.key}
+            row={row}
+            isEarliest={row.key === earliestKey}
+            hasDprColumn={isDprApplied}
+          />
+        ))}
+      </tbody>
+    </Table>
+  );
+}
+
+/**
+ * The dates as cards side by side: the abbreviation and name, the date that
+ * applies, the standard date under it when the DPR track applies, the status,
+ * the ACIS comparison, and how the date is derived.
+ *
+ * @param dates The dates, in order.
+ * @param earliestKey The earliest release's key.
+ * @param isDprApplied Whether the DPR track's date is the one that applies.
+ */
+function DateCards({ dates, earliestKey, isDprApplied }: DatesProps) {
+  return (
+    <DateCardGrid>
+      {dates.map((row) => {
+        const acis = acisComparison(row);
+        const isEarliest = row.key === earliestKey;
+        return (
+          <DateCard key={row.key} $isEarliest={isEarliest}>
+            {isEarliest && <VisuallyHidden>Earliest release</VisuallyHidden>}
+            <div>
+              <DateCardAbbreviation>
+                {row.key}
+                {isDprApplied && " · DPR"}
+              </DateCardAbbreviation>
+              <DateCardName>{nameWithoutAbbreviation(row.label)}</DateCardName>
+            </div>
+            <DateCardDate $isMuted={row.date === null}>
+              {row.date === null
+                ? missingDateText(row)
+                : formatIsoDate(row.date)}
+            </DateCardDate>
+            {isDprApplied && (
+              <DateCardStandard>
+                Standard:{" "}
+                {row.standardDate === null
+                  ? missingDateText(row)
+                  : formatIsoDate(row.standardDate)}
+              </DateCardStandard>
+            )}
+            <div>
+              <StatusPill $status={row.status}>
+                {RELEASE_STATUS_LABELS[row.status]}
+              </StatusPill>
+            </div>
+            <DateCardAcis $isDifferent={acis.isDifferent}>
+              {acis.text}
+            </DateCardAcis>
+            <DateCardDerivation>{row.derivation}</DateCardDerivation>
+          </DateCard>
+        );
+      })}
+    </DateCardGrid>
+  );
+}
+
+/**
+ * The sentence calculation card: the earliest release, then every release
+ * date with its status and ACIS's date, as a table or as cards. The DPR
+ * handling of each layout is documented on DateTable and DateCards.
  *
  * @param resident The resident whose calculation this is.
  */
@@ -147,58 +277,56 @@ export function SentenceCalculationSection({
   resident: UsAzResidentDetail;
 }) {
   const { calculation, earliestRelease } = resident;
-  const hasDprColumn = calculation.isDprApplied;
+  const [view, setView] = useState<CalculationView>("TABLE");
+  const datesProps: DatesProps = {
+    dates: calculation.dates,
+    earliestKey: earliestRelease.type,
+    isDprApplied: calculation.isDprApplied,
+  };
 
   return (
-    <Section>
-      <SectionHeader>
+    <Card>
+      <SectionTitleRow>
         <SectionTitle>Sentence calculation</SectionTitle>
-        <AsOfPill>
-          Calculated as of {formatIsoDate(calculation.calculatedAsOf)} · ACIS
-          synced {formatIsoDate(calculation.acisSyncedDate)}
-        </AsOfPill>
-      </SectionHeader>
-      <Card>
-        <EarliestRelease>
-          <EarliestReleasePill>
-            Earliest release · {RELEASE_STATUS_LABELS[earliestRelease.status]}
-          </EarliestReleasePill>
-          <EarliestReleaseHeadline>
-            {earliestRelease.label}{" "}
-            <EarliestReleaseDate>
-              · {formatIsoDate(earliestRelease.date)}
-            </EarliestReleaseDate>
-          </EarliestReleaseHeadline>
-          {earliestRelease.note && (
-            <EarliestReleaseNote>{earliestRelease.note}</EarliestReleaseNote>
-          )}
-        </EarliestRelease>
-        <Table>
-          <thead>
-            <tr>
-              <HeaderCell>Date type</HeaderCell>
-              <HeaderCell>Status</HeaderCell>
-              <HeaderCell $align="right">
-                {hasDprColumn ? "Standard" : "Recidiviz"}
-              </HeaderCell>
-              {hasDprColumn && (
-                <HeaderCell $align="right">DPR (applies)</HeaderCell>
-              )}
-              <HeaderCell>ACIS</HeaderCell>
-            </tr>
-          </thead>
-          <tbody>
-            {calculation.dates.map((row) => (
-              <DateRow
-                key={row.key}
-                row={row}
-                isEarliest={row.key === earliestRelease.type}
-                hasDprColumn={hasDprColumn}
-              />
+        <HeaderControls>
+          <ViewSwitch role="group" aria-label="Layout">
+            {(Object.keys(VIEW_LABELS) as CalculationView[]).map((option) => (
+              <ViewSwitchButton
+                key={option}
+                type="button"
+                aria-pressed={view === option}
+                $isActive={view === option}
+                onClick={() => setView(option)}
+              >
+                {VIEW_LABELS[option]}
+              </ViewSwitchButton>
             ))}
-          </tbody>
-        </Table>
-      </Card>
-    </Section>
+          </ViewSwitch>
+          <AsOfPill>
+            Calculated as of {formatIsoDate(calculation.calculatedAsOf)} · ACIS
+            synced {formatIsoDate(calculation.acisSyncedDate)}
+          </AsOfPill>
+        </HeaderControls>
+      </SectionTitleRow>
+      <SubsectionHeading>
+        <EarliestReleasePill>
+          Earliest release · {RELEASE_STATUS_LABELS[earliestRelease.status]}
+        </EarliestReleasePill>
+        <SubsectionTitle>
+          {earliestRelease.label}{" "}
+          <EarliestReleaseDate>
+            · {formatIsoDate(earliestRelease.date)}
+          </EarliestReleaseDate>
+        </SubsectionTitle>
+        {earliestRelease.note && (
+          <SubsectionCaption>{earliestRelease.note}</SubsectionCaption>
+        )}
+      </SubsectionHeading>
+      {view === "TABLE" ? (
+        <DateTable {...datesProps} />
+      ) : (
+        <DateCards {...datesProps} />
+      )}
+    </Card>
   );
 }

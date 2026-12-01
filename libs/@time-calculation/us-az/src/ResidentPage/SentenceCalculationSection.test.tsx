@@ -15,7 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 
 import { calculationFixture, residentDetailFixture } from "../fixtures";
 import { UsAzCalculatedDate, UsAzResidentDetail } from "../types";
@@ -169,5 +169,43 @@ describe("SentenceCalculationSection", () => {
     const stp = rowNamed("Standard transition (STP)");
     // Once as the status pill, once where the date would be.
     expect(stp.getAllByText("Not eligible")).toHaveLength(2);
+  });
+
+  it("switches from the table to the cards and back", () => {
+    renderWith({});
+
+    expect(screen.getByRole("table")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Cards" }));
+
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Cards" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.getByText("Standard transition")).toBeInTheDocument();
+    expect(screen.getByText("Sentence expiration")).toBeInTheDocument();
+    expect(screen.getAllByText("✓ Matches ACIS")).toHaveLength(5);
+    const earliestCard = screen.getByText("Earliest release").parentElement;
+    expect(earliestCard).toHaveTextContent("STP");
+    expect(earliestCard).toHaveTextContent("12/10/2029");
+
+    fireEvent.click(screen.getByRole("button", { name: "Table" }));
+    expect(screen.getByRole("table")).toBeInTheDocument();
+  });
+
+  it("shows the DPR date with the standard date under it in the cards", () => {
+    const dates: UsAzCalculatedDate[] = calculationFixture.dates.map((row) =>
+      row.key === "ERCD"
+        ? { ...row, date: "2028-02-07", standardDate: "2028-06-29" }
+        : { ...row, standardDate: row.date },
+    );
+    renderWith({
+      calculation: { ...calculationFixture, isDprApplied: true, dates },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Cards" }));
+
+    expect(screen.getByText("ERCD · DPR")).toBeInTheDocument();
+    expect(screen.getByText("02/07/2028")).toBeInTheDocument();
+    expect(screen.getByText("Standard: 06/29/2028")).toBeInTheDocument();
   });
 });

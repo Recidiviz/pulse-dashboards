@@ -15,7 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { rem } from "polished";
+import { hideVisually, rem } from "polished";
 import styled, { css } from "styled-components";
 
 import { palette, spacing, typography } from "~design-system";
@@ -23,33 +23,79 @@ import { palette, spacing, typography } from "~design-system";
 import { UsAzReleaseStatus } from "../types";
 
 /**
- * The sentence calculation section's styles. The card and title follow the
- * parole case profile's ParoleSectionCard and ParoleSectionTitle, and the
- * table's text follows the parole docket's CaseloadTable; the table's columns
- * follow the Time Comp prototype.
+ * The sentence calculation section's styles. The card, its title, and the
+ * subsection heading follow the parole case profile's ParoleSectionCard,
+ * ParoleSectionTitle, ParoleSubsectionTitle, and ParoleSubsectionCaption; the
+ * table's text follows the parole docket's CaseloadTable; the columns and the
+ * cards follow the Time Comp prototype.
  */
 
-export const Section = styled.section`
-  display: flex;
-  flex-direction: column;
-  gap: ${rem(spacing.md)};
-`;
-
-export const SectionHeader = styled.div`
+/** The title with the view switch and the as-of pill to its right. */
+export const SectionTitleRow = styled.div`
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: ${rem(spacing.sm)} ${rem(spacing.md)};
 `;
 
-export const SectionTitle = styled.h2`
+export const SectionTitle = styled.h4`
   ${typography.Sans18}
   font-size: ${rem(20)};
   line-height: ${rem(28)};
   font-weight: 600;
   color: ${palette.pine1};
   margin: 0;
+`;
+
+/** The earliest release tag, title, and caption, stacked as a subsection heading. */
+export const SubsectionHeading = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: ${rem(spacing.xs)};
+`;
+
+export const SubsectionTitle = styled.h5`
+  ${typography.Sans18}
+  font-size: ${rem(18)};
+  line-height: ${rem(26)};
+  font-weight: 600;
+  color: ${palette.slate85};
+  margin: 0;
+`;
+
+export const SubsectionCaption = styled.div`
+  ${typography.Sans14}
+  color: ${palette.slate70};
+`;
+
+/** The view switch and the as-of pill, to the right of the title. */
+export const HeaderControls = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: ${rem(spacing.md)};
+`;
+
+/** The Table and Cards buttons, drawn as one segmented control. */
+export const ViewSwitch = styled.div`
+  display: inline-flex;
+  border: 1px solid ${palette.slate20};
+  border-radius: ${rem(6)};
+  overflow: hidden;
+`;
+
+export const ViewSwitchButton = styled.button<{ $isActive: boolean }>`
+  ${typography.Sans12}
+  height: ${rem(28)};
+  padding: 0 ${rem(12)};
+  border: none;
+  background-color: ${({ $isActive }) =>
+    $isActive ? palette.pine1 : palette.white};
+  color: ${({ $isActive }) => ($isActive ? palette.white : palette.pine1)};
+  font-weight: 600;
+  cursor: pointer;
 `;
 
 /** The "calculated as of" and "ACIS synced" dates beside the title. */
@@ -59,9 +105,9 @@ export const AsOfPill = styled.span`
   border-radius: ${rem(999)};
   background-color: ${palette.slate10};
   color: ${palette.slate85};
-  white-space: nowrap;
 `;
 
+// The card clips so the cards view can run to its edges and keep its corners.
 export const Card = styled.div`
   display: flex;
   flex-direction: column;
@@ -70,30 +116,11 @@ export const Card = styled.div`
   border-radius: ${rem(10)};
   background-color: ${palette.white};
   padding: ${rem(spacing.lg)};
-`;
-
-export const EarliestRelease = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: ${rem(spacing.xs)};
-`;
-
-export const EarliestReleaseHeadline = styled.div`
-  ${typography.Sans18}
-  font-size: ${rem(20)};
-  line-height: ${rem(28)};
-  font-weight: 600;
-  color: ${palette.pine1};
+  overflow: hidden;
 `;
 
 export const EarliestReleaseDate = styled.span`
   font-weight: 400;
-`;
-
-export const EarliestReleaseNote = styled.div`
-  ${typography.Sans14}
-  color: ${palette.slate70};
 `;
 
 const pillBase = css`
@@ -236,4 +263,83 @@ export const DateValue = styled.span<{
   font-variant-numeric: tabular-nums;
   font-weight: ${({ $isEmphasized }) => ($isEmphasized ? 600 : 400)};
   color: ${({ $isMuted }) => ($isMuted ? palette.slate70 : palette.pine1)};
+`;
+
+/**
+ * The cards view: one card per date, side by side, running to the card's
+ * edges the way the prototype draws them. The row scrolls sideways when the
+ * page is too narrow for five cards wide enough to hold a date.
+ */
+export const DateCardGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(5, minmax(${rem(128)}, 1fr));
+  overflow-x: auto;
+  border-top: 1px solid ${palette.slate10};
+  margin: 0 -${rem(spacing.lg)} -${rem(spacing.lg)};
+`;
+
+/** Text for screen readers only, such as the earliest card's label. */
+export const VisuallyHidden = styled.span`
+  ${hideVisually()}
+`;
+
+/** One date's card. The earliest release's card is tinted and underlined. */
+export const DateCard = styled.div<{ $isEarliest: boolean }>`
+  display: flex;
+  flex-direction: column;
+  gap: ${rem(6)};
+  min-width: 0;
+  padding: ${rem(14)} ${rem(12)} ${rem(spacing.md)};
+  border-right: 1px solid ${palette.slate10};
+  border-bottom: 3px solid
+    ${({ $isEarliest }) => ($isEarliest ? palette.pine1 : "transparent")};
+  background-color: ${({ $isEarliest }) =>
+    $isEarliest ? palette.marble3 : palette.white};
+
+  &:last-child {
+    border-right: none;
+  }
+`;
+
+export const DateCardAbbreviation = styled.div`
+  ${typography.Sans14}
+  color: ${palette.pine1};
+  font-weight: 600;
+  letter-spacing: 0.04em;
+`;
+
+/** The date's name without its abbreviation, held to two lines so the dates align. */
+export const DateCardName = styled.div`
+  ${typography.Sans12}
+  min-height: ${rem(32)};
+  line-height: ${rem(16)};
+  color: ${palette.slate70};
+`;
+
+export const DateCardDate = styled.div<{ $isMuted: boolean }>`
+  ${typography.Sans16}
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+  color: ${({ $isMuted }) => ($isMuted ? palette.slate70 : palette.pine1)};
+`;
+
+export const DateCardStandard = styled.div`
+  ${typography.Sans12}
+  color: ${palette.slate70};
+`;
+
+/** The ACIS comparison in a card, as wrapping text rather than a pill. */
+export const DateCardAcis = styled.div<{ $isDifferent: boolean }>`
+  ${typography.Sans12}
+  line-height: ${rem(16)};
+  color: ${({ $isDifferent }) =>
+    $isDifferent ? palette.slate85 : palette.slate70};
+  font-weight: ${({ $isDifferent }) => ($isDifferent ? 600 : 400)};
+`;
+
+export const DateCardDerivation = styled.div`
+  ${typography.Sans12}
+  margin-top: auto;
+  color: ${palette.slate60};
 `;
