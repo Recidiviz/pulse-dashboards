@@ -140,7 +140,8 @@
     },
     "typecheck": {
       "cache": true,
-      "dependsOn": ["^prisma-generate", "prisma-generate"]
+      "dependsOn": ["^prisma-generate", "prisma-generate"],
+      "options": { "parallel": false }
     },
     "test": {
       "dependsOn": ["^prisma-generate", "prisma-generate"]
