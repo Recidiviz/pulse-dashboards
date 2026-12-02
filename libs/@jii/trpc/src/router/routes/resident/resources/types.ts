@@ -41,6 +41,10 @@ const categoryAttributesSchema = nullishAsUndefined(
   z.discriminatedUnion("category", [usMaHousingAttributesSchema]),
 );
 
+const localitiesSchema = z.object({
+  borough: z.array(z.string()).optional(),
+});
+
 const organizationBaseSchema = z.object({
   id: z.number(),
   name: z.string(),
@@ -59,6 +63,7 @@ const organizationBaseSchema = z.object({
   }),
   primaryContactMethod: nullishAsUndefined(z.string()),
   primaryContactValue: nullishAsUndefined(z.string()),
+  localities: nullishAsUndefined(localitiesSchema),
 });
 
 const organizationDetailBaseSchema = organizationBaseSchema.extend({
@@ -97,6 +102,7 @@ function organizationTransform<
 >({
   id,
   attributes: { categorizations, tags, factSheetKey, ...otherAttributes },
+  localities,
   ...rest
 }: T) {
   return {
@@ -110,6 +116,10 @@ function organizationTransform<
       subcategory: sanitizeString(subsection),
     })),
     tags: tags.map((tag) => upperFirst(tag)).sort((a, b) => a.localeCompare(b)),
+    // An organization with several locations in one borough lists it once
+    boroughs: [...new Set(localities?.borough)].sort((a, b) =>
+      a.localeCompare(b),
+    ),
   };
 }
 

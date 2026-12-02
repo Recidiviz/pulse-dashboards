@@ -87,6 +87,7 @@ describe("getOrganizations", () => {
         primaryContactMethod: "PHONE",
         primaryContactValue: "212-555-0100",
         hasFactSheet: false,
+        boroughs: [],
       },
     ]);
   });
@@ -233,6 +234,7 @@ describe("getOrganization", () => {
       primaryContactMethod: "ADDRESS",
       primaryContactValue: "199 Water St, New York, NY 10038",
       hasFactSheet: false,
+      boroughs: [],
       addresses: [
         {
           id: 101,
@@ -483,6 +485,67 @@ describe("US_MA housing attributes", () => {
 
     expect(result.county).toBeUndefined();
     expect(result.categoryAttributes).toBeUndefined();
+  });
+});
+
+describe("US_NYC boroughs", () => {
+  function organizationWithLocalities(localities: unknown) {
+    return {
+      id: 1,
+      name: "Test Org",
+      attributes: { categorizations: [], tags: [] },
+      localities,
+    };
+  }
+
+  test("maps localities.borough to sorted boroughs", async () => {
+    mockFetch([
+      organizationWithLocalities({ borough: ["Queens", "Bronx", "Manhattan"] }),
+    ]);
+
+    const [result] =
+      await resourceApiClient.getOrganizations(US_NYC_STATE_CODE);
+
+    expect(result.boroughs).toEqual(["Bronx", "Manhattan", "Queens"]);
+  });
+
+  test("lists a borough once when several locations share it", async () => {
+    mockFetch([
+      organizationWithLocalities({
+        borough: ["Brooklyn", "Manhattan", "Brooklyn"],
+      }),
+    ]);
+
+    const [result] =
+      await resourceApiClient.getOrganizations(US_NYC_STATE_CODE);
+
+    expect(result.boroughs).toEqual(["Brooklyn", "Manhattan"]);
+  });
+
+  test.each([
+    ["localities is missing", undefined],
+    ["localities is null", null],
+    ["localities has no borough", {}],
+  ])("returns no boroughs when %s", async (_, localities) => {
+    mockFetch([organizationWithLocalities(localities)]);
+
+    const [result] =
+      await resourceApiClient.getOrganizations(US_NYC_STATE_CODE);
+
+    expect(result.boroughs).toEqual([]);
+  });
+
+  test("getOrganization maps localities.borough to boroughs", async () => {
+    mockFetch({
+      ...organizationWithLocalities({ borough: ["Staten Island"] }),
+      addresses: [],
+      phone_numbers: [],
+      websites: [],
+    });
+
+    const result = await resourceApiClient.getOrganization(1);
+
+    expect(result.boroughs).toEqual(["Staten Island"]);
   });
 });
 

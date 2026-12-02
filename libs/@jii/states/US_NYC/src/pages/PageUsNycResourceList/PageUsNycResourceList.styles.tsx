@@ -110,10 +110,10 @@ export const FilterChipsGroup = styled.div`
   margin-bottom: ${rem(spacing.xl)};
 `;
 
-export const SheetComingSoon = styled.p`
+export const FilterGroupDescription = styled.p`
   ${typography.Sans14}
-  color: ${palette.slate70};
-  margin: 0;
+  color: ${palette.slate80};
+  margin: 0 0 ${rem(spacing.sm)};
 `;
 
 export const DismissIcon = styled(Icon).attrs({ kind: "Close", size: 10 })<{

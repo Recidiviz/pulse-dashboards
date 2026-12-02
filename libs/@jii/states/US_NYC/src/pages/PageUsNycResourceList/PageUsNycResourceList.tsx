@@ -31,7 +31,7 @@ import { ResourceCard } from "../../components/ResourceCard/ResourceCard";
 import { SearchHeader } from "../../components/SearchHeader/SearchHeader";
 import { useResourceFilters } from "../../hooks/useResourceFilters";
 import { useResources } from "../../hooks/useResources";
-import { buildCategoryLinks } from "../../hooks/utils";
+import { buildCategoryLinks, resourceChips } from "../../hooks/utils";
 import { FilterGroup } from "./FilterGroup";
 import {
   AccordionItem,
@@ -45,7 +45,6 @@ import {
   PageTitle,
   ResourceCount,
   ResourceList,
-  SheetComingSoon,
   SheetSubtitle,
   SheetTitle,
 } from "./PageUsNycResourceList.styles";
@@ -65,11 +64,12 @@ const COPY = {
     title: "Filters",
     subtitle:
       "Tap options below to narrow the list. Selected filters apply together.",
+    boroughGroup: "Borough",
+    boroughDescription: "Shows resources in any borough you select",
     labelsGroup: "Labels",
     typeGroup: "Type",
     closeLabel: "Done",
     ariaLabel: "Filter resources",
-    comingSoon: "Filter by borough coming soon",
   },
 };
 
@@ -91,12 +91,15 @@ export function PageUsNycResourceList() {
     subcategoryGroupEntries,
     availableSubcategories,
     availableTags,
+    availableBoroughs,
     activeFilterCount,
     hasActiveFilters,
     selectedSubcategories,
     selectedTags,
+    selectedBoroughs,
     toggleSubcategory,
     toggleTag,
+    toggleBorough,
     clearFilters,
   } = useResourceFilters(data);
 
@@ -151,6 +154,16 @@ export function PageUsNycResourceList() {
 
         {hasActiveFilters && (
           <ActiveChipsRow>
+            {selectedBoroughs.map((borough) => (
+              <Chip
+                key={borough}
+                selected
+                onClick={() => toggleBorough(borough)}
+                inverted
+              >
+                {borough} <DismissIcon />
+              </Chip>
+            ))}
             {selectedSubcategories.map((sub) => (
               <Chip
                 key={sub}
@@ -208,7 +221,7 @@ export function PageUsNycResourceList() {
                       to={detailPath(resource.organizationId)}
                       description={resource.description}
                       primaryContact={resource.primaryContactValue}
-                      chips={resource.tags}
+                      chips={resourceChips(resource)}
                       onClick={() =>
                         trackEvent("frontend_cre_resource_viewed", {
                           resourceId: resource.organizationId,
@@ -235,6 +248,13 @@ export function PageUsNycResourceList() {
         <SheetSubtitle>{COPY.filterSheet.subtitle}</SheetSubtitle>
 
         <FilterGroup
+          label={COPY.filterSheet.boroughGroup}
+          description={COPY.filterSheet.boroughDescription}
+          items={availableBoroughs}
+          selectedItems={selectedBoroughs}
+          onToggle={toggleBorough}
+        />
+        <FilterGroup
           label={COPY.filterSheet.labelsGroup}
           items={availableTags}
           selectedItems={selectedTags}
@@ -246,7 +266,6 @@ export function PageUsNycResourceList() {
           selectedItems={selectedSubcategories}
           onToggle={toggleSubcategory}
         />
-        <SheetComingSoon>{COPY.filterSheet.comingSoon}</SheetComingSoon>
       </BottomSheet>
     </PageContainer>
   );

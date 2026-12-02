@@ -27,6 +27,7 @@ import { ResourceCard } from "../../components/ResourceCard/ResourceCard";
 import { US_NYC_CONTENT } from "../../content";
 import { useResource } from "../../hooks/useResource";
 import { useResources } from "../../hooks/useResources";
+import { resourceChips } from "../../hooks/utils";
 import {
   ChipList,
   PageContainer,
@@ -122,7 +123,7 @@ export function ResourceDetailContent({
                 key={resource.organizationId}
                 name={resource.name}
                 to={similarResourcePath(resource.organizationId)}
-                chips={resource.tags}
+                chips={resourceChips(resource)}
                 onClick={() =>
                   trackEvent("frontend_cre_resource_viewed", {
                     resourceId: resource.organizationId,

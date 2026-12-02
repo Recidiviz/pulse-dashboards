@@ -167,6 +167,11 @@ export function groupResourcesBySubcategory(
   return groups;
 }
 
+// Boroughs come first so a resident sees where a resource is before what it offers
+export function resourceChips(resource: ResourceSummary): string[] {
+  return [...new Set([...resource.boroughs, ...resource.tags])];
+}
+
 export function toggleFilterSelection(
   currentValues: string[],
   selectedValue: string,

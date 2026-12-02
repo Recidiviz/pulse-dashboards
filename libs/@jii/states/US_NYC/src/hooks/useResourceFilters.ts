@@ -31,7 +31,11 @@ export function useResourceFilters(resources: ResourceSummary[]) {
 
   const { category } = useTypedParams(ResourceExplorer.CategoryResults);
   const [
-    { subcategories: selectedSubcategories, tags: selectedTags },
+    {
+      subcategories: selectedSubcategories,
+      tags: selectedTags,
+      boroughs: selectedBoroughs,
+    },
     setSearchParams,
   ] = useTypedSearchParams(ResourceExplorer.CategoryResults);
 
@@ -51,7 +55,10 @@ export function useResourceFilters(resources: ResourceSummary[]) {
     const matchesTags = selectedTags.every((tag) =>
       resource.tags.includes(tag),
     );
-    return matchesSubcategories && matchesTags;
+    const matchesBoroughs =
+      selectedBoroughs.length === 0 ||
+      selectedBoroughs.some((borough) => resource.boroughs.includes(borough));
+    return matchesSubcategories && matchesTags && matchesBoroughs;
   });
 
   const availableSubcategories = [
@@ -68,6 +75,10 @@ export function useResourceFilters(resources: ResourceSummary[]) {
     ...new Set(categoryResources.flatMap((resource) => resource.tags)),
   ].sort();
 
+  const availableBoroughs = [
+    ...new Set(categoryResources.flatMap((resource) => resource.boroughs)),
+  ].sort();
+
   const subcategoryGroupEntries = [
     ...groupResourcesBySubcategory(
       filteredCategoryResources,
@@ -75,48 +86,63 @@ export function useResourceFilters(resources: ResourceSummary[]) {
     ).entries(),
   ].sort(([a], [b]) => a.localeCompare(b));
 
+  const activeFilterCount =
+    selectedSubcategories.length +
+    selectedTags.length +
+    selectedBoroughs.length;
+
   return {
     filteredCategoryResources,
     subcategoryGroupEntries,
 
     availableSubcategories,
     availableTags,
+    availableBoroughs,
 
     selectedSubcategories,
     selectedTags,
-    activeFilterCount: selectedSubcategories.length + selectedTags.length,
-    hasActiveFilters:
-      selectedSubcategories.length > 0 || selectedTags.length > 0,
+    selectedBoroughs,
+    activeFilterCount,
+    hasActiveFilters: activeFilterCount > 0,
 
     toggleSubcategory: (subcategory: string) => {
       const newSubcategories = toggleFilterSelection(
         selectedSubcategories,
         subcategory,
       );
-      setSearchParams(({ tags }) => ({
+      setSearchParams((prev) => ({
+        ...prev,
         subcategories: newSubcategories,
-        tags,
       }));
       trackEvent("frontend_cre_filters_updated", {
         category,
         subcategories: newSubcategories,
         tags: selectedTags,
+        boroughs: selectedBoroughs,
       });
     },
     toggleTag: (tag: string) => {
       const newTags = toggleFilterSelection(selectedTags, tag);
-      setSearchParams(({ subcategories }) => ({
-        subcategories,
-        tags: newTags,
-      }));
+      setSearchParams((prev) => ({ ...prev, tags: newTags }));
       trackEvent("frontend_cre_filters_updated", {
         category,
         subcategories: selectedSubcategories,
         tags: newTags,
+        boroughs: selectedBoroughs,
+      });
+    },
+    toggleBorough: (borough: string) => {
+      const newBoroughs = toggleFilterSelection(selectedBoroughs, borough);
+      setSearchParams((prev) => ({ ...prev, boroughs: newBoroughs }));
+      trackEvent("frontend_cre_filters_updated", {
+        category,
+        subcategories: selectedSubcategories,
+        tags: selectedTags,
+        boroughs: newBoroughs,
       });
     },
     clearFilters: () => {
-      setSearchParams({ subcategories: [], tags: [] });
+      setSearchParams({ subcategories: [], tags: [], boroughs: [] });
       trackEvent("frontend_cre_filter_cleared", { category });
     },
   };

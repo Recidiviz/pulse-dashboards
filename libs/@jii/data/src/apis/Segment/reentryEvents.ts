@@ -129,7 +129,7 @@ export type ReentryEvents = {
     isOpen: boolean;
   };
   frontend_cre_filters_updated: { category: string } & (
-    | { subcategories: string[]; tags: string[] }
+    | { subcategories: string[]; tags: string[]; boroughs: string[] }
     // Selected option ids per filter group, so states can add groups
     // without changing this event. Used by every state but NYC.
     | { filters: Record<string, string[]> }

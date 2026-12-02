@@ -71,6 +71,7 @@ export function makeResourceDetail(
     categories: options.categories ?? [],
     tags: options.tags ?? [],
     hasFactSheet: false,
+    boroughs: [],
     addresses: options.addresses ?? [],
     phoneNumbers: options.phoneNumbers ?? [],
     websites: options.websites ?? [],
@@ -81,7 +82,7 @@ export function makeResource(
   organizationId: number,
   categories: Array<{ category: string; subcategory: string }> = [],
   tags: string[] = [],
-  options: { name?: string; description?: string } = {},
+  options: { name?: string; description?: string; boroughs?: string[] } = {},
 ): ResourceSummary {
   return {
     organizationId,
@@ -92,5 +93,6 @@ export function makeResource(
     primaryContactMethod: undefined,
     primaryContactValue: undefined,
     hasFactSheet: false,
+    boroughs: options.boroughs ?? [],
   };
 }

@@ -18,22 +18,33 @@
 import { Chip } from "../../components/Chip/Chip";
 import {
   FilterChipsGroup,
+  FilterGroupDescription,
   FilterGroupLabel,
 } from "./PageUsNycResourceList.styles";
 
 type Props = {
   label: string;
+  description?: string;
   items: string[];
   selectedItems: string[];
   onToggle: (item: string) => void;
 };
 
-export function FilterGroup({ label, items, selectedItems, onToggle }: Props) {
+export function FilterGroup({
+  label,
+  description,
+  items,
+  selectedItems,
+  onToggle,
+}: Props) {
   if (items.length === 0) return null;
 
   return (
     <>
       <FilterGroupLabel>{label}</FilterGroupLabel>
+      {description && (
+        <FilterGroupDescription>{description}</FilterGroupDescription>
+      )}
       <FilterChipsGroup>
         {items.map((item) => (
           <Chip

@@ -24,6 +24,7 @@ import {
   buildContactInformation,
   getSimilarResources,
   groupResourcesBySubcategory,
+  resourceChips,
   SEARCH_OPTIONS,
   searchResources,
   toggleFilterSelection,
@@ -574,6 +575,35 @@ describe("toggleFilterSelection", () => {
     const original = ["Housing"];
     toggleFilterSelection(original, "Legal");
     expect(original).toEqual(["Housing"]);
+  });
+});
+
+describe("resourceChips", () => {
+  test("lists boroughs before tags", () => {
+    const resource = makeResource(1, [], ["Spanish", "Veterans"], {
+      boroughs: ["Bronx", "Manhattan"],
+    });
+
+    expect(resourceChips(resource)).toEqual([
+      "Bronx",
+      "Manhattan",
+      "Spanish",
+      "Veterans",
+    ]);
+  });
+
+  test("returns only tags for a resource that serves no borough", () => {
+    expect(resourceChips(makeResource(1, [], ["Spanish"]))).toEqual([
+      "Spanish",
+    ]);
+  });
+
+  test("lists a value once when it is both a borough and a tag", () => {
+    const resource = makeResource(1, [], ["Bronx", "Spanish"], {
+      boroughs: ["Bronx"],
+    });
+
+    expect(resourceChips(resource)).toEqual(["Bronx", "Spanish"]);
   });
 });
 

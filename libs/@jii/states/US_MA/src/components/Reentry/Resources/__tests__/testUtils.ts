@@ -76,6 +76,7 @@ export function makeResource(
     categories: [{ category: "Housing", subcategory: "Sober house" }],
     tags: [],
     hasFactSheet: false,
+    boroughs: [],
     ...overrides,
   };
 }

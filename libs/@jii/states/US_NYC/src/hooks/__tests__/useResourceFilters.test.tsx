@@ -156,6 +156,84 @@ describe("filteredCategoryResources", () => {
   });
 });
 
+describe("borough filter", () => {
+  const boroughResources: ResourceSummary[] = [
+    makeResource(
+      10,
+      [{ category: "Housing", subcategory: "Emergency Shelter" }],
+      ["spanish"],
+      { boroughs: ["Manhattan"] },
+    ),
+    makeResource(
+      11,
+      [{ category: "Housing", subcategory: "Transitional Housing" }],
+      [],
+      { boroughs: ["Brooklyn", "Manhattan"] },
+    ),
+    makeResource(
+      12,
+      [{ category: "Housing", subcategory: "Emergency Shelter" }],
+      [],
+    ),
+    makeResource(
+      13,
+      [{ category: "Housing", subcategory: "Emergency Shelter" }],
+      ["spanish"],
+      { boroughs: ["Bronx"] },
+    ),
+    makeResource(14, [{ category: "Legal", subcategory: "Expungement" }], [], {
+      boroughs: ["Queens"],
+    }),
+  ];
+
+  function filteredIds(initialSearch: string) {
+    const { result } = renderHook(() => useResourceFilters(boroughResources), {
+      wrapper: wrapper(initialSearch),
+    });
+    return result.current.filteredCategoryResources.map(
+      (r) => r.organizationId,
+    );
+  }
+
+  test("includes every category resource when no borough is selected", () => {
+    expect(filteredIds("")).toEqual([10, 11, 12, 13]);
+  });
+
+  test("returns only resources that serve the selected borough", () => {
+    expect(filteredIds("?boroughs=Manhattan")).toEqual([10, 11]);
+  });
+
+  test("OR-within boroughs: returns resources that serve at least one selected borough", () => {
+    expect(filteredIds("?boroughs=Brooklyn&boroughs=Bronx")).toEqual([11, 13]);
+  });
+
+  test("matches a resource that serves several boroughs under each one", () => {
+    expect(filteredIds("?boroughs=Brooklyn")).toContain(11);
+    expect(filteredIds("?boroughs=Manhattan")).toContain(11);
+  });
+
+  test("excludes resources that serve no borough once one is selected", () => {
+    expect(filteredIds("?boroughs=Manhattan")).not.toContain(12);
+  });
+
+  test("AND-across: resource must satisfy both borough and tag filters", () => {
+    expect(filteredIds("?boroughs=Manhattan&tags=spanish")).toEqual([10]);
+  });
+
+  test("availableBoroughs lists the category's boroughs regardless of active filters", () => {
+    const { result } = renderHook(() => useResourceFilters(boroughResources), {
+      wrapper: wrapper("?boroughs=Brooklyn"),
+    });
+
+    // Queens only appears on a Legal resource
+    expect(result.current.availableBoroughs).toEqual([
+      "Bronx",
+      "Brooklyn",
+      "Manhattan",
+    ]);
+  });
+});
+
 describe("availableSubcategories and availableTags", () => {
   test("reflects all subcategories in the category regardless of active filters", () => {
     const { result } = renderHook(() => useResourceFilters(resources), {
@@ -232,6 +310,26 @@ describe("hasActiveFilters", () => {
 
     expect(result.current.hasActiveFilters).toBe(true);
   });
+
+  test("is true when boroughs are selected", () => {
+    const { result } = renderHook(() => useResourceFilters(resources), {
+      wrapper: wrapper("?boroughs=Manhattan"),
+    });
+
+    expect(result.current.hasActiveFilters).toBe(true);
+  });
+});
+
+describe("activeFilterCount", () => {
+  test("counts every selected subcategory, tag, and borough", () => {
+    const { result } = renderHook(() => useResourceFilters(resources), {
+      wrapper: wrapper(
+        "?subcategories=Emergency+Shelter&tags=spanish&boroughs=Manhattan&boroughs=Bronx",
+      ),
+    });
+
+    expect(result.current.activeFilterCount).toBe(4);
+  });
 });
 
 describe("toggleSubcategory", () => {
@@ -259,6 +357,18 @@ describe("toggleSubcategory", () => {
     expect(result.current.selectedSubcategories).toEqual([]);
   });
 
+  test("keeps the selected boroughs", async () => {
+    const { result } = renderHook(() => useResourceFilters(resources), {
+      wrapper: wrapper("?boroughs=Manhattan&boroughs=Bronx"),
+    });
+
+    await act(async () => {
+      result.current.toggleSubcategory("Emergency Shelter");
+    });
+
+    expect(result.current.selectedBoroughs).toEqual(["Manhattan", "Bronx"]);
+  });
+
   test("tracks the resulting filter state", async () => {
     const { result } = renderHook(() => useResourceFilters(resources), {
       wrapper: wrapper("?tags=spanish"),
@@ -274,6 +384,7 @@ describe("toggleSubcategory", () => {
         category: "Housing",
         subcategories: ["Emergency Shelter"],
         tags: ["spanish"],
+        boroughs: [],
       },
     );
   });
@@ -304,9 +415,21 @@ describe("toggleTag", () => {
     expect(result.current.selectedTags).toEqual([]);
   });
 
+  test("keeps the selected boroughs", async () => {
+    const { result } = renderHook(() => useResourceFilters(resources), {
+      wrapper: wrapper("?boroughs=Manhattan&boroughs=Bronx"),
+    });
+
+    await act(async () => {
+      result.current.toggleTag("spanish");
+    });
+
+    expect(result.current.selectedBoroughs).toEqual(["Manhattan", "Bronx"]);
+  });
+
   test("tracks the resulting filter state", async () => {
     const { result } = renderHook(() => useResourceFilters(resources), {
-      wrapper: wrapper("?subcategories=Emergency+Shelter"),
+      wrapper: wrapper("?subcategories=Emergency+Shelter&boroughs=Manhattan"),
     });
 
     await act(async () => {
@@ -319,15 +442,89 @@ describe("toggleTag", () => {
         category: "Housing",
         subcategories: ["Emergency Shelter"],
         tags: ["spanish"],
+        boroughs: ["Manhattan"],
+      },
+    );
+  });
+});
+
+describe("toggleBorough", () => {
+  test("adds a borough to the URL when toggled on", async () => {
+    const { result } = renderHook(() => useResourceFilters(resources), {
+      wrapper: wrapper(),
+    });
+
+    await act(async () => {
+      result.current.toggleBorough("Manhattan");
+    });
+
+    expect(result.current.selectedBoroughs).toEqual(["Manhattan"]);
+  });
+
+  test("keeps other selected boroughs when toggling one on", async () => {
+    const { result } = renderHook(() => useResourceFilters(resources), {
+      wrapper: wrapper("?boroughs=Manhattan"),
+    });
+
+    await act(async () => {
+      result.current.toggleBorough("Bronx");
+    });
+
+    expect(result.current.selectedBoroughs).toEqual(["Manhattan", "Bronx"]);
+  });
+
+  test("removes a borough from the URL when toggled off", async () => {
+    const { result } = renderHook(() => useResourceFilters(resources), {
+      wrapper: wrapper("?boroughs=Manhattan&boroughs=Bronx"),
+    });
+
+    await act(async () => {
+      result.current.toggleBorough("Manhattan");
+    });
+
+    expect(result.current.selectedBoroughs).toEqual(["Bronx"]);
+  });
+
+  test("keeps the selected subcategories and tags", async () => {
+    const { result } = renderHook(() => useResourceFilters(resources), {
+      wrapper: wrapper("?subcategories=Emergency+Shelter&tags=spanish"),
+    });
+
+    await act(async () => {
+      result.current.toggleBorough("Manhattan");
+    });
+
+    expect(result.current.selectedSubcategories).toEqual(["Emergency Shelter"]);
+    expect(result.current.selectedTags).toEqual(["spanish"]);
+  });
+
+  test("tracks the resulting filter state", async () => {
+    const { result } = renderHook(() => useResourceFilters(resources), {
+      wrapper: wrapper("?tags=spanish"),
+    });
+
+    await act(async () => {
+      result.current.toggleBorough("Manhattan");
+    });
+
+    expect(trackEvent).toHaveBeenCalledExactlyOnceWith(
+      "frontend_cre_filters_updated",
+      {
+        category: "Housing",
+        subcategories: [],
+        tags: ["spanish"],
+        boroughs: ["Manhattan"],
       },
     );
   });
 });
 
 describe("clearFilters", () => {
-  test("removes all subcategories and tags from the URL", async () => {
+  test("removes all subcategories, tags, and boroughs from the URL", async () => {
     const { result } = renderHook(() => useResourceFilters(resources), {
-      wrapper: wrapper("?subcategories=Emergency+Shelter&tags=spanish"),
+      wrapper: wrapper(
+        "?subcategories=Emergency+Shelter&tags=spanish&boroughs=Manhattan",
+      ),
     });
 
     await act(async () => {
@@ -336,6 +533,7 @@ describe("clearFilters", () => {
 
     expect(result.current.selectedSubcategories).toEqual([]);
     expect(result.current.selectedTags).toEqual([]);
+    expect(result.current.selectedBoroughs).toEqual([]);
     expect(result.current.hasActiveFilters).toBe(false);
   });
 

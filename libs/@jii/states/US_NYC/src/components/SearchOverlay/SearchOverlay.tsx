@@ -24,7 +24,11 @@ import { Button } from "~design-system";
 
 import { useAnonymousCreAnalytics } from "../../hooks/useAnonymousCreAnalytics";
 import { useResourceSearch } from "../../hooks/useResourceSearch";
-import { buildCategoryGrid, buildCategoryLinks } from "../../hooks/utils";
+import {
+  buildCategoryGrid,
+  buildCategoryLinks,
+  resourceChips,
+} from "../../hooks/utils";
 import { ResourceSummary } from "../../types";
 import { ResourceCard } from "../ResourceCard/ResourceCard";
 import {
@@ -178,7 +182,7 @@ export const SearchOverlay: FC<SearchOverlayProps> = ({
                   key={resource.organizationId}
                   name={resource.name}
                   to={detailPath(resource, category)}
-                  chips={resource.tags}
+                  chips={resourceChips(resource)}
                   compact
                   onClick={() =>
                     trackEvent("frontend_cre_resource_viewed", {
