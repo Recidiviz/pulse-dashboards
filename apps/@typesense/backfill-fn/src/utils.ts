@@ -112,6 +112,19 @@ export function reportBatchFailure(
   }
 }
 
+function countRejected(
+  importErr: TypesenseImportError,
+  batchSize: number,
+): { imported: number; failed: number } {
+  // importResults is present only when the request succeeded and Typesense
+  // rejected some documents. It then holds one result per document.
+  if (!Array.isArray(importErr.importResults)) {
+    return { imported: 0, failed: batchSize };
+  }
+  const imported = importErr.importResults.filter((r) => r.success).length;
+  return { imported, failed: batchSize - imported };
+}
+
 export async function importBatch(
   { client, limiter }: RunContext,
   name: string,
@@ -147,12 +160,12 @@ export async function importBatch(
       }
     }
   } catch (err) {
-    // Whole-batch failure. The Typesense client throws when EVERY doc in
-    // the bulk fails (vs returning per-line successes when some succeed)
-    // and tucks the per-doc reasons onto `err.importResults`. Surface a
-    // summary of those reasons so Cloud Logging shows why, not just that.
-    failed += docs.length;
-    reportBatchFailure(tag, docs.length, err as TypesenseImportError);
+    // The client throws when any document is rejected, not only when all of
+    // them are, and when the request itself fails. reportBatchFailure logs a
+    // summary of the reasons so Cloud Logging shows why, not just that.
+    const importErr = err as TypesenseImportError;
+    reportBatchFailure(tag, docs.length, importErr);
+    ({ imported, failed } = countRejected(importErr, docs.length));
   }
 
   // The Typesense load balancer's request log records the same request by its

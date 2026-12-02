@@ -216,8 +216,11 @@ export type ImportEntry =
   | { success: true }
   | { success: false; error?: string };
 
-// Shape Typesense's client throws when EVERY doc in the bulk fails. The error
-// object carries the same per-line results that a success response returns.
+// What Typesense's client throws from an import. When ANY document in the
+// batch is rejected, importResults carries one result per document, the
+// successful ones included. When the request itself fails, importResults is
+// absent and httpStatus holds the response status, or is undefined if no
+// response arrived.
 export type TypesenseImportError = Error & {
   httpStatus?: number;
   importResults?: ImportEntry[];
