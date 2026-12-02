@@ -206,11 +206,14 @@ function InstantOffenseCard({
     },
     {
       label: "Indeterm. Length",
-      value: formatSpan(
-        offense.indeterminateStartDate,
-        offense.indeterminateEndDateInclusive,
-        offense.isLife,
-      ),
+      // Atlas's indeterminate start on a life sentence can land after the
+      // PED, so we just show "Life".
+      value: offense.isLife
+        ? LIFE
+        : formatDateRangeOrPlaceholder(
+            offense.indeterminateStartDate,
+            offense.indeterminateEndDateInclusive,
+          ),
     },
   ];
   const flagLabel = offenseFlagLabel(offense);

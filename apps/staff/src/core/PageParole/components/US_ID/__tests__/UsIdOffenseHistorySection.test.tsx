@@ -248,14 +248,14 @@ describe("UsIdOffenseHistorySection", () => {
       ),
     );
 
-    // Full Term stands alone; the two spans still show when they began.
-    expect(screen.getByText("Life")).toBeInTheDocument();
-    expect(screen.getAllByText("1/15/2020 - Life")).toHaveLength(1);
-    expect(screen.getByText("6/1/2026 - Life")).toBeInTheDocument();
+    // Full Term and Indeterm. Length read "Life"; Sent. Length keeps its start.
+    expect(screen.getAllByText("Life")).toHaveLength(2);
+    expect(screen.getByText("1/15/2020 - Life")).toBeInTheDocument();
+    expect(screen.queryByText("6/1/2026 - Life")).not.toBeInTheDocument();
     expect(screen.queryByText("----")).not.toBeInTheDocument();
   });
 
-  it("still dashes a life sentence's span when its start is missing", () => {
+  it("dashes a life sentence's Sent. Length when its start is missing", () => {
     renderSection(
       caseWithOffenses(
         makeOffense({
@@ -268,8 +268,9 @@ describe("UsIdOffenseHistorySection", () => {
       ),
     );
 
-    expect(screen.getByText("Life")).toBeInTheDocument();
-    expect(screen.getAllByText("----")).toHaveLength(2);
+    // Indeterm. Length reads "Life" even without an indeterminate start.
+    expect(screen.getAllByText("Life")).toHaveLength(2);
+    expect(screen.getAllByText("----")).toHaveLength(1);
   });
 
   it("keeps two counts of the same charge on one docket as separate cards", () => {
