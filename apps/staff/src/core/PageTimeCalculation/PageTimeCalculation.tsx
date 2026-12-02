@@ -26,6 +26,7 @@ import {
   TIME_CALCULATION_PATHS,
 } from "~@time-calculation/common";
 import { UsAzTimeCalculationRoutes } from "~@time-calculation/us-az";
+import { UsNvTimeCalculationRoutes } from "~@time-calculation/us-nv";
 import { palette, spacing, typography } from "~design-system";
 
 import { useRootStore } from "../../components/StoreProvider";
@@ -44,6 +45,7 @@ import { MaxWidth } from "../sharedComponents";
  */
 const TENANT_ROUTES: Partial<Record<TenantId, React.FC>> = {
   US_AZ: UsAzTimeCalculationRoutes,
+  US_NV: UsNvTimeCalculationRoutes,
 };
 
 // The shell matches PageParole: the resident list is full width on marble1,

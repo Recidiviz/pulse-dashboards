@@ -19,6 +19,7 @@ import { observer } from "mobx-react-lite";
 import { useMemo } from "react";
 
 import {
+  formatFullName,
   formatIsoDate,
   ResidentColumn,
   ResidentList,
@@ -31,11 +32,7 @@ import { UsAzResidentSortKey, UsAzResidentSummary } from "../types";
 import { formatReleaseType, RELEASE_STATUS_LABELS } from "../utils/formatting";
 
 const COLUMNS: ResidentColumn<UsAzResidentSortKey, UsAzResidentSummary>[] = [
-  {
-    header: "Name",
-    sortKey: "NAME",
-    value: (r) => `${r.fullName.givenNames} ${r.fullName.surname}`,
-  },
+  { header: "Name", sortKey: "NAME", value: (r) => formatFullName(r.fullName) },
   { header: "ADC number", sortKey: "ADC_NUMBER", value: (r) => r.adcNumber },
   { header: "Complex", value: (r) => r.complex },
   { header: "Unit", value: (r) => r.unit },

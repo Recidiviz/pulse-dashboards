@@ -1,0 +1,56 @@
+// Recidiviz - a data platform for criminal justice reform
+// Copyright (C) 2026 Recidiviz, Inc.
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+// =============================================================================
+
+import { format, parseISO } from "date-fns";
+
+import type { UsNvResidentSummary } from "../types";
+
+type ListDate = UsNvResidentSummary["paroleEligibilityDate"];
+type CalculationStatus = UsNvResidentSummary["calculationStatus"];
+
+/**
+ * Returns a date written out with its month's short name, such as
+ * "Sep 11, 2030".
+ *
+ * @param isoDate The date as YYYY-MM-DD.
+ */
+export function formatShortMonthDate(isoDate: string): string {
+  // parseISO reads a bare date as local midnight, so no day shifts.
+  return format(parseISO(isoDate), "MMM d, yyyy");
+}
+
+/**
+ * Returns what the resident list shows for one of a resident's OSM dates. A
+ * date doesn't apply when a LIFE, LWO, or DEATH sentence rules it out, or when
+ * the resident's dates aren't NDOC's to calculate, as for a safekeeper. A
+ * resident with no sentences recorded yet has no dates to show.
+ *
+ * @param listDate The date, and whether it applies.
+ * @param calculationStatus Whether the resident's dates are NDOC's to calculate.
+ */
+export function formatListDate(
+  listDate: ListDate,
+  calculationStatus: CalculationStatus,
+): string {
+  if (listDate.isNotApplicable || calculationStatus === "NOT_APPLICABLE") {
+    return "Not applicable";
+  }
+  if (listDate.date) return formatShortMonthDate(listDate.date);
+  return calculationStatus === "NOT_YET_CALCULATED"
+    ? "Not yet calculated"
+    : "—";
+}

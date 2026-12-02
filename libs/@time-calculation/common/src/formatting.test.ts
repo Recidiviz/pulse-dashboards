@@ -15,7 +15,15 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { daysBetween, formatIsoDate } from "./formatting";
+import { daysBetween, formatFullName, formatIsoDate } from "./formatting";
+
+describe("formatFullName", () => {
+  it("prints given names before the surname", () => {
+    expect(
+      formatFullName({ givenNames: "Janice Marie", surname: "Smith" }),
+    ).toBe("Janice Marie Smith");
+  });
+});
 
 describe("formatIsoDate", () => {
   it("prints a date as MM/DD/YYYY and a missing one as a dash", () => {

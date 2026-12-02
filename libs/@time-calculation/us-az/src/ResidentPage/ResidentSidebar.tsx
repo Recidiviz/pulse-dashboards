@@ -17,7 +17,7 @@
 
 import { useState } from "react";
 
-import { formatIsoDate } from "~@time-calculation/common";
+import { formatFullName, formatIsoDate } from "~@time-calculation/common";
 import {
   BannerSlot,
   DisclosureBody,
@@ -113,7 +113,7 @@ export function ResidentSidebar({
   resident: UsAzResidentDetail;
 }) {
   const { earliestRelease, pending } = resident;
-  const name = `${resident.fullName.givenNames} ${resident.fullName.surname}`;
+  const name = formatFullName(resident.fullName);
 
   const statusFacts: CardFact[] = [
     {

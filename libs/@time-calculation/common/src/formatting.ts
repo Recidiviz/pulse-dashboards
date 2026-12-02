@@ -16,6 +16,19 @@
 // =============================================================================
 
 /**
+ * Returns a resident's name as the pages show it, given names first, such as
+ * "Janice Smith".
+ *
+ * @param fullName The resident's given names and surname.
+ */
+export function formatFullName(fullName: {
+  givenNames: string;
+  surname: string;
+}): string {
+  return `${fullName.givenNames} ${fullName.surname}`;
+}
+
+/**
  * Formats isoDate as MM/DD/YYYY, the way ACIS and the TCU worksheets print
  * dates, without constructing a Date so no time zone can shift the day. A
  * missing date prints as a dash.
