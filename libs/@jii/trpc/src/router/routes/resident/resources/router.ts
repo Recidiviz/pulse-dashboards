@@ -43,8 +43,8 @@ export const resourcesRouter = router({
 
   getResource: firebaseAuthedResidentProcedure
     .input(z.object({ organizationId: z.number() }))
-    .query(({ input }) =>
-      resourceApiClient.getOrganization(input.organizationId),
+    .query(({ ctx, input }) =>
+      resourceApiClient.getOrganization(ctx.stateCode, input.organizationId),
     ),
 
   // For now, fact sheets are MADOC content, so only US_MA residents can read them

@@ -160,7 +160,7 @@ describe("getOrganizations", () => {
     expect(result[0].primaryContactValue).toBeUndefined();
   });
 
-  test("sends POST to /api/v1/organizations with origin in body", async () => {
+  test("sends POST to /api/v1/organizations with origin and state code in body", async () => {
     const fetch = mockFetch([]);
 
     await resourceApiClient.getOrganizations(US_NYC_STATE_CODE);
@@ -169,7 +169,7 @@ describe("getOrganizations", () => {
       `${BASE_URL}/api/v1/organizations`,
       expect.objectContaining({
         method: "POST",
-        body: JSON.stringify({ origin: "NYC_CONNECTIONS" }),
+        body: JSON.stringify({ origin: "NYC_CONNECTIONS", state_code: "NY" }),
       }),
     );
   });
@@ -182,7 +182,7 @@ describe("getOrganizations", () => {
     ).rejects.toThrow();
   });
 
-  test("sends the CURATED origin for US_MA", async () => {
+  test("sends the CURATED origin and MA state code for US_MA", async () => {
     const fetch = mockFetch([]);
 
     await resourceApiClient.getOrganizations("US_MA");
@@ -191,7 +191,21 @@ describe("getOrganizations", () => {
       `${BASE_URL}/api/v1/organizations`,
       expect.objectContaining({
         method: "POST",
-        body: JSON.stringify({ origin: "CURATED" }),
+        body: JSON.stringify({ origin: "CURATED", state_code: "MA" }),
+      }),
+    );
+  });
+
+  test("sends the CURATED origin and ID state code for US_ID", async () => {
+    const fetch = mockFetch([]);
+
+    await resourceApiClient.getOrganizations("US_ID");
+
+    expect(fetch).toHaveBeenCalledWith(
+      `${BASE_URL}/api/v1/organizations`,
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ origin: "CURATED", state_code: "ID" }),
       }),
     );
   });
@@ -223,7 +237,10 @@ describe("getOrganization", () => {
       websites: [{ id: 301, url: "https://legalaidnyc.org", address_id: null }],
     });
 
-    const result = await resourceApiClient.getOrganization(42);
+    const result = await resourceApiClient.getOrganization(
+      US_NYC_STATE_CODE,
+      42,
+    );
 
     expect(result).toEqual({
       organizationId: 42,
@@ -270,7 +287,10 @@ describe("getOrganization", () => {
       websites: [],
     });
 
-    const result = await resourceApiClient.getOrganization(42);
+    const result = await resourceApiClient.getOrganization(
+      US_NYC_STATE_CODE,
+      42,
+    );
 
     expect(result.description).toBeUndefined();
     expect(result.primaryContactMethod).toBeUndefined();
@@ -299,13 +319,16 @@ describe("getOrganization", () => {
       websites: [],
     });
 
-    const result = await resourceApiClient.getOrganization(42);
+    const result = await resourceApiClient.getOrganization(
+      US_NYC_STATE_CODE,
+      42,
+    );
 
     expect(result.addresses[0].label).toBeUndefined();
     expect(result.phoneNumbers[0].addressId).toBeUndefined();
   });
 
-  test("sends POST to /api/v1/organization with id in body", async () => {
+  test("sends POST to /api/v1/organization with id and state code in body", async () => {
     const fetch = mockFetch({
       id: 42,
       name: "Test Org",
@@ -315,15 +338,24 @@ describe("getOrganization", () => {
       websites: [],
     });
 
-    await resourceApiClient.getOrganization(42);
+    await resourceApiClient.getOrganization(US_NYC_STATE_CODE, 42);
 
     expect(fetch).toHaveBeenCalledWith(
       `${BASE_URL}/api/v1/organization`,
       expect.objectContaining({
         method: "POST",
-        body: JSON.stringify({ id: 42 }),
+        body: JSON.stringify({ id: 42, state_code: "NY" }),
       }),
     );
+  });
+
+  test("rejects a state with no resources configured without calling the API", async () => {
+    const fetch = mockFetch({});
+
+    await expect(
+      resourceApiClient.getOrganization("US_TN", 42),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   test("maps multiple addresses and phone numbers", async () => {
@@ -352,7 +384,10 @@ describe("getOrganization", () => {
       websites: [],
     });
 
-    const result = await resourceApiClient.getOrganization(506);
+    const result = await resourceApiClient.getOrganization(
+      US_NYC_STATE_CODE,
+      506,
+    );
 
     expect(result.addresses).toHaveLength(2);
     expect(result.addresses[0].googlePlaceId).toBe(
@@ -366,7 +401,9 @@ describe("getOrganization", () => {
   test("reports and throws when the organization fails to parse", async () => {
     mockFetch({ id: 42, name: "Test Org" });
 
-    await expect(resourceApiClient.getOrganization(42)).rejects.toMatchObject({
+    await expect(
+      resourceApiClient.getOrganization(US_NYC_STATE_CODE, 42),
+    ).rejects.toMatchObject({
       code: "INTERNAL_SERVER_ERROR",
       message: "Could not parse organization",
     });
@@ -416,7 +453,7 @@ describe("US_MA housing attributes", () => {
   test("getOrganization parses county and categoryAttributes", async () => {
     mockFetch(housingOrganization);
 
-    const result = await resourceApiClient.getOrganization(9002);
+    const result = await resourceApiClient.getOrganization("US_MA", 9002);
 
     expect(result).toMatchObject(expectedAttributes);
   });
@@ -543,7 +580,10 @@ describe("US_NYC boroughs", () => {
       websites: [],
     });
 
-    const result = await resourceApiClient.getOrganization(1);
+    const result = await resourceApiClient.getOrganization(
+      US_NYC_STATE_CODE,
+      1,
+    );
 
     expect(result.boroughs).toEqual(["Staten Island"]);
   });

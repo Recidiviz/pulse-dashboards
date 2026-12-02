@@ -27,10 +27,17 @@ import {
   OrganizationSummary,
 } from "./types";
 
+type ResourceApiParams = {
+  origin: string;
+  // The Resource API's two-letter state code, e.g. "NY" for US_NYC
+  apiStateCode: string;
+};
+
 // Maps state codes to Resource API params.
-const RESOURCES_CONFIG: Record<string, { origin: string }> = {
-  US_NYC: { origin: "NYC_CONNECTIONS" },
-  US_MA: { origin: "CURATED" },
+const RESOURCES_CONFIG: Record<string, ResourceApiParams> = {
+  US_NYC: { origin: "NYC_CONNECTIONS", apiStateCode: "NY" },
+  US_MA: { origin: "CURATED", apiStateCode: "MA" },
+  US_ID: { origin: "CURATED", apiStateCode: "ID" },
 };
 
 function getApiConfig() {
@@ -94,10 +101,14 @@ async function fetchFactSheet(organizationId: number): Promise<string> {
   return Buffer.from(await res.arrayBuffer()).toString("base64");
 }
 
-async function fetchOrganizations(
-  origin: string,
-): Promise<OrganizationSummary[]> {
-  const rawResponse = await request("/api/v1/organizations", { origin });
+async function fetchOrganizations({
+  origin,
+  apiStateCode,
+}: ResourceApiParams): Promise<OrganizationSummary[]> {
+  const rawResponse = await request("/api/v1/organizations", {
+    origin,
+    state_code: apiStateCode,
+  });
   // One malformed organization is dropped and reported rather than failing the
   // whole list
   return z
@@ -113,8 +124,14 @@ async function fetchOrganizations(
     });
 }
 
-async function fetchOrganization(id: number): Promise<OrganizationDetail> {
-  const rawResponse = await request("/api/v1/organization", { id });
+async function fetchOrganization(
+  id: number,
+  { apiStateCode }: ResourceApiParams,
+): Promise<OrganizationDetail> {
+  const rawResponse = await request("/api/v1/organization", {
+    id,
+    state_code: apiStateCode,
+  });
   const result = organizationDetailApiSchema.safeParse(rawResponse);
   if (result.error) {
     captureException(result.error);
@@ -130,23 +147,34 @@ async function fetchOrganization(id: number): Promise<OrganizationDetail> {
 const cachedFetchersByState = Object.fromEntries(
   Object.entries(RESOURCES_CONFIG).map(([stateCode, config]) => [
     stateCode,
-    createCachedCall(() => fetchOrganizations(config.origin), 60 * 60),
+    createCachedCall(() => fetchOrganizations(config), 60 * 60),
   ]),
 );
+
+function noResourcesConfigured(stateCode: string) {
+  return new TRPCError({
+    code: "NOT_FOUND",
+    message: `No resources configured for ${stateCode}`,
+  });
+}
 
 export const resourceApiClient = {
   getOrganizations: (stateCode: string): Promise<OrganizationSummary[]> => {
     const fetcher = cachedFetchersByState[stateCode];
     if (!fetcher) {
-      return Promise.reject(
-        new TRPCError({
-          code: "NOT_FOUND",
-          message: `No resources configured for ${stateCode}`,
-        }),
-      );
+      return Promise.reject(noResourcesConfigured(stateCode));
     }
     return fetcher();
   },
-  getOrganization: fetchOrganization,
+  getOrganization: (
+    stateCode: string,
+    organizationId: number,
+  ): Promise<OrganizationDetail> => {
+    const config = RESOURCES_CONFIG[stateCode];
+    if (!config) {
+      return Promise.reject(noResourcesConfigured(stateCode));
+    }
+    return fetchOrganization(organizationId, config);
+  },
   getFactSheet: fetchFactSheet,
 };

@@ -28,6 +28,7 @@ const resource = organizations[0];
 if (resource) {
   console.log(`\nFetching detail for organization ${resource.organizationId}…`);
   const detail = await resourceApiClient.getOrganization(
+    STATE_CODE,
     resource.organizationId,
   );
   console.log(JSON.stringify(detail, null, 2));

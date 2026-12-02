@@ -59,10 +59,15 @@ describe("getResources", () => {
 });
 
 describe("getResource", () => {
-  test("passes organizationId to resourceApiClient", async () => {
+  test("passes ctx.stateCode and organizationId to resourceApiClient", async () => {
+    mockCtx.stateCode = "US_NYC";
+
     await caller.resources.getResource({ organizationId: 42 });
 
-    expect(resourceApiClient.getOrganization).toHaveBeenCalledWith(42);
+    expect(resourceApiClient.getOrganization).toHaveBeenCalledWith(
+      "US_NYC",
+      42,
+    );
   });
 });
 
