@@ -15,25 +15,27 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { View } from "@react-pdf/renderer";
 import React from "react";
 
 import { shouldShowDefendantStatement } from "../derive";
 import { Paragraph } from "../primitives/Paragraph";
-import { UnderlinedHeading } from "../primitives/UnderlinedHeading";
+import { UnderlinedContinuableSection } from "../primitives/UnderlinedContinuableSection";
 import { useSAR } from "../SARContext";
 import type { PdfStyle } from "../SARPdfTemplate.types";
 
+const SECTION_TITLE = "Defendant's Version";
+
+/** This makes sure each page after the first starts with "Defendant's Version
+ * Continued..." on a page break, since the statement can run longer than a
+ * page. */
 export const DefendantStatement: React.FC<{ style?: PdfStyle }> = ({
   style = {},
 }) => {
   const { sar } = useSAR();
   if (!shouldShowDefendantStatement(sar)) return null;
   return (
-    // The statement can run longer than a page, so the section has to wrap.
-    <View style={style}>
-      <UnderlinedHeading>Defendant&apos;s Version</UnderlinedHeading>
+    <UnderlinedContinuableSection title={SECTION_TITLE} style={style}>
       <Paragraph>{sar.defendantStatement}</Paragraph>
-    </View>
+    </UnderlinedContinuableSection>
   );
 };

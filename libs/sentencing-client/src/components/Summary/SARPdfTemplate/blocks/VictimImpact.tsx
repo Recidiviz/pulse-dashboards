@@ -15,25 +15,27 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { View } from "@react-pdf/renderer";
 import React from "react";
 
 import { shouldShowVictimImpact } from "../derive";
 import { Paragraph } from "../primitives/Paragraph";
-import { UnderlinedHeading } from "../primitives/UnderlinedHeading";
+import { UnderlinedContinuableSection } from "../primitives/UnderlinedContinuableSection";
 import { useSAR } from "../SARContext";
 import type { PdfStyle } from "../SARPdfTemplate.types";
 
+const SECTION_TITLE = "Victim Impact";
+
+/** This makes sure each page after the first starts with "Victim Impact
+ * Continued..." on a page break, since the statement can run longer than a
+ * page. */
 export const VictimImpact: React.FC<{ style?: PdfStyle }> = ({
   style = {},
 }) => {
   const { sar } = useSAR();
   if (!shouldShowVictimImpact(sar)) return null;
   return (
-    // The statement can run longer than a page, so the section has to wrap.
-    <View style={style}>
-      <UnderlinedHeading>Victim Impact</UnderlinedHeading>
+    <UnderlinedContinuableSection title={SECTION_TITLE} style={style}>
       <Paragraph>{sar.victimImpactStatement}</Paragraph>
-    </View>
+    </UnderlinedContinuableSection>
   );
 };

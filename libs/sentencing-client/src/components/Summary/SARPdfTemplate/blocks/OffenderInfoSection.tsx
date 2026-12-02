@@ -24,11 +24,7 @@ import { SARSection } from "../../../SARDetails/constants";
 import { shouldShowInSARReport } from "../../../SARDetails/utils";
 import { formattedRace, sortedCharges } from "../derive";
 import { Chip } from "../primitives/Chip";
-import { ContinuableSection } from "../primitives/ContinuableSection";
-import {
-  ContinuedUnderlinedHeading,
-  UnderlinedHeading,
-} from "../primitives/UnderlinedHeading";
+import { UnderlinedContinuableSection } from "../primitives/UnderlinedContinuableSection";
 import { useSAR } from "../SARContext";
 import type { PdfStyle } from "../SARPdfTemplate.types";
 import { space } from "../tokens";
@@ -45,11 +41,7 @@ export const OffenderInfoSection: React.FC<{ style?: PdfStyle }> = ({
   if (!shouldShowInSARReport(SARSection.CASE_INFORMATION, sar)) return null;
   const gender = sar.client?.gender;
   return (
-    <ContinuableSection
-      continuedHeading={<ContinuedUnderlinedHeading title={SECTION_TITLE} />}
-      style={style}
-      heading={<UnderlinedHeading>{SECTION_TITLE}</UnderlinedHeading>}
-    >
+    <UnderlinedContinuableSection title={SECTION_TITLE} style={style}>
       <View
         style={{
           flexDirection: "row",
@@ -68,6 +60,6 @@ export const OffenderInfoSection: React.FC<{ style?: PdfStyle }> = ({
           <OffenseBlock key={charge.id} charge={charge} index={i} />
         ))}
       </View>
-    </ContinuableSection>
+    </UnderlinedContinuableSection>
   );
 };

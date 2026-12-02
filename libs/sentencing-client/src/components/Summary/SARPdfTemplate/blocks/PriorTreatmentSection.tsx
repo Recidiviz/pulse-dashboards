@@ -26,12 +26,9 @@ import { SARSection } from "../../../SARDetails/constants";
 import { shouldShowInSARReport } from "../../../SARDetails/utils";
 import { docTreatmentGroups } from "../derive";
 import { BoldSubheading } from "../primitives/BoldSubheading";
-import { ContinuableSection } from "../primitives/ContinuableSection";
 import { Paragraph } from "../primitives/Paragraph";
-import {
-  ContinuedUnderlinedHeading,
-  UnderlinedHeading,
-} from "../primitives/UnderlinedHeading";
+import { UnderlinedContinuableSection } from "../primitives/UnderlinedContinuableSection";
+import { UnderlinedHeading } from "../primitives/UnderlinedHeading";
 import { useSAR } from "../SARContext";
 import type { PdfStyle } from "../SARPdfTemplate.types";
 import { color, font, space } from "../tokens";
@@ -137,8 +134,8 @@ export const PriorTreatmentSection: React.FC<{ style?: PdfStyle }> = ({
   );
 
   return (
-    <ContinuableSection
-      continuedHeading={<ContinuedUnderlinedHeading title={SECTION_TITLE} />}
+    <UnderlinedContinuableSection
+      title={SECTION_TITLE}
       style={style}
       heading={openingBlock}
     >
@@ -163,6 +160,6 @@ export const PriorTreatmentSection: React.FC<{ style?: PdfStyle }> = ({
           ) : null}
         </View>
       ) : null}
-    </ContinuableSection>
+    </UnderlinedContinuableSection>
   );
 };

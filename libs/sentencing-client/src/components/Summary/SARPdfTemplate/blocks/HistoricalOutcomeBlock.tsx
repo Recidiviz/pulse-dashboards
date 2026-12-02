@@ -39,14 +39,11 @@ import {
 } from "../derive";
 import { BoldSubheading } from "../primitives/BoldSubheading";
 import { Chip } from "../primitives/Chip";
-import { ContinuableSection } from "../primitives/ContinuableSection";
 import { EmptyInsightCard } from "../primitives/EmptyInsightCard";
 import { FlagIcon } from "../primitives/icons/FlagIcon";
 import { Paragraph } from "../primitives/Paragraph";
-import {
-  ContinuedUnderlinedHeading,
-  UnderlinedHeading,
-} from "../primitives/UnderlinedHeading";
+import { UnderlinedContinuableSection } from "../primitives/UnderlinedContinuableSection";
+import { UnderlinedHeading } from "../primitives/UnderlinedHeading";
 import { useSAR } from "../SARContext";
 import type {
   LegendGlyph,
@@ -200,8 +197,8 @@ export const HistoricalOutcomeBlock: React.FC<{ style?: PdfStyle }> = ({
   );
 
   return (
-    <ContinuableSection
-      continuedHeading={<ContinuedUnderlinedHeading title={SECTION_TITLE} />}
+    <UnderlinedContinuableSection
+      title={SECTION_TITLE}
       style={style}
       heading={openingBlock}
     >
@@ -230,6 +227,6 @@ export const HistoricalOutcomeBlock: React.FC<{ style?: PdfStyle }> = ({
       ) : null}
 
       {recordsInsight ? <KeyFinding insight={recordsInsight} /> : null}
-    </ContinuableSection>
+    </UnderlinedContinuableSection>
   );
 };

@@ -27,14 +27,11 @@ import {
 import { SARSection } from "../../../SARDetails/constants";
 import { shouldShowInSARReport } from "../../../SARDetails/utils";
 import { ageAtAssessment as getAgeAtAssessment } from "../derive";
-import { ContinuableSection } from "../primitives/ContinuableSection";
 import { HeadingMeta } from "../primitives/HeadingMeta";
 import { KeepWithNext } from "../primitives/KeepWithNext";
 import { Paragraph } from "../primitives/Paragraph";
-import {
-  ContinuedUnderlinedHeading,
-  UnderlinedHeading,
-} from "../primitives/UnderlinedHeading";
+import { UnderlinedContinuableSection } from "../primitives/UnderlinedContinuableSection";
+import { UnderlinedHeading } from "../primitives/UnderlinedHeading";
 import { useActiveFeatureVariants, useSAR } from "../SARContext";
 import type { PdfStyle } from "../SARPdfTemplate.types";
 import { space } from "../tokens";
@@ -110,16 +107,12 @@ export const OrasAssessment: React.FC<{ style?: PdfStyle }> = ({
   );
 
   return (
-    <ContinuableSection
-      continuedHeading={<ContinuedUnderlinedHeading title={title} />}
-      style={style}
-      heading={heading}
-    >
+    <UnderlinedContinuableSection title={title} style={style} heading={heading}>
       {statement ? <Paragraph>{statement}</Paragraph> : null}
       {noOrasReason ? <Paragraph>{noOrasReason}</Paragraph> : null}
       {domains.map((domain) => (
         <OrasDomainSection key={domain.key} domain={domain} />
       ))}
-    </ContinuableSection>
+    </UnderlinedContinuableSection>
   );
 };
