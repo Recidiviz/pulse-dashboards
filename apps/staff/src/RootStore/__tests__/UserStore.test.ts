@@ -493,6 +493,25 @@ describe("getRoutePermission", () => {
 
       expect(store.getRoutePermission("workflows")).toBeFalse();
     });
+
+    test("a workflows-prefixed route that isn't a page route grants no access", async () => {
+      const userAppMetadata = {
+        [metadataField]: {
+          stateCode: "US_IA",
+          routes: {
+            workflowsEarlyDischargeApproval: true,
+          },
+        },
+      };
+      mockGetUser.mockResolvedValue({
+        email_verified: true,
+        ...userAppMetadata,
+      });
+      await store.authorize(mockHandleUrl);
+
+      expect(store.getRoutePermission("workflows")).toBeFalse();
+    });
+
     describe("when hideWorkflowsOpportunities is set", () => {
       let store: UserStore;
       beforeEach(() => {

@@ -69,6 +69,14 @@ const METADATA_NAMESPACE = import.meta.env.VITE_METADATA_NAMESPACE;
 export const SESSION_FEATURE_VARIANT_OVERRIDES = "featureVariantOverrides";
 export const SESSION_SHOULD_MASK_PII = "shouldMaskPII";
 
+// Other routes starting with "workflows" are permissions inside Workflows, like
+// workflowsEarlyDischargeApproval, and don't open Workflows pages.
+const WORKFLOWS_PAGE_ROUTES = [
+  "workflows",
+  "workflowsSupervision",
+  "workflowsFacilities",
+];
+
 type ConstructorProps = {
   authSettings?: Auth0ClientOptions;
   rootStore?: typeof RootStore;
@@ -697,14 +705,14 @@ export default class UserStore {
           permissionName === route ||
           // special case for the "workflows" route:
           // there are actually multiple "routes" in the config that control the same URL
-          // routes (e.g. "workflows", "workflowsSupervision", "workflowsFacilities").
-          // If any relevant routes are allowed then workflows routes should be permitted,
+          // routes (WORKFLOWS_PAGE_ROUTES).
+          // If any of them are allowed then workflows routes should be permitted,
           // unless:
           //   - the subpage is "tasks" (controlled with a different route permission)
           //   - the subpage is "rna" (controlled with only the "workflowsFacilities" permission)
           //   - user is restricted to only accessing profile subpages (controlled with a FV)
           (route === "workflows" &&
-            permissionName.startsWith("workflows") &&
+            WORKFLOWS_PAGE_ROUTES.includes(permissionName) &&
             isAllowed &&
             !hideWorkflowsOpportunities &&
             subpage !== "tasks" &&
