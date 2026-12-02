@@ -15,6 +15,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import type { ResidentDetailResponse } from "~@time-calculation/common";
+
 import type { UsAzApiClient } from "../client";
 import {
   UsAzResidentDetail,
@@ -129,8 +131,11 @@ export class UsAzOfflineClient implements UsAzApiClient {
    *
    * @param pseudonymizedId The resident's pseudonymized ID.
    */
-  async getResident(pseudonymizedId: string): Promise<UsAzResidentDetail> {
-    const { usAzOfflineResidents } = await this.fixture();
+  async getResident(
+    pseudonymizedId: string,
+  ): Promise<ResidentDetailResponse<UsAzResidentDetail>> {
+    const { usAzOfflineResidents, usAzOfflineLastSyncedDate } =
+      await this.fixture();
     const resident = usAzOfflineResidents.find(
       (r) => r.pseudonymizedId === pseudonymizedId,
     );
@@ -139,6 +144,6 @@ export class UsAzOfflineClient implements UsAzApiClient {
         `No offline resident has the pseudonymized ID [${pseudonymizedId}]`,
       );
     }
-    return resident;
+    return { resident, lastSyncedDate: usAzOfflineLastSyncedDate };
   }
 }

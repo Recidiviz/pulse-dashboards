@@ -64,10 +64,11 @@ describe("UsAzOfflineClient", () => {
   });
 
   it("serves one resident by pseudonymized ID", async () => {
-    const resident = await client.getResident("cf3b82e6");
+    const { resident, lastSyncedDate } = await client.getResident("cf3b82e6");
 
     expect(resident.fullName.surname).toBe("Reyes");
     expect(resident.literacy).toBe("Yes · met 10/21/2026");
+    expect(lastSyncedDate).toBe("2026-11-12");
   });
 
   it("rejects a pseudonymized ID no fixture resident has", async () => {

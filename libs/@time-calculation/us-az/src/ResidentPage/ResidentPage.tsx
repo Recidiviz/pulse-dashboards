@@ -16,63 +16,42 @@
 // =============================================================================
 
 import { observer } from "mobx-react-lite";
-import { useEffect, useMemo } from "react";
-import { useParams } from "react-router-dom";
+import { useMemo } from "react";
 
-import { TIME_CALCULATION_PATHS } from "~@time-calculation/common";
+import {
+  ResidentPageLayout,
+  ResidentPresenter,
+  useResidentPresenter,
+} from "~@time-calculation/common";
+import { withPresenterManager } from "~hydration-utils";
 
 import { createUsAzApiClient } from "../client";
-import {
-  BackLink,
-  CaseProfileLayout,
-  MainColumn,
-  Message,
-  SidebarColumn,
-  Wrapper,
-} from "./caseProfileStyles";
-import { ResidentPresenter } from "./ResidentPresenter";
+import { UsAzResidentDetail } from "../types";
 import { ResidentSidebar } from "./ResidentSidebar";
 import { SentenceCalculationSection } from "./SentenceCalculationSection";
 
-/**
- * One resident's page, laid out like the parole case profile: a back link to
- * the list, the resident info card in a sidebar, and the sentence calculation
- * in the main column.
- */
-export const ResidentPage = observer(function ResidentPage() {
-  const { pseudonymizedId = "" } = useParams();
-  const presenter = useMemo(
-    () => new ResidentPresenter(createUsAzApiClient(), pseudonymizedId),
-    [pseudonymizedId],
-  );
-  useEffect(() => {
-    presenter.hydrate();
-  }, [presenter]);
+function usePresenter() {
+  const client = useMemo(createUsAzApiClient, []);
+  return useResidentPresenter(client);
+}
 
-  const { hydrationState, resident } = presenter;
-
+const ManagedComponent = observer(function ResidentPage({
+  presenter,
+}: {
+  presenter: ResidentPresenter<UsAzResidentDetail>;
+}) {
   return (
-    <Wrapper>
-      <BackLink to={TIME_CALCULATION_PATHS.timeCalculation}>
-        <i className="fa fa-angle-left" />
-        Back
-      </BackLink>
-      {hydrationState.status === "failed" && (
-        <Message role="alert">
-          This resident could not be loaded. Try again in a moment.
-        </Message>
-      )}
-      {hydrationState.status === "loading" && <Message>Loading…</Message>}
-      {resident && (
-        <CaseProfileLayout>
-          <SidebarColumn>
-            <ResidentSidebar resident={resident} />
-          </SidebarColumn>
-          <MainColumn>
-            <SentenceCalculationSection resident={resident} />
-          </MainColumn>
-        </CaseProfileLayout>
-      )}
-    </Wrapper>
+    <ResidentPageLayout
+      presenter={presenter}
+      Sidebar={ResidentSidebar}
+      Main={SentenceCalculationSection}
+    />
   );
+});
+
+/** One Arizona resident's page: the info card and the sentence calculation. */
+export const ResidentPage = withPresenterManager({
+  usePresenter,
+  ManagedComponent,
+  managerIsObserver: true,
 });

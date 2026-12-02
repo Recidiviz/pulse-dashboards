@@ -18,9 +18,6 @@
 import { useState } from "react";
 
 import { formatIsoDate } from "~@time-calculation/common";
-
-import { UsAzLabeledValue, UsAzResidentDetail } from "../types";
-import { formatReleaseType, RELEASE_STATUS_LABELS } from "../utils/formatting";
 import {
   BannerSlot,
   DisclosureBody,
@@ -42,7 +39,10 @@ import {
   PersonName,
   SectionStack,
   SidebarBanner,
-} from "./caseProfileStyles";
+} from "~@time-calculation/common";
+
+import { UsAzLabeledValue, UsAzResidentDetail } from "../types";
+import { formatReleaseType, RELEASE_STATUS_LABELS } from "../utils/formatting";
 
 /** A card fact. Emphasized when it is something TCU has to act on. */
 type CardFact = UsAzLabeledValue & { isEmphasized?: boolean };

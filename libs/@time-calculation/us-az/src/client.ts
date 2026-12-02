@@ -15,6 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import type { ResidentDetailResponse } from "~@time-calculation/common";
 import { isOfflineMode } from "~client-env-utils";
 
 import { UsAzOfflineClient } from "./offline/UsAzOfflineClient";
@@ -36,11 +37,14 @@ export interface UsAzApiClient {
   ): Promise<UsAzResidentSearchResponse>;
 
   /**
-   * The one resident with this pseudonymized ID. Rejects when there is none.
+   * The one resident with this pseudonymized ID, with when the data was
+   * synced. Rejects when there is none.
    *
    * @param pseudonymizedId The resident's pseudonymized ID.
    */
-  getResident(pseudonymizedId: string): Promise<UsAzResidentDetail>;
+  getResident(
+    pseudonymizedId: string,
+  ): Promise<ResidentDetailResponse<UsAzResidentDetail>>;
 }
 
 // TODO(OBT-57306): Replace with the Time Calculation module's client once its

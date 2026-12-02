@@ -47,7 +47,12 @@ function renderAt(pseudonymizedId: string) {
 
 describe("ResidentPage", () => {
   it("loads the resident in the URL and shows the info card", async () => {
-    const client = serve(() => Promise.resolve(residentDetailFixture));
+    const client = serve(() =>
+      Promise.resolve({
+        resident: residentDetailFixture,
+        lastSyncedDate: "2026-11-12",
+      }),
+    );
 
     renderAt("fx-az-001");
 
@@ -71,7 +76,12 @@ describe("ResidentPage", () => {
   });
 
   it("folds the release audit and resident details away until opened", async () => {
-    serve(() => Promise.resolve(residentDetailFixture));
+    serve(() =>
+      Promise.resolve({
+        resident: residentDetailFixture,
+        lastSyncedDate: "2026-11-12",
+      }),
+    );
     renderAt("fx-az-001");
     await screen.findByRole("heading", { name: "Test Resident" });
 

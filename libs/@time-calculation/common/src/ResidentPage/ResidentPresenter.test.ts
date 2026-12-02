@@ -15,29 +15,34 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { residentDetailFixture } from "../fixtures";
 import { ResidentPresenter } from "./ResidentPresenter";
+
+// A synthetic resident.
+const response = {
+  resident: { pseudonymizedId: "p-1", name: "Ada Okafor" },
+  lastSyncedDate: "2026-11-12",
+};
 
 describe("ResidentPresenter", () => {
   it("holds the resident once it loads", async () => {
-    const getResident = vi.fn().mockResolvedValue(residentDetailFixture);
-    const presenter = new ResidentPresenter({ getResident }, "fx-az-001");
+    const getResident = vi.fn().mockResolvedValue(response);
+    const presenter = new ResidentPresenter({ getResident }, "p-1");
 
     expect(presenter.hydrationState.status).toBe("needs hydration");
     await presenter.hydrate();
 
-    expect(getResident).toHaveBeenCalledWith("fx-az-001");
-    expect(presenter.resident).toEqual(residentDetailFixture);
+    expect(getResident).toHaveBeenCalledWith("p-1");
+    expect(presenter.response).toEqual(response);
     expect(presenter.hydrationState.status).toBe("hydrated");
   });
 
   it("reports a failed load", async () => {
     const getResident = vi.fn().mockRejectedValue(new Error("boom"));
-    const presenter = new ResidentPresenter({ getResident }, "fx-az-001");
+    const presenter = new ResidentPresenter({ getResident }, "p-1");
 
     await presenter.hydrate();
 
-    expect(presenter.resident).toBeUndefined();
+    expect(presenter.response).toBeUndefined();
     expect(presenter.hydrationState).toEqual({
       status: "failed",
       error: new Error("boom"),

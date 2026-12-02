@@ -19,4 +19,7 @@ export * from "./formatting";
 export * from "./ResidentList/ResidentList";
 export * from "./ResidentList/ResidentListPresenter";
 export type * from "./ResidentList/types";
+export * from "./ResidentPage/caseProfileStyles";
+export * from "./ResidentPage/ResidentPageLayout";
+export * from "./ResidentPage/ResidentPresenter";
 export * from "./routing";
