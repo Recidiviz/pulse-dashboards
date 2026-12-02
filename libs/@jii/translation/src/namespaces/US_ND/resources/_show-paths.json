@@ -40,6 +40,7 @@
   "programs": {
     "pageDescription": "[US_ND]programs.pageDescription",
     "learnMoreLink": "[US_ND]programs.learnMoreLink",
-    "modalCallToAction": "[US_ND]programs.modalCallToAction"
+    "modalCallToAction": "[US_ND]programs.modalCallToAction",
+    "pageTitle": "[US_ND]programs.pageTitle"
   }
 }
