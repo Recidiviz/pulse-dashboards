@@ -57,6 +57,18 @@ export class TPREligibilityPresenter {
     makeAutoObservable(this);
   }
 
+  private get ineligibleReasons(): TprEligibilityReason[] {
+    /* TODO(OBT-57884): remove this backward-compatibility logic once the data fix is in prod */
+    if ("ineligibleReleaseProgramReasons" in this.metadata) {
+      return this.metadata.ineligibleReleaseProgramReasons;
+    }
+
+    if (this.releaseType === "TPR") {
+      return this.metadata.tprIneligibleReasons;
+    }
+    return this.metadata.dtpIneligibleReasons;
+  }
+
   /**
    * All displayable criteria for the person's release program type, in display order.
    */
@@ -103,9 +115,7 @@ export class TPREligibilityPresenter {
       return [];
     }
 
-    const reasons: TprEligibilityReason[] = [
-      ...this.metadata.ineligibleReleaseProgramReasons,
-    ];
+    const reasons: TprEligibilityReason[] = [...this.ineligibleReasons];
 
     if (!this.metadata.signedReleaseProgramAgreementForm) {
       reasons.push("SIGNED_RELEASE_PROGRAM_AGREEMENT_FORM");
@@ -165,8 +175,6 @@ export class TPREligibilityPresenter {
     return this.metCriteria.map((id) => `- ${copy[id].label}`).join("\n");
   }
 
-  // TODO: de-duplicate this approval status logic, which is similar to logic from AZ
-  // SingleResidentContext but cleaner now that state-specific data contains release type
   private get isApproved(): boolean {
     const approvalStatus =
       this.releaseType === "DTP"

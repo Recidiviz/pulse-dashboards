@@ -21,8 +21,10 @@ import { SingleResidentContextPresenter } from "./SingleResidentContextPresenter
 
 // These are not relevant to the data under test but are required for typechecking
 const additionalFields = {
-  ineligibleReleaseProgramReasons: [],
-  eligibleReleaseProgramReasons: [],
+  tprIneligibleReasons: [],
+  tprEligibleReasons: [],
+  dtpIneligibleReasons: [],
+  dtpEligibleReasons: [],
   hasApprovedHomePlan: false,
   signedReleaseProgramAgreementForm: false,
 };
@@ -79,7 +81,6 @@ const expectedDprDates = {
 const deniedStpDates: UsAzResidentJiiData = {
   stateCode: "US_AZ",
   acisTprDate: new Date(2026, 2, 2),
-  releaseProgramOpportunityType: "TPR",
   tprApprovalStatus: "DENIED",
   ...additionalFields,
 };
@@ -87,7 +88,6 @@ const deniedStpDates: UsAzResidentJiiData = {
 const deniedDtpDates: UsAzResidentJiiData = {
   stateCode: "US_AZ",
   acisDtpDate: new Date(2026, 2, 2),
-  releaseProgramOpportunityType: "DTP",
   dtpApprovalStatus: "DENIED",
   ...additionalFields,
 };

@@ -40,6 +40,10 @@ export const usAzResidentJiiDataFixtures: RawUsAzResidentJiiData[] = [
     irAssessmentScore: 17,
     irAssignedRiskLevelNumeric: "3",
     mostRecentClassificationType: "RECLASSIFICATION",
+
+    // res001: STP approved
+    tprIneligibleReasons: [],
+    dtpIneligibleReasons: [],
   },
   {
     ...usAzResidentCommonDataFixtures[1],
@@ -54,6 +58,16 @@ export const usAzResidentJiiDataFixtures: RawUsAzResidentJiiData[] = [
     irAssessmentScore: 6,
     irAssignedRiskLevelNumeric: "1",
     mostRecentClassificationType: "INITIAL",
+
+    // res002: STP tentative
+    signedReleaseProgramAgreementForm: true,
+    tprIneligibleReasons: [
+      { criteriaName: "US_AZ_ENROLLED_IN_OR_MEETS_MANDATORY_LITERACY_TPR" },
+    ],
+    dtpIneligibleReasons: [
+      // this should be ignored by the frontend
+      { criteriaName: "US_AZ_ENROLLED_IN_OR_MEETS_MANDATORY_LITERACY_DTP" },
+    ],
   },
   {
     ...usAzResidentCommonDataFixtures[2],
@@ -100,6 +114,10 @@ export const usAzResidentJiiDataFixtures: RawUsAzResidentJiiData[] = [
     irAssessmentScore: 16,
     irAssignedRiskLevelNumeric: "3",
     mostRecentClassificationType: "RECLASSIFICATION",
+
+    // res014: DTP approved
+    tprIneligibleReasons: [],
+    dtpIneligibleReasons: [],
   },
   {
     ...usAzResidentCommonDataFixtures[5],
@@ -114,6 +132,14 @@ export const usAzResidentJiiDataFixtures: RawUsAzResidentJiiData[] = [
     irAssessmentScore: 24,
     irAssignedRiskLevelNumeric: "3",
     mostRecentClassificationType: "RECLASSIFICATION",
+
+    // res014: DTP tentative
+    signedReleaseProgramAgreementForm: true,
+    tprIneligibleReasons: [],
+    dtpIneligibleReasons: [
+      { criteriaName: "US_AZ_ENROLLED_IN_OR_MEETS_MANDATORY_LITERACY_DTP" },
+      { criteriaName: "CUSTODY_LEVEL_IS_MINIMUM_OR_MEDIUM" },
+    ],
   },
   {
     ...usAzResidentCommonDataFixtures[6],
@@ -286,6 +312,10 @@ export const usAzResidentJiiDataFixtures: RawUsAzResidentJiiData[] = [
     irAssessmentScore: 9,
     irAssignedRiskLevelNumeric: "3",
     mostRecentClassificationType: "INITIAL",
+
+    // res027: STP approved, in the past
+    tprIneligibleReasons: [],
+    dtpIneligibleReasons: [],
   },
   {
     ...usAzResidentCommonDataFixtures[18],
@@ -330,6 +360,11 @@ export const usAzResidentJiiDataFixtures: RawUsAzResidentJiiData[] = [
     irAssessmentScore: 12,
     irAssignedRiskLevelNumeric: "2",
     mostRecentClassificationType: "INITIAL",
+
+    // res030: STP tentative, in the past
+    signedReleaseProgramAgreementForm: true,
+    tprIneligibleReasons: [],
+    dtpIneligibleReasons: [],
   },
   {
     ...usAzResidentCommonDataFixtures[21],
@@ -348,6 +383,10 @@ export const usAzResidentJiiDataFixtures: RawUsAzResidentJiiData[] = [
     irAssessmentScore: null,
     irAssignedRiskLevelNumeric: null,
     mostRecentClassificationType: "RECLASSIFICATION",
+
+    // res031: DTP approved, in the past
+    tprIneligibleReasons: [],
+    dtpIneligibleReasons: [],
   },
   {
     ...usAzResidentCommonDataFixtures[22],
@@ -383,6 +422,16 @@ export const usAzResidentJiiDataFixtures: RawUsAzResidentJiiData[] = [
     irAssessmentScore: 3,
     irAssignedRiskLevelNumeric: "1",
     mostRecentClassificationType: null,
+
+    // res033: DTP tentative, in the past
+    signedReleaseProgramAgreementForm: true,
+    tprIneligibleReasons: [
+      // realistically this would also contain the same criteria item,
+      // but this array should be ignored by the frontend
+    ],
+    dtpIneligibleReasons: [
+      { criteriaName: "CUSTODY_LEVEL_IS_MINIMUM_OR_MEDIUM" },
+    ],
   },
   {
     ...usAzResidentCommonDataFixtures[24],

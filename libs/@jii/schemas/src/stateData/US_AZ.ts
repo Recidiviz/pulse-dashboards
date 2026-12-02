@@ -48,49 +48,96 @@ const eligibilityReasonSchema = z
       ),
   );
 
-export const usAzStateDataSchema = usAzResidentCommonSchema.extend({
-  lastUpdatedDate: nullishAsUndefined(dateStringSchema),
-  tprApprovalStatus: nullishAsUndefined(z.string()),
-  dtpApprovalStatus: nullishAsUndefined(z.string()),
-  // These have a V2 suffix to avoid collision with the "combined" ercdDate/csbdDate
-  // fields in the Workflows schema, which pack two mutually-exclusive dates into one
-  // column. This is only for historical reasons at this point since this schema has
-  // been split off from Workflows and there is no real conflict anymore.
-  ercdDateV2: nullishAsUndefined(dateStringSchema),
-  csbdDateV2: nullishAsUndefined(dateStringSchema),
-  addDate: nullishAsUndefined(dateStringSchema),
-  trToAddDate: nullishAsUndefined(dateStringSchema),
-  isDprEligible: nullishAsUndefined(z.boolean()),
-  hasAnyDprProgramCompleted: nullishAsUndefined(z.boolean()),
-  dprCsbdDate: nullishAsUndefined(dateStringSchema),
-  dprCsedDate: nullishAsUndefined(dateStringSchema),
-  dprErcdDate: nullishAsUndefined(dateStringSchema),
-  dprTprDate: nullishAsUndefined(dateStringSchema),
-  dprDtpDate: nullishAsUndefined(dateStringSchema),
-  dprTrToAddDate: nullishAsUndefined(dateStringSchema),
-  dprAddDate: nullishAsUndefined(dateStringSchema),
-  // classification points fields
-  cuAssignedCustodyLevel: nullishAsUndefined(z.string().transform(toTitleCase)),
-  // expected to be a number 1-5; not worth coercing if all we're doing is displaying it anyway
-  cuAssignedCustodyLevelNumeric: nullishAsUndefined(z.string()),
-  cuAssessmentScore: nullishAsUndefined(z.number()),
-  irAssessmentScore: nullishAsUndefined(z.number()),
-  // similar to custody level, should be a numeric string 1-5 but not coerced here
-  irAssignedRiskLevelNumeric: nullishAsUndefined(z.string()),
-  mostRecentClassificationType: nullishAsUndefined(
-    z.enum(["INITIAL", "RECLASSIFICATION"]),
-  ),
+export const usAzStateDataSchema = usAzResidentCommonSchema
+  .extend({
+    lastUpdatedDate: nullishAsUndefined(dateStringSchema),
+    tprApprovalStatus: nullishAsUndefined(z.string()),
+    dtpApprovalStatus: nullishAsUndefined(z.string()),
+    // These have a V2 suffix to avoid collision with the "combined" ercdDate/csbdDate
+    // fields in the Workflows schema, which pack two mutually-exclusive dates into one
+    // column. This is only for historical reasons at this point since this schema has
+    // been split off from Workflows and there is no real conflict anymore.
+    ercdDateV2: nullishAsUndefined(dateStringSchema),
+    csbdDateV2: nullishAsUndefined(dateStringSchema),
+    addDate: nullishAsUndefined(dateStringSchema),
+    trToAddDate: nullishAsUndefined(dateStringSchema),
+    isDprEligible: nullishAsUndefined(z.boolean()),
+    hasAnyDprProgramCompleted: nullishAsUndefined(z.boolean()),
+    dprCsbdDate: nullishAsUndefined(dateStringSchema),
+    dprCsedDate: nullishAsUndefined(dateStringSchema),
+    dprErcdDate: nullishAsUndefined(dateStringSchema),
+    dprTprDate: nullishAsUndefined(dateStringSchema),
+    dprDtpDate: nullishAsUndefined(dateStringSchema),
+    dprTrToAddDate: nullishAsUndefined(dateStringSchema),
+    dprAddDate: nullishAsUndefined(dateStringSchema),
+    // classification points fields
+    cuAssignedCustodyLevel: nullishAsUndefined(
+      z.string().transform(toTitleCase),
+    ),
+    // expected to be a number 1-5; not worth coercing if all we're doing is displaying it anyway
+    cuAssignedCustodyLevelNumeric: nullishAsUndefined(z.string()),
+    cuAssessmentScore: nullishAsUndefined(z.number()),
+    irAssessmentScore: nullishAsUndefined(z.number()),
+    // similar to custody level, should be a numeric string 1-5 but not coerced here
+    irAssignedRiskLevelNumeric: nullishAsUndefined(z.string()),
+    mostRecentClassificationType: nullishAsUndefined(
+      z.enum(["INITIAL", "RECLASSIFICATION"]),
+    ),
 
-  releaseProgramOpportunityType: nullishAsUndefined(z.enum(["DTP", "TPR"])),
-  isReleaseProgramEligible: nullishAsUndefined(z.boolean()),
-  isReleaseProgramAlmostEligible: nullishAsUndefined(z.boolean()),
-  // Lists of criteria used for TPR Eligibility
-  ineligibleReleaseProgramReasons: eligibilityReasonSchema,
-  eligibleReleaseProgramReasons: eligibilityReasonSchema,
-  hasApprovedHomePlan: nullishAsUndefined(z.boolean()).default(false),
-  signedReleaseProgramAgreementForm: nullishAsUndefined(z.boolean()).default(
-    false,
-  ),
-});
+    // Lists of criteria used for TPR Eligibility
+    tprIneligibleReasons: eligibilityReasonSchema,
+    dtpIneligibleReasons: eligibilityReasonSchema,
+
+    hasApprovedHomePlan: nullishAsUndefined(z.boolean()).default(false),
+    signedReleaseProgramAgreementForm: nullishAsUndefined(z.boolean()).default(
+      false,
+    ),
+  })
+  .or(
+    /* TODO(OBT-57884): remove this backward-compatibility logic once the data fix is in prod */
+    usAzResidentCommonSchema.extend({
+      lastUpdatedDate: nullishAsUndefined(dateStringSchema),
+      tprApprovalStatus: nullishAsUndefined(z.string()),
+      dtpApprovalStatus: nullishAsUndefined(z.string()),
+      // These have a V2 suffix to avoid collision with the "combined" ercdDate/csbdDate
+      // fields in the Workflows schema, which pack two mutually-exclusive dates into one
+      // column. This is only for historical reasons at this point since this schema has
+      // been split off from Workflows and there is no real conflict anymore.
+      ercdDateV2: nullishAsUndefined(dateStringSchema),
+      csbdDateV2: nullishAsUndefined(dateStringSchema),
+      addDate: nullishAsUndefined(dateStringSchema),
+      trToAddDate: nullishAsUndefined(dateStringSchema),
+      isDprEligible: nullishAsUndefined(z.boolean()),
+      hasAnyDprProgramCompleted: nullishAsUndefined(z.boolean()),
+      dprCsbdDate: nullishAsUndefined(dateStringSchema),
+      dprCsedDate: nullishAsUndefined(dateStringSchema),
+      dprErcdDate: nullishAsUndefined(dateStringSchema),
+      dprTprDate: nullishAsUndefined(dateStringSchema),
+      dprDtpDate: nullishAsUndefined(dateStringSchema),
+      dprTrToAddDate: nullishAsUndefined(dateStringSchema),
+      dprAddDate: nullishAsUndefined(dateStringSchema),
+      // classification points fields
+      cuAssignedCustodyLevel: nullishAsUndefined(
+        z.string().transform(toTitleCase),
+      ),
+      // expected to be a number 1-5; not worth coercing if all we're doing is displaying it anyway
+      cuAssignedCustodyLevelNumeric: nullishAsUndefined(z.string()),
+      cuAssessmentScore: nullishAsUndefined(z.number()),
+      irAssessmentScore: nullishAsUndefined(z.number()),
+      // similar to custody level, should be a numeric string 1-5 but not coerced here
+      irAssignedRiskLevelNumeric: nullishAsUndefined(z.string()),
+      mostRecentClassificationType: nullishAsUndefined(
+        z.enum(["INITIAL", "RECLASSIFICATION"]),
+      ),
+
+      // Lists of criteria used for TPR Eligibility
+      ineligibleReleaseProgramReasons: eligibilityReasonSchema,
+      eligibleReleaseProgramReasons: eligibilityReasonSchema,
+      hasApprovedHomePlan: nullishAsUndefined(z.boolean()).default(false),
+      signedReleaseProgramAgreementForm: nullishAsUndefined(
+        z.boolean(),
+      ).default(false),
+    }),
+  );
 export type UsAzResidentJiiData = z.output<typeof usAzStateDataSchema>;
 export type RawUsAzResidentJiiData = z.input<typeof usAzStateDataSchema>;
