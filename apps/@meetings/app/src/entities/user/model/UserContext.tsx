@@ -87,6 +87,13 @@ interface UserContextType {
   intercomJwt?: string;
 }
 
+/** Returns whether error is a react-native-auth0 WebAuthError for a dismissed prompt. */
+function isUserCancelled(error: unknown): boolean {
+  return (
+    error instanceof Error && "type" in error && error.type === "USER_CANCELLED"
+  );
+}
+
 const UserContext = createContext<UserContextType | undefined>(undefined);
 
 export const UserContextProvider: React.FC<{
@@ -335,8 +342,16 @@ export const UserContextProvider: React.FC<{
           isRecidiviz || !!routes?.["workflowsFacilities"],
         hasCasePlanningAssistantAccess: isRecidiviz || !!routes?.["cpa"],
         onLogout: async () => {
+          try {
+            await clearSession();
+          } catch (error) {
+            // On iOS, logout shows a system "wants to use ... to Sign In"
+            // prompt; dismissing it leaves the user signed in, so it is not
+            // an error.
+            if (isUserCancelled(error)) return;
+            throw error;
+          }
           logoutIntercom();
-          await clearSession();
         },
         getCredentials: getCredentialsWithReauth,
         isRecidivizUser: isRecidiviz,

@@ -21,6 +21,7 @@ import React from "react";
 import { AppState } from "react-native";
 import { useAuth0 } from "react-native-auth0";
 
+import { logoutIntercom } from "./intercomLogout";
 import { UserContextProvider, useUserContext } from "./UserContext";
 
 // Mock AsyncStorage
@@ -52,6 +53,9 @@ jest.mock("react-native-auth0", () => ({
   useAuth0: jest.fn(),
 }));
 const mockUseAuth0 = useAuth0 as jest.Mock;
+
+jest.mock("./intercomLogout", () => ({ logoutIntercom: jest.fn() }));
+const mockLogoutIntercom = logoutIntercom as jest.Mock;
 
 describe("UserContext", () => {
   beforeEach(() => {
@@ -801,6 +805,61 @@ describe("UserContext", () => {
       expect(mockGetCredentials).not.toHaveBeenCalled();
 
       addEventListenerSpy.mockRestore();
+    });
+  });
+
+  describe("onLogout", () => {
+    const renderAuthenticated = async () => {
+      mockUseAuth0.mockReturnValue({
+        user: mockUser,
+        isLoading: false,
+        getCredentials: mockGetCredentials,
+        clearSession: mockClearSession,
+        clearCredentials: mockClearCredentials,
+      });
+      const wrapper = ({ children }: { children: React.ReactNode }) => (
+        <UserContextProvider isSkipAuthUser={false}>
+          {children}
+        </UserContextProvider>
+      );
+      const { result } = renderHook(() => useUserContext(), { wrapper });
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+      return result;
+    };
+
+    const webAuthError = (type: string) =>
+      Object.assign(new Error("The user cancelled the Web Auth operation."), {
+        name: type,
+        type,
+      });
+
+    it("logs out of Intercom after the session is cleared", async () => {
+      mockClearSession.mockResolvedValue(undefined);
+      const result = await renderAuthenticated();
+
+      await result.current.onLogout();
+
+      expect(mockClearSession).toHaveBeenCalled();
+      expect(mockLogoutIntercom).toHaveBeenCalled();
+    });
+
+    // MEETINGS-APP-17Z: dismissing the iOS logout prompt rejected onLogout,
+    // which callers don't await, so it reached Sentry as an unhandled rejection.
+    it("resolves without logging out of Intercom when the user cancels", async () => {
+      mockClearSession.mockRejectedValue(webAuthError("USER_CANCELLED"));
+      const result = await renderAuthenticated();
+
+      await expect(result.current.onLogout()).resolves.toBeUndefined();
+      expect(mockLogoutIntercom).not.toHaveBeenCalled();
+    });
+
+    it("rejects on any other logout failure", async () => {
+      const error = webAuthError("NETWORK_ERROR");
+      mockClearSession.mockRejectedValue(error);
+      const result = await renderAuthenticated();
+
+      await expect(result.current.onLogout()).rejects.toBe(error);
+      expect(mockLogoutIntercom).not.toHaveBeenCalled();
     });
   });
 });
