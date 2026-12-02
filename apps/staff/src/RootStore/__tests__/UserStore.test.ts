@@ -497,9 +497,9 @@ describe("getRoutePermission", () => {
     test("a workflows-prefixed route that isn't a page route grants no access", async () => {
       const userAppMetadata = {
         [metadataField]: {
-          stateCode: "US_IA",
+          stateCode: "US_MO",
           routes: {
-            workflowsEarlyDischargeApproval: true,
+            workflowsExampleRoute: true,
           },
         },
       };

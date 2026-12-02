@@ -69,8 +69,8 @@ const METADATA_NAMESPACE = import.meta.env.VITE_METADATA_NAMESPACE;
 export const SESSION_FEATURE_VARIANT_OVERRIDES = "featureVariantOverrides";
 export const SESSION_SHOULD_MASK_PII = "shouldMaskPII";
 
-// Other routes starting with "workflows" are permissions inside Workflows, like
-// workflowsEarlyDischargeApproval, and don't open Workflows pages.
+// Only these routes open Workflows pages. Other routes starting with
+// "workflows" don't.
 const WORKFLOWS_PAGE_ROUTES = [
   "workflows",
   "workflowsSupervision",
