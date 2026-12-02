@@ -17,15 +17,21 @@
 
 import { observer } from "mobx-react-lite";
 
-import { ResidentListPresenter } from "./ResidentListPresenter";
+import type { ResidentListPresenter } from "./ResidentListPresenter";
 import {
   PaginationBar,
   PaginationButton,
   PaginationButtons,
   PaginationRow,
 } from "./tableStyles";
+import type { ResidentSummaryBase } from "./types";
 
-type Props = { presenter: ResidentListPresenter };
+type Props = {
+  presenter: Pick<
+    ResidentListPresenter<string, ResidentSummaryBase>,
+    "response" | "page" | "pageCount" | "setPage"
+  >;
+};
 
 /**
  * Page controls: first, previous, next, and last, with a "first-last of

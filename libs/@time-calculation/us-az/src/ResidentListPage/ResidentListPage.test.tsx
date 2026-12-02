@@ -76,15 +76,16 @@ describe("ResidentListPage", () => {
     );
   });
 
-  it("links each row to the resident's page by pseudonymized ID", async () => {
+  it("links each name to the resident's page by pseudonymized ID", async () => {
     serve(() => Promise.resolve(searchResponseFixture));
     renderPage();
 
-    const row = (await screen.findByText("Test Resident")).closest("a");
-    expect(row).toHaveAttribute("href", "/timeCalculation/fx-az-001");
+    expect(
+      await screen.findByRole("link", { name: "Test Resident" }),
+    ).toHaveAttribute("href", "/timeCalculation/fx-az-001");
   });
 
-  it("says when nothing matches a search", async () => {
+  it("says when there are no residents", async () => {
     serve(() =>
       Promise.resolve({
         ...searchResponseFixture,
@@ -94,7 +95,7 @@ describe("ResidentListPage", () => {
     );
     renderPage();
 
-    expect(await screen.findByText("No residents yet.")).toBeInTheDocument();
+    expect(await screen.findByText("No residents found.")).toBeInTheDocument();
   });
 
   it("tells the user when the list cannot be loaded", async () => {

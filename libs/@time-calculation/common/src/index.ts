@@ -15,4 +15,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+export * from "./formatting";
+export * from "./ResidentList/ResidentList";
+export * from "./ResidentList/ResidentListPresenter";
+export type * from "./ResidentList/types";
 export * from "./routing";

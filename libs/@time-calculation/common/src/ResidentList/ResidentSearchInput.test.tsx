@@ -36,7 +36,9 @@ describe("ResidentSearchInput", () => {
 
   it("does not search on mount", () => {
     const onSearch = vi.fn();
-    render(<ResidentSearchInput onSearch={onSearch} />);
+    render(
+      <ResidentSearchInput label="Search residents" onSearch={onSearch} />,
+    );
 
     act(() => {
       vi.runAllTimers();
@@ -47,7 +49,9 @@ describe("ResidentSearchInput", () => {
 
   it("searches once after a pause in typing", () => {
     const onSearch = vi.fn();
-    render(<ResidentSearchInput onSearch={onSearch} />);
+    render(
+      <ResidentSearchInput label="Search residents" onSearch={onSearch} />,
+    );
 
     type("Te");
     type("Test");
@@ -61,7 +65,9 @@ describe("ResidentSearchInput", () => {
 
   it("does not search again when the trimmed text is unchanged", () => {
     const onSearch = vi.fn();
-    render(<ResidentSearchInput onSearch={onSearch} />);
+    render(
+      <ResidentSearchInput label="Search residents" onSearch={onSearch} />,
+    );
 
     type("Test");
     act(() => {

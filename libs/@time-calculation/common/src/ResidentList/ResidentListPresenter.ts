@@ -20,16 +20,13 @@ import { makeAutoObservable, runInAction } from "mobx";
 
 import { castToError, Hydratable, HydrationState } from "~hydration-utils";
 
-import { UsAzApiClient } from "../client";
 import {
-  UsAzResidentSearchRequest,
-  UsAzResidentSearchResponse,
-  UsAzResidentSortKey,
-  UsAzSortDirection,
-} from "../types";
-
-/** The one client method the list needs, so tests can pass a stub. */
-export type ResidentSearchClient = Pick<UsAzApiClient, "searchResidents">;
+  ResidentSearchClient,
+  ResidentSearchRequest,
+  ResidentSearchResponse,
+  ResidentSummaryBase,
+  SortDirection,
+} from "./types";
 
 /**
  * The resident list's state:
@@ -37,16 +34,24 @@ export type ResidentSearchClient = Pick<UsAzApiClient, "searchResidents">;
  * - fetches the matching residents when one of them changes
  * - drops an earlier request's result once a later one has started
  */
-export class ResidentListPresenter implements Hydratable {
+export class ResidentListPresenter<
+  TSortKey extends string,
+  TSummary extends ResidentSummaryBase,
+> implements Hydratable
+{
   query = "";
 
-  sortKey: UsAzResidentSortKey = "NAME";
-
-  sortDirection: UsAzSortDirection = "ASC";
+  sortDirection: SortDirection = "ASC";
 
   page = 1;
 
-  response?: UsAzResidentSearchResponse;
+  response?: ResidentSearchResponse<TSummary>;
+
+  /**
+   * The search text that produced response. It trails query while a new
+   * search loads, so messages about the results name the search they came from.
+   */
+  responseQuery = "";
 
   error?: Error;
 
@@ -54,7 +59,14 @@ export class ResidentListPresenter implements Hydratable {
 
   private latestRequestId = 0;
 
-  constructor(private readonly apiClient: ResidentSearchClient) {
+  /**
+   * @param apiClient Where the pages of residents come from.
+   * @param sortKey The column the list sorts by until the user picks another.
+   */
+  constructor(
+    private readonly apiClient: ResidentSearchClient<TSortKey, TSummary>,
+    public sortKey: TSortKey,
+  ) {
     makeAutoObservable<this, "apiClient" | "latestRequestId">(
       this,
       { apiClient: false, latestRequestId: false },
@@ -73,13 +85,18 @@ export class ResidentListPresenter implements Hydratable {
     return { status: "needs hydration" };
   }
 
-  get request(): UsAzResidentSearchRequest {
+  get request(): ResidentSearchRequest<TSortKey> {
     return {
       query: this.query.trim(),
       sortKey: this.sortKey,
       sortDirection: this.sortDirection,
       page: this.page,
     };
+  }
+
+  /** True when the state has no residents at all, as opposed to none matching a search. */
+  get hasNoResidents(): boolean {
+    return this.response?.totalCount === 0 && this.responseQuery === "";
   }
 
   get pageCount(): number {
@@ -98,7 +115,7 @@ export class ResidentListPresenter implements Hydratable {
   }
 
   /** Sorts by the key, flipping the direction if the list is already sorted by it. */
-  sortBy(sortKey: UsAzResidentSortKey): void {
+  sortBy(sortKey: TSortKey): void {
     if (this.sortKey === sortKey) {
       this.sortDirection = this.sortDirection === "ASC" ? "DESC" : "ASC";
     } else {
@@ -120,10 +137,12 @@ export class ResidentListPresenter implements Hydratable {
     this.isLoading = true;
     this.error = undefined;
     try {
-      const response = await this.apiClient.searchResidents(this.request);
+      const { request } = this;
+      const response = await this.apiClient.searchResidents(request);
       runInAction(() => {
         if (requestId !== this.latestRequestId) return;
         this.response = response;
+        this.responseQuery = request.query;
         this.isLoading = false;
       });
     } catch (e) {

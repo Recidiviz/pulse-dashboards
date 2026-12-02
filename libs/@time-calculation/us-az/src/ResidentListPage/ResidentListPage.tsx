@@ -16,101 +16,73 @@
 // =============================================================================
 
 import { observer } from "mobx-react-lite";
-import { FC, ReactNode, useMemo } from "react";
+import { useMemo } from "react";
 
 import {
-  Hydratable,
-  HydratorWithoutErrorLogging,
-  withPresenterManager,
-} from "~hydration-utils";
-import useIsMobile from "~utils/react/useIsMobile";
+  formatIsoDate,
+  ResidentColumn,
+  ResidentList,
+  ResidentListPresenter,
+} from "~@time-calculation/common";
+import { withPresenterManager } from "~hydration-utils";
 
 import { createUsAzApiClient } from "../client";
-import { ResidentListPresenter } from "./ResidentListPresenter";
-import { ResidentPagination } from "./ResidentPagination";
-import { ResidentSearchInput } from "./ResidentSearchInput";
-import { ResidentTable } from "./ResidentTable";
-import {
-  FilterBar,
-  HeaderBlock,
-  Message,
-  Subheading,
-  Title,
-  Wrapper,
-} from "./tableStyles";
+import { UsAzResidentSortKey, UsAzResidentSummary } from "../types";
+import { formatReleaseType, RELEASE_STATUS_LABELS } from "../utils/formatting";
 
-function usePresenter() {
-  return useMemo(() => new ResidentListPresenter(createUsAzApiClient()), []);
-}
+const COLUMNS: ResidentColumn<UsAzResidentSortKey, UsAzResidentSummary>[] = [
+  {
+    header: "Name",
+    sortKey: "NAME",
+    value: (r) => `${r.fullName.givenNames} ${r.fullName.surname}`,
+  },
+  { header: "ADC number", sortKey: "ADC_NUMBER", value: (r) => r.adcNumber },
+  { header: "Complex", value: (r) => r.complex },
+  { header: "Unit", value: (r) => r.unit },
+  {
+    header: "Earliest release",
+    sortKey: "EARLIEST_RELEASE_DATE",
+    value: (r) =>
+      `${formatReleaseType(r.earliestRelease)} · ${formatIsoDate(r.earliestRelease.date)}`,
+  },
+  {
+    header: "Status",
+    value: (r) => RELEASE_STATUS_LABELS[r.earliestRelease.status],
+  },
+  { header: "Scenario", value: (r) => r.reviewReason },
+];
 
-function LoadFailed() {
-  return (
-    <Message role="alert">
-      The resident list could not be loaded. Try again in a moment.
-    </Message>
+type Presenter = ResidentListPresenter<
+  UsAzResidentSortKey,
+  UsAzResidentSummary
+>;
+
+function usePresenter(): Presenter {
+  return useMemo(
+    () => new ResidentListPresenter(createUsAzApiClient(), "NAME"),
+    [],
   );
 }
 
-/**
- * The page's header stays up while the list loads or fails. The presenter
- * reports its own errors to Sentry, so the Hydrator does not log them again.
- */
-const PageHydrator: FC<{ children: ReactNode; hydratable: Hydratable }> = ({
-  children,
-  hydratable,
-}) => {
-  const { isMobile } = useIsMobile(true);
-  return (
-    <Wrapper>
-      <HeaderBlock>
-        <Title $isMobile={isMobile}>Time Computation</Title>
-        <Subheading>
-          Search by name or ADC number to open a sentence calculation.
-        </Subheading>
-      </HeaderBlock>
-      <HydratorWithoutErrorLogging
-        hydratable={hydratable}
-        fallback={LoadFailed}
-      >
-        {children}
-      </HydratorWithoutErrorLogging>
-    </Wrapper>
-  );
-};
-
-/**
- * The Arizona resident list: search by name or ADC number, open a resident's
- * sentence calculation. Laid out like the parole docket; the page shell
- * (background, width, nav) comes from the staff app.
- */
 const ManagedComponent = observer(function ResidentListPage({
   presenter,
 }: {
-  presenter: ResidentListPresenter;
+  presenter: Presenter;
 }) {
-  const { response } = presenter;
-  const { query } = presenter.request;
-  if (!response) return null;
-
   return (
-    <>
-      <FilterBar>
-        <ResidentSearchInput onSearch={presenter.setQuery} />
-      </FilterBar>
-      <ResidentTable presenter={presenter} />
-      {response.totalCount === 0 && (
-        <Message>
-          {query ? `No residents match “${query}”.` : "No residents yet."}
-        </Message>
-      )}
-      <ResidentPagination presenter={presenter} />
-    </>
+    <ResidentList
+      presenter={presenter}
+      title="Time Computation"
+      subheading="Search by name or ADC number to open a sentence calculation."
+      searchLabel="Search by name or ADC number"
+      columns={COLUMNS}
+    />
   );
 });
 
+/** The Arizona resident list: search by name or ADC number, open a resident's sentence calculation. */
 export const ResidentListPage = withPresenterManager({
   usePresenter,
   ManagedComponent,
-  managerIsObserver: false,
-  HydratorComponent: PageHydrator,
+  managerIsObserver: true,
 });

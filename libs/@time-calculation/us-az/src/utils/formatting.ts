@@ -17,19 +17,6 @@
 
 import { UsAzEarliestRelease, UsAzReleaseStatus } from "../types";
 
-/**
- * Formats isoDate as MM/DD/YYYY, the way ACIS and the TCU worksheets print
- * dates, without constructing a Date so no time zone can shift the day. A
- * missing date prints as a dash.
- *
- * @param isoDate A YYYY-MM-DD string, or null when no date applies.
- */
-export function formatIsoDate(isoDate: string | null): string {
-  if (isoDate === null) return "—";
-  const [year, month, day] = isoDate.split("-");
-  return `${month}/${day}/${year}`;
-}
-
 export const RELEASE_STATUS_LABELS: Record<UsAzReleaseStatus, string> = {
   ELIGIBLE: "Eligible",
   TENTATIVE: "Tentative",
@@ -49,19 +36,4 @@ export const RELEASE_STATUS_LABELS: Record<UsAzReleaseStatus, string> = {
  */
 export function formatReleaseType(release: UsAzEarliestRelease): string {
   return `${release.type}${release.isDpr ? " (DPR)" : ""}`;
-}
-
-/**
- * The whole days from fromIsoDate to toIsoDate, negative when toIsoDate is
- * earlier. Counted in UTC so no time zone can shift a day.
- *
- * @param fromIsoDate A YYYY-MM-DD string.
- * @param toIsoDate A YYYY-MM-DD string.
- */
-export function daysBetween(fromIsoDate: string, toIsoDate: string): number {
-  const utc = (isoDate: string) => {
-    const [year, month, day] = isoDate.split("-").map(Number);
-    return Date.UTC(year, month - 1, day);
-  };
-  return Math.round((utc(toIsoDate) - utc(fromIsoDate)) / 86_400_000);
 }

@@ -16,17 +16,12 @@
 // =============================================================================
 
 import { observer } from "mobx-react-lite";
+import { useNavigate } from "react-router-dom";
 
-import { residentUrl } from "~@time-calculation/common";
 import useIsMobile from "~utils/react/useIsMobile";
 
-import { UsAzResidentSortKey, UsAzResidentSummary } from "../types";
-import {
-  formatIsoDate,
-  formatReleaseType,
-  RELEASE_STATUS_LABELS,
-} from "../utils/formatting";
-import { ResidentListPresenter } from "./ResidentListPresenter";
+import { residentUrl } from "../routing";
+import type { ResidentListPresenter } from "./ResidentListPresenter";
 import {
   Cell,
   CellContent,
@@ -34,8 +29,8 @@ import {
   HeaderCell,
   HeaderContent,
   HeaderLabel,
+  NameLink,
   Row,
-  RowLink,
   ScrollContainer,
   SortButton,
   SortIcon,
@@ -44,65 +39,40 @@ import {
   TableBody,
   TableHeader,
 } from "./tableStyles";
-
-type Column = {
-  header: string;
-  sortKey?: UsAzResidentSortKey;
-  value: (resident: UsAzResidentSummary) => string;
-};
-
-const COLUMNS: Column[] = [
-  {
-    header: "Name",
-    sortKey: "NAME",
-    value: (r) => `${r.fullName.givenNames} ${r.fullName.surname}`,
-  },
-  { header: "ADC number", sortKey: "ADC_NUMBER", value: (r) => r.adcNumber },
-  { header: "Complex", value: (r) => r.complex },
-  { header: "Unit", value: (r) => r.unit },
-  {
-    header: "Earliest release",
-    sortKey: "EARLIEST_RELEASE_DATE",
-    value: (r) =>
-      `${formatReleaseType(r.earliestRelease)} · ${formatIsoDate(r.earliestRelease.date)}`,
-  },
-  {
-    header: "Status",
-    value: (r) => RELEASE_STATUS_LABELS[r.earliestRelease.status],
-  },
-  { header: "Scenario", value: (r) => r.reviewReason },
-];
+import type { ResidentColumn, ResidentSummaryBase } from "./types";
 
 const ARIA_SORT = { ASC: "ascending", DESC: "descending" } as const;
 
-function sortDirectionOf(
-  column: Column,
-  presenter: ResidentListPresenter,
-): "ASC" | "DESC" | undefined {
-  if (!column.sortKey || column.sortKey !== presenter.sortKey) return undefined;
-  return presenter.sortDirection;
-}
-
-type Props = { presenter: ResidentListPresenter };
+type Props<TSortKey extends string, TSummary extends ResidentSummaryBase> = {
+  presenter: ResidentListPresenter<TSortKey, TSummary>;
+  /** The columns in order. The first links to the resident's page. */
+  columns: ResidentColumn<TSortKey, TSummary>[];
+};
 
 /**
  * The resident list, drawn like the parole docket's CaseloadTable: one value
- * per cell, sortable headers with the sort icon, and each row a link to the
+ * per cell, sortable headers with the sort icon, and each row opening the
  * resident's page.
  */
-export const ResidentTable = observer(function ResidentTable({
-  presenter,
-}: Props) {
+function ResidentTableComponent<
+  TSortKey extends string,
+  TSummary extends ResidentSummaryBase,
+>({ presenter, columns }: Props<TSortKey, TSummary>) {
   const { isMobile } = useIsMobile(true);
+  const navigate = useNavigate();
   const residents = presenter.response?.residents ?? [];
+
   return (
     <ScrollContainer>
       <Table>
         <TableHeader>
           <Row>
-            {COLUMNS.map((column, index) => {
-              const direction = sortDirectionOf(column, presenter);
+            {columns.map((column, index) => {
               const { sortKey } = column;
+              const direction =
+                sortKey && sortKey === presenter.sortKey
+                  ? presenter.sortDirection
+                  : undefined;
               const label =
                 index === 0 ? (
                   <HeaderLabel>{column.header}</HeaderLabel>
@@ -112,6 +82,7 @@ export const ResidentTable = observer(function ResidentTable({
               return (
                 <HeaderCell
                   key={column.header}
+                  scope="col"
                   aria-sort={direction ? ARIA_SORT[direction] : undefined}
                 >
                   {sortKey ? (
@@ -133,29 +104,46 @@ export const ResidentTable = observer(function ResidentTable({
           </Row>
         </TableHeader>
         <TableBody>
-          {residents.map((resident) => (
-            <Row key={resident.pseudonymizedId}>
-              <RowLink to={residentUrl(resident.pseudonymizedId)}>
-                {COLUMNS.map((column, index) => {
+          {residents.map((resident) => {
+            const url = residentUrl(resident.pseudonymizedId);
+            return (
+              <Row
+                key={resident.pseudonymizedId}
+                onClick={(event) => {
+                  // A click on the name link is the link's to handle.
+                  if (!(event.target as Element).closest("a")) navigate(url);
+                }}
+              >
+                {columns.map((column, index) => {
                   const text = column.value(resident);
                   return (
                     <Cell
                       key={column.header}
                       className="fs-exclude"
                       $isMobile={isMobile}
-                      $numColumns={COLUMNS.length}
+                      $numColumns={columns.length}
                     >
                       <CellContent $leadingInset={index === 0}>
-                        <CellText title={text}>{text}</CellText>
+                        <CellText title={text}>
+                          {index === 0 ? (
+                            <NameLink to={url}>{text}</NameLink>
+                          ) : (
+                            text
+                          )}
+                        </CellText>
                       </CellContent>
                     </Cell>
                   );
                 })}
-              </RowLink>
-            </Row>
-          ))}
+              </Row>
+            );
+          })}
         </TableBody>
       </Table>
     </ScrollContainer>
   );
-});
+}
+
+export const ResidentTable = observer(
+  ResidentTableComponent,
+) as typeof ResidentTableComponent;

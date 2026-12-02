@@ -15,6 +15,11 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import type {
+  ResidentSearchRequest,
+  ResidentSearchResponse,
+} from "~@time-calculation/common";
+
 /**
  * The fields of an Arizona resident the list and the resident page read. A
  * stand-in until the Time Calculation module's router serves residents; its
@@ -26,14 +31,8 @@ export type UsAzResidentSortKey =
   | "ADC_NUMBER"
   | "EARLIEST_RELEASE_DATE";
 
-export type UsAzSortDirection = "ASC" | "DESC";
-
-export type UsAzResidentSearchRequest = {
-  query: string;
-  sortKey: UsAzResidentSortKey;
-  sortDirection: UsAzSortDirection;
-  page: number;
-};
+export type UsAzResidentSearchRequest =
+  ResidentSearchRequest<UsAzResidentSortKey>;
 
 /** The release date kinds, as ACIS abbreviates them. */
 export type UsAzDateKey = "STP" | "CSBD" | "ERCD" | "CSED" | "SED";
@@ -151,11 +150,5 @@ export type UsAzResidentDetail = UsAzResidentSummary & {
   calculation: UsAzSentenceCalculation;
 };
 
-export type UsAzResidentSearchResponse = {
-  residents: UsAzResidentSummary[];
-  totalCount: number;
-  page: number;
-  pageSize: number;
-  /** The ISO date the residents' data was last synced from ACIS. */
-  lastSyncedDate: string;
-};
+export type UsAzResidentSearchResponse =
+  ResidentSearchResponse<UsAzResidentSummary>;

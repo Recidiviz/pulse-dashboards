@@ -196,17 +196,15 @@ export const TableBody = styled.tbody`
   }
 `;
 
-// display: contents keeps the <a> from breaking the table layout while still
-// making each row a real link, so "Open in new tab" and keyboard navigation
-// work.
-export const RowLink = styled(Link)`
-  display: contents;
+// The name cell's link is what keyboard and screen reader users follow, and
+// what "Open in new tab" opens; the row's click handler is a mouse shortcut.
+export const NameLink = styled(Link)`
   color: inherit;
   text-decoration: none;
 
-  &:focus-visible td {
+  &:focus-visible {
     outline: 2px solid ${palette.signal.links};
-    outline-offset: -2px;
+    outline-offset: 2px;
   }
 `;
 

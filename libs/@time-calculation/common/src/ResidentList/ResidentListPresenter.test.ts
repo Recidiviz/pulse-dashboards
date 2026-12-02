@@ -15,14 +15,26 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { searchResponseFixture } from "../fixtures";
-import {
-  ResidentListPresenter,
-  ResidentSearchClient,
-} from "./ResidentListPresenter";
+import { ResidentListPresenter } from "./ResidentListPresenter";
+import type { ResidentSearchClient, ResidentSearchResponse } from "./types";
 
-function presenterWith(client: ResidentSearchClient) {
-  return new ResidentListPresenter(client);
+type SortKey = "NAME" | "RELEASE_DATE";
+type Summary = { pseudonymizedId: string; name: string };
+
+// Synthetic residents.
+const searchResponseFixture: ResidentSearchResponse<Summary> = {
+  residents: [
+    { pseudonymizedId: "p-1", name: "Ada Okafor" },
+    { pseudonymizedId: "p-2", name: "Ben Alvarez" },
+  ],
+  totalCount: 2,
+  page: 1,
+  pageSize: 10,
+  lastSyncedDate: "2026-11-12",
+};
+
+function presenterWith(client: ResidentSearchClient<SortKey, Summary>) {
+  return new ResidentListPresenter(client, "NAME");
 }
 
 describe("ResidentListPresenter", () => {
@@ -63,9 +75,9 @@ describe("ResidentListPresenter", () => {
     const searchResidents = vi.fn().mockResolvedValue(searchResponseFixture);
     const presenter = presenterWith({ searchResidents });
 
-    presenter.sortBy("EARLIEST_RELEASE_DATE");
+    presenter.sortBy("RELEASE_DATE");
     expect(presenter.request.sortDirection).toBe("ASC");
-    presenter.sortBy("EARLIEST_RELEASE_DATE");
+    presenter.sortBy("RELEASE_DATE");
     expect(presenter.request.sortDirection).toBe("DESC");
     presenter.sortBy("NAME");
     expect(presenter.request).toMatchObject({
@@ -116,5 +128,53 @@ describe("ResidentListPresenter", () => {
     await presenter.hydrate();
 
     expect(presenter.pageCount).toBe(3);
+  });
+
+  it("distinguishes between a search with no results and there being no residents in the data", async () => {
+    const searchResidents = vi.fn().mockResolvedValue({
+      ...searchResponseFixture,
+      residents: [],
+      totalCount: 0,
+    });
+    const presenter = presenterWith({ searchResidents });
+
+    await presenter.hydrate();
+    expect(presenter.hasNoResidents).toBe(true);
+
+    presenter.setQuery("okafor");
+    await vi.waitFor(() => expect(presenter.responseQuery).toBe("okafor"));
+    expect(presenter.hasNoResidents).toBe(false);
+  });
+
+  it("keeps naming the search that found no one until a cleared search loads", async () => {
+    const noMatches = {
+      ...searchResponseFixture,
+      residents: [],
+      totalCount: 0,
+    };
+    let resolveCleared: (response: typeof searchResponseFixture) => void = () =>
+      undefined;
+    const searchResidents = vi
+      .fn()
+      .mockResolvedValueOnce(searchResponseFixture)
+      .mockResolvedValueOnce(noMatches)
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveCleared = resolve;
+        }),
+      );
+    const presenter = presenterWith({ searchResidents });
+    await presenter.hydrate();
+    presenter.setQuery("nobody");
+    await vi.waitFor(() => expect(presenter.responseQuery).toBe("nobody"));
+
+    presenter.setQuery("");
+
+    expect(presenter.hasNoResidents).toBe(false);
+    expect(presenter.responseQuery).toBe("nobody");
+
+    resolveCleared(searchResponseFixture);
+    await vi.waitFor(() => expect(presenter.responseQuery).toBe(""));
+    expect(presenter.response?.residents).toHaveLength(2);
   });
 });

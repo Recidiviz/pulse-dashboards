@@ -17,12 +17,10 @@
 
 import { useState } from "react";
 
+import { formatIsoDate } from "~@time-calculation/common";
+
 import { UsAzLabeledValue, UsAzResidentDetail } from "../types";
-import {
-  formatIsoDate,
-  formatReleaseType,
-  RELEASE_STATUS_LABELS,
-} from "../utils/formatting";
+import { formatReleaseType, RELEASE_STATUS_LABELS } from "../utils/formatting";
 import {
   BannerSlot,
   DisclosureBody,

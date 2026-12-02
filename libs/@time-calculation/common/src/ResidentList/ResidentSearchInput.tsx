@@ -20,10 +20,13 @@ import { useEffect, useRef, useState } from "react";
 import { SearchIcon, SearchInput, SearchInputWrapper } from "./tableStyles";
 
 const SEARCH_DEBOUNCE_MS = 300;
+
+// The module rejects longer queries.
 const MAX_QUERY_LENGTH = 100;
-const SEARCH_LABEL = "Search by name or ADC number";
 
 type Props = {
+  /** What the box says before the user types, which is also its label. */
+  label: string;
   onSearch: (query: string) => void;
 };
 
@@ -31,7 +34,7 @@ type Props = {
  * The search box above the resident list. Debounces the search and skips it
  * when the trimmed text has not changed, mount included.
  */
-export function ResidentSearchInput({ onSearch }: Props) {
+export function ResidentSearchInput({ label, onSearch }: Props) {
   const [value, setValue] = useState("");
   const lastSearched = useRef("");
 
@@ -53,8 +56,8 @@ export function ResidentSearchInput({ onSearch }: Props) {
         type="search"
         value={value}
         maxLength={MAX_QUERY_LENGTH}
-        placeholder={SEARCH_LABEL}
-        aria-label={SEARCH_LABEL}
+        placeholder={label}
+        aria-label={label}
         onChange={(event) => setValue(event.target.value)}
       />
     </SearchInputWrapper>
