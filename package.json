@@ -473,7 +473,7 @@
     "tsconfig-paths-webpack-plugin": "^4.2.0",
     "tsx": "^4.22.4",
     "typescript": "npm:@typescript/typescript6@^6.0.0",
-    "typescript-7": "npm:typescript@^7.0.2",
+    "typescript-7": "npm:typescript@7.1.0-beta",
     "typescript-eslint": "8.62.1",
     "utility-types": "^3.10.0",
     "v8r": "^4.2.1",

@@ -1117,7 +1117,16 @@ export const StickyActionButtonWrapper = styled.div`
   z-index: 99;
 `;
 
-export const dropdownStyles: StylesConfig<SelectOption, boolean> = {
+/**
+ * Returns the styles shared by the single- and multi-select dropdowns.
+ * StylesConfig is invariant in IsMulti, so a StylesConfig<SelectOption, boolean>
+ * can't be spread into a StylesConfig<SelectOption, true>; each caller builds
+ * its own copy at the IsMulti it needs.
+ */
+const baseDropdownStyles = <IsMulti extends boolean>(): StylesConfig<
+  SelectOption,
+  IsMulti
+> => ({
   control: (styles, { isFocused, isDisabled }) => ({
     ...styles,
     borderColor: isFocused ? palette.pine4 : palette.slate20,
@@ -1143,10 +1152,12 @@ export const dropdownStyles: StylesConfig<SelectOption, boolean> = {
   singleValue: (styles) => ({ ...styles, color: palette.pine3 }),
   // Must exceed modal overlay z-index (1000) since the menu is portaled to document.body
   menuPortal: (styles) => ({ ...styles, zIndex: 9999 }),
-};
+});
+
+export const dropdownStyles = baseDropdownStyles<boolean>();
 
 export const multiDropdownStyles: StylesConfig<SelectOption, true> = {
-  ...dropdownStyles,
+  ...baseDropdownStyles<true>(),
   multiValue: (styles) => {
     return {
       ...styles,
