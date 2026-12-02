@@ -106,6 +106,15 @@ export const space = {
    * room for the tallest following heading (a Banner title, about 60pt) plus
    * that heading's own headingMinPresence. */
   headingBeforeHeadingMinPresence: 100,
+  /** minPresenceAhead that makes sure a banner up to 500pt tall moves to the
+   * next page whole, instead of splitting, on a page break. A taller banner
+   * starts on the current page only if 500pt is left.
+   *
+   * 500 is close to the most a page can give. RecommendationAndPlan adds it to
+   * headingBeforeHeadingMinPresence (600pt total) when Institutional
+   * Strategies is the first banner, and a heading that can't get that much
+   * room even at the top of a page moves to a new page forever. */
+  keepTogetherMinPresence: 500,
   /** Page frame. */
   pageMargin: {
     top: primitive.pageFrame.top,

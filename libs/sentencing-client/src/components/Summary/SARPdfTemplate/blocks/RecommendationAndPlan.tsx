@@ -27,7 +27,7 @@ import { SARSection } from "../../../SARDetails/constants";
 import { shouldShowInSARReport } from "../../../SARDetails/utils";
 import { DECLINED_TEXT } from "../../SentencingAssessmentReport.constants";
 import { sectionSkipped, splitParagraphs } from "../derive";
-import { Banner } from "../primitives/Banner";
+import { Banner, type BannerProps } from "../primitives/Banner";
 import { ContinuableSection } from "../primitives/ContinuableSection";
 import { HomeIcon } from "../primitives/icons/HomeIcon";
 import { Paragraph } from "../primitives/Paragraph";
@@ -40,11 +40,7 @@ import { styles } from "./RecommendationAndPlan.styles";
 /** The Home Plan title row. Has no hooks, so ContinuableSection can draw it
  * as the continued heading. */
 const HomePlanTitle = ({ continued = false }: { continued?: boolean }) => (
-  <View
-    style={
-      continued ? styles.homePlanContinuedTitleRow : styles.homePlanTitleRow
-    }
-  >
+  <View style={styles.homePlanTitleRow}>
     <View style={styles.homePlanIcon}>
       <HomeIcon />
     </View>
@@ -103,38 +99,46 @@ export const RecommendationAndPlan: React.FC<{ style?: PdfStyle }> = ({
 
   // Build the banners in render order so the heading can be kept attached to
   // the first one (community when present, else institutional).
-  const banners: React.ReactElement[] = [];
+  const banners: (BannerProps & { key: string })[] = [];
   if (hasCommunity) {
-    banners.push(
-      <Banner title="Community Strategies" key="community">
-        {strategies.map((s, i) => (
-          <Paragraph key={i}>{s}</Paragraph>
-        ))}
-        {homePlan ? <HomePlanBox text={homePlan} /> : null}
-      </Banner>,
-    );
+    banners.push({
+      key: "community",
+      title: "Community Strategies",
+      children: (
+        <>
+          {strategies.map((s, i) => (
+            <Paragraph key={i}>{s}</Paragraph>
+          ))}
+          {homePlan ? <HomePlanBox text={homePlan} /> : null}
+        </>
+      ),
+    });
   }
   if (hasInstitutional) {
-    banners.push(
-      <Banner title="Institutional Strategies" key="institutional">
-        {institutionalPlan.map((s, i) => (
-          <Paragraph key={i}>{s}</Paragraph>
-        ))}
-      </Banner>,
-    );
+    banners.push({
+      key: "institutional",
+      title: "Institutional Strategies",
+      // This makes sure the banner moves to the next page whole, instead of
+      // splitting, on a page break.
+      minPresenceAhead: space.keepTogetherMinPresence,
+      children: institutionalPlan.map((s, i) => (
+        <Paragraph key={i}>{s}</Paragraph>
+      )),
+    });
   }
+
+  // This makes sure the heading stays with the first banner on a page break.
+  const headingMinPresence =
+    space.headingBeforeHeadingMinPresence + (banners[0].minPresenceAhead ?? 0);
 
   return (
     <View style={style}>
-      {/* Keep the heading on the same page as the start of the first banner.
-          The banners themselves can be taller than a page, so they can't be
-          held together with wrap={false}. */}
-      <UnderlinedHeading
-        minPresenceAhead={space.headingBeforeHeadingMinPresence}
-      >
+      <UnderlinedHeading minPresenceAhead={headingMinPresence}>
         Recommendation and Supervision Plan
       </UnderlinedHeading>
-      {banners}
+      {banners.map(({ key, ...props }) => (
+        <Banner key={key} {...props} />
+      ))}
     </View>
   );
 };

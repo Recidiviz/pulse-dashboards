@@ -19,25 +19,24 @@ import { StyleSheet } from "@react-pdf/renderer";
 
 import { border, font, space } from "../tokens";
 
-const homePlanTitleRow = {
-  flexDirection: "row",
-  alignItems: "center",
-  gap: space[4],
-} as const;
-
 export const styles = StyleSheet.create({
   homePlan: {
     marginTop: space[6],
-    padding: space[16],
+    paddingHorizontal: space[16],
+    paddingBottom: space[16],
   },
   homePlanFrame: {
     borderWidth: border.width.regular,
     borderRadius: border.radius.sm,
   },
-  homePlanTitleRow,
-  // react-pdf drops the box's top padding from the part of a split box on the
-  // next page, so the continued title adds it back.
-  homePlanContinuedTitleRow: { ...homePlanTitleRow, paddingTop: space[16] },
+  // This makes sure the title keeps its top padding on a page break, which
+  // react-pdf drops from the box.
+  homePlanTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space[4],
+    paddingTop: space[16],
+  },
   homePlanIcon: { width: 10, height: 10, marginRight: space[6] },
   // fontFamily is explicit because the continued title is drawn by a render
   // callback, which doesn't inherit the page font.

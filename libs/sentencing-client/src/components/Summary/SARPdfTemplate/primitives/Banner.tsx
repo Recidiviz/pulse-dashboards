@@ -19,42 +19,36 @@ import { Text, View } from "@react-pdf/renderer";
 import React from "react";
 
 import type { PdfStyle } from "../SARPdfTemplate.types";
-import { color, font, space } from "../tokens";
+import { styles } from "./Banner.styles";
 import { KeepWithNext } from "./KeepWithNext";
 
-/** Cream banner heading — scoped to Community / Institutional Strategies. */
-export const Banner: React.FC<{
+export type BannerProps = {
   title: string;
+  /** Space the title needs below it on the same page. Defaults to
+   * space.headingMinPresence. */
+  minPresenceAhead?: number;
   style?: PdfStyle;
   children: React.ReactNode;
-}> = ({ title, style = {}, children }) => (
-  <View
-    style={[
-      {
-        backgroundColor: color.surface.banner,
-        paddingVertical: space[8],
-        paddingHorizontal: space[8],
-        marginTop: space[10],
-        marginBottom: space[6],
-      },
-      style,
-    ]}
-  >
-    {/* The banner may run longer than a page, so it has to be allowed to
-        wrap. KeepWithNext keeps the title from orphaning at a page bottom. */}
-    <KeepWithNext>
-      <Text
-        style={{
-          textAlign: "center",
-          fontSize: font.size.xxxl,
-          fontWeight: font.weight.bold,
-          color: color.text.default,
-          marginVertical: space[10],
-        }}
-      >
-        {title}
-      </Text>
+};
+
+/** Cream banner heading — scoped to Community / Institutional Strategies. */
+export const Banner: React.FC<BannerProps> = ({
+  title,
+  minPresenceAhead,
+  style = {},
+  children,
+}) => (
+  <View style={[styles.banner, style]}>
+    {/* This makes sure the title never ends a page alone, and no blank
+        banner is left behind, on a page break. KeepWithNext keeps the title
+        with the start of the body so that the banner moves to the next page
+        together. The fill sits on the title and body, not this View, because
+        this View stays behind on the old page when the title moves. */}
+    <KeepWithNext minPresenceAhead={minPresenceAhead}>
+      <View style={styles.titleFill}>
+        <Text style={styles.title}>{title}</Text>
+      </View>
     </KeepWithNext>
-    {children}
+    <View style={styles.bodyFill}>{children}</View>
   </View>
 );

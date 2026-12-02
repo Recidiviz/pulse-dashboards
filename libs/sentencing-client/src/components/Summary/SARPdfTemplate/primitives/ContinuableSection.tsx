@@ -25,7 +25,8 @@ import { KeepWithNext } from "./KeepWithNext";
  * A section that starts each page it runs onto with continuedHeading. heading
  * is the section's opening block, kept on the same page as the start of
  * children, the content that can run onto later pages. frameStyle, if given,
- * is a border drawn around the part of the section on each page.
+ * is a border drawn around the part of the section on each page, starting
+ * with the page the heading lands on.
  *
  * react-pdf copies a fixed child onto every page its parent View spans and
  * calls its render callback with that page's number. A marker rendered with
@@ -58,24 +59,39 @@ export const ContinuableSection: React.FC<{
   children,
 }) => {
   const startPage = useRef<number | null>(null);
+
+  const fillParent = {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    left: 0,
+    right: 0,
+  } as const;
+
   return (
     <View style={style}>
-      {/* react-pdf drops the bottom border of a split View on its first page
-          and the top border on the next, so the frame is a fixed overlay that
-          repeats, and fills, the section's part on every page. */}
-      {frameStyle ? (
-        <View
-          fixed
-          style={[
-            { position: "absolute", top: 0, bottom: 0, left: 0, right: 0 },
-            frameStyle,
-          ]}
-        />
-      ) : null}
       <KeepWithNext minPresenceAhead={minPresenceAhead}>
         <StartMarker startPage={startPage} />
         {heading}
       </KeepWithNext>
+      {/* This makes sure each page's part of the section gets a closed border,
+          and no empty border is left behind, on a page break. The frame is a
+          fixed overlay so that it repeats on every page, because react-pdf
+          drops the borders of a split View at the break. It skips pages before
+          the heading's, which hold only KeepWithNext's empty View when the
+          heading moves, and comes after StartMarker so the marker has run for
+          the page first. */}
+      {frameStyle ? (
+        <View
+          fixed
+          style={fillParent}
+          render={({ pageNumber }) =>
+            startPage.current !== null && pageNumber >= startPage.current ? (
+              <View style={{ ...fillParent, ...frameStyle }} />
+            ) : null
+          }
+        />
+      ) : null}
       <View
         fixed
         render={({ pageNumber }) =>
