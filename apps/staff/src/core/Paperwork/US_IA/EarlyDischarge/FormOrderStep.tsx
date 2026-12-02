@@ -15,6 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import { maxBy } from "lodash";
 import { observer } from "mobx-react-lite";
 import styled from "styled-components";
 
@@ -69,8 +70,19 @@ export const FormOrderStep = observer(function FormOrderStep({
     return [];
   });
 
+  // A report with nothing left to send is dated by when it was sent to the
+  // supervisor, so a reprint matches the original.
+  const submissions = blocks.map(({ charges }) => form.sentSubmission(charges));
+  const reportSent = submissions.every(Boolean);
+  const reportDate = reportSent
+    ? maxBy(
+        submissions.map((submission) => submission?.date),
+        (date) => date?.getTime(),
+      )
+    : undefined;
+
   const headerFields = [
-    { label: "Date", value: formatWorkflowsDate(new Date()) },
+    { label: "Date", value: formatWorkflowsDate(reportDate ?? new Date()) },
     { label: "DOC ID", value: person.displayId },
     { label: "Name", value: formatNameFirstLast(person.fullName) },
   ];
@@ -99,9 +111,11 @@ export const FormOrderStep = observer(function FormOrderStep({
         <>
           <SectionHeader>
             <SectionLabel>Shared header</SectionLabel>
-            <ScreenOnly>
-              <WorkflowsBadgePill text="Auto-filled" palette="GREEN" />
-            </ScreenOnly>
+            {!reportSent && (
+              <ScreenOnly>
+                <WorkflowsBadgePill text="Auto-filled" palette="GREEN" />
+              </ScreenOnly>
+            )}
           </SectionHeader>
           {headerFields.map(({ label, value }) => (
             <FieldRow key={label}>

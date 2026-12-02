@@ -16,6 +16,7 @@
 // =============================================================================
 
 import { deleteField } from "firebase/firestore";
+import { maxBy } from "lodash";
 
 import { isDemoMode } from "~client-env-utils";
 import { UsIaEarlyDischargeCharge } from "~datatypes";
@@ -27,8 +28,12 @@ import {
   formatWorkflowsDateString,
 } from "../../../utils";
 import { UsIaEarlyDischargeOpportunity } from "../UsIa";
+import {
+  UsIaEarlyDischargeOfficerDetails,
+  UsIaEarlyDischargeSubmission,
+} from "../UsIa/UsIaEarlyDischargeOpportunity/types";
 import { FormBase } from "./FormBase";
-import { resolveCurrentUserName } from "./utils";
+import { currentUserName, resolveCurrentUserName } from "./utils";
 
 type PenaltyChargeExternalIdKey = `penaltyChargeExternalId${number}`;
 type SentencePenaltyTypeKey = `sentencePenaltyType${number}`;
@@ -249,6 +254,60 @@ export class UsIaEarlyDischargeForm extends FormBase<
     );
 
     return staff;
+  }
+
+  /**
+   * Returns the signature details for the current user, who signs the report
+   * when they submit it. The ID and name come from their login; the title
+   * comes from staffAttributes, which lists only the client's supervising
+   * officers. A Recidiviz user gets no ID, so approval never sends one to
+   * ICON, except in demo and offline mode, where they sign as the staff
+   * member they're viewing as.
+   */
+  get currentOfficerDetails(): UsIaEarlyDischargeOfficerDetails {
+    const { userStore, workflowsStore } = this.rootStore;
+    const { externalId } = userStore;
+    const officerExternalId =
+      externalId === "RECIDIVIZ" ? undefined : externalId;
+    const staff = this.opportunity.record.formInformation.staffAttributes.find(
+      (s) => s.officerExternalId === officerExternalId,
+    );
+    return {
+      externalId: officerExternalId,
+      name: currentUserName(userStore, workflowsStore.user?.info),
+      title: staff?.staffTitle || undefined,
+    };
+  }
+
+  /**
+   * Returns the submission the given charges went out in, once every one of
+   * them is past sending: with the supervisor, with ICON, or unknown. The
+   * submission is the charges' most recent send to the supervisor. Returns
+   * undefined while any charge is eligible or sent back.
+   */
+  sentSubmission(
+    charges: UsIaEarlyDischargeCharge[],
+  ): UsIaEarlyDischargeSubmission | undefined {
+    const { opportunity } = this;
+    if (
+      charges.some(({ chargeExternalId }) =>
+        opportunity.isChargeSendable(chargeExternalId),
+      )
+    )
+      return undefined;
+    const latest = maxBy(
+      charges.map(
+        ({ chargeExternalId }) =>
+          opportunity.updates?.charges?.[chargeExternalId]
+            ?.submittedForApproval,
+      ),
+      (submission) => submission?.date.toMillis(),
+    );
+    if (!latest) return undefined;
+    return {
+      date: latest.date.toDate(),
+      officerDetails: latest.officerDetails,
+    };
   }
 
   /**

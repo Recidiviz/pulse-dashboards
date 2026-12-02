@@ -24,20 +24,20 @@ import {
   within,
 } from "@testing-library/react";
 import { axe } from "jest-axe";
-import { Mock } from "vitest";
 
 import { UsIaEarlyDischargeCharge } from "~datatypes";
 import { palette } from "~design-system";
 
-import { useRootStore } from "../../../../../components/StoreProvider";
 import { UsIaEarlyDischargeForm } from "../../../../../WorkflowsStore/Opportunity/Forms/UsIaEarlyDischargeForm";
-import { UsIaEarlyDischargeStatusDetails } from "../../../../../WorkflowsStore/Opportunity/UsIa/UsIaEarlyDischargeOpportunity/types";
+import {
+  UsIaEarlyDischargeOfficerDetails,
+  UsIaEarlyDischargeStatusDetails,
+  UsIaEarlyDischargeSubmission,
+} from "../../../../../WorkflowsStore/Opportunity/UsIa/UsIaEarlyDischargeOpportunity/types";
 import { OpportunityFormProvider } from "../../../OpportunityFormContext";
 import { REACTIVE_INPUT_UPDATE_DELAY } from "../../../utils";
 import { FormJurisdictionBlock } from "../FormJurisdictionBlock";
-import { narrativeFieldId } from "../utils";
-
-vi.mock("../../../../../components/StoreProvider");
+import { narrativeFieldId, officerIdErrorId } from "../utils";
 
 function charge(causeNumber: string): UsIaEarlyDischargeCharge {
   return {
@@ -62,23 +62,28 @@ function renderBlock(
     jurisdictionStatus = { status: "ELIGIBLE" },
     readOnly = false,
     opportunityOverrides = {},
+    currentOfficerDetails = {
+      externalId: "OFFICER-001",
+      name: "Jane Doe",
+      title: "Probation Officer",
+    },
+    sentSubmission,
   }: {
     submitAttempted?: boolean;
     jurisdictionStatus?: UsIaEarlyDischargeStatusDetails;
     readOnly?: boolean;
     opportunityOverrides?: Record<string, unknown>;
+    currentOfficerDetails?: UsIaEarlyDischargeOfficerDetails;
+    sentSubmission?: UsIaEarlyDischargeSubmission;
   } = {},
 ) {
-  (useRootStore as Mock).mockReturnValue({
-    userStore: { userFullName: undefined, userFullNameFromAdminPanel: "" },
-    workflowsStore: { user: undefined },
-  });
   const form = {
     formData,
     formIsDownloading: false,
     formIsReverting: false,
     updateDraftData: vi.fn(),
-    getCurrentUserFromFormRecord: () => undefined,
+    currentOfficerDetails,
+    sentSubmission: vi.fn().mockReturnValue(sentSubmission),
     opportunity: {
       jurisdictionStatus: vi.fn().mockReturnValue(jurisdictionStatus),
       statusOfCharges: vi.fn().mockReturnValue(jurisdictionStatus),
@@ -656,6 +661,96 @@ describe("FormJurisdictionBlock", () => {
     ).toHaveStyleRule("display", "none", { media: "print" });
   });
 
+  describe("officer signature", () => {
+    const officerSignature = () => {
+      const signature =
+        screen.getByText("Officer").parentElement?.parentElement;
+      if (!signature) throw new Error("Officer signature not found");
+      return within(signature);
+    };
+
+    it("shows the current user in a draft block", () => {
+      renderBlock(
+        [charge("FECR002891")],
+        {},
+        {
+          currentOfficerDetails: {
+            externalId: "NOT-LISTED",
+            name: "Some User",
+          },
+        },
+      );
+
+      expect(officerSignature().getByText("Some User")).toBeInTheDocument();
+      expect(officerSignature().getByText("—")).toBeInTheDocument();
+      expect(officerSignature().getByText("Auto-filled")).toBeInTheDocument();
+    });
+
+    const SAVED_OFFICER = {
+      externalId: "OFFICER-002",
+      name: "Sam Officer",
+      title: "Parole Officer",
+    };
+
+    it("an in-review block shows the saved officer, not the viewer, without the badge", () => {
+      const charges = [charge("FECR002891")];
+      const form = renderBlock(
+        charges,
+        {},
+        {
+          jurisdictionStatus: { status: "SUPERVISOR_REVIEW" },
+          sentSubmission: { date: new Date(), officerDetails: SAVED_OFFICER },
+        },
+      );
+
+      expect(form.sentSubmission).toHaveBeenCalledWith(charges);
+      expect(officerSignature().getByText("Sam Officer")).toBeInTheDocument();
+      expect(
+        officerSignature().getByText("Parole Officer"),
+      ).toBeInTheDocument();
+      expect(officerSignature().queryByText("Jane Doe")).toBeNull();
+      expect(officerSignature().queryByText("Auto-filled")).toBeNull();
+    });
+
+    it("a read-only block shows its submission's officer", () => {
+      renderBlock(
+        [charge("FECR002891")],
+        {},
+        {
+          readOnly: true,
+          jurisdictionStatus: { status: "SUCCESS" },
+          sentSubmission: { date: new Date(), officerDetails: SAVED_OFFICER },
+        },
+      );
+
+      expect(officerSignature().getByText("Sam Officer")).toBeInTheDocument();
+      expect(officerSignature().queryByText("Jane Doe")).toBeNull();
+    });
+
+    it("a sent block whose officer had no name or title shows —, not the viewer", () => {
+      renderBlock(
+        [charge("FECR002891")],
+        {},
+        {
+          readOnly: true,
+          jurisdictionStatus: { status: "SUCCESS" },
+          sentSubmission: { date: new Date(), officerDetails: {} },
+        },
+      );
+
+      expect(officerSignature().getAllByText("—")).toHaveLength(2);
+      expect(officerSignature().queryByText("Jane Doe")).toBeNull();
+      expect(officerSignature().queryByText("Auto-filled")).toBeNull();
+    });
+
+    it("hides the auto-filled badge when the officer name is blank", () => {
+      renderBlock([charge("FECR002891")], {}, { currentOfficerDetails: {} });
+
+      expect(officerSignature().queryByText("Auto-filled")).toBeNull();
+      expect(officerSignature().getAllByText("—")).toHaveLength(2);
+    });
+  });
+
   it("leaves the Auto-filled badge off the printout", () => {
     renderBlock([charge("FECR002891")]);
 
@@ -768,6 +863,89 @@ describe("FormJurisdictionBlock", () => {
 
     it("has no detectable accessibility violations while shown", async () => {
       renderBlock([charge("FECR002891")], {}, { submitAttempted: true });
+
+      expect(await axe(document.body)).toHaveNoViolations();
+    });
+  });
+
+  describe("missing officer ID error", () => {
+    const ERROR =
+      "Your account is missing an officer ID, so this report can't be submitted. Email feedback@recidiviz.org and we'll fix it.";
+    const WRITTEN = { "narrative-BLACK HAWK": "Paid restitution in full." };
+    const NO_ID = { name: "Some User" };
+
+    it("shows once Submit is pressed by a user with no officer ID", () => {
+      renderBlock([charge("FECR002891")], WRITTEN, {
+        submitAttempted: true,
+        currentOfficerDetails: NO_ID,
+      });
+
+      expect(screen.getByRole("alert")).toHaveTextContent(ERROR);
+    });
+
+    it("links to the feedback address", () => {
+      renderBlock([charge("FECR002891")], WRITTEN, {
+        submitAttempted: true,
+        currentOfficerDetails: NO_ID,
+      });
+
+      expect(
+        screen.getByRole("link", { name: "feedback@recidiviz.org" }),
+      ).toHaveAttribute("href", "mailto:feedback@recidiviz.org");
+    });
+
+    it("waits for Submit before showing", () => {
+      renderBlock([charge("FECR002891")], WRITTEN, {
+        currentOfficerDetails: NO_ID,
+      });
+
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("isn't shown to a user with an officer ID", () => {
+      renderBlock([charge("FECR002891")], WRITTEN, { submitAttempted: true });
+
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("isn't shown on a sent block, which is signed by whoever sent it", () => {
+      renderBlock([charge("FECR002891")], WRITTEN, {
+        submitAttempted: true,
+        currentOfficerDetails: NO_ID,
+        jurisdictionStatus: { status: "SUPERVISOR_REVIEW" },
+        sentSubmission: { date: new Date(), officerDetails: {} },
+      });
+
+      expect(screen.queryByText(/missing an officer ID/)).toBeNull();
+    });
+
+    it("has the id Submit uses to focus it, and can take focus", () => {
+      renderBlock([charge("FECR002891")], WRITTEN, {
+        submitAttempted: true,
+        currentOfficerDetails: NO_ID,
+      });
+
+      const target = document.getElementById(officerIdErrorId("BLACK HAWK"));
+      expect(target).toHaveTextContent(ERROR);
+      expect(target).toHaveAttribute("tabindex", "-1");
+    });
+
+    it("stays off the printed report", () => {
+      renderBlock([charge("FECR002891")], WRITTEN, {
+        submitAttempted: true,
+        currentOfficerDetails: NO_ID,
+      });
+
+      expect(
+        document.getElementById(officerIdErrorId("BLACK HAWK")),
+      ).toHaveStyleRule("display", "none", { media: "print" });
+    });
+
+    it("has no detectable accessibility violations while shown", async () => {
+      renderBlock([charge("FECR002891")], WRITTEN, {
+        submitAttempted: true,
+        currentOfficerDetails: NO_ID,
+      });
 
       expect(await axe(document.body)).toHaveNoViolations();
     });

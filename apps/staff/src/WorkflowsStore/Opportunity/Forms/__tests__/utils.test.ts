@@ -17,7 +17,7 @@
 
 import { isDemoMode } from "~client-env-utils";
 
-import { resolveCurrentUserName } from "../utils";
+import { currentUserName, resolveCurrentUserName } from "../utils";
 
 vi.mock("~client-env-utils");
 
@@ -112,5 +112,39 @@ describe("resolveCurrentUserName", () => {
         ),
       ).toBe("Full Name");
     });
+  });
+});
+
+describe("currentUserName", () => {
+  beforeEach(() => {
+    vi.mocked(isDemoMode).mockReturnValue(false);
+  });
+
+  test("returns the admin panel name without a staff record", () => {
+    expect(
+      currentUserName({
+        userFullName: "Full Name",
+        userFullNameFromAdminPanel: "Admin Panel Name",
+      }),
+    ).toBe("Admin Panel Name");
+  });
+
+  test("falls back to the login name without a staff record", () => {
+    expect(
+      currentUserName({
+        userFullName: "Full Name",
+        userFullNameFromAdminPanel: "",
+      }),
+    ).toBe("Full Name");
+  });
+
+  test("prefers workflowsUserInfo in demo mode", () => {
+    vi.mocked(isDemoMode).mockReturnValue(true);
+    expect(
+      currentUserName(
+        { userFullName: "Demo User", userFullNameFromAdminPanel: "" },
+        { givenNames: "Kevin", surname: "Ruffin" },
+      ),
+    ).toBe("Kevin Ruffin");
   });
 });

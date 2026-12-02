@@ -25,13 +25,11 @@ import { palette } from "~design-system";
 import { formatDate, pluralize } from "~utils";
 
 import { CharacterCountTextField } from "../../../../components/CharacterCountTextField/CharacterCountTextField";
-import { useRootStore } from "../../../../components/StoreProvider";
 import { formatWorkflowsDateString } from "../../../../utils";
 import {
   narrativeKey,
   UsIaEarlyDischargeForm,
 } from "../../../../WorkflowsStore/Opportunity/Forms/UsIaEarlyDischargeForm";
-import { resolveCurrentUserName } from "../../../../WorkflowsStore/Opportunity/Forms/utils";
 import { statusStyles, WorkflowsBadgePill } from "../../../BadgePill/BadgePill";
 import { DEFAULT_MAX_CHAR_LENGTH } from "../../../constants";
 import { hideWhenPrintingStyle } from "../../../sharedComponents";
@@ -50,7 +48,12 @@ import {
   SectionLabel,
   StatusDot,
 } from "./styles";
-import { chargeMetaLine, jurisdictionSlug, narrativeFieldId } from "./utils";
+import {
+  chargeMetaLine,
+  jurisdictionSlug,
+  narrativeFieldId,
+  officerIdErrorId,
+} from "./utils";
 
 // Block and ChargeTableScroller drop their overflow on paper, because clipped
 // or scrolling boxes don't continue onto the next printed page.
@@ -184,6 +187,11 @@ const NarrativeErrorMessage = styled(ErrorMessage)`
   ${hideWhenPrintingStyle}
 `;
 
+const OfficerIdError = styled.div`
+  margin-top: ${rem(spacing.sm)};
+  ${hideWhenPrintingStyle}
+`;
+
 const Signatures = styled.div`
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -209,7 +217,7 @@ function Signature({ signer, name, title, autoFilled }: SignatureProps) {
     <div>
       <SectionHeader>
         <SignatureRole>{signer}</SignatureRole>
-        {autoFilled && (
+        {autoFilled && name && (
           <ScreenOnly>
             <WorkflowsBadgePill text="Auto-filled" palette="GREEN" />
           </ScreenOnly>
@@ -242,18 +250,17 @@ export const FormJurisdictionBlock = observer(function FormJurisdictionBlock({
   readOnly = false,
 }: FormJurisdictionBlockProps) {
   const form = useOpportunityFormContext() as UsIaEarlyDischargeForm;
-  const { userStore, workflowsStore } = useRootStore();
   const [narrative, , setNarrative] = useReactiveInput<HTMLTextAreaElement>(
     narrativeKey(jurisdiction),
     form,
   );
 
-  const officer = form.getCurrentUserFromFormRecord();
-  const officerName = resolveCurrentUserName(
-    userStore,
-    workflowsStore.user?.info,
-    officer,
-  );
+  // Once the block's charges are sent, it's signed by whoever sent them.
+  // Until then, the viewer would be the one to sign it.
+  const submission = form.sentSubmission(charges);
+  const officer = submission
+    ? submission.officerDetails
+    : form.currentOfficerDetails;
 
   const headerLabel =
     charges.length === 1
@@ -265,6 +272,10 @@ export const FormJurisdictionBlock = observer(function FormJurisdictionBlock({
   const showNarrativeError =
     !readOnly && submitAttempted && !narrativeText.trim();
   const narrativeErrorId = `${narrativeFieldId(jurisdiction)}-error`;
+  // Approval sends the signer's officer ID to ICON, and the writeback rejects
+  // a report without one.
+  const showOfficerIdError =
+    !readOnly && !submission && submitAttempted && !officer.externalId;
 
   // A read-only block shows ICON's most recent answer, which matches the
   // narrative it holds; an unknown status still wins so it's never hidden. A
@@ -420,13 +431,23 @@ export const FormJurisdictionBlock = observer(function FormJurisdictionBlock({
         <Signatures>
           <Signature
             signer="Officer"
-            name={officerName}
-            title={officer?.staffTitle ?? undefined}
-            autoFilled
+            name={officer.name}
+            title={officer.title}
+            autoFilled={!submission}
           />
           {/* TODO(IA-449): fill in the supervisor's name and title. */}
           <Signature signer="Supervisor" />
         </Signatures>
+        {showOfficerIdError && (
+          <OfficerIdError id={officerIdErrorId(jurisdiction)} tabIndex={-1}>
+            <ErrorMessage>
+              Your account is missing an officer ID, so this report can't be
+              submitted. Email{" "}
+              <a href="mailto:feedback@recidiviz.org">feedback@recidiviz.org</a>{" "}
+              and we'll fix it.
+            </ErrorMessage>
+          </OfficerIdError>
+        )}
       </BlockBody>
     </Block>
   );

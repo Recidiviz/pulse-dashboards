@@ -28,7 +28,7 @@ import {
 import { FormChargesStep } from "./FormChargesStep";
 import { FormOrderStep } from "./FormOrderStep";
 import { SubmitForApprovalModal } from "./SubmitForApprovalModal";
-import { CHARGES_STEP_ID, narrativeFieldId } from "./utils";
+import { CHARGES_STEP_ID, narrativeFieldId, officerIdErrorId } from "./utils";
 
 export const FormUsIaEarlyDischargeV2 = observer(
   function FormUsIaEarlyDischargeV2({
@@ -78,6 +78,9 @@ export const FormUsIaEarlyDischargeV2 = observer(
         document
           .getElementById(narrativeFieldId(firstMissingNarrative))
           ?.focus();
+      } else if (!form.currentOfficerDetails.externalId) {
+        const [firstJurisdiction] = form.selectedChargesByJurisdiction.keys();
+        document.getElementById(officerIdErrorId(firstJurisdiction))?.focus();
       } else {
         setShowSubmitModal(true);
       }

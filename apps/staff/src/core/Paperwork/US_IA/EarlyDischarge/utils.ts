@@ -44,5 +44,13 @@ export function narrativeFieldId(jurisdiction: string): string {
   return `narrative-${jurisdictionSlug(jurisdiction)}`;
 }
 
+/**
+ * Returns the id of the error under a jurisdiction block's officer signature,
+ * shown when the user has no officer ID to submit with.
+ */
+export function officerIdErrorId(jurisdiction: string): string {
+  return `officer-id-error-${jurisdictionSlug(jurisdiction)}`;
+}
+
 /** The id of Step 1, which holds the charge checkboxes. */
 export const CHARGES_STEP_ID = "us-ia-ed-charges-step";

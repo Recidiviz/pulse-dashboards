@@ -690,7 +690,7 @@ describe("charge statuses", () => {
       inPolk({
         C1: {
           iconSubmissionStatus: "SUPERVISOR_REVIEW",
-          submitted: log(AUG_31),
+          submittedForApproval: { ...log(AUG_31), officerDetails: {} },
           errorMessage: "ICON timed out",
         },
       });
@@ -706,7 +706,7 @@ describe("charge statuses", () => {
         C1: {
           iconSubmissionStatus:
             "ON_HOLD" as unknown as UsIaEarlyDischargeChargeStatus,
-          submitted: log(AUG_31),
+          submittedForApproval: { ...log(AUG_31), officerDetails: {} },
           __loadedAt: Timestamp.fromDate(SEP_2),
         },
       });
@@ -728,7 +728,7 @@ describe("charge statuses", () => {
       inPolk({
         C1: {
           iconSubmissionStatus: "SUPERVISOR_REVIEW",
-          submitted: log(AUG_31),
+          submittedForApproval: { ...log(AUG_31), officerDetails: {} },
         },
       });
 
@@ -743,7 +743,7 @@ describe("charge statuses", () => {
         {
           C1: {
             iconSubmissionStatus: "REVISIONS_REQUESTED",
-            submitted: log(AUG_31),
+            submittedForApproval: { ...log(AUG_31), officerDetails: {} },
             revisionsRequested: log(SEP_1),
           },
         },
@@ -852,9 +852,10 @@ describe("charge statuses", () => {
           IN_ICON: { iconSubmissionStatus: "IN_PROGRESS", __loadedAt: NOV_5 },
           IN_REVIEW: {
             iconSubmissionStatus: "SUPERVISOR_REVIEW",
-            submitted: {
+            submittedForApproval: {
               by: "officer@example.com",
               date: Timestamp.fromDate(new Date(2026, 10, 10)),
+              officerDetails: {},
             },
           },
         },
@@ -943,11 +944,41 @@ describe("charge statuses", () => {
       firestoreStore: { updateUsIaEarlyDischargeChargesSentToSupervisor },
     } as unknown as RootStore;
 
-    await opportunity.submitForSupervisorReview(["C1", "C2"]);
+    await opportunity.submitForSupervisorReview(["C1", "C2"], {});
 
     expect(
       updateUsIaEarlyDischargeChargesSentToSupervisor,
-    ).toHaveBeenCalledWith("officer@example.com", opportunity, ["C1", "C2"]);
+    ).toHaveBeenCalledWith(
+      "officer@example.com",
+      opportunity,
+      ["C1", "C2"],
+      {},
+    );
+  });
+
+  it("submitForSupervisorReview passes the officer details through", async () => {
+    withCharges(undefined);
+    const updateUsIaEarlyDischargeChargesSentToSupervisor = vi.fn();
+    opportunity.rootStore = {
+      userStore: { userEmail: "officer@example.com" },
+      firestoreStore: { updateUsIaEarlyDischargeChargesSentToSupervisor },
+    } as unknown as RootStore;
+    const officerDetails = {
+      externalId: "OFFICER1",
+      name: "Jane Doe",
+      title: "Probation/Parole Officer II",
+    };
+
+    await opportunity.submitForSupervisorReview(["C1"], officerDetails);
+
+    expect(
+      updateUsIaEarlyDischargeChargesSentToSupervisor,
+    ).toHaveBeenCalledWith(
+      "officer@example.com",
+      opportunity,
+      ["C1"],
+      officerDetails,
+    );
   });
 
   it("only sends charges that aren't already with the supervisor or ICON", async () => {
@@ -963,20 +994,19 @@ describe("charge statuses", () => {
       firestoreStore: { updateUsIaEarlyDischargeChargesSentToSupervisor },
     } as unknown as RootStore;
 
-    await opportunity.submitForSupervisorReview([
-      "SENT",
-      "ACCEPTED",
-      "IN_REVIEW",
-      "SENT_BACK",
-      "NEW",
-    ]);
+    await opportunity.submitForSupervisorReview(
+      ["SENT", "ACCEPTED", "IN_REVIEW", "SENT_BACK", "NEW"],
+      {},
+    );
 
     expect(
       updateUsIaEarlyDischargeChargesSentToSupervisor,
-    ).toHaveBeenCalledWith("officer@example.com", opportunity, [
-      "SENT_BACK",
-      "NEW",
-    ]);
+    ).toHaveBeenCalledWith(
+      "officer@example.com",
+      opportunity,
+      ["SENT_BACK", "NEW"],
+      {},
+    );
   });
 });
 

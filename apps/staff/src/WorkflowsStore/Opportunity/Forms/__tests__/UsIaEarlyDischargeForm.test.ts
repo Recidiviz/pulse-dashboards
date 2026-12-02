@@ -15,7 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { deleteField } from "firebase/firestore";
+import { deleteField, Timestamp } from "firebase/firestore";
 import { configure } from "mobx";
 
 import { isDemoMode, isTestEnv } from "~client-env-utils";
@@ -26,7 +26,12 @@ import { ActiveFeatureVariantRecord } from "../../../../RootStore/types";
 import UserStore from "../../../../RootStore/UserStore";
 import { Client } from "../../../Client";
 import { UsIaEarlyDischargeOpportunity } from "../../UsIa/UsIaEarlyDischargeOpportunity";
-import { UsIaEarlyDischargeStatus } from "../../UsIa/UsIaEarlyDischargeOpportunity/types";
+import {
+  UsIaEarlyDischargeChargeStatus,
+  UsIaEarlyDischargeOfficerDetails,
+  UsIaEarlyDischargeOpportunityUpdate,
+  UsIaEarlyDischargeStatus,
+} from "../../UsIa/UsIaEarlyDischargeOpportunity/types";
 import {
   usIaEarlyDischargeRecordFixture,
   usIaEdAndSldEligibleClientRecord,
@@ -61,6 +66,7 @@ function createTestUnit(
       usIaEarlyDischargeForms: {},
     },
     userAppMetadata: { externalId },
+    externalId,
     userFullName: options.userFullName,
     userFullNameFromAdminPanel: options.userFullNameFromAdminPanel ?? "",
   } as unknown as UserStore;
@@ -150,6 +156,47 @@ describe("currentUserCanSignApproverField", () => {
       });
       expect(form.currentUserCanSignApproverField("cbc")).toBe(false);
       expect(form.currentUserCanSignApproverField("parole")).toBe(false);
+    });
+  });
+});
+
+describe("currentOfficerDetails", () => {
+  test("uses the login ID and name, and the staffAttributes title when listed", () => {
+    createTestUnit(FIXTURE_OFFICER_ID, {
+      userFullNameFromAdminPanel: "Jane Doe",
+    });
+    expect(form.currentOfficerDetails).toEqual({
+      externalId: FIXTURE_OFFICER_ID,
+      name: "Jane Doe",
+      title: "Probation Officer",
+    });
+  });
+
+  test("leaves out the title when the user isn't listed", () => {
+    createTestUnit("NOT-AN-OFFICER", { userFullName: "Some User" });
+    expect(form.currentOfficerDetails).toEqual({
+      externalId: "NOT-AN-OFFICER",
+      name: "Some User",
+      title: undefined,
+    });
+  });
+
+  test("leaves out the ID for a Recidiviz user", () => {
+    createTestUnit("RECIDIVIZ", { userFullName: "Recidiviz User" });
+    expect(form.currentOfficerDetails).toEqual({
+      externalId: undefined,
+      name: "Recidiviz User",
+      title: undefined,
+    });
+  });
+
+  test("leaves out the ID when the login has none", () => {
+    createTestUnit("NOT-AN-OFFICER", { userFullName: "Some User" });
+    Object.assign(rootStore.userStore, { externalId: undefined });
+    expect(form.currentOfficerDetails).toEqual({
+      externalId: undefined,
+      name: "Some User",
+      title: undefined,
     });
   });
 });
@@ -507,6 +554,82 @@ describe("selected charges", () => {
         "narrative-POLK": "Paid restitution in full.",
       });
       expect(form.jurisdictionsMissingNarrative).toEqual([]);
+    });
+  });
+});
+
+describe("sentSubmission", () => {
+  const NOV_1 = new Date(2026, 10, 1);
+  const NOV_3 = new Date(2026, 10, 3);
+  const OFFICER_A = { externalId: "A", name: "Officer A", title: "PO" };
+  const OFFICER_B = { externalId: "B", name: "Officer B", title: "PO II" };
+
+  const shown = (...ids: string[]) =>
+    ids.map(
+      (chargeExternalId) => ({ chargeExternalId }) as UsIaEarlyDischargeCharge,
+    );
+  const sent = (
+    date: Date,
+    officerDetails: UsIaEarlyDischargeOfficerDetails,
+  ) => ({
+    by: "officer@example.com",
+    date: Timestamp.fromDate(date),
+    officerDetails,
+  });
+  function withCharges(
+    charges: UsIaEarlyDischargeOpportunityUpdate["charges"],
+  ) {
+    vi.spyOn(form.opportunity, "updates", "get").mockReturnValue({ charges });
+  }
+
+  test("returns the latest submission for charges all past sending", () => {
+    withCharges({
+      C1: {
+        iconSubmissionStatus: "SUPERVISOR_REVIEW",
+        submittedForApproval: sent(NOV_3, OFFICER_B),
+      },
+      C2: {
+        iconSubmissionStatus: "SUCCESS",
+        submittedForApproval: sent(NOV_1, OFFICER_A),
+      },
+      C3: { iconSubmissionStatus: "FAILURE" },
+      C4: { iconSubmissionStatus: "IN_PROGRESS" },
+    });
+
+    expect(form.sentSubmission(shown("C1", "C2", "C3", "C4"))).toEqual({
+      date: NOV_3,
+      officerDetails: OFFICER_B,
+    });
+  });
+
+  test("returns undefined when any shown charge is Eligible or Revisions requested", () => {
+    withCharges({
+      C1: {
+        iconSubmissionStatus: "SUPERVISOR_REVIEW",
+        submittedForApproval: sent(NOV_3, OFFICER_B),
+      },
+      C2: {
+        iconSubmissionStatus: "REVISIONS_REQUESTED",
+        submittedForApproval: sent(NOV_1, OFFICER_A),
+      },
+    });
+
+    expect(form.sentSubmission(shown("C1", "C2"))).toBeUndefined();
+    expect(form.sentSubmission(shown("C1", "NEW"))).toBeUndefined();
+  });
+
+  test("counts an Unknown charge as sent", () => {
+    withCharges({
+      C1: {
+        iconSubmissionStatus:
+          "ON_HOLD" as unknown as UsIaEarlyDischargeChargeStatus,
+        submittedForApproval: sent(NOV_1, OFFICER_A),
+      },
+    });
+
+    expect(form.sentSubmission(shown("C1"))).toEqual({
+      date: NOV_1,
+      officerDetails: OFFICER_A,
     });
   });
 });

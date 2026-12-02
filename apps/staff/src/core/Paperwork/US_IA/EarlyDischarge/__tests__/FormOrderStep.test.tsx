@@ -15,10 +15,12 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
+import { Timestamp } from "firebase/firestore";
 
 import { UsIaEarlyDischargeCharge } from "~datatypes";
 
+import { formatWorkflowsDate } from "../../../../../utils";
 import { UsIaEarlyDischargeForm } from "../../../../../WorkflowsStore/Opportunity/Forms/UsIaEarlyDischargeForm";
 import { UsIaEarlyDischargeOpportunity } from "../../../../../WorkflowsStore/Opportunity/UsIa/UsIaEarlyDischargeOpportunity";
 import { UsIaEarlyDischargeOpportunityUpdate } from "../../../../../WorkflowsStore/Opportunity/UsIa/UsIaEarlyDischargeOpportunity/types";
@@ -75,6 +77,7 @@ function renderStep(
     },
     selectedChargesByJurisdiction,
     submittedJurisdictions: new Map(),
+    sentSubmission: () => undefined,
     selectedChargeCount: [...selectedChargesByJurisdiction.values()].flat()
       .length,
   } as unknown as UsIaEarlyDischargeForm;
@@ -269,6 +272,82 @@ describe("submitted jurisdictions", () => {
     expect(screen.getByLabelText("POLK draft block")).toBeInTheDocument();
     expect(screen.queryByLabelText("POLK submitted block")).toBeNull();
     expect(screen.queryByText("THEFT")).toBeNull();
+  });
+
+  describe("header Date", () => {
+    const NOV_1 = new Date(2026, 10, 1);
+    const NOV_3 = new Date(2026, 10, 3);
+    const sentOn = (date: Date) => ({
+      by: "officer@example.com",
+      date: Timestamp.fromDate(date),
+      officerDetails: {},
+    });
+    const headerDate = () =>
+      screen.getByText("Date").nextElementSibling?.textContent;
+
+    it("dates the header by the latest submission when every block is sent", () => {
+      renderWithStatuses([scottMischief], {
+        "CHARGE-004": {
+          iconSubmissionStatus: "SUPERVISOR_REVIEW",
+          submittedForApproval: sentOn(NOV_3),
+        },
+      });
+      expect(headerDate()).toBe(formatWorkflowsDate(NOV_3));
+      cleanup();
+
+      renderWithStatuses([linnForgery, scottMischief], {
+        "CHARGE-003": {
+          iconSubmissionStatus: "SUCCESS",
+          submittedForApproval: sentOn(NOV_3),
+        },
+        "CHARGE-004": {
+          iconSubmissionStatus: "SUPERVISOR_REVIEW",
+          submittedForApproval: sentOn(NOV_1),
+        },
+      });
+      expect(headerDate()).toBe(formatWorkflowsDate(NOV_3));
+    });
+
+    it("dates the header today while a block has charges going out next", () => {
+      renderWithStatuses([linnForgery, polkTheft], {
+        "CHARGE-003": {
+          iconSubmissionStatus: "SUCCESS",
+          submittedForApproval: sentOn(NOV_3),
+        },
+      });
+
+      expect(headerDate()).toBe(formatWorkflowsDate(new Date()));
+    });
+  });
+
+  describe("header Auto-filled badge", () => {
+    const sent = {
+      by: "officer@example.com",
+      date: Timestamp.fromDate(new Date(2026, 10, 3)),
+      officerDetails: {},
+    };
+
+    it("hides the badge once every block is sent", () => {
+      renderWithStatuses([scottMischief], {
+        "CHARGE-004": {
+          iconSubmissionStatus: "SUPERVISOR_REVIEW",
+          submittedForApproval: sent,
+        },
+      });
+
+      expect(screen.queryByText("Auto-filled")).toBeNull();
+    });
+
+    it("shows the badge while a block has charges going out next", () => {
+      renderWithStatuses([linnForgery, polkTheft], {
+        "CHARGE-003": {
+          iconSubmissionStatus: "SUCCESS",
+          submittedForApproval: sent,
+        },
+      });
+
+      expect(screen.getByText("Auto-filled")).toBeInTheDocument();
+    });
   });
 
   it("keeps draft and submitted blocks in record order", () => {

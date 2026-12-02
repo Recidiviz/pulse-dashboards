@@ -70,15 +70,35 @@ export type UsIaEarlyDischargeStatusDetails = {
   errorMessage?: string;
 };
 
+/**
+ * The officer who sent a report to their supervisor, as the report's
+ * signature shows them. A field is left out when the officer's login or
+ * staff record doesn't have it.
+ */
+export type UsIaEarlyDischargeOfficerDetails = {
+  /** The ID that approval sends to ICON as the officer. */
+  externalId?: string;
+  name?: string;
+  title?: string;
+};
+
+/** When a report went to the supervisor, and who sent it. */
+export type UsIaEarlyDischargeSubmission = {
+  date: Date;
+  officerDetails: UsIaEarlyDischargeOfficerDetails;
+};
+
 /** One charge's entry in the charges map. */
 export type UsIaEarlyDischargeChargeEntry = {
   iconSubmissionStatus: UsIaEarlyDischargeChargeStatus;
   /**
    * Who sent the charge to their supervisor, and when. Set each time the
    * PO sends it, including a resubmit after revisions; later statuses
-   * leave it alone.
+   * leave it alone. by is the sender's email.
    */
-  submitted?: UpdateLog;
+  submittedForApproval?: UpdateLog & {
+    officerDetails: UsIaEarlyDischargeOfficerDetails;
+  };
   /** Which supervisor sent the charge back for revisions, and when. */
   revisionsRequested?: UpdateLog;
   /** ICON's error for a FAILURE, as the backend recorded it. */

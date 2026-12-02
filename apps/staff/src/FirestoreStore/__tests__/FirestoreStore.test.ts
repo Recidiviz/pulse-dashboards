@@ -790,15 +790,88 @@ describe("FirestoreStore", () => {
         "test-email",
         opp,
         ["C1", "C2"],
+        { externalId: "OFFICER1", name: "Jane Doe", title: "PO II" },
       );
-      const submitted = { by: "test-email", date: "mock-timestamp" };
+      const submittedForApproval = {
+        by: "test-email",
+        date: "mock-timestamp",
+        officerDetails: {
+          externalId: "OFFICER1",
+          name: "Jane Doe",
+          title: "PO II",
+        },
+      };
       expect(mockSetDoc.mock.calls).toContainEqual([
         "test-doc-ref",
         {
           stateCode: "US_ID",
           charges: {
-            C1: { iconSubmissionStatus: "SUPERVISOR_REVIEW", submitted },
-            C2: { iconSubmissionStatus: "SUPERVISOR_REVIEW", submitted },
+            C1: {
+              iconSubmissionStatus: "SUPERVISOR_REVIEW",
+              submittedForApproval,
+            },
+            C2: {
+              iconSubmissionStatus: "SUPERVISOR_REVIEW",
+              submittedForApproval,
+            },
+          },
+        },
+        { merge: true },
+      ]);
+    });
+
+    // The write merges, so a field left out would keep an earlier
+    // submitter's value.
+    test("updateUsIaEarlyDischargeChargesSentToSupervisor deletes officer details it doesn't have", async () => {
+      await store.updateUsIaEarlyDischargeChargesSentToSupervisor(
+        "test-email",
+        opp,
+        ["C1"],
+        { externalId: undefined, name: "Jane Doe", title: undefined },
+      );
+      expect(mockSetDoc.mock.calls).toContainEqual([
+        "test-doc-ref",
+        {
+          stateCode: "US_ID",
+          charges: {
+            C1: {
+              iconSubmissionStatus: "SUPERVISOR_REVIEW",
+              submittedForApproval: {
+                by: "test-email",
+                date: "mock-timestamp",
+                officerDetails: {
+                  externalId: "mock-delete-fn",
+                  name: "Jane Doe",
+                  title: "mock-delete-fn",
+                },
+              },
+            },
+          },
+        },
+        { merge: true },
+      ]);
+    });
+
+    test("updateUsIaEarlyDischargeChargesSentToSupervisor writes empty officer details when it has none", async () => {
+      await store.updateUsIaEarlyDischargeChargesSentToSupervisor(
+        "test-email",
+        opp,
+        ["C1"],
+        {},
+      );
+      expect(mockSetDoc.mock.calls).toContainEqual([
+        "test-doc-ref",
+        {
+          stateCode: "US_ID",
+          charges: {
+            C1: {
+              iconSubmissionStatus: "SUPERVISOR_REVIEW",
+              submittedForApproval: {
+                by: "test-email",
+                date: "mock-timestamp",
+                officerDetails: {},
+              },
+            },
           },
         },
         { merge: true },
@@ -810,6 +883,7 @@ describe("FirestoreStore", () => {
         "test-email",
         opp,
         [],
+        {},
       );
       expect(mockSetDoc).not.toHaveBeenCalled();
     });

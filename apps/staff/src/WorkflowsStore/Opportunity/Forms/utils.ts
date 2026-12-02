@@ -28,18 +28,19 @@ type KeysWithPossibleValueType<
     : never]: ValueType;
 };
 
+type CurrentUserNameSources = {
+  userFullName: string | undefined;
+  userFullNameFromAdminPanel: string;
+};
+
 /**
- * Resolves the current user's display name from multiple possible sources.
- * In demo mode, prefers workflowsUserInfo, then userFullName, then userFullNameFromAdminPanel.
- * Outside demo mode, requires a staffRecord and prefers userFullNameFromAdminPanel over userFullName.
+ * Returns the current user's display name. In demo mode, prefers
+ * workflowsUserInfo, then userFullName, then userFullNameFromAdminPanel.
+ * Otherwise prefers userFullNameFromAdminPanel over userFullName.
  */
-export function resolveCurrentUserName(
-  userStore: {
-    userFullName: string | undefined;
-    userFullNameFromAdminPanel: string;
-  },
+export function currentUserName(
+  userStore: CurrentUserNameSources,
   workflowsUserInfo?: { givenNames: string; surname: string },
-  staffRecord?: object,
 ): string | undefined {
   if (isDemoMode()) {
     if (workflowsUserInfo?.givenNames || workflowsUserInfo?.surname) {
@@ -51,8 +52,20 @@ export function resolveCurrentUserName(
       undefined
     );
   }
-  if (!staffRecord) return undefined;
   return userStore.userFullNameFromAdminPanel || userStore.userFullName;
+}
+
+/**
+ * Returns the current user's display name, as currentUserName does, except
+ * that outside demo mode it requires a staffRecord.
+ */
+export function resolveCurrentUserName(
+  userStore: CurrentUserNameSources,
+  workflowsUserInfo?: { givenNames: string; surname: string },
+  staffRecord?: object,
+): string | undefined {
+  if (!isDemoMode() && !staffRecord) return undefined;
+  return currentUserName(userStore, workflowsUserInfo);
 }
 
 export const transformPossibleDateFields = <

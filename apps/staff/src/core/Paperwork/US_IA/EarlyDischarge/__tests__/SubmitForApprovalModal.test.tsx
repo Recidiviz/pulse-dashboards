@@ -29,6 +29,12 @@ function charge(jurisdiction: string, chargeExternalId: string) {
   return { jurisdiction, chargeExternalId } as UsIaEarlyDischargeCharge;
 }
 
+const OFFICER = {
+  externalId: "OFFICER-001",
+  name: "Jane Doe",
+  title: "Probation Officer",
+};
+
 function setup(
   submitForSupervisorReview: () => Promise<void> = vi
     .fn()
@@ -49,6 +55,7 @@ function setup(
     selectedChargesByJurisdiction,
     selectedChargeCount: 3,
     waitForPendingUpdates: vi.fn().mockResolvedValue(undefined),
+    currentOfficerDetails: OFFICER,
   } as unknown as UsIaEarlyDischargeForm;
   const onClose = vi.fn();
 
@@ -83,6 +90,7 @@ function setupWithStatuses(
     updatesSubscription: { data: {} },
     waitForPendingUpdates: vi.fn().mockResolvedValue(undefined),
   });
+  Object.defineProperty(form, "currentOfficerDetails", { value: {} });
 
   render(<SubmitForApprovalModal isOpen onClose={vi.fn()} form={form} />);
   return { submitForSupervisorReview: opportunity.submitForSupervisorReview };
@@ -118,7 +126,22 @@ describe("SubmitForApprovalModal", () => {
         screen.getByRole("button", { name: "Submit for approval" }),
       );
     });
-    expect(submitForSupervisorReview).toHaveBeenCalledWith(["C2", "C3"]);
+    expect(submitForSupervisorReview).toHaveBeenCalledWith(["C2", "C3"], {});
+  });
+
+  it("submits with the current officer's details", async () => {
+    const { submitForSupervisorReview } = setup();
+
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole("button", { name: "Submit for approval" }),
+      );
+    });
+
+    expect(submitForSupervisorReview).toHaveBeenCalledWith(
+      expect.any(Array),
+      OFFICER,
+    );
   });
 
   it("names the dialog after its title", () => {
@@ -153,7 +176,10 @@ describe("SubmitForApprovalModal", () => {
       );
     });
 
-    expect(submitForSupervisorReview).toHaveBeenCalledWith(["C1", "C2", "C3"]);
+    expect(submitForSupervisorReview).toHaveBeenCalledWith(
+      ["C1", "C2", "C3"],
+      OFFICER,
+    );
     expect(
       vi.mocked(form.waitForPendingUpdates).mock.invocationCallOrder[0],
     ).toBeLessThan(

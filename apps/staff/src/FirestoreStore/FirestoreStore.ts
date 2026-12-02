@@ -82,7 +82,10 @@ import {
   OpportunityTabGroup,
   UsTnExpirationOpportunity,
 } from "../WorkflowsStore";
-import { UsIaEarlyDischargeOpportunityUpdate } from "../WorkflowsStore/Opportunity/UsIa/UsIaEarlyDischargeOpportunity/types";
+import {
+  UsIaEarlyDischargeOfficerDetails,
+  UsIaEarlyDischargeOpportunityUpdate,
+} from "../WorkflowsStore/Opportunity/UsIa/UsIaEarlyDischargeOpportunity/types";
 import { CollectionDocumentSubscription } from "../WorkflowsStore/subscriptions";
 import { getMonthYearFromDate } from "../WorkflowsStore/utils";
 import { collectionNameForCurrentEnv } from "./collectionNames";
@@ -1503,20 +1506,38 @@ export default class FirestoreStore {
   }
 
   /**
-   * Marks the given charges as sent to the supervisor, leaving other charges'
-   * statuses alone. An empty list indicates no updates to be made and returns
-   * without writing.
+   * Marks the given charges as sent to the supervisor by the given officer,
+   * leaving other charges' statuses alone. An empty list indicates no updates
+   * to be made and returns without writing.
    */
   async updateUsIaEarlyDischargeChargesSentToSupervisor(
     userEmail: string,
     opportunity: Opportunity,
     chargeExternalIds: string[],
+    officerDetails: UsIaEarlyDischargeOfficerDetails,
   ): Promise<void> {
     // Merging an empty charges map would replace every charge's status.
     if (chargeExternalIds.length === 0) return;
+    const { externalId, name, title } = officerDetails;
+    const hasDetails = [externalId, name, title].some(
+      (value) => value !== undefined,
+    );
     const sentToSupervisor = {
       iconSubmissionStatus: "SUPERVISOR_REVIEW" as const,
-      submitted: { by: userEmail, date: serverTimestamp() },
+      submittedForApproval: {
+        by: userEmail,
+        date: serverTimestamp(),
+        // The write merges into any earlier submission, so a missing field is
+        // deleted rather than left out to avoid stale data. Firestore drops a
+        // map of only deletes, hence the empty map.
+        officerDetails: hasDetails
+          ? {
+              externalId: externalId ?? deleteField(),
+              name: name ?? deleteField(),
+              title: title ?? deleteField(),
+            }
+          : {},
+      },
     };
     const chargesUpdate: PartialWithFieldValue<UsIaEarlyDischargeOpportunityUpdate> =
       {

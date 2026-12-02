@@ -45,7 +45,10 @@ import {
 import { mockOpportunityConfigs } from "../src/core/__tests__/testUtils";
 import { MilestonesMessage } from "../src/FirestoreStore/types";
 import { PartialRecord } from "../src/utils/typeUtils";
-import { UsIaEarlyDischargeChargeEntry } from "../src/WorkflowsStore/Opportunity/UsIa/UsIaEarlyDischargeOpportunity/types";
+import {
+  UsIaEarlyDischargeChargeEntry,
+  UsIaEarlyDischargeOfficerDetails,
+} from "../src/WorkflowsStore/Opportunity/UsIa/UsIaEarlyDischargeOpportunity/types";
 import { getMonthYearFromDate } from "../src/WorkflowsStore/utils";
 import { deleteCollection } from "./firestoreUtils";
 import { clientsData } from "./fixtures/clients";
@@ -579,9 +582,13 @@ function writeUsTxArsErsReviewUpdates(bulkWriter: BulkWriter): void {
 // The app's charge entry with admin SDK timestamps, which the fixture writer uses.
 type UsIaEarlyDischargeFixtureCharge = Omit<
   UsIaEarlyDischargeChargeEntry,
-  "submitted" | "revisionsRequested" | "__loadedAt"
+  "submittedForApproval" | "revisionsRequested" | "__loadedAt"
 > & {
-  submitted?: { by: string; date: Timestamp };
+  submittedForApproval?: {
+    by: string;
+    date: Timestamp;
+    officerDetails: UsIaEarlyDischargeOfficerDetails;
+  };
   revisionsRequested?: { by: string; date: Timestamp };
   __loadedAt?: Timestamp;
 };
@@ -602,6 +609,11 @@ function writeUsIaEarlyDischargeUpdates(bulkWriter: BulkWriter): void {
   const officerLog = (days: number) => ({
     by: "officer@recidiviz.org",
     date: daysAgo(days),
+    officerDetails: {
+      externalId: "OFFICER-001",
+      name: "Sam Officer",
+      title: "Probation Officer",
+    },
   });
   const supervisorLog = (days: number) => ({
     by: "supervisor@recidiviz.org",
@@ -618,18 +630,18 @@ function writeUsIaEarlyDischargeUpdates(bulkWriter: BulkWriter): void {
       charges: {
         "CHARGE-003": {
           iconSubmissionStatus: "SUCCESS",
-          submitted: officerLog(10),
+          submittedForApproval: officerLog(10),
           __loadedAt: daysAgo(8),
         },
         "CHARGE-008": {
           iconSubmissionStatus: "FAILURE",
-          submitted: officerLog(20),
+          submittedForApproval: officerLog(20),
           errorMessage: "ATG: charge not found",
           __loadedAt: daysAgo(19),
         },
         "CHARGE-006": {
           iconSubmissionStatus: "FAILURE",
-          submitted: officerLog(10),
+          submittedForApproval: officerLog(10),
           errorMessage: "ATG: offender record locked",
           __loadedAt: daysAgo(9),
         },
@@ -646,12 +658,12 @@ function writeUsIaEarlyDischargeUpdates(bulkWriter: BulkWriter): void {
       charges: {
         "CHARGE-004": {
           iconSubmissionStatus: "REVISIONS_REQUESTED",
-          submitted: officerLog(6),
+          submittedForApproval: officerLog(6),
           revisionsRequested: supervisorLog(4),
         },
         "CHARGE-007": {
           iconSubmissionStatus: "REVISIONS_REQUESTED",
-          submitted: officerLog(6),
+          submittedForApproval: officerLog(6),
           revisionsRequested: supervisorLog(4),
         },
       },
@@ -665,7 +677,7 @@ function writeUsIaEarlyDischargeUpdates(bulkWriter: BulkWriter): void {
       charges: {
         "CHARGE-001": {
           iconSubmissionStatus: "SUPERVISOR_REVIEW",
-          submitted: officerLog(2),
+          submittedForApproval: officerLog(2),
         },
       },
       narratives: {
@@ -678,23 +690,23 @@ function writeUsIaEarlyDischargeUpdates(bulkWriter: BulkWriter): void {
       charges: {
         "CHARGE-001": {
           iconSubmissionStatus: "IN_PROGRESS",
-          submitted: officerLog(3),
+          submittedForApproval: officerLog(3),
           __loadedAt: daysAgo(1),
         },
         "CHARGE-002": {
           iconSubmissionStatus: "SUCCESS",
-          submitted: officerLog(3),
+          submittedForApproval: officerLog(3),
           __loadedAt: daysAgo(2),
         },
         "CHARGE-003": {
           iconSubmissionStatus: "FAILURE",
-          submitted: officerLog(3),
+          submittedForApproval: officerLog(3),
           errorMessage: "ATG: charge not found",
           __loadedAt: daysAgo(2),
         },
         "CHARGE-005": {
           iconSubmissionStatus: "FAILURE",
-          submitted: officerLog(3),
+          submittedForApproval: officerLog(3),
           errorMessage: "ATG: charge not found",
           __loadedAt: daysAgo(2),
         },

@@ -88,6 +88,7 @@ export const SubmitForApprovalModal = observer(function SubmitForApprovalModal({
         [...selectedChargesByJurisdiction.values()]
           .flat()
           .map((charge) => charge.chargeExternalId),
+        form.currentOfficerDetails,
       );
       onClose();
     } catch (e) {

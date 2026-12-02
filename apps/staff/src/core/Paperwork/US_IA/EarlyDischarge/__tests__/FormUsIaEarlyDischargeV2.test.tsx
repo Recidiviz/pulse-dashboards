@@ -22,7 +22,7 @@ import { UsIaEarlyDischargeOpportunity } from "../../../../../WorkflowsStore/Opp
 import { UsIaEarlyDischargeOpportunityUpdate } from "../../../../../WorkflowsStore/Opportunity/UsIa/UsIaEarlyDischargeOpportunity/types";
 import { FormHeaderProps } from "../../../FormContainer";
 import { FormUsIaEarlyDischargeV2 } from "../FormUsIaEarlyDischargeV2";
-import { CHARGES_STEP_ID, narrativeFieldId } from "../utils";
+import { CHARGES_STEP_ID, narrativeFieldId, officerIdErrorId } from "../utils";
 
 vi.mock("../../../FormContainer", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../../FormContainer")>()),
@@ -66,6 +66,11 @@ vi.mock("../FormOrderStep", () => ({
         id={narrativeFieldId("BLACK HAWK")}
         aria-label="BLACK HAWK narrative"
       />
+      {["BLACK HAWK", "POLK"].map((jurisdiction) => (
+        <p key={jurisdiction} id={officerIdErrorId(jurisdiction)} tabIndex={-1}>
+          {jurisdiction} officer ID error
+        </p>
+      ))}
       {submitAttempted && <p>Order step: Submit pressed</p>}
     </section>
   ),
@@ -98,6 +103,11 @@ function renderForm({
             return this.selectedChargeCount > 0;
           },
           jurisdictionsMissingNarrative: [],
+          selectedChargesByJurisdiction: new Map([
+            ["BLACK HAWK", []],
+            ["POLK", []],
+          ]),
+          currentOfficerDetails: { externalId: "OFFICER-001" },
           flushPendingInputs: vi.fn().mockResolvedValue(undefined),
         },
         Object.getOwnPropertyDescriptors(form),
@@ -200,6 +210,36 @@ describe("FormUsIaEarlyDischargeV2", () => {
     await pressSubmit();
 
     expect(screen.getByLabelText("First charge")).toHaveFocus();
+  });
+
+  it("tells the order step, instead of opening the confirmation, when the user has no officer ID", async () => {
+    renderForm({ form: { currentOfficerDetails: { name: "Some User" } } });
+
+    await pressSubmit();
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByText("Order step: Submit pressed")).toBeInTheDocument();
+  });
+
+  it("moves focus to the first block's officer ID error when the user has none", async () => {
+    renderForm({ form: { currentOfficerDetails: { name: "Some User" } } });
+
+    await pressSubmit();
+
+    expect(screen.getByText("BLACK HAWK officer ID error")).toHaveFocus();
+  });
+
+  it("sends the officer to an empty narrative before the officer ID error", async () => {
+    renderForm({
+      form: {
+        currentOfficerDetails: { name: "Some User" },
+        jurisdictionsMissingNarrative: ["POLK"],
+      },
+    });
+
+    await pressSubmit();
+
+    expect(screen.getByLabelText("POLK narrative")).toHaveFocus();
   });
 
   it("checks the narratives only after saving what was just typed", async () => {

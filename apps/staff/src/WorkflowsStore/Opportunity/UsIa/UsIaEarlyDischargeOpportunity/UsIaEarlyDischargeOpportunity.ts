@@ -50,6 +50,7 @@ import {
   UsIaEarlyDischargeChargeEntry,
   UsIaEarlyDischargeChargeStatus,
   UsIaEarlyDischargeClientStatus,
+  UsIaEarlyDischargeOfficerDetails,
   UsIaEarlyDischargeOpportunityUpdate,
   UsIaEarlyDischargeStatus,
   UsIaEarlyDischargeStatusDetails,
@@ -77,7 +78,7 @@ function statusTimestamp(
 ): Timestamp | undefined {
   switch (status) {
     case "SUPERVISOR_REVIEW":
-      return entry?.submitted?.date;
+      return entry?.submittedForApproval?.date;
     case "REVISIONS_REQUESTED":
       return entry?.revisionsRequested?.date;
     default:
@@ -717,7 +718,10 @@ export class UsIaEarlyDischargeOpportunity extends OpportunityBase<
     );
   }
 
-  async submitForSupervisorReview(chargeExternalIds: string[]): Promise<void> {
+  async submitForSupervisorReview(
+    chargeExternalIds: string[],
+    officerDetails: UsIaEarlyDischargeOfficerDetails,
+  ): Promise<void> {
     const sendable = chargeExternalIds.filter((id) =>
       this.isChargeSendable(id),
     );
@@ -725,6 +729,7 @@ export class UsIaEarlyDischargeOpportunity extends OpportunityBase<
       this.currentUserEmail,
       this,
       sendable,
+      officerDetails,
     );
   }
 
