@@ -34,7 +34,7 @@ Prerequisites:
 
 - Node `22.22.2` (`.nvmrc`) and Yarn `4.17.1` through Corepack.
 - Docker running for local Postgres.
-- `sops` installed and access to the Idaho TH dev env files, or equivalent environment variables set manually.
+- `sops` 3.12.0 or later installed and access to the Idaho TH dev env files, or equivalent environment variables set manually. Contractor keys are post-quantum age keys, which older `sops` versions cannot use.
 - GCP credentials only for flows that touch real GCS, Vertex AI, or Google Places resources.
 
 Install dependencies from the repo root:
