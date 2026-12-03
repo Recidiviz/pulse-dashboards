@@ -207,13 +207,6 @@
         }
       }
     },
-    "requires-sops-env:verify-feature-variant-documentation": {
-      "executor": "nx:run-commands",
-      "options": {
-        "cwd": "{projectRoot}",
-        "command": "vite-node tools/verifyFeatureVariantDocumentation.ts"
-      }
-    },
     "requires-sops-env:load-demo-fixtures": {
       "executor": "nx:run-commands",
       "options": {
