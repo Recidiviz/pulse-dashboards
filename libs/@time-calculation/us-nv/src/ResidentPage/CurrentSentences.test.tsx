@@ -127,7 +127,7 @@ describe("CurrentSentences", () => {
     ]);
     expect(
       termsOf(screen.getByRole("article", { name: "Sentence 2" })),
-    ).toEqual(["2 yrs", "5 yrs", "03/12/2024", "0 days", "Sentence 1", "Yes"]);
+    ).toEqual(["2 yrs", "5 yrs", "03/12/2024", "0 days", "Sentence 1", "MIN"]);
   });
 
   it("gathers an aggregate's sentences where its first sentence appears", () => {
@@ -183,9 +183,15 @@ describe("CurrentSentences", () => {
     expect(screen.getByText("Sentences 3, 4")).toBeInTheDocument();
   });
 
-  it("tags a sentence that isn't active with its status", () => {
+  it("badges each sentence with its status", () => {
     render(<CurrentSentences sentences={sentences} aggregates={aggregates} />);
 
+    for (const sequenceNumber of [1, 2]) {
+      const card = screen.getByRole("article", {
+        name: `Sentence ${sequenceNumber}`,
+      });
+      expect(within(card).getByText("Active")).toBeInTheDocument();
+    }
     expect(
       within(screen.getByRole("article", { name: "Sentence 3" })).getByText(
         "Discharged",
@@ -193,11 +199,43 @@ describe("CurrentSentences", () => {
     ).toBeInTheDocument();
   });
 
-  it("nests enhancements under their sentence", () => {
+  it("shows an open sentence's enhancements in their own cards", () => {
     render(<CurrentSentences sentences={enhancedSentences} aggregates={[]} />);
 
     expect(sectionHeading("Active 2 sentences")).toBeInTheDocument();
-    expect(screen.getByText("ENHANCEMENT")).toBeInTheDocument();
-    expect(screen.getByText("Pending")).toBeInTheDocument();
+    const enhancement = screen.getByRole("article", { name: "Enhancement 2" });
+    expect(
+      within(enhancement).getByText("2. Use of a deadly weapon"),
+    ).toBeInTheDocument();
+    expect(within(enhancement).getByText("Pending")).toBeInTheDocument();
+    expect(
+      within(enhancement).getByText(
+        "Adds to Sentence 1 and runs consecutive to it",
+      ),
+    ).toBeInTheDocument();
+    expect(termsOf(enhancement)).toEqual([
+      "1 yr",
+      "4 yrs",
+      "09/15/2024",
+      "0 days",
+      "Sentence 1",
+      "MIN",
+    ]);
+  });
+
+  it("counts a collapsed sentence's enhancements instead of showing them", () => {
+    render(
+      <CurrentSentences
+        sentences={[{ ...enhancedSentences[0], isControllingPexd: false }]}
+        aggregates={[]}
+      />,
+    );
+
+    expect(
+      screen.getByText("NOC 50137 · NRS 200.380 · with 1 enhancement"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("article", { name: "Enhancement 2" }),
+    ).not.toBeInTheDocument();
   });
 });
