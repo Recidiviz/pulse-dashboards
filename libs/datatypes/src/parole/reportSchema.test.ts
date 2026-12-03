@@ -421,6 +421,82 @@ describe("paroleBoardReportSchema", () => {
     ).toBe(true);
   });
 
+  it("parses a report with a corrected, a removed, and an added Hearing History row", () => {
+    const addedRowId = "phi_1793800000000_a1b2c3d4";
+    const report = paroleBoardReportSchema.parse({
+      ...baseReport,
+      sections: {
+        hearingHistory: {
+          rows: {
+            "930102": {
+              source: "ATLAS",
+              atlasLabel: "11/2019, Hearing, Deny Parole & Pass to FTRD",
+              fields: {
+                outcome: phiEdit("Denied, passed to full term release date"),
+              },
+            },
+            "930103": {
+              source: "ATLAS",
+              atlasLabel: "5/2021, Executive Decision, Schedule Hearing",
+              removed: { by: "phi@us_id.gov", at: EDITED_AT },
+            },
+            [addedRowId]: {
+              source: "PHI",
+              fields: {
+                date: phiEdit("2016-03"),
+                hearingType: phiEdit("Initial Hearing"),
+                outcome: phiEdit(null),
+              },
+            },
+          },
+        },
+      },
+    });
+
+    const rows = report.sections.hearingHistory?.rows;
+    expect(rows?.["930102"].fields?.outcome?.value).toBe(
+      "Denied, passed to full term release date",
+    );
+    expect(rows?.["930103"].removed?.by).toBe("phi@us_id.gov");
+    expect(rows?.[addedRowId].fields?.date?.value).toBe("2016-03");
+  });
+
+  it("rejects a Hearing History date that is a full date rather than a YYYY-MM month", () => {
+    expect(
+      paroleBoardReportSchema.safeParse({
+        ...baseReport,
+        sections: {
+          hearingHistory: {
+            rows: {
+              phi_1: { source: "PHI", fields: { date: phiEdit("2018-01-15") } },
+            },
+          },
+        },
+      }).success,
+    ).toBe(false);
+  });
+
+  it("parses a hearing type and outcome longer than the inputs allow, so one long entry can't break the report", () => {
+    expect(
+      paroleBoardReportSchema.safeParse({
+        ...baseReport,
+        sections: {
+          hearingHistory: {
+            rows: {
+              "930101": {
+                source: "ATLAS",
+                fields: {
+                  hearingType: phiEdit("x".repeat(101)),
+                  outcome: phiEdit("x".repeat(251)),
+                },
+              },
+            },
+          },
+        },
+      }).success,
+    ).toBe(true);
+  });
+
   it("parses a report with every Institutional History section", () => {
     const addedRowId = "phi_1793800000000_a1b2c3d4";
     const report = paroleBoardReportSchema.parse({

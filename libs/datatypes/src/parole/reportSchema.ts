@@ -394,6 +394,23 @@ export const personalHistoryInputSchema = reportSectionInputSchema(
 export type PersonalHistoryInput = z.infer<typeof personalHistoryInputSchema>;
 
 /**
+ * Hearing History: the resident's Board hearings, one row per hearing. Rows
+ * start as the hearings Atlas lists, keyed by their Atlas hearing ID
+ * (BOPHearingId), and the PHI can correct, remove, and add hearings.
+ */
+export const hearingHistoryInputSchema = reportSectionInputSchema(
+  {},
+  {
+    date: phiValueSchema(monthSchema).optional(),
+    // The inputs limit the type to 100 characters and the outcome to 250.
+    // The schema doesn't, for the same reason as Past Actions' notes.
+    hearingType: phiValueSchema(z.string()).optional(),
+    outcome: phiValueSchema(z.string()).optional(),
+  },
+);
+export type HearingHistoryInput = z.infer<typeof hearingHistoryInputSchema>;
+
+/**
  * Community Reentry Plan: the PHI's notes on the resident's plan for release,
  * one box for each part of the plan. The PHI writes all five, and the section
  * has no rows.
@@ -507,6 +524,7 @@ export const paroleBoardReportSchema = z.object({
       healthAssessments: healthAssessmentsInputSchema.optional(),
       criminalHistory: criminalHistoryInputSchema.optional(),
       personalHistory: personalHistoryInputSchema.optional(),
+      hearingHistory: hearingHistoryInputSchema.optional(),
       communityReentryPlan: communityReentryPlanInputSchema.optional(),
       summary: summaryInputSchema.optional(),
     })
