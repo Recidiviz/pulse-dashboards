@@ -46,6 +46,8 @@ module "server" {
   service_name    = var.server_name
   service_account = google_service_account.default.email
 
+  ingress = "INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER"
+
   members = ["allUsers"] # allow unauthenticated access: https://cloud.google.com/run/docs/authenticating/public
 
   containers = [
