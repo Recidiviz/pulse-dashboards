@@ -20,11 +20,24 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import type { AuthUser } from "~@modules-server/trpc-base";
 
 import { usNvFixtureResidents } from "./fixtures/residents";
-import { toUsNvResidentSummary, usNvResidentRouter } from "./residents";
+import {
+  toUsNvResidentSummary,
+  usNvResidentRouter,
+  usNvResidentSource,
+} from "./residents";
 import {
   type UsNvResidentDetail,
   usNvResidentDetailSchema,
 } from "./residents.schema";
+
+const getMetadata = vi.fn();
+vi.mock("@google-cloud/storage", () => ({
+  Storage: class {
+    bucket() {
+      return { file: () => ({ getMetadata, download: vi.fn() }) };
+    }
+  },
+}));
 
 // The staff member is synthetic.
 const nvStaff: AuthUser = {
@@ -156,5 +169,54 @@ describe("usNvResidentRouter", () => {
     expect(
       await caller.getResident({ pseudonymizedId: resident.pseudonymizedId }),
     ).toEqual({ resident, lastSyncedDate: "2026-10-06" });
+  });
+});
+
+describe("usNvResidentSource", () => {
+  const search = {
+    query: "",
+    sortKey: "NAME",
+    sortDirection: "ASC",
+    page: 1,
+  } as const;
+
+  it.each([undefined, "development"])(
+    "serves the fixtures when no residents file is configured and DEPLOY_ENV is %s",
+    async (deployEnv) => {
+      const response = await usNvResidentSource(
+        undefined,
+        deployEnv,
+      ).searchResidents(search);
+
+      expect(response.totalCount).toBe(usNvFixtureResidents.length);
+    },
+  );
+
+  it.each([
+    [undefined, "staging"],
+    ["", "production"],
+  ])(
+    "fails rather than serving the fixtures when the URI is %j in %s",
+    async (residentsGcsUri, deployEnv) => {
+      const source = usNvResidentSource(residentsGcsUri, deployEnv);
+
+      await expect(source.searchResidents(search)).rejects.toThrow(
+        `TIME_CALCULATION__US_NV_RESIDENTS_GCS_URI must name Nevada's residents file in ${deployEnv}`,
+      );
+      await expect(source.getResident("p-1")).rejects.toThrow(
+        "TIME_CALCULATION__US_NV_RESIDENTS_GCS_URI",
+      );
+    },
+  );
+
+  it("fails rather than serving the fixtures when the residents file is missing", async () => {
+    getMetadata.mockRejectedValue(new Error("No such object"));
+
+    await expect(
+      usNvResidentSource(
+        "gs://a-bucket/us_nv/residents.json",
+        "production",
+      ).searchResidents(search),
+    ).rejects.toThrow("No such object");
   });
 });

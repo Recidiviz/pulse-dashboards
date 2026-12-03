@@ -28,6 +28,21 @@ import type { ResidentRecord, ResidentSource } from "./residents.types";
 /** How long a source trusts the object it loaded before checking for a new one. */
 export const DEFAULT_GCS_CHECK_INTERVAL_MS = 60_000;
 
+/**
+ * Returns the schema of a state's residents file: the date its sentence data
+ * was synced and every resident, each matching detailSchema. The pre-upload
+ * check uses it; createGcsResidentSource validates the same shape one
+ * resident at a time.
+ */
+export function residentsFileSchema<TDetail extends ResidentRecord>(
+  detailSchema: RecordSchema<TDetail>,
+) {
+  return z.object({
+    lastSyncedDate: isoDateSchema,
+    residents: z.array(detailSchema),
+  });
+}
+
 /** One version of a GCS object, as a generation number and a way to read it. */
 export type GcsObjectReader = {
   /** The object's current generation. Rejects when the object is missing. */

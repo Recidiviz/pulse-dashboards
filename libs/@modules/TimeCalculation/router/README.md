@@ -59,6 +59,22 @@ JSON, fails the schema, or repeats a pseudonymized ID, every request errors
 until a good file is uploaded, and the errors name paths in the file but
 never its values.
 
+Nevada uses it when `TIME_CALCULATION__US_NV_RESIDENTS_GCS_URI` names the
+file, such as `gs://<bucket>/us_nv/residents.json`, and the fixtures when the
+variable is unset, as in local development and tests. Staging and production
+must set it; when `DEPLOY_ENV` is either one and the variable is unset,
+Nevada's requests error instead of serving the fixtures. Before uploading a
+file, check it against the schema the module serves it with:
+
+```bash
+nx validate-us-nv-residents-file @modules/TimeCalculation/router \
+  --file=/path/to/residents.json
+```
+
+It prints the residents counted by calculation status, or each failing path
+and how it failed, and exits 1 if the file is invalid. It never prints a
+value from the file.
+
 ## Tests
 
 ```bash
