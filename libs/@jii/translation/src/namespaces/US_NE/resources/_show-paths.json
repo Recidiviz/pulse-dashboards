@@ -616,6 +616,7 @@
   "successPlan": {
     "strengths": {
       "heading": "[US_NE]successPlan.strengths.heading",
+      "exampleHeading": "[US_NE]successPlan.strengths.exampleHeading",
       "description": "[US_NE]successPlan.strengths.description",
       "empty": {
         "heading": "[US_NE]successPlan.strengths.empty.heading",
@@ -624,6 +625,7 @@
     },
     "skills": {
       "heading": "[US_NE]successPlan.skills.heading",
+      "exampleHeading": "[US_NE]successPlan.skills.exampleHeading",
       "description": "[US_NE]successPlan.skills.description",
       "empty": {
         "heading": "[US_NE]successPlan.skills.empty.heading",
@@ -640,6 +642,7 @@
     },
     "focusAreas": {
       "heading": "[US_NE]successPlan.focusAreas.heading",
+      "exampleHeading": "[US_NE]successPlan.focusAreas.exampleHeading",
       "description": "[US_NE]successPlan.focusAreas.description",
       "empty": {
         "heading": "[US_NE]successPlan.focusAreas.empty.heading",
@@ -648,6 +651,7 @@
       "areaLabel": "[US_NE]successPlan.focusAreas.areaLabel",
       "benefitLabel": "[US_NE]successPlan.focusAreas.benefitLabel",
       "goalsLabel": "[US_NE]successPlan.focusAreas.goalsLabel",
+      "exampleGoalsLabel": "[US_NE]successPlan.focusAreas.exampleGoalsLabel",
       "notice": "[US_NE]successPlan.focusAreas.notice"
     },
     "goal": {

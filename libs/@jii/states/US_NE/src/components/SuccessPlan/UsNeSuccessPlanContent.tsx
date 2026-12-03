@@ -29,9 +29,17 @@ export const UsNeSuccessPlanContent: FC<SuccessPlanContentProps> = ({
 }) => {
   return (
     <>
-      <UsNeTraitList kind={"strengths"} traits={strengths} />
       <UsNeFocusAreasSection areas={focusAreas} isInteractive={isInteractive} />
-      <UsNeTraitList kind={"skills"} traits={skills} />
+      <UsNeTraitList
+        kind={"strengths"}
+        traits={strengths}
+        isInteractive={isInteractive}
+      />
+      <UsNeTraitList
+        kind={"skills"}
+        traits={skills}
+        isInteractive={isInteractive}
+      />
     </>
   );
 };

@@ -20,7 +20,7 @@ import { useTypedParams } from "react-router-typesafe-routes/dom";
 import styled from "styled-components";
 
 import { BackLink, CopyWrapper } from "~@jii/common-ui";
-import { useResidentMetadata } from "~@jii/data";
+import { useResidentMetadata, useSingleResidentContext } from "~@jii/data";
 import { State } from "~@jii/paths";
 import { useCommonTranslations, useUsNeTranslations } from "~@jii/translation";
 import { spacing, typography } from "~design-system";
@@ -41,6 +41,7 @@ const PageHeading = styled.h1`
 `;
 
 export const UsNeSuccessPlanPage = () => {
+  const { resident } = useSingleResidentContext();
   const { successPlan } = useResidentMetadata("US_NE");
   const pathParams = useTypedParams(State.Resident);
   const commonT = useCommonTranslations().t;
@@ -52,6 +53,7 @@ export const UsNeSuccessPlanPage = () => {
 
   const { title, description } = t(($) => $.successPlan.header, {
     returnObjects: true,
+    residentName: resident.givenNames,
   });
 
   return (

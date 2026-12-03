@@ -17,6 +17,7 @@
 
 import { FC } from "react";
 
+import { AnnouncementBanner } from "~@jii/common-ui";
 import { useUsNeTranslations } from "~@jii/translation";
 
 import { SuccessPlan } from "../../fixtures/sampleSuccessPlan";
@@ -36,28 +37,37 @@ export const UsNeFocusAreasSection: FC<FocusAreasSectionProps> = ({
   isInteractive,
 }) => {
   const { t } = useUsNeTranslations();
-  const { heading, description, empty } = t(($) => $.successPlan.focusAreas, {
-    returnObjects: true,
-  });
+  const { heading, exampleHeading, description, empty, notice } = t(
+    ($) => $.successPlan.focusAreas,
+    {
+      returnObjects: true,
+    },
+  );
 
   return (
     <section>
-      <SuccessPlanSectionDescription {...{ heading, description }} />
+      <SuccessPlanSectionDescription
+        heading={isInteractive ? heading : exampleHeading}
+        description={description}
+      />
 
       {areas.length === 0 ? (
         <EmptySuccessPlanArea {...empty} />
       ) : (
-        areas.map((area, i) => {
-          return (
-            <UsNeFocusArea
-              key={area.description}
-              area={area}
-              index={i}
-              numAreas={areas.length}
-              isInteractive={isInteractive}
-            />
-          );
-        })
+        <>
+          {isInteractive && <AnnouncementBanner message={notice} />}
+          {areas.map((area, i) => {
+            return (
+              <UsNeFocusArea
+                key={area.description}
+                area={area}
+                index={i}
+                numAreas={areas.length}
+                isInteractive={isInteractive}
+              />
+            );
+          })}
+        </>
       )}
     </section>
   );

@@ -110,7 +110,7 @@
         "linkText": "Get Started"
       },
       "successPlan": {
-        "title": "Check In on Your Success Plan Progress",
+        "title": "Check On Your Success Plan Progress",
         "body": "Change starts with knowing what you want. A Success Plan is what you're going to do to get there. View your Success Plan and work on your goals today.",
         "linkText": "View Your Plan"
       }
@@ -616,6 +616,7 @@
   "successPlan": {
     "strengths": {
       "heading": "My Strengths",
+      "exampleHeading": "Example Strengths",
       "description": "A strength is something that comes naturally to you, like being patient, a hard worker, or a good listener.",
       "empty": {
         "heading": "No strengths added yet",
@@ -624,6 +625,7 @@
     },
     "skills": {
       "heading": "My Skills",
+      "exampleHeading": "Example Skills",
       "description": "A skill is something you’ve learned or trained for, like a forklift or welding certification, or speaking two languages.",
       "empty": {
         "heading": "No skills added yet",
@@ -635,11 +637,12 @@
       "showLess": "Show less"
     },
     "header": {
-      "title": "Your Success Plan",
-      "description": "Your Case Manager and Reentry Specialist made this plan with you. Check off action steps as you finish them to track your progress, and talk to them when you want to add new goals or steps."
+      "title": "{{residentName}}’s Success Plan",
+      "description": "Your Case Manager and Reentry Specialist made this plan with you. Check off the steps you have completed to track your progress towards accomplishing your goals. If you want to add new steps or goals, talk to your Case Manager or Reentry Specialist."
     },
     "focusAreas": {
       "heading": "My Focus Areas",
+      "exampleHeading": "Example Focus Areas",
       "description": "A focus area is a part of your life you’re working on, like family, work, or housing. Each one has goals, and the action steps to reach them if you specified any. ",
       "empty": {
         "heading": "No focus areas added yet",
@@ -648,6 +651,7 @@
       "areaLabel": "Focus Area ({{number}} of {{total}})",
       "benefitLabel": "How would this benefit me?",
       "goalsLabel": "My Goals",
+      "exampleGoalsLabel": "Example Goals",
       "notice": "Your Case Manager and Reentry Specialist **won't be notified** when you check something off this list."
     },
     "goal": {
@@ -662,7 +666,7 @@
     },
     "example": {
       "cta": {
-        "text": "See an example of how complete a plan can get, then talk to your Case Manager or Reentry Specialist about adding to yours.",
+        "text": "Click the green link below to see an example of a completed plan. Talk to your Case Manager or Reentry Specialist if you want to add to your Success Plan.",
         "button": "See an example"
       },
       "modal": {

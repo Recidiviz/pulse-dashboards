@@ -59,15 +59,23 @@ const ButtonIcon = styled(Icon)`
 type UsNeTraitListProps = {
   kind: "strengths" | "skills";
   traits: string[];
+  isInteractive: boolean;
 };
 
 const MAX_INITIALLY_SHOWN_TRAITS = 5;
 
-export const UsNeTraitList: FC<UsNeTraitListProps> = ({ kind, traits }) => {
+export const UsNeTraitList: FC<UsNeTraitListProps> = ({
+  kind,
+  traits,
+  isInteractive,
+}) => {
   const { t } = useUsNeTranslations();
-  const { heading, description, empty } = t(($) => $.successPlan[kind], {
-    returnObjects: true,
-  });
+  const { heading, exampleHeading, description, empty } = t(
+    ($) => $.successPlan[kind],
+    {
+      returnObjects: true,
+    },
+  );
 
   const [displayAll, setDisplayAll] = useState(false);
   const { showMore, showLess } = t(($) => $.successPlan.disclosure, {
@@ -82,7 +90,10 @@ export const UsNeTraitList: FC<UsNeTraitListProps> = ({ kind, traits }) => {
 
   return (
     <section>
-      <SuccessPlanSectionDescription {...{ heading, description }} />
+      <SuccessPlanSectionDescription
+        heading={isInteractive ? heading : exampleHeading}
+        description={description}
+      />
 
       {traits.length === 0 ? (
         <EmptySuccessPlanArea {...empty} />

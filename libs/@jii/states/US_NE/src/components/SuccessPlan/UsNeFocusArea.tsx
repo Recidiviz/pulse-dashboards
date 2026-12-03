@@ -65,9 +65,12 @@ export const UsNeFocusArea: FC<FocusAreaProps> = ({
   isInteractive,
 }) => {
   const { t } = useUsNeTranslations();
-  const { benefitLabel, goalsLabel } = t(($) => $.successPlan.focusAreas, {
-    returnObjects: true,
-  });
+  const { benefitLabel, goalsLabel, exampleGoalsLabel } = t(
+    ($) => $.successPlan.focusAreas,
+    {
+      returnObjects: true,
+    },
+  );
 
   return (
     <Card>
@@ -87,7 +90,7 @@ export const UsNeFocusArea: FC<FocusAreaProps> = ({
         <FreeTextCopy>{area.benefit}</FreeTextCopy>
       </Callout>
 
-      <h3>{goalsLabel}</h3>
+      <h3>{isInteractive ? goalsLabel : exampleGoalsLabel}</h3>
 
       <UsNeFocusAreaGoals
         goal={area.goal}
