@@ -36,6 +36,7 @@ import {
 import {
   AssessmentType,
   DomainRiskLevel,
+  SAREventActorType,
   SAREventType,
   SARReportType,
   StateCode,
@@ -461,6 +462,7 @@ describe("import SAR data", () => {
         expect.objectContaining({
           type: SAREventType.DataUpdatedOPII,
           sentencingAssessmentReportId: sar?.id,
+          actorType: SAREventActorType.System,
           staffId: null,
           staffName: null,
           staffRole: null,
@@ -542,7 +544,12 @@ describe("import SAR data", () => {
 
     test("should not log a second event of a type a SAR already got in this run", async () => {
       await createSAR({
-        events: { create: { type: SAREventType.DataUpdatedOPII } },
+        events: {
+          create: {
+            type: SAREventType.DataUpdatedOPII,
+            actorType: SAREventActorType.System,
+          },
+        },
       });
 
       await importSARs([createSARImportRow({ due_date: DUE_DATE })]);
@@ -560,6 +567,7 @@ describe("import SAR data", () => {
         events: {
           create: {
             type: SAREventType.DataUpdatedOPII,
+            actorType: SAREventActorType.System,
             occurredAt: BEFORE_IMPORT_RUN,
           },
         },

@@ -15,7 +15,11 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { PrismaClient, SAREventType } from "~@sentencing/prisma/client";
+import {
+  PrismaClient,
+  SAREventActorType,
+  SAREventType,
+} from "~@sentencing/prisma/client";
 
 // When this import run started. Each run is its own process, which loads this
 // module before any import begins.
@@ -51,6 +55,7 @@ export async function logDataUpdatedEvents(
   await prismaClient.sAREvent.createMany({
     data: sarsToLog.map(({ id }) => ({
       type: eventType,
+      actorType: SAREventActorType.System,
       sentencingAssessmentReportId: id,
     })),
   });

@@ -90,6 +90,14 @@ enum SAREventStaffRole {
   Supervisor
 }
 
+// Who triggered a SAREvent. Recidiviz marks internal users, so the activity
+// log can hide their activity from agency staff.
+enum SAREventActorType {
+  Staff
+  Recidiviz
+  System
+}
+
 model Staff {
   externalId      String    @id
   pseudonymizedId String    @unique
@@ -757,10 +765,13 @@ model SAREvent {
   id         String       @id @default(cuid())
   type       SAREventType
   occurredAt DateTime     @default(now())
+  actorType  SAREventActorType @default(System)
 
   // Copied from Staff when the event is written, so the log keeps the name
   // and role the person had at the time. All three are null for events the
   // system triggers, such as a data sync from MOCIS/ORAS or a re-run of Insights.
+  // A Recidiviz user has no Staff row, so their events leave staffId and
+  // staffName null.
   staffId   String?
   staffName String?
   staffRole SAREventStaffRole?
