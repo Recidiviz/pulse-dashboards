@@ -48,11 +48,7 @@ export class UsArImportantDatesPresenter {
   }
 
   get showReDosageChangeBanner(): boolean {
-    return (
-      !!this.residentFlags.usArReBanner &&
-      this.metadata.isReDosageChangeBanner &&
-      isPaaResident(this.metadata)
-    );
+    return !!this.residentFlags.usArReBanner && isPaaResident(this.metadata);
   }
 
   private get programUnitsText(): string | undefined {

@@ -15,6 +15,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import { parseISO } from "date-fns";
+
 import { home } from "../../defaults";
 import { ResidentsConfig } from "../../types";
 
@@ -22,5 +24,8 @@ export const usArResidentsConfig: ResidentsConfig = {
   home,
   translation: {
     additionalLanguages: [],
+  },
+  enabledResidentFlags: {
+    usArReBanner: parseISO("2026-12-04T08:00:00-06:00"),
   },
 };
