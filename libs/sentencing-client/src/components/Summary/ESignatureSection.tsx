@@ -22,7 +22,7 @@ import toast from "react-hot-toast";
 import { palette } from "~design-system";
 
 import { ERROR_TOAST_DURATION } from "../../datastores/constants";
-import { SARDetailsPresenter } from "../../presenters/SARDetailsPresenter";
+import { SARSignaturePresenter } from "../../presenters/SARSignaturePresenter";
 import { formatDisplayDate } from "../../utils/utils";
 import * as Styled from "./ESignatureSection.styles";
 import { isSignatureComplete } from "./ReportSignature";
@@ -123,7 +123,7 @@ const SignatureForm: React.FC<{
 };
 
 interface ESignatureSectionProps {
-  presenter: SARDetailsPresenter;
+  presenter: SARSignaturePresenter;
   isReportComplete: boolean;
 }
 

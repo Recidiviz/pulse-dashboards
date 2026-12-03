@@ -20,33 +20,28 @@ import { runInAction } from "mobx";
 import toast from "react-hot-toast";
 
 import { SAR } from "../../api";
-import { SARDetailsFixture, StaffInfoFixture } from "../../api/offlineFixtures";
+import { SARDetailsFixture } from "../../api/offlineFixtures";
 import { ORAS_EMPTY_FORM } from "../../components/OffenderAssessment/utils";
 import { SARSection } from "../../components/SARDetails/constants";
 import { SentencingStore } from "../../datastores/SentencingStore";
-import { createMockSentencingStore } from "../../utils/test";
 import {
   SAR_LOCKED_TOAST_ID,
   SARDetailsPresenter,
 } from "../SARDetailsPresenter";
+import {
+  createSARDetailsPresenter,
+  mockSARLocksAfterLoad,
+  sarId,
+  trpcError,
+} from "./sarPresenterTestUtils";
 
 vi.mock("react-hot-toast", () => ({ default: vi.fn() }));
 
-const sarId = "default";
 let sentencingStore: SentencingStore;
 let presenter: SARDetailsPresenter;
 
 beforeEach(() => {
-  sentencingStore = createMockSentencingStore();
-  presenter = new SARDetailsPresenter(sentencingStore, sarId);
-
-  vi.spyOn(sentencingStore.staffStore, "loadStaffInfo");
-  vi.spyOn(sentencingStore.apiClient, "getSARDetails").mockResolvedValue(
-    SARDetailsFixture[sarId],
-  );
-  vi.spyOn(sentencingStore.apiClient, "getStaffInfo").mockResolvedValue(
-    StaffInfoFixture,
-  );
+  ({ sentencingStore, presenter } = createSARDetailsPresenter());
 });
 
 afterEach(() => {
@@ -332,103 +327,6 @@ describe("saveORASData", () => {
     expect(presenter.SARData?.assessmentAdministeredBy).toBe("Officer Smith");
     expect(presenter.SARData?.ORASLastUpdatedAt).toBeInstanceOf(Date);
   });
-});
-
-describe("isAssigneesDistrictSupervisor", () => {
-  const assignee = SARDetailsFixture[sarId].staff;
-
-  it.each([
-    [
-      "is true for a supervisor of the assignee's district",
-      {},
-      assignee?.districtId,
-      true,
-    ],
-    [
-      "is false for a supervisor of another district",
-      {},
-      "OTHER-DISTRICT",
-      false,
-    ],
-    ["is false for staff who supervise no district", {}, null, false],
-    [
-      "is false for the assignee",
-      { pseudonymizedId: assignee?.pseudonymizedId },
-      assignee?.districtId,
-      false,
-    ],
-  ] as const)(
-    "%s",
-    async (_, staffOverrides, supervisedDistrictId, expected) => {
-      await presenter.hydrate();
-      runInAction(() => {
-        sentencingStore.staffStore.staffInfo = {
-          ...StaffInfoFixture,
-          ...staffOverrides,
-          supervisedDistrictId: supervisedDistrictId ?? null,
-        };
-      });
-
-      expect(presenter.isAssigneesDistrictSupervisor).toBe(expected);
-    },
-  );
-});
-
-describe("signing", () => {
-  const serverSignedAt = new Date("2026-03-01T15:00:00.000Z");
-
-  beforeEach(() => {
-    vi.spyOn(sentencingStore.apiClient, "signSAR").mockResolvedValue({
-      signedAt: serverSignedAt,
-    });
-  });
-
-  async function hydrateWithLockedAt(lockedAt: Date | null) {
-    // A fresh copy, since signing mutates SARData in place.
-    vi.spyOn(sentencingStore.apiClient, "getSARDetails").mockResolvedValue({
-      ...SARDetailsFixture[sarId],
-      lockedAt,
-    });
-    await presenter.hydrate();
-  }
-
-  it.each([
-    ["signOfficer", "Officer", "officerSignatureData"],
-    ["signSupervisor", "Supervisor", "supervisorSignatureData"],
-  ] as const)(
-    "%s saves the signature on an unlocked report",
-    async (method, role, signatureData) => {
-      await hydrateWithLockedAt(null);
-      expect(presenter.isLocked).toBe(false);
-
-      await presenter[method]("Jane Doe", "Some Title");
-
-      expect(sentencingStore.apiClient.signSAR).toHaveBeenCalledExactlyOnceWith(
-        { id: sarId, role, signature: "Jane Doe", title: "Some Title" },
-      );
-      expect(presenter[signatureData]).toEqual({
-        signature: "Jane Doe",
-        title: "Some Title",
-        lastSignedAt: serverSignedAt,
-      });
-    },
-  );
-
-  it.each([
-    ["signOfficer", "officerSignatureData"],
-    ["signSupervisor", "supervisorSignatureData"],
-  ] as const)(
-    "%s does nothing on a locked report",
-    async (method, signatureData) => {
-      await hydrateWithLockedAt(new Date("2026-02-01"));
-      expect(presenter.isLocked).toBe(true);
-
-      await presenter[method]("Jane Doe", "Some Title");
-
-      expect(sentencingStore.apiClient.signSAR).not.toHaveBeenCalled();
-      expect(presenter[signatureData].signature).toBeNull();
-    },
-  );
 });
 
 describe("locked report", () => {
@@ -762,27 +660,11 @@ describe("initialSection", () => {
 describe("saving a report that locked after the page loaded", () => {
   const lockDate = new Date("2026-11-18");
 
-  function trpcError(code: string) {
-    return TRPCClientError.from({
-      error: { code: -32000, message: "Rejected", data: { code } },
-    });
-  }
-
   const lockedError = () => trpcError("CONFLICT");
 
   beforeEach(async () => {
     vi.mocked(toast).mockClear();
-    vi.mocked(sentencingStore.apiClient.getSARDetails)
-      .mockResolvedValueOnce({
-        ...SARDetailsFixture[sarId],
-        completionDate: null,
-        lockedAt: null,
-      })
-      .mockResolvedValue({
-        ...SARDetailsFixture[sarId],
-        completionDate: lockDate,
-        lockedAt: lockDate,
-      });
+    mockSARLocksAfterLoad(sentencingStore, lockDate);
     await presenter.hydrate();
     expect(presenter.isLocked).toBe(false);
   });
@@ -798,24 +680,6 @@ describe("saving a report that locked after the page loaded", () => {
     expect(presenter.isLocked).toBe(true);
     expect(presenter.SARData?.defendantStatement).toBeNull();
     expect(toast).toHaveBeenCalledTimes(1);
-    expect(toast).toHaveBeenCalledWith(
-      expect.any(String),
-      expect.objectContaining({ id: SAR_LOCKED_TOAST_ID }),
-    );
-  });
-
-  it("reloads a report that locked while a signature was saving", async () => {
-    vi.spyOn(sentencingStore.apiClient, "signSAR").mockRejectedValue(
-      lockedError(),
-    );
-
-    await expect(
-      presenter.signOfficer("Jane Doe", "Some Title"),
-    ).resolves.toBeUndefined();
-
-    expect(sentencingStore.apiClient.getSARDetails).toHaveBeenCalledTimes(2);
-    expect(presenter.isLocked).toBe(true);
-    expect(presenter.officerSignatureData.signature).toBeNull();
     expect(toast).toHaveBeenCalledWith(
       expect.any(String),
       expect.objectContaining({ id: SAR_LOCKED_TOAST_ID }),
@@ -847,20 +711,6 @@ describe("saving a report that locked after the page loaded", () => {
     for (const [, options] of vi.mocked(toast).mock.calls) {
       expect(options).toMatchObject({ id: SAR_LOCKED_TOAST_ID });
     }
-  });
-
-  it("rethrows any other error so the caller rolls back", async () => {
-    vi.spyOn(sentencingStore.apiClient, "signSAR").mockRejectedValue(
-      trpcError("INTERNAL_SERVER_ERROR"),
-    );
-
-    await expect(
-      presenter.signOfficer("Jane Doe", "Some Title"),
-    ).rejects.toBeInstanceOf(TRPCClientError);
-
-    expect(presenter.officerSignatureData.signature).toBeNull();
-    expect(sentencingStore.apiClient.getSARDetails).toHaveBeenCalledTimes(1);
-    expect(toast).not.toHaveBeenCalled();
   });
 
   // Each entry names the APIClient method a history edit calls and runs that

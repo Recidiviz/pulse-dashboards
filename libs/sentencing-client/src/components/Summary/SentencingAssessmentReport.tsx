@@ -323,8 +323,10 @@ export const SentencingAssessmentReport: React.FC<SentencingAssessmentReportProp
                     <ReportKeyFinding insight={insightData} />
                   ) : null)}
                 <ReportSignature
-                  officerSignature={presenter.officerSignatureData}
-                  supervisorSignature={presenter.supervisorSignatureData}
+                  officerSignature={presenter.signatures.officerSignatureData}
+                  supervisorSignature={
+                    presenter.signatures.supervisorSignatureData
+                  }
                 />
               </Styled.PageContent>
             </td>

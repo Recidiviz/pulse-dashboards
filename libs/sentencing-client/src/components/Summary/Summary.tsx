@@ -398,7 +398,7 @@ export const Summary: React.FC<SummaryProps> = observer(function Summary({
 
         {activeFeatureVariants["SARSignature"] && (
           <ESignatureSection
-            presenter={presenter}
+            presenter={presenter.signatures}
             isReportComplete={isReadyForDownload}
           />
         )}

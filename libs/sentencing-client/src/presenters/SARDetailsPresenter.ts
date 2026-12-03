@@ -36,10 +36,7 @@ import {
 
 import { SAR, SARInsightResponse } from "../api";
 import { GenderToDisplayName } from "../components/CaseDetails/constants";
-import {
-  MutableSARAttributes,
-  SignatureRole,
-} from "../components/CaseDetails/types";
+import { MutableSARAttributes } from "../components/CaseDetails/types";
 import {
   EditableChargeField,
   REQUIRED_FIELD_IDS,
@@ -89,7 +86,6 @@ import {
   InsightDescriptionContext,
 } from "../components/Summary/insightsUtils";
 import { RiskProfileCardData } from "../components/Summary/ReportRiskProfileSummaryCard";
-import { SignatureData } from "../components/Summary/ReportSignature";
 import { ERROR_TOAST_DURATION } from "../datastores/constants";
 import { SentencingStore } from "../datastores/SentencingStore";
 import { FormCharge } from "../datastores/types";
@@ -104,6 +100,7 @@ import {
 import { CRIMINAL_HISTORY_DEFAULT, DOMAIN_TO_SUMMARY_FIELD } from "./constants";
 import { OffenderAssessmentPresenter } from "./OffenderAssessmentPresenter";
 import { PriorTreatmentHistoryPresenter } from "./PriorTreatmentHistoryPresenter";
+import { SARSignaturePresenter } from "./SARSignaturePresenter";
 
 // Type for SAR metadata structure
 type SARMetadataSections = {
@@ -171,18 +168,6 @@ type EditableScalarField =
   | "static99RCompleted"
   | "static99RScore";
 
-function setSignature(sar: SAR, role: SignatureRole, data: SignatureData) {
-  if (role === "Officer") {
-    sar.officerSignature = data.signature;
-    sar.officerTitle = data.title;
-    sar.officerLastSignedAt = data.lastSignedAt;
-  } else {
-    sar.supervisorSignature = data.signature;
-    sar.supervisorTitle = data.title;
-    sar.supervisorLastSignedAt = data.lastSignedAt;
-  }
-}
-
 export class SARDetailsPresenter implements Hydratable {
   private hydrator: HydratesFromSource;
 
@@ -203,6 +188,8 @@ export class SARDetailsPresenter implements Hydratable {
 
   priorTreatmentHistory: PriorTreatmentHistoryPresenter;
 
+  signatures: SARSignaturePresenter;
+
   constructor(
     public readonly sentencingStore: SentencingStore,
     public sarId: string,
@@ -216,6 +203,7 @@ export class SARDetailsPresenter implements Hydratable {
       this,
       this.sentencingStore.apiClient,
     );
+    this.signatures = new SARSignaturePresenter(this);
     this.hydrator = new HydratesFromSource({
       expectPopulated: [
         () => {
@@ -543,49 +531,6 @@ export class SARDetailsPresenter implements Hydratable {
     };
   }
 
-  get SARIsAssignedToCurrentUser(): boolean {
-    const currentUserId =
-      this.sentencingStore.staffStore.staffInfo?.pseudonymizedId;
-    const assignedId = this.SARData?.staff?.pseudonymizedId;
-
-    if (!currentUserId || !assignedId) return false;
-    return currentUserId === assignedId;
-  }
-
-  get isSupervisor(): boolean {
-    return this.sentencingStore.isSupervisor;
-  }
-
-  /**
-   * True when the current user supervises the district of the PO assigned to
-   * this SAR, which is who the server lets sign as supervisor.
-   */
-  get isAssigneesDistrictSupervisor(): boolean {
-    const supervisedDistrictId =
-      this.sentencingStore.staffStore.staffInfo?.supervisedDistrictId;
-    return (
-      !this.SARIsAssignedToCurrentUser &&
-      !!supervisedDistrictId &&
-      supervisedDistrictId === this.SARData?.staff?.districtId
-    );
-  }
-
-  get officerSignatureData(): SignatureData {
-    return {
-      signature: this.SARData?.officerSignature ?? null,
-      title: this.SARData?.officerTitle ?? null,
-      lastSignedAt: this.SARData?.officerLastSignedAt ?? null,
-    };
-  }
-
-  get supervisorSignatureData(): SignatureData {
-    return {
-      signature: this.SARData?.supervisorSignature ?? null,
-      title: this.SARData?.supervisorTitle ?? null,
-      lastSignedAt: this.SARData?.supervisorLastSignedAt ?? null,
-    };
-  }
-
   async updateReportType(
     reportType: SARReportType,
     isVictimImpactOnly: boolean | null,
@@ -627,65 +572,6 @@ export class SARDetailsPresenter implements Hydratable {
   /** Cancel revisiting the report type selection, keeping the saved value. */
   cancelReportTypeChange(): void {
     this.isChangingReportType = false;
-  }
-
-  async signOfficer(signature: string, title: string): Promise<void> {
-    await this.sign("Officer", signature, title);
-  }
-
-  async signSupervisor(signature: string, title: string): Promise<void> {
-    await this.sign("Supervisor", signature, title);
-  }
-
-  // Shows the signature right away, then replaces its time with the one the
-  // server saved. Puts back the previous signature if the save fails.
-  private async sign(
-    role: SignatureRole,
-    signature: string,
-    title: string,
-  ): Promise<void> {
-    const sarData = this.SARData;
-    if (!sarData || this.isLocked) return;
-
-    const previousSignature =
-      role === "Officer"
-        ? this.officerSignatureData
-        : this.supervisorSignatureData;
-    runInAction(() =>
-      setSignature(sarData, role, {
-        signature,
-        title,
-        lastSignedAt: new Date(),
-      }),
-    );
-
-    try {
-      const saved = await this.saveUnlessLocked(sarData.id, async () => {
-        const { signedAt } = await this.sentencingStore.apiClient.signSAR({
-          id: sarData.id,
-          role,
-          signature,
-          title,
-        });
-        runInAction(() =>
-          setSignature(sarData, role, {
-            signature,
-            title,
-            lastSignedAt: signedAt,
-          }),
-        );
-      });
-      if (!saved) return;
-      this.sentencingStore.analyticsStore.trackSARSignatureAdded({
-        viewedBy: this.sentencingStore.staffStore.staffInfo?.pseudonymizedId,
-        caseId: sarData.id,
-        investigationExternalId: sarData.externalId,
-        signatureRole: role,
-      });
-    } catch (e) {
-      runInAction(() => setSignature(sarData, role, previousSignature));
-      throw e;
-    }
   }
 
   /** Get client attributes for Case Information section */

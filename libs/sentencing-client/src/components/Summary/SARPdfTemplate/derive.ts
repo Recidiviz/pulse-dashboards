@@ -353,14 +353,14 @@ export const isSignatureComplete = (
 ): data is { signature: string; title: string; lastSignedAt: Date } =>
   !!data.signature && !!data.title && !!data.lastSignedAt;
 
-/** Officer signature projection; mirrors `presenter.officerSignatureData`. */
+/** Officer signature projection; mirrors `presenter.signatures.officerSignatureData`. */
 export const officerSignatureData = (sar: SAR): SignatureData => ({
   signature: sar.officerSignature ?? null,
   title: sar.officerTitle ?? null,
   lastSignedAt: sar.officerLastSignedAt ?? null,
 });
 
-/** Supervisor signature projection; mirrors `presenter.supervisorSignatureData`. */
+/** Supervisor signature projection; mirrors `presenter.signatures.supervisorSignatureData`. */
 export const supervisorSignatureData = (sar: SAR): SignatureData => ({
   signature: sar.supervisorSignature ?? null,
   title: sar.supervisorTitle ?? null,
