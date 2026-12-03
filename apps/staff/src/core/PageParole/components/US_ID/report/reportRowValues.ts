@@ -33,6 +33,17 @@ export function rowValues<Fields>(
   return values;
 }
 
+/** Returns Atlas's current values for a resolved row from Atlas. */
+export function atlasRowValues<Fields>(
+  row: ResolvedRow<Fields>,
+): ReportRowValues<Fields> {
+  const values = {} as ReportRowValues<Fields>;
+  (Object.keys(row.fields) as Array<keyof Fields>).forEach((name) => {
+    values[name] = row.fields[name].atlasValue;
+  });
+  return values;
+}
+
 /**
  * Returns a new row the PHI just saved, resolved the way resolveSection
  * resolves a row the PHI added: each saved field comes from the PHI, and

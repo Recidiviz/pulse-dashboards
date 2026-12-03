@@ -65,7 +65,7 @@ function atlasHearingType(
  *
  * @param hearing - The hearing to name, with its date as YYYY-MM-DD.
  */
-function hearingLabel(
+export function hearingLabel(
   hearing: Pick<
     ParoleHearingHistoryEntry,
     "hearingDate" | "hearingType" | "hearingDecision"

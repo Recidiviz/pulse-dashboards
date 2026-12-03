@@ -554,4 +554,45 @@ describe("UsIdParoleCaseProfile with the PHI report", () => {
       ),
     );
   });
+
+  it("saves a hearing's corrected outcome to its row, with its label", async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <UsIdParoleCaseProfile
+          caseDetail={{
+            ...CASE,
+            recordId: "us_id_000001",
+            hearingDate: "2026-12-01",
+            hearingHistory: [
+              { ...CASE.hearingHistory[0], externalId: "930101" },
+            ],
+          }}
+          config={US_ID_CONFIG.paroleConfig}
+        />
+      </MemoryRouter>,
+    );
+
+    await user.click(
+      await screen.findByRole("button", { name: "Edit Hearing" }),
+    );
+    const dialog = screen.getByRole("dialog", { name: "Edit Hearing" });
+    const outcome = within(dialog).getByRole("textbox", { name: "Outcome" });
+    await user.clear(outcome);
+    await user.type(outcome, "Granted, to release on the tentative date");
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(setParoleBoardReportRowValues).toHaveBeenCalledWith(
+        { recordId: "us_id_000001", reportId: "new_report" },
+        "hearingHistory",
+        {
+          id: "930101",
+          source: "ATLAS",
+          atlasLabel: "1/2018, Regular Hearing, Parole granted",
+        },
+        { outcome: "Granted, to release on the tentative date" },
+      ),
+    );
+  });
 });

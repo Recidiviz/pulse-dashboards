@@ -59,12 +59,23 @@ function renderList({
   rows = pastActionRows,
   columns = pastActionColumns,
   addIn,
+  reverts = false,
 }: {
   mode?: ParoleBoardReportMode;
   rows?: ReadonlyArray<ResolvedRow<PastActionFields>>;
   columns?: ReadonlyArray<ReportRowColumn<PastActionFields>>;
   addIn?: "MODAL" | "INLINE";
+  // Whether the list gets onRevert, as a section with rows from Atlas does.
+  reverts?: boolean;
 } = {}) {
+  const onRevert =
+    vi.fn<
+      (
+        row: ResolvedRow<PastActionFields>,
+        field: keyof PastActionFields,
+      ) => Promise<void>
+    >();
+  onRevert.mockResolvedValue(undefined);
   const onSave =
     vi.fn<
       (
@@ -88,6 +99,7 @@ function renderList({
       emptyState="No past actions"
       onSave={onSave}
       onRemove={onRemove}
+      onRevert={reverts ? onRevert : undefined}
       addIn={addIn}
     />
   );
@@ -95,8 +107,58 @@ function renderList({
   // Stands in for the report listener sending the section's rows again.
   const sendRows = (next: ReadonlyArray<ResolvedRow<PastActionFields>>) =>
     rerender(list(next));
-  return { onSave, onRemove, sendRows };
+  return { onSave, onRemove, onRevert, sendRows };
 }
+
+const EDITED_AT = new Date("2026-11-02T15:00:00Z");
+
+// A row from Atlas whose notes the PHI corrected, and a row that has since
+// dropped out of Atlas, keeping only the PHI's notes.
+const CORRECTED_ATLAS_ROW: ResolvedRow<PastActionFields> = {
+  id: "930102",
+  status: "IN_ATLAS",
+  label: "Nov 2019, Parole hearing",
+  fields: {
+    date: {
+      value: "2019-11",
+      source: "ATLAS",
+      atlasValue: "2019-11",
+      editedBy: null,
+      editedAt: null,
+    },
+    notes: {
+      value: "Denied, passed to the full term release date",
+      source: "PHI",
+      atlasValue: "Deny Parole & Pass to FTRD",
+      editedBy: "phi@us_id.gov",
+      editedAt: EDITED_AT,
+    },
+  },
+};
+const LEFT_ATLAS_ROW: ResolvedRow<PastActionFields> = {
+  id: "930099",
+  status: "NO_LONGER_IN_ATLAS",
+  label: "Jun 2016, Parole hearing",
+  fields: {
+    date: {
+      value: null,
+      source: "ATLAS",
+      atlasValue: null,
+      editedBy: null,
+      editedAt: null,
+    },
+    notes: {
+      value: "Parole denied",
+      source: "PHI",
+      atlasValue: null,
+      editedBy: "phi@us_id.gov",
+      editedAt: EDITED_AT,
+    },
+  },
+};
+
+const editedMarkers = () =>
+  screen.queryAllByRole("button", { name: /^Edited\./ });
 
 // Returns the rows with one row's date changed, as another tab's edit would
 // arrive from the report listener.
@@ -589,6 +651,107 @@ describe("ReportRowList", () => {
       );
       expect(
         screen.queryByText("Sentenced, entered custody"),
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  describe("rows from Atlas", () => {
+    it("marks a value the PHI changed on a row still in Atlas, saying who changed it and what Atlas shows", () => {
+      renderList({
+        reverts: true,
+        rows: [CORRECTED_ATLAS_ROW, ...pastActionRows],
+      });
+
+      // The rows the PHI added have no Atlas values to mark.
+      expect(editedMarkers()).toHaveLength(1);
+      expect(editedMarkers()[0]).toHaveAccessibleName(
+        "Edited. Changed by phi@us_id.gov on November 2, 2026. Atlas shows Deny Parole & Pass to FTRD.",
+      );
+    });
+
+    it("reverts the value to Atlas's", () => {
+      const { onRevert } = renderList({
+        reverts: true,
+        rows: [CORRECTED_ATLAS_ROW],
+      });
+
+      fireEvent.click(screen.getByRole("button", { name: "Revert to Atlas" }));
+
+      expect(onRevert).toHaveBeenCalledWith(CORRECTED_ATLAS_ROW, "notes");
+    });
+
+    it("says so when reverting fails", async () => {
+      const { onRevert } = renderList({
+        reverts: true,
+        rows: [CORRECTED_ATLAS_ROW],
+      });
+      onRevert.mockRejectedValue(new Error("offline"));
+
+      fireEvent.click(screen.getByRole("button", { name: "Revert to Atlas" }));
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Couldn't save.",
+      );
+    });
+
+    it("words Atlas's value with the column's describeAtlas", () => {
+      renderList({
+        reverts: true,
+        rows: [CORRECTED_ATLAS_ROW],
+        columns: pastActionColumns.map((column) => ({
+          ...column,
+          describeAtlas: ({ notes }) => `"${notes}"`,
+        })),
+      });
+
+      expect(editedMarkers()[0]).toHaveAccessibleName(
+        expect.stringContaining('Atlas shows "Deny Parole & Pass to FTRD".'),
+      );
+    });
+
+    it("marks nothing without onRevert", () => {
+      renderList({ rows: [CORRECTED_ATLAS_ROW] });
+      expect(editedMarkers()).toHaveLength(0);
+    });
+
+    it("marks nothing in read mode", () => {
+      renderList({ mode: "READ", reverts: true, rows: [CORRECTED_ATLAS_ROW] });
+      expect(editedMarkers()).toHaveLength(0);
+    });
+
+    it("shows a row no longer in Atlas with its saved label and a note, and removes it from the note", () => {
+      const { onRemove } = renderList({
+        reverts: true,
+        rows: [CORRECTED_ATLAS_ROW, LEFT_ATLAS_ROW],
+      });
+
+      expect(screen.getByText("Jun 2016, Parole hearing")).toBeInTheDocument();
+      expect(
+        screen.getByText("No longer in Atlas. Your entries are saved."),
+      ).toBeInTheDocument();
+      // The note's Remove takes the place of the row's remove button, and
+      // the PHI's notes on it aren't marked as an edit.
+      expect(
+        screen.getAllByRole("button", { name: "Remove Past Action" }),
+      ).toHaveLength(1);
+      expect(
+        screen.getAllByRole("button", { name: "Edit Past Action" }),
+      ).toHaveLength(2);
+      expect(editedMarkers()).toHaveLength(1);
+
+      fireEvent.click(
+        screen.getByRole("button", { name: "Remove Jun 2016, Parole hearing" }),
+      );
+
+      expect(onRemove).toHaveBeenCalledWith(LEFT_ATLAS_ROW);
+    });
+
+    it("shows a row no longer in Atlas as plain values in read mode", () => {
+      renderList({ mode: "READ", rows: [LEFT_ATLAS_ROW] });
+
+      expect(screen.getAllByRole("row").slice(1)).toHaveLength(1);
+      expect(
+        screen.queryByText("No longer in Atlas. Your entries are saved."),
       ).not.toBeInTheDocument();
     });
   });

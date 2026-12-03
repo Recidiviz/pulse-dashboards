@@ -18,9 +18,12 @@
 import {
   HearingHistoryInput,
   PAROLE_UNKNOWN_TEXT,
+  paroleBoardReportSchema,
+  paroleCasesFixtureByState,
   ParoleHearingHistoryEntry,
 } from "~datatypes";
 
+import { paroleBoardReportsFixture } from "../../../../tools/fixtures/paroleBoardReports";
 import { resolveHearingHistory } from "../hearingHistory";
 
 // The schema's own types, so a schema change that no longer fits the config
@@ -300,5 +303,36 @@ describe("resolveHearingHistory", () => {
         [GRANTED],
       ),
     ).toEqual(["930101"]);
+  });
+});
+
+describe("the offline report fixture", () => {
+  // The fixture's rows key on the offline case's synthetic hearing IDs, so
+  // the two fixtures have to stay in step.
+  it("resolves to the added hearing, three from Atlas with one corrected, and one that left Atlas, without the removed one", () => {
+    const report = paroleBoardReportSchema.parse(
+      paroleBoardReportsFixture.report,
+    );
+    const { hearingHistory } =
+      paroleCasesFixtureByState.US_ID[report.pseudonymizedId];
+
+    const section = resolveHearingHistory(
+      hearingHistory ?? [],
+      report.sections.hearingHistory,
+    );
+
+    expect(
+      section.rows.map(({ id, status, fields }) => [
+        id,
+        status,
+        fields.outcome.source,
+      ]),
+    ).toEqual([
+      ["phi_1793800120000_c9d0e1f2", "ADDED_BY_PHI", "PHI"],
+      ["930001", "IN_ATLAS", "ATLAS"],
+      ["930003", "IN_ATLAS", "PHI"],
+      ["930004", "IN_ATLAS", "ATLAS"],
+      ["930099", "NO_LONGER_IN_ATLAS", "PHI"],
+    ]);
   });
 });

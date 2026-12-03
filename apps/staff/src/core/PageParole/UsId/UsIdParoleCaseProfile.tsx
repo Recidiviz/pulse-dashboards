@@ -39,6 +39,7 @@ import {
 import { resolveCommunityReentryPlan } from "../../../ParoleStore/report/communityReentryPlan";
 import { resolveCriminalHistory } from "../../../ParoleStore/report/criminalHistory";
 import { resolveDescriptionOfCrimes } from "../../../ParoleStore/report/descriptionOfCrimes";
+import { resolveHearingHistory } from "../../../ParoleStore/report/hearingHistory";
 import { resolveOffenseInformation } from "../../../ParoleStore/report/offenseInformation";
 import { resolvePastActions } from "../../../ParoleStore/report/pastActions";
 import { resolvePersonalHistory } from "../../../ParoleStore/report/personalHistory";
@@ -308,6 +309,24 @@ const UsIdParoleCaseProfileContents = observer(
         <SectionAnchor id={PAROLE_SECTION_IDS.hearingHistory}>
           <UsIdHearingHistorySection
             hearingHistory={caseDetail.hearingHistory ?? []}
+            report={
+              mode && {
+                mode,
+                section: resolveHearingHistory(
+                  caseDetail.hearingHistory ?? [],
+                  presenter.report?.sections.hearingHistory,
+                ),
+                onSave: (row, changes) =>
+                  presenter.setRowValues(
+                    "hearingHistory",
+                    reportRowFor(row),
+                    changes,
+                  ),
+                onRevert: (row, field) =>
+                  presenter.revertRowValue("hearingHistory", row.id, field),
+                onRemove: (row) => presenter.removeRow("hearingHistory", row),
+              }
+            }
           />
         </SectionAnchor>
 

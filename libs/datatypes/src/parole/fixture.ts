@@ -569,6 +569,44 @@ function buildRiskAndNeedsFactors(index: number): Array<ParoleRiskNeedFactor> {
   });
 }
 
+/**
+ * Builds Anderson's held hearings, oldest first, with synthetic Atlas hearing
+ * IDs. The offline PHI report corrects, removes, and keys input on them, so
+ * the case has more hearings than the one to three other cases get.
+ *
+ * @param today - The date the fixture is generated relative to.
+ */
+function buildAndersonHearingHistory(
+  today: Date,
+): Array<ParoleHearingHistoryEntry> {
+  return [
+    {
+      externalId: "930001",
+      hearingDate: iso(subDays(today, 2400)),
+      hearingType: "Regular Hearing",
+      hearingDecision: "Parole denied",
+    },
+    {
+      externalId: "930002",
+      hearingDate: iso(subDays(today, 1500)),
+      hearingType: "Executive Decision",
+      hearingDecision: "Schedule Hearing",
+    },
+    {
+      externalId: "930003",
+      hearingDate: iso(subDays(today, 900)),
+      hearingType: "Regular Hearing",
+      hearingDecision: "Parole granted",
+    },
+    {
+      externalId: "930004",
+      hearingDate: iso(subDays(today, 150)),
+      hearingType: "Revocation Hearing",
+      hearingDecision: "Parole revoked",
+    },
+  ];
+}
+
 function buildAndersonCaseProfile(
   hearingDate: string,
   stateCode: ParoleFixtureStateCode,
@@ -1045,6 +1083,9 @@ function buildAndersonCaseProfile(
       victimInvolved: true,
       victimAttendingHearing: true,
     },
+    // Colorado's backend does not show the section.
+    hearingHistory:
+      stateCode === "US_ID" ? buildAndersonHearingHistory(today) : undefined,
   });
 }
 

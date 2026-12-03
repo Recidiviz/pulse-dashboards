@@ -56,6 +56,11 @@ export type ReportRowColumn<Fields> = {
     values: ReportRowValues<Fields>,
     row: ResolvedRow<Fields>,
   ) => ReactNode;
+  // Words Atlas's current values for the Edited marker's tooltip, such as
+  // "1/2018" or "no date", in a list with rows from Atlas. It gets each
+  // field's Atlas value. Without it, the tooltip shows the text of the first
+  // edited field's Atlas value.
+  describeAtlas?: (atlasValues: ReportRowValues<Fields>) => string;
   // Renders the column's inputs, on a new row and in a modal.
   input: (props: ReportRowInputProps<Fields>) => ReactNode;
 };

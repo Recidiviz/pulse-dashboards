@@ -24,9 +24,14 @@ import { Icon, palette } from "~design-system";
 
 import { ParoleBoardReportMode } from "../../../../../ParoleStore/presenters/ParoleBoardReportPresenter";
 import { newPhiRowId } from "../../../../../ParoleStore/report/newPhiRowId";
-import { ResolvedRow } from "../../../../../ParoleStore/report/resolveSection";
+import {
+  ResolvedField,
+  ResolvedRow,
+} from "../../../../../ParoleStore/report/resolveSection";
 import { EmptyState } from "../../shared";
-import { MISSING_VALUE_TEXT } from "./constants";
+import { AUTOSAVE_FAILED_MESSAGE, MISSING_VALUE_TEXT } from "./constants";
+import { NoLongerInAtlasNote } from "./NoLongerInAtlasNote";
+import { editedDescription, ReportEditedMarker } from "./ReportEditedMarker";
 import {
   ReportAddButton,
   ReportCompactButton,
@@ -36,6 +41,7 @@ import {
 import { ReportRowColumn } from "./reportRowColumn";
 import { ReportRowModal, SAVE_FAILED_MESSAGE } from "./ReportRowModal";
 import {
+  atlasRowValues,
   blankRowValues,
   newRowChanges,
   ReportRowValues,
@@ -114,6 +120,83 @@ const ErrorText = styled.div`
   white-space: normal;
 `;
 
+// Stacks a value above its Edited marker.
+const CellStack = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: ${rem(spacing.xs)};
+`;
+
+// A row no longer in Atlas has its note directly below it, so the two read
+// as one row.
+const BodyRow = styled.tr<{ $aboveNote: boolean }>`
+  & > td {
+    ${({ $aboveNote }) => ($aboveNote ? "border-bottom: none;" : "")}
+  }
+`;
+
+const NoteCell = styled(Cell)`
+  padding-top: 0;
+  white-space: normal;
+`;
+
+const NoteLabel = styled.div`
+  color: ${palette.slate70};
+  margin-bottom: ${rem(spacing.xs)};
+`;
+
+/**
+ * The Edited marker under a value the PHI changed on a row from Atlas, with a
+ * message if reverting fails. The marker leaves once the report listener
+ * sends the reverted row.
+ *
+ * @param field - The resolved field the PHI changed, for who changed it and
+ *   when.
+ * @param atlasText - Atlas's current value as the tooltip words it.
+ * @param onRevert - Reverts the value to Atlas's.
+ */
+function RowEditedMarker({
+  field,
+  atlasText,
+  onRevert,
+}: {
+  field: Pick<ResolvedField<unknown>, "editedBy" | "editedAt">;
+  atlasText: string;
+  onRevert: () => Promise<unknown>;
+}) {
+  const [revertFailed, setRevertFailed] = useState(false);
+  const revert = () => {
+    setRevertFailed(false);
+    onRevert().catch(() => setRevertFailed(true));
+  };
+  return (
+    <>
+      <ReportEditedMarker
+        description={editedDescription(field, atlasText)}
+        onRevert={revert}
+      />
+      {revertFailed && (
+        <ErrorText role="alert">{AUTOSAVE_FAILED_MESSAGE}</ErrorText>
+      )}
+    </>
+  );
+}
+
+/**
+ * Returns a column's Atlas values as the Edited tooltip words them, using the
+ * column's describeAtlas if it has one.
+ */
+function atlasText<Fields>(
+  column: ReportRowColumn<Fields>,
+  row: ResolvedRow<Fields>,
+  editedField: keyof Fields,
+): string {
+  if (column.describeAtlas) return column.describeAtlas(atlasRowValues(row));
+  const value = row.fields[editedField].atlasValue;
+  return value === null ? "no value" : String(value);
+}
+
 type NewRow<Fields> = {
   id: string;
   values: ReportRowValues<Fields>;
@@ -136,9 +219,14 @@ type NewRow<Fields> = {
  *   remove button. Remove calls onRemove right away and shows an undo toast
  *   whose Undo button calls the undo onRemove returned. The row leaves the
  *   list once the report listener drops it.
+ * - For a section with rows from Atlas, such as Hearing History, a value the
+ *   PHI changed on a row still in Atlas carries the Edited marker, whose
+ *   Revert to Atlas calls onRevert. A row no longer in Atlas shows its saved
+ *   label under it, with a note that the PHI's entries are saved and a Remove
+ *   button in place of its remove button.
  *
  * In read mode, for the review page and commissioners, it shows the same
- * rows as plain text with no buttons.
+ * rows as plain text with no buttons, markers, or notes.
  *
  * @param mode - EDIT or READ. The report presenter picks it.
  * @param rows - The section's resolved rows, in the order to show them.
@@ -150,6 +238,9 @@ type NewRow<Fields> = {
  *   creates it, under a new PHI row id. A null value clears the field.
  * @param onRemove - Starts removing the row and returns the write and its
  *   undo, as ParoleBoardReportPresenter.removeRow does.
+ * @param onRevert - Deletes the PHI's value for one field of a row from
+ *   Atlas, so Atlas's shows again. Without it, nothing carries the Edited
+ *   marker, as in a section where the PHI adds every row.
  * @param addLabel - The Add button's text.
  * @param addIn - Where Add opens the new row: MODAL, the default, or INLINE
  *   in the table.
@@ -162,6 +253,7 @@ export function ReportRowList<Fields>({
   emptyState,
   onSave,
   onRemove,
+  onRevert,
   addLabel = "Add",
   addIn = "MODAL",
 }: {
@@ -175,6 +267,7 @@ export function ReportRowList<Fields>({
     changes: Partial<ReportRowValues<Fields>>,
   ) => Promise<void>;
   onRemove: (row: ResolvedRow<Fields>) => Removal;
+  onRevert?: (row: ResolvedRow<Fields>, field: keyof Fields) => Promise<void>;
   addLabel?: string;
   addIn?: "MODAL" | "INLINE";
 }) {
@@ -271,11 +364,36 @@ export function ReportRowList<Fields>({
 
   const cells = (row: ResolvedRow<Fields>) => {
     const values = rowValues(row);
-    return columns.map((column) => (
-      <Cell key={column.header} $secondary={column.secondary}>
-        {column.display(values, row) ?? MISSING_VALUE_TEXT}
-      </Cell>
-    ));
+    return columns.map((column) => {
+      const shown = column.display(values, row) ?? MISSING_VALUE_TEXT;
+      const editedFields =
+        editable && onRevert && row.status === "IN_ATLAS"
+          ? column.fields.filter((name) => row.fields[name].source === "PHI")
+          : [];
+      if (!onRevert || editedFields.length === 0) {
+        return (
+          <Cell key={column.header} $secondary={column.secondary}>
+            {shown}
+          </Cell>
+        );
+      }
+      const [firstEdited] = editedFields;
+      const revertField = onRevert;
+      return (
+        <Cell key={column.header} $secondary={column.secondary}>
+          <CellStack>
+            {shown}
+            <RowEditedMarker
+              field={row.fields[firstEdited]}
+              atlasText={atlasText(column, row, firstEdited)}
+              onRevert={() =>
+                Promise.all(editedFields.map((name) => revertField(row, name)))
+              }
+            />
+          </CellStack>
+        </Cell>
+      );
+    });
   };
 
   const isEmpty =
@@ -304,27 +422,48 @@ export function ReportRowList<Fields>({
             </tr>
           </thead>
           <tbody>
-            {visibleRows.map((row) => (
-              <tr key={row.id}>
-                {cells(row)}
-                {editable && (
-                  <ActionsCell>
-                    <Actions>
-                      <ReportIconButton
-                        aria-label={`Edit ${itemName}`}
-                        onClick={() => setEditingRowId(row.id)}
-                      >
-                        <Icon kind="Edit" size={12} color="currentColor" />
-                      </ReportIconButton>
-                      <ReportRemoveRowButton
-                        label={`Remove ${itemName}`}
-                        onClick={() => remove(row.id, () => onRemove(row))}
-                      />
-                    </Actions>
-                  </ActionsCell>
-                )}
-              </tr>
-            ))}
+            {visibleRows.map((row) => {
+              const noLongerInAtlas =
+                editable && row.status === "NO_LONGER_IN_ATLAS";
+              return (
+                <Fragment key={row.id}>
+                  <BodyRow $aboveNote={noLongerInAtlas}>
+                    {cells(row)}
+                    {editable && (
+                      <ActionsCell>
+                        <Actions>
+                          <ReportIconButton
+                            aria-label={`Edit ${itemName}`}
+                            onClick={() => setEditingRowId(row.id)}
+                          >
+                            <Icon kind="Edit" size={12} color="currentColor" />
+                          </ReportIconButton>
+                          {!noLongerInAtlas && (
+                            <ReportRemoveRowButton
+                              label={`Remove ${itemName}`}
+                              onClick={() =>
+                                remove(row.id, () => onRemove(row))
+                              }
+                            />
+                          )}
+                        </Actions>
+                      </ActionsCell>
+                    )}
+                  </BodyRow>
+                  {noLongerInAtlas && (
+                    <tr>
+                      <NoteCell colSpan={columns.length + 1}>
+                        {row.label && <NoteLabel>{row.label}</NoteLabel>}
+                        <NoLongerInAtlasNote
+                          label={row.label ?? itemName}
+                          onRemove={() => remove(row.id, () => onRemove(row))}
+                        />
+                      </NoteCell>
+                    </tr>
+                  )}
+                </Fragment>
+              );
+            })}
             {unsentSavedRows.map((row) => (
               <tr key={row.id}>
                 {cells(row)}

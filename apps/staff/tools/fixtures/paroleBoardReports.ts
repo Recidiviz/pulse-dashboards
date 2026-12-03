@@ -27,6 +27,7 @@ import {
   IdentifiedCaseNote,
   identifiedCaseNotes,
 } from "../../src/ParoleStore/report/caseNotes";
+import { hearingLabel } from "../../src/ParoleStore/report/hearingHistory";
 import { programLabel } from "../../src/ParoleStore/report/programming";
 
 // The first US_ID resident on the Parole docket fixture, so the report is for
@@ -53,6 +54,20 @@ const correctedSentencingDate = atlasSentencingDate
 const caseNotes = identifiedCaseNotes(
   paroleCasesFixtureByState.US_ID[hearing.pseudonymizedId].caseNotes,
 );
+
+// The resident's held hearings in the offline case fixture, which the
+// report's Hearing History rows key on.
+const hearings =
+  paroleCasesFixtureByState.US_ID[hearing.pseudonymizedId].hearingHistory ?? [];
+
+/** Returns a hearing's label as the PHI's first edit to it saves it. */
+function savedHearingLabel(externalId: string): string {
+  const atlasHearing = hearings.find(
+    (entry) => entry.externalId === externalId,
+  );
+  if (!atlasHearing) throw new Error(`No hearing ${externalId} in the fixture`);
+  return hearingLabel(atlasHearing);
+}
 
 /** Returns a case note's row as tagging it saves the row. */
 function taggedNote(
@@ -538,6 +553,64 @@ export const paroleBoardReportsFixture = {
               },
               ageOfFirstUse: {
                 value: 19,
+                updatedBy: PHI_EMAIL,
+                updatedAt: EDITED_AT,
+              },
+            },
+          },
+        },
+      },
+      hearingHistory: {
+        rows: {
+          // Atlas's outcome, which the PHI reworded.
+          "930003": {
+            source: "ATLAS",
+            atlasLabel: savedHearingLabel("930003"),
+            fields: {
+              outcome: {
+                value:
+                  "Parole granted, to release on the tentative parole date",
+                updatedBy: PHI_EMAIL,
+                updatedAt: EDITED_AT,
+              },
+            },
+          },
+          // A Board decision that only scheduled a hearing, which the PHI
+          // took off the report.
+          "930002": {
+            source: "ATLAS",
+            atlasLabel: savedHearingLabel("930002"),
+            removed: { by: PHI_EMAIL, at: EDITED_AT },
+          },
+          // A hearing that has since dropped out of Atlas, which stays on the
+          // report under its saved label because the PHI corrected it.
+          "930099": {
+            source: "ATLAS",
+            atlasLabel: "6/2016, Regular Hearing, Parole denied",
+            fields: {
+              outcome: {
+                value: "Parole denied, passed to the full term release date",
+                updatedBy: PHI_EMAIL,
+                updatedAt: EDITED_AT,
+              },
+            },
+          },
+          // A hearing Atlas doesn't list, which the PHI added.
+          phi_1793800120000_c9d0e1f2: {
+            source: "PHI",
+            fields: {
+              date: {
+                value: "2017-08",
+                updatedBy: PHI_EMAIL,
+                updatedAt: EDITED_AT,
+              },
+              hearingType: {
+                value: "Self-Initiated Parole Reconsideration",
+                updatedBy: PHI_EMAIL,
+                updatedAt: EDITED_AT,
+              },
+              outcome: {
+                value: "Denied",
                 updatedBy: PHI_EMAIL,
                 updatedAt: EDITED_AT,
               },
