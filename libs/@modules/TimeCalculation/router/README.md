@@ -47,6 +47,18 @@ Until a state's calculated dates are stored in its database, its source is
 run on `timeCalculationAccessProcedure` and open no database. Nevada's are in
 `src/us_nv/fixtures/residents.ts` and serve as `TimeCalculation.usNv`.
 
+`createGcsResidentSource` serves real residents before a state's database
+exists. It reads one JSON file from GCS, shaped like
+`{ "lastSyncedDate": "2026-11-29", "residents": [...] }` with each resident
+matching the state's detail schema, and then searches, sorts, and pages it as
+the in-memory source does. An engineer writes the file with the state's
+calculation script in recidiviz-data and uploads it by hand. A new upload goes
+live within a minute, since the source checks the object's generation at
+most once a minute. The source fails closed: if the object is missing, isn't
+JSON, fails the schema, or repeats a pseudonymized ID, every request errors
+until a good file is uploaded, and the errors name paths in the file but
+never its values.
+
 ## Tests
 
 ```bash
