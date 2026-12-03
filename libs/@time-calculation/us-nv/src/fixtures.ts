@@ -15,7 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import type { UsNvResidentSearchResponse } from "./types";
+import type { UsNvResidentDetail, UsNvResidentSearchResponse } from "./types";
 
 /** Synthetic Nevada residents for tests. Every value is invented. */
 export const searchResponseFixture: UsNvResidentSearchResponse = {
@@ -58,4 +58,136 @@ export const searchResponseFixture: UsNvResidentSearchResponse = {
   page: 1,
   pageSize: 10,
   lastSyncedDate: "2026-10-06",
+};
+
+export const residentDetailFixture: UsNvResidentDetail = {
+  pseudonymizedId: "fx-nv-001",
+  fullName: { givenNames: "Janice", surname: "Smith" },
+  ndocId: "12345",
+  bookingNumber: "2403120417",
+  imprisonmentStatus: "NEW_COMMIT",
+  custodyLevel: "MINIMUM",
+  facilityName: "Nevada Northern Correctional Center",
+  safekeepingAgency: null,
+  isServingUnderSb413: false,
+  calculationStatus: "CALCULATED",
+  calculationErrors: [],
+  preSb413Dates: {
+    bottomParoleEligibilityDate: {
+      date: "2026-02-21",
+      isNotApplicable: false,
+      derivation: null,
+    },
+    paroleEligibilityDate: {
+      date: "2027-07-02",
+      isNotApplicable: false,
+      derivation: null,
+    },
+    mandatoryParoleReleaseDate: {
+      date: "2035-07-16",
+      isNotApplicable: false,
+      derivation: null,
+    },
+    maxDischargeDate: {
+      date: "2036-07-16",
+      isNotApplicable: false,
+      derivation: null,
+    },
+  },
+  sb413Dates: {
+    bottomParoleEligibilityDate: {
+      date: "2026-02-21",
+      isNotApplicable: false,
+      derivation: null,
+    },
+    paroleEligibilityDate: {
+      date: "2029-07-16",
+      isNotApplicable: false,
+      derivation: {
+        label: "parole_eligibility_date",
+        value: "2029-07-16",
+        formula: "earliest_start_date + controlling_min_days",
+        rule: "sb_413_ped",
+        derivedFrom: [
+          {
+            label: "earliest_start_date",
+            value: "2024-03-12",
+            formula: null,
+            rule: null,
+            derivedFrom: [],
+          },
+        ],
+      },
+    },
+    mandatoryParoleReleaseDate: {
+      date: "2036-07-26",
+      isNotApplicable: false,
+      derivation: null,
+    },
+    maxDischargeDate: {
+      date: "2037-07-26",
+      isNotApplicable: false,
+      derivation: null,
+    },
+  },
+  sentences: [
+    {
+      sequenceNumber: 1,
+      offenseDescription: "Burglary",
+      offenseCode: "50402",
+      statute: "NRS 205.060",
+      caseNumber: "C-23-381044-1",
+      minTerm: { years: 4, months: 0, days: 0 },
+      maxTerm: { years: 10, months: 0, days: 0 },
+      beginDate: "2024-03-12",
+      jailCreditDays: 210,
+      consecutiveToSequenceNumbers: [],
+      isMinTermEligible: true,
+      status: "ACTIVE",
+      isControllingPed: false,
+      isControllingPexd: false,
+      enhancements: [],
+    },
+    {
+      sequenceNumber: 2,
+      offenseDescription: "Grand larceny",
+      offenseCode: "50461",
+      statute: "NRS 205.220",
+      caseNumber: "C-23-381044-1",
+      minTerm: { years: 2, months: 0, days: 0 },
+      maxTerm: { years: 5, months: 0, days: 0 },
+      beginDate: "2024-03-12",
+      jailCreditDays: 0,
+      consecutiveToSequenceNumbers: [1],
+      isMinTermEligible: true,
+      status: "ACTIVE",
+      isControllingPed: false,
+      isControllingPexd: false,
+      enhancements: [],
+    },
+    {
+      sequenceNumber: 3,
+      offenseDescription: "Possession of a controlled substance",
+      offenseCode: "51127",
+      statute: "NRS 453.336",
+      caseNumber: "C-22-366210-1",
+      minTerm: { years: 1, months: 6, days: 0 },
+      maxTerm: { years: 4, months: 0, days: 0 },
+      beginDate: "2024-03-12",
+      jailCreditDays: 210,
+      consecutiveToSequenceNumbers: [],
+      isMinTermEligible: true,
+      status: "DISCHARGED",
+      isControllingPed: false,
+      isControllingPexd: false,
+      enhancements: [],
+    },
+  ],
+  aggregates: [
+    {
+      sequenceNumbers: [1, 2],
+      isControllingPed: true,
+      isControllingPexd: true,
+    },
+  ],
 };

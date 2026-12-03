@@ -20,20 +20,18 @@ import { Route, Routes } from "react-router-dom";
 import { residentRelativePath } from "~@time-calculation/common";
 
 import { ResidentListPage } from "./ResidentListPage/ResidentListPage";
+import { ResidentPage } from "./ResidentPage/ResidentPage";
 
 /**
  * The Nevada Time Comp pages. The staff app mounts this at the feature's root
- * route when the tenant is US_NV; the resident list is the index. A row's link
- * opens a placeholder until the resident page is built.
+ * route when the tenant is US_NV; the resident list is the index and a
+ * resident's page sits beneath it.
  */
 export function UsNvTimeCalculationRoutes() {
   return (
     <Routes>
       <Route index element={<ResidentListPage />} />
-      <Route
-        path={residentRelativePath}
-        element={<p>This resident’s page isn’t available yet.</p>}
-      />
+      <Route path={residentRelativePath} element={<ResidentPage />} />
     </Routes>
   );
 }

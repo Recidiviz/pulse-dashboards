@@ -98,15 +98,6 @@ export const ViewSwitchButton = styled.button<{ $isActive: boolean }>`
   cursor: pointer;
 `;
 
-/** The "calculated as of" and "ACIS synced" dates beside the title. */
-export const AsOfPill = styled.span`
-  ${typography.Sans12}
-  padding: ${rem(2)} ${rem(10)};
-  border-radius: ${rem(999)};
-  background-color: ${palette.slate10};
-  color: ${palette.slate85};
-`;
-
 // The card clips so the cards view can run to its edges and keep its corners.
 export const Card = styled.div`
   display: flex;

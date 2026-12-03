@@ -22,4 +22,5 @@ export type * from "./ResidentList/types";
 export * from "./ResidentPage/caseProfileStyles";
 export * from "./ResidentPage/ResidentPageLayout";
 export * from "./ResidentPage/ResidentPresenter";
+export * from "./ResidentPage/SyncedLabel";
 export * from "./routing";
