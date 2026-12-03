@@ -40,8 +40,8 @@ components:
         cors_domains:
           - https://dashboard.recidiviz.org
 
-        # Refuse TLS < 1.2 handshakes at the Gateway frontend (GovRAMP AC-17(2))
-        min_tls_version: TLS_1_2
+        # Refuse TLS < 1.3 handshakes at the Gateway frontend (GovRAMP AC-17(2))
+        min_tls_version: TLS_1_3
 
         operator_chart_version: 0.4.2
         operator_image_digest: sha256:14028d1453f7450975afee28102e25e6a3c329b1a4c963f1337c4a077b24c6f3
@@ -85,7 +85,7 @@ components:
 
         # Mirror primary — the failover flip should come up with the same
         # TLS floor (GovRAMP AC-17(2)). No-op in standby (count = 0).
-        min_tls_version: TLS_1_2
+        min_tls_version: TLS_1_3
 
         operator_chart_version: 0.4.2
         operator_image_digest: sha256:14028d1453f7450975afee28102e25e6a3c329b1a4c963f1337c4a077b24c6f3
