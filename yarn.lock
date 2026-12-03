@@ -56765,7 +56765,7 @@ __metadata:
     wavesurfer.js: "npm:^7.10.1"
     word-wrap: "npm:^1.2.4"
     yaml: "npm:^2.8.3"
-    zod: "npm:^3.23.6"
+    zod: "npm:^3.25.76"
     zod_utilz: "npm:^0.8.3"
     zustand: "npm:^5.0.11"
     zx: "npm:^7.2.1"
@@ -65908,13 +65908,6 @@ __metadata:
   version: 4.6.7
   resolution: "zod@npm:4.6.7"
   checksum: 10c0/4ce2eb14034317b7254e347ca37b5ad591cf8333147030cf05b9b5d31692d45073f7f2747aa50cf8c6b29012194d2b22978cecc89969cf34a0d18e89d0ee7d7b
-  languageName: node
-  linkType: hard
-
-"zod@npm:^3.23.6":
-  version: 3.23.6
-  resolution: "zod@npm:3.23.6"
-  checksum: 10c0/9181606c656235cf6454c60ded6ec783226acafc0206844e9729b4d3c1c6ade411b195fa2590e882d3368c82580a44869567f7aebab005bf8d8476db6186d43f
   languageName: node
   linkType: hard
 
