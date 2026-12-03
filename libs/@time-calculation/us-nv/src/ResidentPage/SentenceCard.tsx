@@ -23,10 +23,12 @@ import { palette, spacing, typography } from "~design-system";
 import { pluralize } from "~utils";
 
 import { UsNvSentence as Sentence } from "../types";
+import { formatOrDash } from "../utils/formatting";
 import { EnhancementCard } from "./EnhancementCard";
 import {
   DetailColumns,
   formatOffenseCaption,
+  OffenseDetails,
   SentenceTerms,
   StatusBadge,
 } from "./SentenceDetails";
@@ -153,12 +155,14 @@ export function SentenceCard({
         <Sequence aria-hidden>{sentence.sequenceNumber}</Sequence>
         <Offense>
           <TitleRow>
-            <OffenseName>{sentence.offenseDescription}</OffenseName>
+            <OffenseName>
+              {formatOrDash(sentence.offenseDescription)}
+            </OffenseName>
             <StatusBadge status={sentence.status} />
           </TitleRow>
-          <Caption>{caption}</Caption>
+          {caption && <Caption>{caption}</Caption>}
         </Offense>
-        <CaseNumber>Case # {sentence.caseNumber}</CaseNumber>
+        <CaseNumber>Case # {formatOrDash(sentence.caseNumber)}</CaseNumber>
         <ToggleButton
           type="button"
           aria-expanded={isOpen}
@@ -172,6 +176,7 @@ export function SentenceCard({
         <Body>
           <DetailColumns>
             <SentenceTerms sentence={sentence} />
+            <OffenseDetails sentence={sentence} />
           </DetailColumns>
           {enhancements.map((enhancement) => (
             <EnhancementCard

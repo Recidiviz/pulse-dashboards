@@ -107,3 +107,11 @@ export function formatTerm({ years, months, days }: UsNvTerm): string {
   ].filter(Boolean);
   return parts.length ? parts.join(" ") : "0 days";
 }
+
+/**
+ * Returns value, or a dash when the sentence data has none, as the resident
+ * page shows a missing detail.
+ */
+export function formatOrDash(value: string | null): string {
+  return value ?? "—";
+}

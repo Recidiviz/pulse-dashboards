@@ -40,6 +40,9 @@ const enhancedSentences: UsNvSentence[] = [
     status: "ACTIVE",
     isControllingPed: true,
     isControllingPexd: true,
+    felonyCategory: "B",
+    offenseGroup: "Violent",
+    offenseDate: "2024-06-02",
     enhancements: [
       {
         sequenceNumber: 2,
@@ -127,7 +130,17 @@ describe("CurrentSentences", () => {
     ]);
     expect(
       termsOf(screen.getByRole("article", { name: "Sentence 2" })),
-    ).toEqual(["2 yrs", "5 yrs", "03/12/2024", "0 days", "Sentence 1", "MIN"]);
+    ).toEqual([
+      "2 yrs",
+      "5 yrs",
+      "03/12/2024",
+      "0 days",
+      "Sentence 1",
+      "MIN",
+      "C",
+      "Property",
+      "08/19/2023",
+    ]);
   });
 
   it("gathers an aggregate's sentences where its first sentence appears", () => {
@@ -181,6 +194,19 @@ describe("CurrentSentences", () => {
     );
 
     expect(screen.getByText("Sentences 3, 4")).toBeInTheDocument();
+  });
+
+  it("shows a dash for offense details the sentence data doesn't have", async () => {
+    render(<CurrentSentences sentences={sentences} aggregates={aggregates} />);
+
+    await click(
+      screen.getByRole("button", { name: "Show details for Sentence 3" }),
+    );
+
+    expect(
+      termsOf(screen.getByRole("article", { name: "Sentence 3" })).slice(-3),
+    ).toEqual(["—", "—", "—"]);
+    expect(screen.queryByText("Severity")).not.toBeInTheDocument();
   });
 
   it("badges each sentence with its status", () => {

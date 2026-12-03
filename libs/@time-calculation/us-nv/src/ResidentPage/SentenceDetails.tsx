@@ -27,7 +27,11 @@ import {
   UsNvSentence as Sentence,
   UsNvSentenceStatus as SentenceStatus,
 } from "../types";
-import { formatTerm, SENTENCE_STATUS_LABELS } from "../utils/formatting";
+import {
+  formatOrDash,
+  formatTerm,
+  SENTENCE_STATUS_LABELS,
+} from "../utils/formatting";
 
 const STATUS_COLORS: Record<
   SentenceStatus,
@@ -71,9 +75,17 @@ export function StatusBadge({ status }: { status: SentenceStatus }) {
   return <Badge $status={status}>{SENTENCE_STATUS_LABELS[status]}</Badge>;
 }
 
-/** Returns the line under a sentence's offense, such as "NOC 50402 · NRS 205.060". */
+/**
+ * Returns the line under a sentence's offense, such as "NOC 50402 · NRS
+ * 205.060", leaving out whichever the sentence data doesn't have.
+ */
 export function formatOffenseCaption(sentence: Sentence | Enhancement): string {
-  return [`NOC ${sentence.offenseCode}`, sentence.statute].join(" · ");
+  return [
+    sentence.offenseCode && `NOC ${sentence.offenseCode}`,
+    sentence.statute,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 /** Lays out a sentence's detail columns side by side. */
@@ -171,4 +183,19 @@ export function SentenceTerms({
     sentence.isMinTermEligible ? "MIN" : "MIN_NA",
   ]);
   return <DetailColumn title="Sentence terms" rows={rows} />;
+}
+
+/** What the offense was and when it happened. */
+export function OffenseDetails({ sentence }: { sentence: Sentence }) {
+  // The mocks' severity row is left out until severity is known to matter.
+  return (
+    <DetailColumn
+      title="Offense"
+      rows={[
+        ["Felony category", formatOrDash(sentence.felonyCategory)],
+        ["Offense group", formatOrDash(sentence.offenseGroup)],
+        ["Date of offense", formatIsoDate(sentence.offenseDate)],
+      ]}
+    />
+  );
 }

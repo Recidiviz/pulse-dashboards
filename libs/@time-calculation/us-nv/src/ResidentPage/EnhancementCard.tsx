@@ -21,6 +21,7 @@ import styled from "styled-components";
 import { palette, spacing, typography } from "~design-system";
 
 import { UsNvEnhancement as Enhancement } from "../types";
+import { formatOrDash } from "../utils/formatting";
 import {
   formatOffenseCaption,
   SentenceTerms,
@@ -106,7 +107,8 @@ export function EnhancementCard({
       <Card aria-label={`Enhancement ${enhancement.sequenceNumber}`}>
         <TitleRow>
           <Title>
-            {enhancement.sequenceNumber}. {enhancement.offenseDescription}
+            {enhancement.sequenceNumber}.{" "}
+            {formatOrDash(enhancement.offenseDescription)}
           </Title>
           <UppercaseLabel>Enhancement</UppercaseLabel>
         </TitleRow>

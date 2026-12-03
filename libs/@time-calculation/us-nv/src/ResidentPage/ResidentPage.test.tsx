@@ -102,6 +102,32 @@ describe("ResidentPage", () => {
     );
   });
 
+  it("shows a dash for each field the sentence data doesn't have", async () => {
+    const [sentence] = residentDetailFixture.sentences;
+    renderResident({
+      ...residentDetailFixture,
+      imprisonmentStatus: null,
+      custodyLevel: null,
+      facilityName: null,
+      sentences: [
+        {
+          ...sentence,
+          offenseDescription: null,
+          offenseCode: null,
+          statute: null,
+          caseNumber: null,
+          beginDate: null,
+          enhancements: [],
+        },
+      ],
+      aggregates: [],
+    });
+
+    await screen.findByRole("heading", { name: "Janice Smith" });
+    expect(screen.getByText("Case # —")).toBeInTheDocument();
+    expect(screen.queryByText(/^NOC /)).not.toBeInTheDocument();
+  });
+
   it("compares pre-SB 413 dates with SB 413 dates", async () => {
     renderResident(residentDetailFixture);
 

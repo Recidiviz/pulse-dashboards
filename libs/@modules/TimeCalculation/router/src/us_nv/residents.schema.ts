@@ -74,7 +74,8 @@ export const usNvResidentSummarySchema = z.object({
   fullName: fullNameSchema,
   ndocId: z.string(),
   bookingNumber: z.string(),
-  imprisonmentStatus: imprisonmentStatusSchema,
+  /** Null until NDOC's data says why each resident is held. */
+  imprisonmentStatus: imprisonmentStatusSchema.nullable(),
   calculationStatus: calculationStatusSchema,
   /** Null when the resident has no sentence data. */
   // TODO(NV-126): Set from each resident's regime election once elections are
@@ -141,14 +142,21 @@ const sentenceStatusSchema = z.enum([
 
 const baseSentenceSchema = z.object({
   sequenceNumber: z.number().int().positive(),
-  offenseDescription: z.string(),
-  /** The Nevada Offense Code, such as "50402". */
-  offenseCode: z.string(),
-  statute: z.string(),
-  caseNumber: z.string(),
+  /** Null while the offense's description isn't in the sentence data. */
+  offenseDescription: z.string().nullable(),
+  /**
+   * The Nevada Offense Code, such as "50402". Null when the sentence data has
+   * none, as for an aggregate, which has one per sentence it combines.
+   */
+  offenseCode: z.string().nullable(),
+  /** Null while statutes aren't in the sentence data. */
+  statute: z.string().nullable(),
+  /** Null while case numbers aren't in the sentence data. */
+  caseNumber: z.string().nullable(),
   minTerm: termSchema,
   maxTerm: termSchema,
-  beginDate: isoDateSchema,
+  /** Null when neither NDOC nor the calculator gives the sentence a start. */
+  beginDate: isoDateSchema.nullable(),
   jailCreditDays: z.number().int().nonnegative(),
   /**
    * The sentences this one is consecutive to: one sentence, or every sentence
@@ -171,6 +179,12 @@ const baseSentenceSchema = z.object({
 
 /** A sentence with the enhancements that add to it. */
 const sentenceSchema = baseSentenceSchema.extend({
+  /** Nevada's felony category, such as "B". Null while it isn't in the sentence data. */
+  felonyCategory: z.string().nullable(),
+  /** Null while offense groups aren't in the sentence data. */
+  offenseGroup: z.string().nullable(),
+  /** The date of the offense. Null when the sentence data has none. */
+  offenseDate: isoDateSchema.nullable(),
   enhancements: z.array(
     baseSentenceSchema.extend({ enhancements: z.array(z.never()) }),
   ),
@@ -200,9 +214,12 @@ export const usNvResidentDetailSchema = z.object({
   fullName: fullNameSchema,
   ndocId: z.string(),
   bookingNumber: z.string(),
-  imprisonmentStatus: imprisonmentStatusSchema,
-  custodyLevel: z.enum(["MINIMUM", "MEDIUM", "CLOSE", "MAXIMUM"]),
-  facilityName: z.string(),
+  /** Null until NDOC's data says why each resident is held. */
+  imprisonmentStatus: imprisonmentStatusSchema.nullable(),
+  /** Null until custody levels are in NDOC's data. */
+  custodyLevel: z.enum(["MINIMUM", "MEDIUM", "CLOSE", "MAXIMUM"]).nullable(),
+  /** Null until facilities are in NDOC's data. */
+  facilityName: z.string().nullable(),
   /** The agency a safekeeper is held for; null for everyone else. */
   safekeepingAgency: z.string().nullable(),
   /** Whether the resident already serves under SB 413, so pre-SB 413 dates don't apply. */

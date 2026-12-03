@@ -18,6 +18,7 @@
 import {
   describeDateDifference,
   formatListDate,
+  formatOrDash,
   formatShortMonthDate,
   formatTerm,
 } from "./formatting";
@@ -89,5 +90,14 @@ describe("formatTerm", () => {
     [{ years: 0, months: 0, days: 0 }, "0 days"],
   ])("prints %j as %s", (term, expected) => {
     expect(formatTerm(term)).toBe(expected);
+  });
+});
+
+describe("formatOrDash", () => {
+  it.each([
+    ["C-24-386641-1", "C-24-386641-1"],
+    [null, "—"],
+  ])("prints %j as %s", (value, expected) => {
+    expect(formatOrDash(value)).toBe(expected);
   });
 });
