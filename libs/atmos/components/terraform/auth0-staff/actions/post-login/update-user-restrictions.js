@@ -20,6 +20,8 @@ const Sentry = require("@sentry/node");
 const { Storage } = require("@google-cloud/storage");
 
 const {
+  classifyDenyReason,
+  DenyError,
   fetchUserRestrictions,
   getUserEmail,
   isIdahoThClient,
@@ -161,8 +163,9 @@ exports.onExecutePostLogin = async (event, api) => {
     const restrictions = await fetchUserRestrictions(userEmail);
 
     if (!restrictions.allowedApps.staff) {
-      throw new Error(
-        `Email ${userEmail} does not have access to the staff app.`,
+      throw new DenyError(
+        "no_staff_app",
+        "User does not have access to the staff app.",
       );
     }
 
@@ -173,7 +176,7 @@ exports.onExecutePostLogin = async (event, api) => {
     const hasNoPermissions =
       !restrictions.routes || Object.keys(restrictions.routes).length === 0;
     if (hasNoPermissions) {
-      throw new Error("User has no permissions");
+      throw new DenyError("no_permissions", "User has no permissions");
     }
 
     const arrayOfLocations =
@@ -205,8 +208,18 @@ exports.onExecutePostLogin = async (event, api) => {
       restrictions.allowedSupervisionLocationLevel,
     );
     api.user.setAppMetadata("user_hash", restrictions.userHash);
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
   } catch (apiError) {
+    const denyReason = classifyDenyReason(apiError);
+    Sentry.captureException(apiError, {
+      fingerprint: ["auth0-post-login-deny", denyReason],
+      tags: {
+        clientName: event.client && event.client.name,
+        clientId: event.client && event.client.client_id,
+        denyReason,
+        email_domain: userDomain || undefined,
+      },
+    });
+
     const { user } = event;
 
     // We don't care about feature variants for failed logins
@@ -233,7 +246,7 @@ exports.onExecutePostLogin = async (event, api) => {
       },
     });
 
-    await analytics.flush();
+    await Promise.all([analytics.flush(), Sentry.flush(2000)]);
     api.access.deny(DENY_MESSAGE);
   }
 };

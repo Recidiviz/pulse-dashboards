@@ -140,6 +140,33 @@ async function fetchUserRestrictions(userEmail) {
   return apiResponse.data;
 }
 
+/**
+ * Error an action throws when it denies a user on purpose. The reason becomes
+ * the denyReason Sentry tag, so the tag does not depend on the message text.
+ */
+class DenyError extends Error {
+  constructor(denyReason, message) {
+    super(message);
+    this.name = "DenyError";
+    this.denyReason = denyReason;
+  }
+}
+
+/**
+ * Returns the denyReason Sentry tag for an error caught while fetching or
+ * checking a user's Admin Panel restrictions: the reason a DenyError carries,
+ * "not_in_roster" for a 404 from the Admin Panel, "admin_panel_error" for any
+ * other HTTP error status, and "unexpected" for anything else, including a
+ * request that never got a response.
+ */
+function classifyDenyReason(error) {
+  if (error?.denyReason) return error.denyReason;
+  const status = error?.response?.status;
+  if (status === 404) return "not_in_roster";
+  if (typeof status === "number") return "admin_panel_error";
+  return "unexpected";
+}
+
 function joinIdahoThBackendUrl(baseUrl, path) {
   return `${String(baseUrl).replace(/\/$/, "")}/${path.replace(/^\//, "")}`;
 }
@@ -203,6 +230,8 @@ async function callIdahoThSignedWebhook(path, payload) {
 
 module.exports = {
   callIdahoThSignedWebhook,
+  classifyDenyReason,
+  DenyError,
   fetchUserRestrictions,
   generatePseudonymizedId,
   getUserEmail,

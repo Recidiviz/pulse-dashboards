@@ -19,6 +19,8 @@ const Sentry = require("@sentry/node");
 const { Storage } = require("@google-cloud/storage");
 
 const {
+  classifyDenyReason,
+  DenyError,
   fetchUserRestrictions,
   getUserEmail,
   isIdahoThClient,
@@ -157,7 +159,8 @@ exports.onExecutePreUserRegistration = async (event, api) => {
     const restrictions = await fetchUserRestrictions(userEmail);
 
     if (!restrictions.allowedApps.staff) {
-      throw new Error(
+      throw new DenyError(
+        "no_staff_app",
         `Email ${userEmail} is not allowed to register for the staff app.`,
       );
     }
@@ -170,7 +173,7 @@ exports.onExecutePreUserRegistration = async (event, api) => {
       !restrictions.routes || Object.keys(restrictions.routes).length === 0;
 
     if (hasNoPermissions) {
-      throw new Error("User has no permissions");
+      throw new DenyError("no_permissions", "User has no permissions");
     }
 
     const { stateCode } = restrictions;
@@ -181,7 +184,8 @@ exports.onExecutePreUserRegistration = async (event, api) => {
       userDomain !== "recidiviz-test.org" &&
       !allowedDomainsForState[stateCode].includes(userDomain)
     ) {
-      throw new Error(
+      throw new DenyError(
+        "domain_mismatch",
         `Email ${userEmail} not allowed to register for state ${stateCode}`,
       );
     }
@@ -224,10 +228,14 @@ exports.onExecutePreUserRegistration = async (event, api) => {
     Sentry.captureMessage(
       `Error while registering new user for email ${userEmail}.`,
     );
+    const denyReason = classifyDenyReason(apiError);
     Sentry.captureException(apiError, {
+      fingerprint: ["auth0-pre-registration", denyReason],
       tags: {
         clientName: event.client && event.client.name,
         clientId: event.client && event.client.client_id,
+        denyReason,
+        email_domain: userDomain || undefined,
       },
     });
     api.access.deny(apiError.message, clientMessage);
