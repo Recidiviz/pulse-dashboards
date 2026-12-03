@@ -32,6 +32,7 @@ import {
   type RecordingControlsSource,
   useTrackRecordingEvent,
 } from "./useRecordingAnalytics";
+import { useSaveMeetingBeforeSignOut } from "./useSaveMeetingBeforeSignOut";
 import { useScreenWakeLock } from "./useScreenWakeLock";
 
 /**
@@ -148,6 +149,12 @@ export function RecordingProvider({ children }: { children: ReactNode }) {
       setDurationReached(false);
     }
   };
+
+  useSaveMeetingBeforeSignOut(
+    finalizeRecording,
+    recorder.state,
+    recorder.durationMs,
+  );
 
   const discardRecording = async () => {
     await recorder.discard();

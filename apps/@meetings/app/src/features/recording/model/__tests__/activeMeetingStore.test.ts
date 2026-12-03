@@ -57,7 +57,7 @@ describe("activeMeetingStore", () => {
     expect(state.isMinimized).toBe(false);
     expect(state.showEndModal).toBe(false);
     expect(state.showDiscardModal).toBe(false);
-    expect(state.controlsDisabled).toBe(false);
+    expect(state.isClosing).toBe(false);
   });
 
   describe("openMeeting", () => {
@@ -101,9 +101,9 @@ describe("activeMeetingStore", () => {
       expect(useActiveMeetingStore.getState().showDiscardModal).toBe(true);
     });
 
-    it("setControlsDisabled", () => {
-      useActiveMeetingStore.getState().setControlsDisabled(true);
-      expect(useActiveMeetingStore.getState().controlsDisabled).toBe(true);
+    it("setIsClosing", () => {
+      useActiveMeetingStore.getState().setIsClosing(true);
+      expect(useActiveMeetingStore.getState().isClosing).toBe(true);
     });
   });
 
@@ -154,7 +154,7 @@ describe("activeMeetingStore", () => {
       useActiveMeetingStore.getState().setIsMinimized(true);
       useActiveMeetingStore.getState().setShowEndModal(true);
       useActiveMeetingStore.getState().setShowDiscardModal(true);
-      useActiveMeetingStore.getState().setControlsDisabled(true);
+      useActiveMeetingStore.getState().setIsClosing(true);
 
       jest.clearAllMocks();
       useActiveMeetingStore.getState().cleanup();
@@ -169,7 +169,7 @@ describe("activeMeetingStore", () => {
       expect(state.isMinimized).toBe(false);
       expect(state.showEndModal).toBe(false);
       expect(state.showDiscardModal).toBe(false);
-      expect(state.controlsDisabled).toBe(false);
+      expect(state.isClosing).toBe(false);
       expect(Sentry.setTag).toHaveBeenCalledWith("meetingId", null);
       expect(Sentry.getIsolationScope().removeAttribute).toHaveBeenCalledWith(
         "meetingId",

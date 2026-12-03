@@ -32,7 +32,8 @@ type ActiveMeetingState = {
   showEndModal: boolean;
   showDiscardModal: boolean;
   showStillThereModal: boolean;
-  controlsDisabled: boolean;
+  // True while End or Discard is finishing the meeting.
+  isClosing: boolean;
   isSidebarCollapsed: boolean;
   lastActivityAt: number;
 
@@ -47,7 +48,7 @@ type ActiveMeetingState = {
   setShowDiscardModal: (showDiscardModal: boolean) => void;
   setShowEndModal: (showEndModal: boolean) => void;
   setShowStillThereModal: (showStillThereModal: boolean) => void;
-  setControlsDisabled: (disableControls: boolean) => void;
+  setIsClosing: (isClosing: boolean) => void;
   setIsSidebarCollapsed: (isSidebarCollapsed: boolean) => void;
   markActivity: () => void;
   cleanup: () => void;
@@ -65,7 +66,7 @@ export const useActiveMeetingStore = create<ActiveMeetingState>()(
     showEndModal: false,
     showDiscardModal: false,
     showStillThereModal: false,
-    controlsDisabled: false,
+    isClosing: false,
     isSidebarCollapsed: false,
     lastActivityAt: Date.now(),
 
@@ -89,7 +90,7 @@ export const useActiveMeetingStore = create<ActiveMeetingState>()(
       set({ showEndModal, lastActivityAt: Date.now() }),
     setShowStillThereModal: (showStillThereModal) =>
       set({ showStillThereModal }),
-    setControlsDisabled: (controlsDisabled) => set({ controlsDisabled }),
+    setIsClosing: (isClosing) => set({ isClosing }),
     setIsSidebarCollapsed: (isSidebarCollapsed) =>
       set({ isSidebarCollapsed, lastActivityAt: Date.now() }),
     markActivity: () => set({ lastActivityAt: Date.now() }),

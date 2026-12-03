@@ -22,6 +22,7 @@ import {
   useMeetingEventQueue,
   useProcessOfflineEvent,
 } from "~@meetings/app/entities/meeting";
+import { useSignOutStore } from "~@meetings/app/shared/lib/auth";
 import { useSnackbar } from "~@meetings/app/shared/ui/Snackbar";
 
 const TIMEOUT_MS = 500;
@@ -34,6 +35,9 @@ export function useOfflineQueueDrainer({ isOnline }: { isOnline: boolean }) {
   const { processEvent } = useProcessOfflineEvent();
   const { clearSession } = useAuth0();
   const { showSnackbar } = useSnackbar();
+  const saveMeetingAndSignOut = useSignOutStore(
+    (state) => state.saveMeetingAndSignOut,
+  );
 
   // A drain awaits across many renders, so read processEvent through a ref to
   // use the latest version partway through the loop.
@@ -50,6 +54,10 @@ export function useOfflineQueueDrainer({ isOnline }: { isOnline: boolean }) {
     let event = head();
     let retryCount = 0;
     while (event !== null) {
+      // Exit the queue if we're signing out so that Ended events don't upload
+      // audio, fail to end the meeting, and upload the audio again when it's
+      // retried after the next sign-in.
+      if (useSignOutStore.getState().isSigningOut) break;
       // Sequential awaits are intentional here
       // eslint-disable-next-line no-await-in-loop
       const res = await processEventRef.current(event);
@@ -59,7 +67,8 @@ export function useOfflineQueueDrainer({ isOnline }: { isOnline: boolean }) {
         if (res.unauthenticated) {
           isDrainingRef.current = false;
           setIsDraining(false);
-          clearSession();
+          // eslint-disable-next-line no-await-in-loop
+          await saveMeetingAndSignOut(clearSession);
           return;
         }
         // If we want to retry this event...

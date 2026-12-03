@@ -55,7 +55,7 @@ export const MeetingFullSizeModal = () => {
     setIsMinimized,
     setShowEndModal,
     setShowDiscardModal,
-    controlsDisabled,
+    isClosing,
     person,
     isSidebarCollapsed,
   } = useActiveMeetingStore();
@@ -143,7 +143,7 @@ export const MeetingFullSizeModal = () => {
               multiline
               className="mt-4 grow justify-start rounded-lg border border-subtle px-4 py-3 text-base leading-[22px] text-primary outline-none"
               placeholder="Start typing here... Try adding details you want saved, discussion topics, or other notes."
-              editable={!controlsDisabled}
+              editable={!isClosing}
             />
           </View>
         </View>
@@ -261,7 +261,7 @@ export const MeetingFullSizeModal = () => {
                 icon={{ icon: PauseIcon }}
                 size="lg"
                 onPress={() => pauseRecording({ source: "full_size_modal" })}
-                disabled={controlsDisabled}
+                disabled={isClosing}
               >
                 Pause
               </Button>
@@ -272,7 +272,7 @@ export const MeetingFullSizeModal = () => {
                 icon={{ icon: PlayIcon }}
                 size="lg"
                 onPress={() => resumeRecording({ source: "full_size_modal" })}
-                disabled={controlsDisabled || durationReached}
+                disabled={isClosing || durationReached}
               >
                 Resume
               </Button>
@@ -283,7 +283,7 @@ export const MeetingFullSizeModal = () => {
               icon={{ icon: StopIcon }}
               size="lg"
               onPress={onEnd}
-              disabled={controlsDisabled}
+              disabled={isClosing}
             >
               Stop
             </Button>
@@ -294,7 +294,7 @@ export const MeetingFullSizeModal = () => {
               className={clsx(isSidebarCollapsed && "lg:hidden")}
               icon={{ icon: DiscardIcon }}
               onPress={onDiscard}
-              disabled={controlsDisabled}
+              disabled={isClosing}
             />
           </View>
           <View
@@ -307,7 +307,7 @@ export const MeetingFullSizeModal = () => {
               variant="ghost"
               icon={{ icon: DiscardIcon }}
               onPress={onDiscard}
-              disabled={controlsDisabled}
+              disabled={isClosing}
             >
               Discard
             </Button>

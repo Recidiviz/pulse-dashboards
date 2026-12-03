@@ -17,6 +17,8 @@
 
 import { act, renderHook } from "@testing-library/react-native";
 
+import { useSignOutStore } from "~@meetings/app/shared/lib/auth";
+
 import { useOfflineQueueDrainer } from "./useOfflineQueueDrainer";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
@@ -24,10 +26,14 @@ jest.mock("@react-native-async-storage/async-storage", () =>
 );
 
 const mockEvent = { type: "v1.client.createMeeting" };
-const mockQueue = {
-  head: jest.fn(() => mockEvent),
-  dequeue: jest.fn(),
+const mockQueue: {
+  events: (typeof mockEvent)[];
+  head: jest.Mock<typeof mockEvent | null>;
+  dequeue: jest.Mock;
+} = {
   events: [mockEvent],
+  head: jest.fn(() => mockQueue.events[0] ?? null),
+  dequeue: jest.fn(() => mockQueue.events.shift()),
 };
 const mockProcessEvent = jest.fn();
 const mockShowSnackbarCalls = jest.fn();
@@ -64,6 +70,7 @@ jest.mock("~@meetings/app/shared/ui/Snackbar", () => {
 
 describe("useOfflineQueueDrainer", () => {
   beforeEach(() => {
+    mockQueue.events = [mockEvent];
     jest.useFakeTimers();
     jest.spyOn(console, "error").mockImplementation(() => undefined);
     mockProcessEvent.mockResolvedValue({
@@ -94,5 +101,39 @@ describe("useOfflineQueueDrainer", () => {
     expect(mockProcessEvent).toHaveBeenCalledTimes(4);
     expect(mockShowSnackbarCalls).toHaveBeenCalledTimes(1);
     expect(mockQueue.dequeue).not.toHaveBeenCalled();
+  });
+
+  // Regression test: a meeting saved during sign-out was queued while online,
+  // and draining it right away uploaded the audio, failed to end the meeting
+  // once credentials were cleared, and uploaded it again after sign-in.
+  it("leaves an event queued during sign-out for the next session", async () => {
+    mockProcessEvent.mockResolvedValue({ status: "success" });
+    mockQueue.events = [];
+    const signedIn = renderHook(() =>
+      useOfflineQueueDrainer({ isOnline: true }),
+    );
+
+    await act(async () => {
+      await useSignOutStore
+        .getState()
+        .saveMeetingAndSignOut(() => Promise.resolve());
+    });
+    mockQueue.events = [mockEvent];
+    signedIn.rerender({});
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(1000);
+    });
+
+    expect(mockProcessEvent).not.toHaveBeenCalled();
+    signedIn.unmount();
+
+    useSignOutStore.getState().endSignOut();
+    renderHook(() => useOfflineQueueDrainer({ isOnline: true }));
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(1000);
+    });
+
+    expect(mockProcessEvent).toHaveBeenCalledTimes(1);
+    expect(mockQueue.events).toHaveLength(0);
   });
 });

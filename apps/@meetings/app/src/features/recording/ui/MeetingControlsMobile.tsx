@@ -44,7 +44,7 @@ export function MeetingControlsMobile({ onHeightChange }: Props) {
     person,
     personType,
     meetingId,
-    controlsDisabled,
+    isClosing,
     setShowEndModal,
     setShowDiscardModal,
   } = useActiveMeetingStore();
@@ -139,7 +139,7 @@ export function MeetingControlsMobile({ onHeightChange }: Props) {
             <TouchableOpacity
               className="flex-1 disabled:opacity-50"
               onPress={() => pauseRecording({ source: "mobile_controls" })}
-              disabled={controlsDisabled}
+              disabled={isClosing}
             >
               <View className="flex h-[44px] flex-row items-center justify-center gap-1.5 rounded-full bg-secondary">
                 <PauseSvg className="!size-4 fill-tertiary" />
@@ -152,7 +152,7 @@ export function MeetingControlsMobile({ onHeightChange }: Props) {
             <TouchableOpacity
               className="flex-1 disabled:opacity-50"
               onPress={() => resumeRecording({ source: "mobile_controls" })}
-              disabled={controlsDisabled || durationReached}
+              disabled={isClosing || durationReached}
             >
               <View className="flex h-[44px] flex-row items-center justify-center gap-1.5 rounded-full bg-brand">
                 <PlaySvg className="!size-4 fill-on-brand" />
@@ -165,7 +165,7 @@ export function MeetingControlsMobile({ onHeightChange }: Props) {
           <TouchableOpacity
             className="flex-1 disabled:opacity-50"
             onPress={onEndPress}
-            disabled={controlsDisabled}
+            disabled={isClosing}
           >
             <View className="flex h-[44px] flex-row items-center justify-center gap-1.5 rounded-full bg-attention">
               <StopSvg className="!size-4 fill-on-brand" />
@@ -177,7 +177,7 @@ export function MeetingControlsMobile({ onHeightChange }: Props) {
           <TouchableOpacity
             className="disabled:opacity-50"
             onPress={onDiscardPress}
-            disabled={controlsDisabled}
+            disabled={isClosing}
           >
             <View className="flex size-[44px] items-center justify-center rounded-full bg-secondary">
               <XIcon className="!size-5 stroke-tertiary" />

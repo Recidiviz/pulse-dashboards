@@ -61,7 +61,7 @@ const MeetingInProgressBar = ({
 }: MeetingInProgressBarProps) => {
   const isPaused = recordingState === "paused";
 
-  const { setShowEndModal, controlsDisabled } = useActiveMeetingStore();
+  const { setShowEndModal, isClosing } = useActiveMeetingStore();
   const {
     durationMs,
     pauseRecording,
@@ -84,9 +84,9 @@ const MeetingInProgressBar = ({
       <View className="flex flex-row items-center gap-1">
         <RecordingIndicator isRecording={recorderState === "recording"} />
         <Typography variant="body-s-medium" className="leading-4">
-          {controlsDisabled ? "Saving..." : "Recording"}
+          {isClosing ? "Saving..." : "Recording"}
         </Typography>
-        {!controlsDisabled && (
+        {!isClosing && (
           <Typography variant="body-s-regular" className="leading-4">
             {formatDuration(durationMs)}
           </Typography>
@@ -101,7 +101,7 @@ const MeetingInProgressBar = ({
               source: "in_progress_bar",
             })
           }
-          disabled={controlsDisabled}
+          disabled={isClosing}
         >
           {isPaused ? "Resume" : "Pause"}
         </Button>
@@ -112,10 +112,10 @@ const MeetingInProgressBar = ({
           className="ml-2"
           icon={{ icon: StopIcon }}
           onPress={onEndPress}
-          disabled={controlsDisabled}
+          disabled={isClosing}
         />
       </View>
-      {controlsDisabled && (
+      {isClosing && (
         <View className="absolute inset-x-0 bottom-0 h-1">
           <LinearProgressBar />
         </View>

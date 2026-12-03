@@ -15,30 +15,13 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import * as Sentry from "@sentry/react-native";
-
 import { useSnackbar } from "../../ui/Snackbar";
-
-type SentryParams = {
-  message: string;
-  error: unknown;
-  params?: object;
-};
+import { captureError, type CaptureErrorParams } from "./captureError";
 
 export const useErrorCapture = () => {
   const snackbar = useSnackbar();
 
-  const captureError = ({ message, error, params }: SentryParams) => {
-    Sentry.logger.error(message, {
-      ...params,
-      error: String(error),
-    });
-    if (error instanceof Error) {
-      Sentry.captureException(error, { tags: { ...params } });
-    }
-  };
-
-  const showError = (message: string, sentryParams: SentryParams) => {
+  const showError = (message: string, sentryParams: CaptureErrorParams) => {
     snackbar.showSnackbar(message);
     captureError(sentryParams);
   };

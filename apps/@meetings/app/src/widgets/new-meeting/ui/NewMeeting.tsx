@@ -60,7 +60,7 @@ export const NewMeeting = ({
     meetingTypeCategory,
     note,
     setNote,
-    controlsDisabled,
+    isClosing,
   } = useActiveMeetingStore();
   const { track } = useAnalytics();
 
@@ -76,7 +76,7 @@ export const NewMeeting = ({
     setNote(nextNote);
   };
 
-  if (controlsDisabled) {
+  if (isClosing) {
     return (
       <View className="flex-1 flex-row items-center justify-center bg-primary">
         <ActivityIndicator size="small" color="text-primary" />

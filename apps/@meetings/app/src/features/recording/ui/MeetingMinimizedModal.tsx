@@ -49,7 +49,7 @@ export function MeetingMinimizedModal() {
     setIsMinimized,
     setShowEndModal,
     setShowDiscardModal,
-    controlsDisabled,
+    isClosing,
   } = useActiveMeetingStore();
 
   const {
@@ -113,7 +113,7 @@ export function MeetingMinimizedModal() {
               size="md"
               icon={{ icon: PauseIcon }}
               onPress={() => pauseRecording({ source: "minimized_modal" })}
-              disabled={controlsDisabled}
+              disabled={isClosing}
             >
               Pause
             </Button>
@@ -124,7 +124,7 @@ export function MeetingMinimizedModal() {
               size="md"
               icon={{ icon: PlayIcon }}
               onPress={() => resumeRecording({ source: "minimized_modal" })}
-              disabled={controlsDisabled || durationReached}
+              disabled={isClosing || durationReached}
             >
               Resume
             </Button>
@@ -135,7 +135,7 @@ export function MeetingMinimizedModal() {
             size="md"
             icon={{ icon: StopIcon }}
             onPress={onEnd}
-            disabled={controlsDisabled}
+            disabled={isClosing}
           >
             Stop
           </Button>
@@ -146,12 +146,12 @@ export function MeetingMinimizedModal() {
             icon={{ icon: DiscardIcon }}
             className="size-12"
             onPress={onDiscard}
-            disabled={controlsDisabled}
+            disabled={isClosing}
           />
         </View>
       </View>
       <View className="mt-2 h-1">
-        {controlsDisabled && recorderState === "idle" && <LinearProgressBar />}
+        {isClosing && recorderState === "idle" && <LinearProgressBar />}
       </View>
     </FloatingCard>
   );

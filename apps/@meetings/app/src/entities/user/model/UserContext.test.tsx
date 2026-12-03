@@ -21,6 +21,8 @@ import React from "react";
 import { AppState } from "react-native";
 import { useAuth0 } from "react-native-auth0";
 
+import { useSignOutStore } from "~@meetings/app/shared/lib/auth";
+
 import { logoutIntercom } from "./intercomLogout";
 import { UserContextProvider, useUserContext } from "./UserContext";
 
@@ -609,6 +611,78 @@ describe("UserContext", () => {
       await result.current.onLogout();
 
       expect(mockClearSession).toHaveBeenCalled();
+    });
+
+    it("saves the open meeting before clearing credentials on login_required", async () => {
+      const loginRequiredError = Object.assign(new Error("Login required"), {
+        name: "login_required",
+        code: "login_required",
+      });
+      mockGetCredentials.mockRejectedValue(loginRequiredError);
+      mockClearCredentials.mockResolvedValue(undefined);
+      let clearedBeforeHandler: boolean | undefined;
+      const handler = jest.fn(async () => {
+        clearedBeforeHandler = mockClearCredentials.mock.calls.length > 0;
+      });
+      const unregister = useSignOutStore.getState().setSaveOpenMeeting(handler);
+
+      mockUseAuth0.mockReturnValue({
+        user: mockUser,
+        isLoading: false,
+        getCredentials: mockGetCredentials,
+        clearSession: mockClearSession,
+        clearCredentials: mockClearCredentials,
+      });
+
+      const wrapper = ({ children }: { children: React.ReactNode }) => (
+        <UserContextProvider isSkipAuthUser={false}>
+          {children}
+        </UserContextProvider>
+      );
+
+      renderHook(() => useUserContext(), { wrapper });
+
+      await waitFor(() => {
+        expect(mockClearCredentials).toHaveBeenCalled();
+      });
+      expect(handler).toHaveBeenCalledTimes(1);
+      expect(clearedBeforeHandler).toBe(false);
+      unregister();
+    });
+
+    it("saves the open meeting before clearing the session on logout", async () => {
+      let clearedBeforeHandler: boolean | undefined;
+      const handler = jest.fn(async () => {
+        clearedBeforeHandler = mockClearSession.mock.calls.length > 0;
+      });
+      const unregister = useSignOutStore.getState().setSaveOpenMeeting(handler);
+      mockGetCredentials.mockResolvedValue({ accessToken: "token" });
+
+      mockUseAuth0.mockReturnValue({
+        user: mockUser,
+        isLoading: false,
+        getCredentials: mockGetCredentials,
+        clearSession: mockClearSession,
+        clearCredentials: mockClearCredentials,
+      });
+
+      const wrapper = ({ children }: { children: React.ReactNode }) => (
+        <UserContextProvider isSkipAuthUser={false}>
+          {children}
+        </UserContextProvider>
+      );
+
+      const { result } = renderHook(() => useUserContext(), { wrapper });
+      await waitFor(() => {
+        expect(result.current.isLoading).toBe(false);
+      });
+
+      await result.current.onLogout();
+
+      expect(handler).toHaveBeenCalledTimes(1);
+      expect(clearedBeforeHandler).toBe(false);
+      expect(mockClearSession).toHaveBeenCalled();
+      unregister();
     });
 
     it("handles user with no stateCode", async () => {

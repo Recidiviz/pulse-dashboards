@@ -94,6 +94,13 @@ export type MeetingEventQueueState = {
     type: MeetingEventType,
   ) => MeetingEvent[];
   clear: () => void;
+  /**
+   * Writes the queue to storage and resolves once the write finishes. The
+   * persist middleware writes after every change but doesn't expose that
+   * write, so callers about to leave the page (e.g. a web sign-out) call this
+   * to make sure a just-enqueued event is saved.
+   */
+  flush: () => Promise<void>;
 };
 
 type MeetingEventQueueStoreState = {
@@ -112,6 +119,7 @@ type MeetingEventQueueStoreState = {
     type: MeetingEventType,
   ) => MeetingEvent[];
   clear: (userId: string) => void;
+  flush: () => Promise<void>;
 };
 
 type Version1State = Pick<MeetingEventQueueStoreState, "eventsByUser">;
@@ -211,6 +219,16 @@ const useMeetingEventQueueStore = create<MeetingEventQueueStoreState>()(
         set((s) => ({
           eventsByUser: { ...s.eventsByUser, [userId]: [] },
         })),
+      flush: async () => {
+        const { name, storage, partialize, version } =
+          useMeetingEventQueueStore.persist.getOptions();
+        if (!name || !storage || !partialize) {
+          throw new Error(
+            "Meeting event queue has no persist storage configured.",
+          );
+        }
+        await storage.setItem(name, { state: partialize(get()), version });
+      },
     }),
     {
       name: STORE_NAME,
@@ -280,5 +298,6 @@ export function useMeetingEventQueue(): MeetingEventQueueState {
     getMeetingsFor,
     removeEventsOfType,
     clear,
+    flush: store.flush,
   };
 }

@@ -137,7 +137,7 @@ describe("DiscardMeetingModal", () => {
       expect.objectContaining({ meetingId: MEETING_ID }),
     );
     expect(mockCleanup).not.toHaveBeenCalled();
-    expect(useActiveMeetingStore.getState().controlsDisabled).toBe(false);
+    expect(useActiveMeetingStore.getState().isClosing).toBe(false);
   });
 
   it("closes the dialog and resumes recording on cancel", () => {

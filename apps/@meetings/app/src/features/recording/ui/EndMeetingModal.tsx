@@ -41,9 +41,9 @@ export function EndMeetingModal() {
     personType,
     note,
     cleanup,
-    setControlsDisabled,
+    setIsClosing,
     setShowEndModal,
-    controlsDisabled,
+    isClosing,
   } = useActiveMeetingStore();
   const { finalizeRecording, resumeRecording, durationMs } =
     useAudioRecording();
@@ -82,7 +82,7 @@ export function EndMeetingModal() {
     // its audio in the offline queue, which retries the upload later.
     let queueForRetry = false;
     try {
-      setControlsDisabled(true);
+      setIsClosing(true);
       const audioUrl = await finalizeRecording();
       if (Platform.OS === "web") {
         audioBlob = await fetch(audioUrl).then((r) => r.blob());
@@ -115,7 +115,7 @@ export function EndMeetingModal() {
         error,
         params: { meetingId },
       });
-      setControlsDisabled(false);
+      setIsClosing(false);
       return;
     }
 
@@ -143,7 +143,7 @@ export function EndMeetingModal() {
       });
       return;
     } finally {
-      setControlsDisabled(false);
+      setIsClosing(false);
     }
 
     cleanup();
@@ -151,7 +151,7 @@ export function EndMeetingModal() {
 
   return (
     <Modal
-      visible={!controlsDisabled}
+      visible={!isClosing}
       transparent
       containerClassName="px-6 py-5 sm:max-w-[360px]"
       onClickOutside={onContinue}
@@ -173,7 +173,7 @@ export function EndMeetingModal() {
           className="flex-1"
           size="md"
           onPress={onContinue}
-          disabled={controlsDisabled}
+          disabled={isClosing}
         >
           Cancel
         </Button>
@@ -182,7 +182,7 @@ export function EndMeetingModal() {
           className="flex-1"
           size="md"
           onPress={onFinishAndSave}
-          disabled={controlsDisabled}
+          disabled={isClosing}
         >
           Finish & Save
         </Button>

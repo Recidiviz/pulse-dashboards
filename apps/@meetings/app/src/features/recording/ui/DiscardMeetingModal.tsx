@@ -38,9 +38,9 @@ export function DiscardMeetingModal() {
     person,
     personType,
     cleanup,
-    setControlsDisabled,
+    setIsClosing,
     setShowDiscardModal,
-    controlsDisabled,
+    isClosing,
   } = useActiveMeetingStore();
   const { discardRecording, resumeRecording } = useAudioRecording();
   const discard = useDiscardMeeting();
@@ -77,7 +77,7 @@ export function DiscardMeetingModal() {
 
     trackRecordingEvent("meeting_discard_confirmed");
     try {
-      setControlsDisabled(true);
+      setIsClosing(true);
       await discardRecording();
       await discard.mutateAsync({
         meetingId,
@@ -93,7 +93,7 @@ export function DiscardMeetingModal() {
       });
       return;
     } finally {
-      setControlsDisabled(false);
+      setIsClosing(false);
     }
 
     cleanup();
@@ -101,7 +101,7 @@ export function DiscardMeetingModal() {
 
   return (
     <Modal
-      visible={!controlsDisabled}
+      visible={!isClosing}
       transparent
       containerClassName="px-6 py-5 max-w-[360px]"
       onClickOutside={onContinue}
@@ -131,7 +131,7 @@ export function DiscardMeetingModal() {
           className="flex-1"
           size="md"
           onPress={onDiscard}
-          disabled={discardCountdown > 0 || controlsDisabled}
+          disabled={discardCountdown > 0 || isClosing}
         >
           {discardCountdown > 0
             ? `Discard (0:${discardCountdown.toString().padStart(2, "0")})`

@@ -31,6 +31,7 @@ import { env } from "~@meetings/app/shared/config";
 import {
   isKeystoreCredentialError,
   isLoginRequiredError,
+  useSignOutStore,
 } from "~@meetings/app/shared/lib/auth";
 import { extractErrorDetails } from "~@meetings/app/shared/lib/errors";
 import type { FeatureVariantRecord } from "~@meetings/trpc-types";
@@ -102,6 +103,9 @@ export const UserContextProvider: React.FC<{
 }> = ({ isSkipAuthUser, children }) => {
   const { user, isLoading, clearSession, getCredentials, clearCredentials } =
     useAuth0();
+  const saveMeetingAndSignOut = useSignOutStore(
+    (state) => state.saveMeetingAndSignOut,
+  );
 
   // Concurrent getCredentials() calls (e.g. several tRPC requests firing close
   // together) can each try to exchange the same refresh token at once. Auth0's
@@ -136,7 +140,7 @@ export const UserContextProvider: React.FC<{
             );
             // Honor the resolve-to-undefined contract even if clearing fails.
             try {
-              await clearCredentials();
+              await saveMeetingAndSignOut(clearCredentials);
             } catch (clearError) {
               Sentry.logger.error(
                 "auth.clear_credentials.error",
@@ -195,7 +199,7 @@ export const UserContextProvider: React.FC<{
         .catch(() => undefined);
       return request;
     },
-    [getCredentials, clearCredentials],
+    [getCredentials, clearCredentials, saveMeetingAndSignOut],
   );
 
   // Fetch credentials when user first loads to populate app_metadata. For some reason this only
@@ -343,7 +347,10 @@ export const UserContextProvider: React.FC<{
         hasCasePlanningAssistantAccess: isRecidiviz || !!routes?.["cpa"],
         onLogout: async () => {
           try {
-            await clearSession();
+            await saveMeetingAndSignOut(async () => {
+              await clearSession();
+              logoutIntercom();
+            });
           } catch (error) {
             // On iOS, logout shows a system "wants to use ... to Sign In"
             // prompt; dismissing it leaves the user signed in, so it is not
@@ -351,7 +358,6 @@ export const UserContextProvider: React.FC<{
             if (isUserCancelled(error)) return;
             throw error;
           }
-          logoutIntercom();
         },
         getCredentials: getCredentialsWithReauth,
         isRecidivizUser: isRecidiviz,

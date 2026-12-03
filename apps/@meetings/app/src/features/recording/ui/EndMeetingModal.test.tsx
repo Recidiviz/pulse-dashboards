@@ -200,7 +200,7 @@ describe("EndMeetingModal", () => {
     );
     expect(mockEndMeeting).not.toHaveBeenCalled();
     expect(mockCleanup).not.toHaveBeenCalled();
-    expect(useActiveMeetingStore.getState().controlsDisabled).toBe(false);
+    expect(useActiveMeetingStore.getState().isClosing).toBe(false);
   });
 
   it("passes the audio file URI on native", async () => {
@@ -247,7 +247,7 @@ describe("EndMeetingModal", () => {
       tags: { meetingId: MEETING_ID },
     });
     expect(mockCleanup).not.toHaveBeenCalled();
-    expect(useActiveMeetingStore.getState().controlsDisabled).toBe(false);
+    expect(useActiveMeetingStore.getState().isClosing).toBe(false);
   });
 
   it("sends the recorder's duration rounded to whole milliseconds", async () => {

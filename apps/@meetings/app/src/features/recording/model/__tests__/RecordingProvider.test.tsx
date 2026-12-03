@@ -48,6 +48,10 @@ jest.mock("../useRecorder", () => ({
   },
 }));
 
+jest.mock("../useSaveMeetingBeforeSignOut", () => ({
+  useSaveMeetingBeforeSignOut: jest.fn(),
+}));
+
 jest.mock("expo-audio", () => ({
   useAudioPlayer: () => ({ play: jest.fn() }),
 }));

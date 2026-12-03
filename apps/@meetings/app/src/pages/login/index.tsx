@@ -27,7 +27,10 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import LogoSvg from "~@meetings/app/shared/assets/icons/logo.svg";
 import { env } from "~@meetings/app/shared/config";
-import { isAccessDeniedError } from "~@meetings/app/shared/lib/auth";
+import {
+  isAccessDeniedError,
+  useSignOutStore,
+} from "~@meetings/app/shared/lib/auth";
 import { useSetDocumentTitle } from "~@meetings/app/shared/lib/platform";
 import { Button } from "~@meetings/app/shared/ui/Button";
 import { Typography } from "~@meetings/app/shared/ui/Typography";
@@ -37,6 +40,7 @@ import { LearnMoreModal, LearnMoreSheet } from "./ui/LearnMore";
 
 export function LoginScreen({ onSkipAuth }: { onSkipAuth?: () => void }) {
   const { authorize, error, clearCredentials } = useAuth0();
+  const endSignOut = useSignOutStore((state) => state.endSignOut);
   const [learnMoreModalVisible, setLearnMoreModalVisible] = useState(false);
   const [learnMoreSheetVisible, setLearnMoreSheetVisible] = useState(false);
   const [accessDeniedMessage, setAccessDeniedMessage] = useState<
@@ -64,6 +68,9 @@ export function LoginScreen({ onSkipAuth }: { onSkipAuth?: () => void }) {
   // On native, `authorize()` resolves/rejects in the same JS context, so this
   // catch handles the access_denied case there.
   const handleContinue = async () => {
+    // The user is signed out on this screen, so any earlier sign-out is over.
+    // Ending it before sign-in lets the new session drain the offline queue.
+    endSignOut();
     try {
       await authorize({
         audience: env.EXPO_PUBLIC_AUTH0_AUDIENCE,
@@ -79,6 +86,8 @@ export function LoginScreen({ onSkipAuth }: { onSkipAuth?: () => void }) {
   };
 
   const handleSkipAuth = () => {
+    // Skipping sign-in starts a session too, so it also ends any sign-out.
+    endSignOut();
     if (onSkipAuth) {
       onSkipAuth();
     }
