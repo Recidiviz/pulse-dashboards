@@ -47,6 +47,11 @@ export const paroleBoardClientProfileHearingSchema = z.object({
   hearingType: nullishAsUndefined(z.string()),
   hearingSubtype: nullishAsUndefined(z.string()),
   hearingDecision: nullishAsUndefined(z.string()),
+  // The Atlas hearing ID, which stays the same across exports. A SCHEDULED
+  // entry carries the ID of the earlier Board action that set its date, which
+  // can also appear on a PREVIOUS entry, so the ID is unique only within a
+  // status. US_ID only.
+  hearingExternalId: nullishAsUndefined(z.string()),
   // True when `hearingDate` is only the first of the month the hearing is
   // expected in, not a booked date. US_CO only.
   hearingDateIsPlaceholder: nullishAsUndefined(z.boolean()),

@@ -95,7 +95,10 @@ export function UsIdHearingHistorySection({
       <HearingList>
         {hearingHistory.map((hearing, index) => (
           <HearingItem
-            key={`${hearing.hearingDate}-${hearing.hearingType}-${hearing.hearingSubtype}-${hearing.hearingDecision}`}
+            key={
+              hearing.externalId ??
+              `${hearing.hearingDate}-${hearing.hearingType}-${hearing.hearingSubtype}-${hearing.hearingDecision}`
+            }
           >
             <HearingDetails>
               <HearingDate>

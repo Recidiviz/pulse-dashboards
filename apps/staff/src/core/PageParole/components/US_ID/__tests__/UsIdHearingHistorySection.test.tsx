@@ -86,6 +86,25 @@ describe("UsIdHearingHistorySection", () => {
     consoleError.mockRestore();
   });
 
+  it("renders two hearings that differ only by ID without a duplicate key warning", () => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+
+    render(
+      <UsIdHearingHistorySection
+        hearingHistory={[
+          hearing({ externalId: "930101" }),
+          hearing({ externalId: "930102" }),
+        ]}
+      />,
+    );
+
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+    expect(consoleError).not.toHaveBeenCalled();
+    consoleError.mockRestore();
+  });
+
   it("shows an empty state when there are no hearings", () => {
     render(<UsIdHearingHistorySection hearingHistory={[]} />);
 

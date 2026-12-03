@@ -551,6 +551,7 @@ export class ParoleAPIClient implements ParoleAPI {
                 hearingType: hearing.hearingType ?? UNKNOWN_TEXT,
                 hearingSubtype: hearing.hearingSubtype,
                 hearingDecision: hearing.hearingDecision,
+                externalId: hearing.hearingExternalId,
               },
             ]
           : [],

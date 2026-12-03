@@ -1960,11 +1960,13 @@ describe("ParoleAPIClient", () => {
             hearingType: "Regular Hearing",
             hearingSubtype: "Initial",
             hearingDecision: "Parole granted",
+            hearingExternalId: "930101",
           },
           {
             hearingStatus: "SCHEDULED",
             hearingDate: "2099-01-01",
             hearingType: "Regular Hearing",
+            hearingExternalId: "930102",
           },
           {
             hearingStatus: "PREVIOUS",
@@ -1988,11 +1990,13 @@ describe("ParoleAPIClient", () => {
           hearingType: "Regular Hearing",
           hearingSubtype: "Initial",
           hearingDecision: "Parole granted",
+          externalId: "930101",
         },
         {
           hearingDate: "2019-11-20",
           hearingType: PAROLE_UNKNOWN_TEXT,
           hearingDecision: undefined,
+          externalId: undefined,
         },
       ]);
     });

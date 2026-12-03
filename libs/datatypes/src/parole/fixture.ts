@@ -2483,9 +2483,11 @@ function buildIdHearingHistory(
   today: Date,
 ): Array<ParoleHearingHistoryEntry> {
   return ID_HEARING_HISTORY_TEMPLATES.slice(0, (index % 3) + 1).map(
-    ({ daysAgo, ...entry }) => ({
+    ({ daysAgo, ...entry }, hearingIndex) => ({
       ...entry,
       hearingDate: iso(subDays(today, daysAgo)),
+      // A synthetic Atlas hearing ID, unique within the case.
+      externalId: String(930000 + index * 10 + hearingIndex),
     }),
   );
 }

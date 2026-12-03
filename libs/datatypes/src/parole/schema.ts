@@ -359,6 +359,9 @@ export const paroleHearingHistoryEntrySchema = z.object({
   // Not shown. Tells apart two hearings with the same date, type and decision.
   hearingSubtype: z.string().optional(),
   hearingDecision: z.string().optional(),
+  // Identifies the hearing across exports, so PHI report entries stay attached
+  // to it. It is the Atlas hearing ID. Absent outside US_ID.
+  externalId: z.string().optional(),
 });
 export type ParoleHearingHistoryEntry = z.infer<
   typeof paroleHearingHistoryEntrySchema
