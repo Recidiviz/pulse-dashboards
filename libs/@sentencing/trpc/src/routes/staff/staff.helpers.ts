@@ -177,6 +177,18 @@ export function transformCaseForResponse(
 }
 
 /**
+ * Returns the district staff supervises: their own district when they have
+ * direct reports, or null when they have no direct reports or no district.
+ * District supervisors can access, and sign as supervisor on, every SAR
+ * assigned to a PO in that district.
+ */
+export function supervisedDistrictId(
+  staff: Pick<StaffInfo, "_count" | "districtId">,
+): string | null {
+  return staff._count.directReports > 0 ? staff.districtId : null;
+}
+
+/**
  * Removes sensitive fields from staff data before returning to client.
  */
 export function sanitizeStaffForResponse(staff: StaffInfo) {
@@ -185,6 +197,7 @@ export function sanitizeStaffForResponse(staff: StaffInfo) {
   return {
     ...rest,
     isSupervisor: _count.directReports > 0 || !!rest.supervisesAll,
+    supervisedDistrictId: supervisedDistrictId(staff),
   };
 }
 
@@ -206,8 +219,9 @@ function resolveSARStaffScope(
     return { kind: "orgWide" };
   }
 
-  if (staff._count.directReports > 0 && staff.districtId) {
-    return { kind: "district", districtId: staff.districtId };
+  const districtId = supervisedDistrictId(staff);
+  if (districtId) {
+    return { kind: "district", districtId };
   }
 
   return { kind: "self", pseudonymizedId: staff.pseudonymizedId };
@@ -260,6 +274,17 @@ export function canAccessSARAssignee(
 }
 
 /**
+ * The SAR access filter for a caller whose Staff row is already loaded; see
+ * sarAccessFilter. Undefined
+ * staff (an internal user) gets an empty object, so the query is unrestricted.
+ */
+export function sarStaffAccessFilter(
+  staff: StaffInfo | undefined,
+): Prisma.SentencingAssessmentReportWhereInput {
+  return staff ? { staff: buildSARStaffFilter(staff) } : {};
+}
+
+/**
  * Builds a Prisma `where` fragment that restricts a SAR query to the requesting
  * staff member, respecting supervisor scoping (district or org-wide).
  * When staffPseudonymizedId is undefined (e.g. Recidiviz internal users), returns
@@ -273,7 +298,9 @@ export async function sarAccessFilter(
   prisma: PrismaClient,
   staffPseudonymizedId: string | undefined,
 ): Promise<Prisma.SentencingAssessmentReportWhereInput> {
-  if (!staffPseudonymizedId) return {};
-  const staff = await fetchStaffById(prisma, staffPseudonymizedId);
-  return { staff: buildSARStaffFilter(staff) };
+  return sarStaffAccessFilter(
+    staffPseudonymizedId
+      ? await fetchStaffById(prisma, staffPseudonymizedId)
+      : undefined,
+  );
 }

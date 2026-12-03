@@ -77,13 +77,14 @@ export async function createContext(opts: CreateFastifyContextOptions) {
   const authPayload = await verifyAuth0Token(opts);
 
   let staffPseudonymizedId: string | undefined;
+  let isRecidivizUser = false;
   let hasSARRouteAccess = false;
 
   if (authPayload) {
     const auth0User = authPayload as Auth0User;
     const userStateLower = auth0User[APP_METADATA_KEY]?.stateCode;
     const userState = userStateLower?.toUpperCase();
-    const isRecidivizUser = userState === "RECIDIVIZ";
+    isRecidivizUser = userState === "RECIDIVIZ";
 
     if (!isRecidivizUser && userState !== stateCode) {
       throw new TRPCError({
@@ -111,6 +112,7 @@ export async function createContext(opts: CreateFastifyContextOptions) {
     isAuthorized: !!authPayload,
     prisma: prismaClient,
     staffPseudonymizedId,
+    isRecidivizUser,
     hasSARRouteAccess,
   };
 }

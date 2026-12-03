@@ -18,6 +18,7 @@
 import { SortDirection } from "@tanstack/react-table";
 
 import { Case, Client, SAR } from "../api";
+import { SignatureRole } from "../components/CaseDetails/types";
 import {
   CaseListTableCase,
   RecommendationStatusFilter,
@@ -90,7 +91,7 @@ export type SARSignatureMetadata = {
   viewedBy?: string; // staffPseudoId (who performed the action)
   caseId: string; // sarId
   investigationExternalId: string; // SAR externalId (MO DOC investigation ID)
-  signatureRole: "Officer" | "Supervisor";
+  signatureRole: SignatureRole;
 };
 
 export type CaseAttributes = Partial<Case> & {

@@ -15,8 +15,16 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Prisma } from "~@sentencing/prisma/client";
+import { TRPCError } from "@trpc/server";
+
+import {
+  Prisma,
+  SAREventActorType,
+  SAREventStaffRole,
+} from "~@sentencing/prisma/client";
 import { getSARInsight } from "~@sentencing/trpc/routes/common/utils";
+import type { SAREventActor } from "~@sentencing/trpc/routes/sar/types";
+import type { StaffInfo } from "~@sentencing/trpc/routes/staff/staff.helpers";
 
 type SARInsight = NonNullable<Awaited<ReturnType<typeof getSARInsight>>>;
 
@@ -157,4 +165,38 @@ export async function saveInsightSnapshot(
     },
   });
   return updatedAt;
+}
+
+/**
+ * Returns the actor for an event the caller triggered, acting as staffRole
+ * (for example, which signature they added). A Recidiviz user has no Staff
+ * row, so their event records only that a Recidiviz user did it. Throws
+ * FORBIDDEN for any other caller without a Staff row, so their events never
+ * go unattributed.
+ */
+export function sarEventActor(
+  isRecidivizUser: boolean,
+  staff: Pick<StaffInfo, "externalId" | "fullName"> | undefined,
+  staffRole: SAREventStaffRole | null,
+): SAREventActor {
+  if (isRecidivizUser) {
+    return {
+      actorType: SAREventActorType.Recidiviz,
+      staffId: null,
+      staffName: null,
+      staffRole,
+    };
+  }
+  if (!staff) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "You do not have permission to change this report.",
+    });
+  }
+  return {
+    actorType: SAREventActorType.Staff,
+    staffId: staff.externalId,
+    staffName: staff.fullName,
+    staffRole,
+  };
 }

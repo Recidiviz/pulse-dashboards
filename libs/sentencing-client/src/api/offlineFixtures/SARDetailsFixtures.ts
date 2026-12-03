@@ -52,6 +52,7 @@ export const SARDetailsFixture: { [sarId: string]: SAR } = {
       email: "jane.smith@example.com",
       officeAddress: "123 Main St, Jefferson City, MO 65101",
       officePhoneNumber: "573-555-0100",
+      districtId: "DISTRICT-001",
       district: { name: "District 1" },
     },
     age,

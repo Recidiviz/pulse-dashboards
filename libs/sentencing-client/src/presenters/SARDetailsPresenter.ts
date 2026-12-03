@@ -36,7 +36,10 @@ import {
 
 import { SAR, SARInsightResponse } from "../api";
 import { GenderToDisplayName } from "../components/CaseDetails/constants";
-import { MutableSARAttributes } from "../components/CaseDetails/types";
+import {
+  MutableSARAttributes,
+  SignatureRole,
+} from "../components/CaseDetails/types";
 import {
   EditableChargeField,
   REQUIRED_FIELD_IDS,
@@ -167,6 +170,18 @@ type EditableScalarField =
   | "involvesSexCrime"
   | "static99RCompleted"
   | "static99RScore";
+
+function setSignature(sar: SAR, role: SignatureRole, data: SignatureData) {
+  if (role === "Officer") {
+    sar.officerSignature = data.signature;
+    sar.officerTitle = data.title;
+    sar.officerLastSignedAt = data.lastSignedAt;
+  } else {
+    sar.supervisorSignature = data.signature;
+    sar.supervisorTitle = data.title;
+    sar.supervisorLastSignedAt = data.lastSignedAt;
+  }
+}
 
 export class SARDetailsPresenter implements Hydratable {
   private hydrator: HydratesFromSource;
@@ -541,6 +556,20 @@ export class SARDetailsPresenter implements Hydratable {
     return this.sentencingStore.isSupervisor;
   }
 
+  /**
+   * True when the current user supervises the district of the PO assigned to
+   * this SAR, which is who the server lets sign as supervisor.
+   */
+  get isAssigneesDistrictSupervisor(): boolean {
+    const supervisedDistrictId =
+      this.sentencingStore.staffStore.staffInfo?.supervisedDistrictId;
+    return (
+      !this.SARIsAssignedToCurrentUser &&
+      !!supervisedDistrictId &&
+      supervisedDistrictId === this.SARData?.staff?.districtId
+    );
+  }
+
   get officerSignatureData(): SignatureData {
     return {
       signature: this.SARData?.officerSignature ?? null,
@@ -601,89 +630,60 @@ export class SARDetailsPresenter implements Hydratable {
   }
 
   async signOfficer(signature: string, title: string): Promise<void> {
-    const sarData = this.SARData;
-    if (!sarData || this.isLocked) return;
-
-    const now = new Date();
-    const prev = {
-      signature: sarData.officerSignature,
-      title: sarData.officerTitle,
-      lastSignedAt: sarData.officerLastSignedAt,
-    };
-
-    runInAction(() => {
-      sarData.officerSignature = signature;
-      sarData.officerTitle = title;
-      sarData.officerLastSignedAt = now;
-    });
-
-    try {
-      const updates = {
-        officerSignature: signature,
-        officerTitle: title,
-        officerLastSignedAt: now,
-        status: this.statusForUpdate,
-      };
-      if (!(await this.saveSARDetails(sarData.id, updates))) return;
-      runInAction(() => {
-        this.updateLocalStatus(this.statusForUpdate);
-        this.sentencingStore.analyticsStore.trackSARSignatureAdded({
-          viewedBy: this.sentencingStore.staffStore.staffInfo?.pseudonymizedId,
-          caseId: sarData.id,
-          investigationExternalId: sarData.externalId,
-          signatureRole: "Officer",
-        });
-      });
-    } catch (e) {
-      runInAction(() => {
-        sarData.officerSignature = prev.signature;
-        sarData.officerTitle = prev.title;
-        sarData.officerLastSignedAt = prev.lastSignedAt;
-      });
-      throw e;
-    }
+    await this.sign("Officer", signature, title);
   }
 
   async signSupervisor(signature: string, title: string): Promise<void> {
+    await this.sign("Supervisor", signature, title);
+  }
+
+  // Shows the signature right away, then replaces its time with the one the
+  // server saved. Puts back the previous signature if the save fails.
+  private async sign(
+    role: SignatureRole,
+    signature: string,
+    title: string,
+  ): Promise<void> {
     const sarData = this.SARData;
     if (!sarData || this.isLocked) return;
 
-    const now = new Date();
-    const prev = {
-      signature: sarData.supervisorSignature,
-      title: sarData.supervisorTitle,
-      lastSignedAt: sarData.supervisorLastSignedAt,
-    };
-
-    runInAction(() => {
-      sarData.supervisorSignature = signature;
-      sarData.supervisorTitle = title;
-      sarData.supervisorLastSignedAt = now;
-    });
+    const previousSignature =
+      role === "Officer"
+        ? this.officerSignatureData
+        : this.supervisorSignatureData;
+    runInAction(() =>
+      setSignature(sarData, role, {
+        signature,
+        title,
+        lastSignedAt: new Date(),
+      }),
+    );
 
     try {
-      const updates = {
-        supervisorSignature: signature,
-        supervisorTitle: title,
-        supervisorLastSignedAt: now,
-        status: this.statusForUpdate,
-      };
-      if (!(await this.saveSARDetails(sarData.id, updates))) return;
-      runInAction(() => {
-        this.updateLocalStatus(this.statusForUpdate);
-        this.sentencingStore.analyticsStore.trackSARSignatureAdded({
-          viewedBy: this.sentencingStore.staffStore.staffInfo?.pseudonymizedId,
-          caseId: sarData.id,
-          investigationExternalId: sarData.externalId,
-          signatureRole: "Supervisor",
+      const saved = await this.saveUnlessLocked(sarData.id, async () => {
+        const { signedAt } = await this.sentencingStore.apiClient.signSAR({
+          id: sarData.id,
+          role,
+          signature,
+          title,
         });
+        runInAction(() =>
+          setSignature(sarData, role, {
+            signature,
+            title,
+            lastSignedAt: signedAt,
+          }),
+        );
+      });
+      if (!saved) return;
+      this.sentencingStore.analyticsStore.trackSARSignatureAdded({
+        viewedBy: this.sentencingStore.staffStore.staffInfo?.pseudonymizedId,
+        caseId: sarData.id,
+        investigationExternalId: sarData.externalId,
+        signatureRole: role,
       });
     } catch (e) {
-      runInAction(() => {
-        sarData.supervisorSignature = prev.signature;
-        sarData.supervisorTitle = prev.title;
-        sarData.supervisorLastSignedAt = prev.lastSignedAt;
-      });
+      runInAction(() => setSignature(sarData, role, previousSignature));
       throw e;
     }
   }

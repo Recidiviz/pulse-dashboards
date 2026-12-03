@@ -24,6 +24,7 @@ import {
   LevelOfEducation,
   MethodOfUse,
   ProtectiveFactor,
+  SAREventStaffRole,
   SubstanceType,
 } from "~@sentencing/prisma/client";
 import {
@@ -165,12 +166,6 @@ export const updateSARSchema = z.object({
     institutionalStrategyRecommendation: z.string().nullable().optional(),
     mostSevereOffenseName: z.string().nullish(),
     metadata: SARMetadataSchema.optional(),
-    officerSignature: z.string().nullish(),
-    officerTitle: z.string().nullish(),
-    officerLastSignedAt: z.date().nullish(),
-    supervisorSignature: z.string().nullish(),
-    supervisorTitle: z.string().nullish(),
-    supervisorLastSignedAt: z.date().nullish(),
     involvesSexCrime: z.boolean().optional(),
     static99RCompleted: z.boolean().optional(),
     static99RScore: z.number().int().nullish(),
@@ -202,6 +197,13 @@ export const updateSARSchema = z.object({
     peerAssociatesRiskLevel: domainRiskLevel,
     criminalBehaviorRiskLevel: domainRiskLevel,
   }) satisfies z.ZodType<UpsertSARInput>,
+});
+
+export const signSARSchema = z.object({
+  id: z.string(),
+  role: z.nativeEnum(SAREventStaffRole),
+  signature: z.string().trim().min(1),
+  title: z.string().trim().min(1),
 });
 
 // Employment History CRUD schemas

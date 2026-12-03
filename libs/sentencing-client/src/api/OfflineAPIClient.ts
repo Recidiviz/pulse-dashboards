@@ -18,6 +18,7 @@
 import {
   FormAttributes,
   MutableSARAttributes,
+  SignSARInput,
 } from "../components/CaseDetails/types";
 import {
   FrequencyOfUse,
@@ -128,6 +129,11 @@ export class OfflineAPIClient {
       (info as Record<string, unknown>)[key] = value;
     });
     this.editableInfo.set(sarID, info);
+  }
+
+  // Offline signatures aren't saved; getSARDetails always returns the fixture.
+  async signSAR(_input: SignSARInput) {
+    return { signedAt: new Date() };
   }
 
   // Employment History CRUD stubs for offline mode

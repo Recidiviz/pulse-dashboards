@@ -334,11 +334,53 @@ describe("saveORASData", () => {
   });
 });
 
+describe("isAssigneesDistrictSupervisor", () => {
+  const assignee = SARDetailsFixture[sarId].staff;
+
+  it.each([
+    [
+      "is true for a supervisor of the assignee's district",
+      {},
+      assignee?.districtId,
+      true,
+    ],
+    [
+      "is false for a supervisor of another district",
+      {},
+      "OTHER-DISTRICT",
+      false,
+    ],
+    ["is false for staff who supervise no district", {}, null, false],
+    [
+      "is false for the assignee",
+      { pseudonymizedId: assignee?.pseudonymizedId },
+      assignee?.districtId,
+      false,
+    ],
+  ] as const)(
+    "%s",
+    async (_, staffOverrides, supervisedDistrictId, expected) => {
+      await presenter.hydrate();
+      runInAction(() => {
+        sentencingStore.staffStore.staffInfo = {
+          ...StaffInfoFixture,
+          ...staffOverrides,
+          supervisedDistrictId: supervisedDistrictId ?? null,
+        };
+      });
+
+      expect(presenter.isAssigneesDistrictSupervisor).toBe(expected);
+    },
+  );
+});
+
 describe("signing", () => {
+  const serverSignedAt = new Date("2026-03-01T15:00:00.000Z");
+
   beforeEach(() => {
-    vi.spyOn(sentencingStore.apiClient, "updateSARDetails").mockResolvedValue(
-      undefined as never,
-    );
+    vi.spyOn(sentencingStore.apiClient, "signSAR").mockResolvedValue({
+      signedAt: serverSignedAt,
+    });
   });
 
   async function hydrateWithLockedAt(lockedAt: Date | null) {
@@ -350,17 +392,25 @@ describe("signing", () => {
     await presenter.hydrate();
   }
 
-  it.each(["signOfficer", "signSupervisor"] as const)(
+  it.each([
+    ["signOfficer", "Officer", "officerSignatureData"],
+    ["signSupervisor", "Supervisor", "supervisorSignatureData"],
+  ] as const)(
     "%s saves the signature on an unlocked report",
-    async (method) => {
+    async (method, role, signatureData) => {
       await hydrateWithLockedAt(null);
       expect(presenter.isLocked).toBe(false);
 
       await presenter[method]("Jane Doe", "Some Title");
 
-      expect(sentencingStore.apiClient.updateSARDetails).toHaveBeenCalledTimes(
-        1,
+      expect(sentencingStore.apiClient.signSAR).toHaveBeenCalledExactlyOnceWith(
+        { id: sarId, role, signature: "Jane Doe", title: "Some Title" },
       );
+      expect(presenter[signatureData]).toEqual({
+        signature: "Jane Doe",
+        title: "Some Title",
+        lastSignedAt: serverSignedAt,
+      });
     },
   );
 
@@ -375,7 +425,7 @@ describe("signing", () => {
 
       await presenter[method]("Jane Doe", "Some Title");
 
-      expect(sentencingStore.apiClient.updateSARDetails).not.toHaveBeenCalled();
+      expect(sentencingStore.apiClient.signSAR).not.toHaveBeenCalled();
       expect(presenter[signatureData].signature).toBeNull();
     },
   );
@@ -754,6 +804,24 @@ describe("saving a report that locked after the page loaded", () => {
     );
   });
 
+  it("reloads a report that locked while a signature was saving", async () => {
+    vi.spyOn(sentencingStore.apiClient, "signSAR").mockRejectedValue(
+      lockedError(),
+    );
+
+    await expect(
+      presenter.signOfficer("Jane Doe", "Some Title"),
+    ).resolves.toBeUndefined();
+
+    expect(sentencingStore.apiClient.getSARDetails).toHaveBeenCalledTimes(2);
+    expect(presenter.isLocked).toBe(true);
+    expect(presenter.officerSignatureData.signature).toBeNull();
+    expect(toast).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ id: SAR_LOCKED_TOAST_ID }),
+    );
+  });
+
   it("stops sending saves once the reloaded report is locked", async () => {
     vi.spyOn(sentencingStore.apiClient, "updateSARDetails").mockRejectedValue(
       lockedError(),
@@ -782,7 +850,7 @@ describe("saving a report that locked after the page loaded", () => {
   });
 
   it("rethrows any other error so the caller rolls back", async () => {
-    vi.spyOn(sentencingStore.apiClient, "updateSARDetails").mockRejectedValue(
+    vi.spyOn(sentencingStore.apiClient, "signSAR").mockRejectedValue(
       trpcError("INTERNAL_SERVER_ERROR"),
     );
 

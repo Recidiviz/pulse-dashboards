@@ -28,12 +28,18 @@ import {
   MethodOfUse,
   NeedToBeAddressed,
   ProtectiveFactor,
+  SAREventActorType,
+  SAREventStaffRole,
+  SAREventType,
   SARReportType,
   StateCode,
   SubstanceType,
 } from "~@sentencing/prisma/client";
 import { appRouter } from "~@sentencing/trpc/router";
-import { saveInsightSnapshot } from "~@sentencing/trpc/routes/sar/sar.helpers";
+import {
+  sarEventActor,
+  saveInsightSnapshot,
+} from "~@sentencing/trpc/routes/sar/sar.helpers";
 import { testPrismaClient } from "~@sentencing/trpc/test/setup";
 import {
   fakeDispositions,
@@ -54,10 +60,14 @@ describe("SAR router", () => {
   // Builds a tRPC caller directly (bypassing HTTP/createContext) with a given
   // staffPseudonymizedId, so tests can exercise both the staff-scoped access
   // paths and the undefined (internal user) case per endpoint. Defaults
-  // hasSARRouteAccess to true.
+  // hasSARRouteAccess to true, and treats a caller without a staff id as a
+  // Recidiviz user unless isRecidivizUser says otherwise.
   function makeCallerForStaff(
     staffPseudonymizedId: string | undefined,
-    hasSARRouteAccess = true,
+    {
+      hasSARRouteAccess = true,
+      isRecidivizUser = staffPseudonymizedId === undefined,
+    }: { hasSARRouteAccess?: boolean; isRecidivizUser?: boolean } = {},
   ) {
     return appRouter.createCaller({
       req: {} as never,
@@ -65,7 +75,17 @@ describe("SAR router", () => {
       isAuthorized: true,
       prisma: testPrismaClient,
       staffPseudonymizedId,
+      isRecidivizUser,
       hasSARRouteAccess,
+    });
+  }
+
+  function findSignedEvents(sarId: string) {
+    return testPrismaClient.sAREvent.findMany({
+      where: {
+        sentencingAssessmentReportId: sarId,
+        type: SAREventType.Signed,
+      },
     });
   }
 
@@ -1592,6 +1612,45 @@ describe("SAR router", () => {
     describe("supervisor/supervisee signing", () => {
       const districtSupervisorPseudoId = "district-supervisor-pid";
 
+      // Creates a staff member in the named district. With
+      // directReportExternalId, that staff member is made their direct report.
+      async function createStaffInDistrict({
+        externalId,
+        pseudonymizedId,
+        fullName,
+        districtName,
+        supervisesAll = false,
+        directReportExternalId,
+      }: {
+        externalId: string;
+        pseudonymizedId: string;
+        fullName: string;
+        districtName: string;
+        supervisesAll?: boolean;
+        directReportExternalId?: string;
+      }) {
+        const district = await testPrismaClient.district.findFirstOrThrow({
+          where: { name: districtName },
+        });
+        await testPrismaClient.staff.create({
+          data: {
+            externalId,
+            pseudonymizedId,
+            fullName,
+            stateCode: StateCode.US_ID,
+            hasLoggedIn: true,
+            supervisesAll,
+            district: { connect: { id: district.id } },
+          },
+        });
+        if (directReportExternalId) {
+          await testPrismaClient.staff.update({
+            where: { externalId: directReportExternalId },
+            data: { supervisorId: externalId },
+          });
+        }
+      }
+
       beforeEach(async () => {
         const district = await testPrismaClient.district.findFirstOrThrow({
           where: { name: "District 1" },
@@ -1607,19 +1666,12 @@ describe("SAR router", () => {
         // direct report, so `buildSARStaffFilter`'s district-scoping branch applies.
         // District supervisors manage every PO in their district, not just direct
         // reports, so the supervisor need not directly manage fakeStaff.
-        await testPrismaClient.staff.create({
-          data: {
-            externalId: "district-supervisor-ext",
-            pseudonymizedId: districtSupervisorPseudoId,
-            fullName: "District Supervisor",
-            stateCode: StateCode.US_ID,
-            hasLoggedIn: true,
-            district: { connect: { id: district.id } },
-          },
-        });
-        await testPrismaClient.staff.update({
-          where: { externalId: fakeSARStaff.externalId },
-          data: { supervisorId: "district-supervisor-ext" },
+        await createStaffInDistrict({
+          externalId: "district-supervisor-ext",
+          pseudonymizedId: districtSupervisorPseudoId,
+          fullName: "District Supervisor",
+          districtName: "District 1",
+          directReportExternalId: fakeSARStaff.externalId,
         });
       });
 
@@ -1637,12 +1689,11 @@ describe("SAR router", () => {
 
       test("a district supervisor cannot sign for their direct report", async () => {
         await expect(() =>
-          makeCallerForStaff(districtSupervisorPseudoId).sar.updateSAR({
+          makeCallerForStaff(districtSupervisorPseudoId).sar.signSAR({
             id: fakeSAR.id,
-            attributes: {
-              officerTitle: "Supervisor",
-              officerSignature: "John Doe",
-            },
+            role: SAREventStaffRole.Officer,
+            signature: "John Doe",
+            title: "Supervisor",
           }),
         ).rejects.toThrowError(
           new TRPCError({
@@ -1651,16 +1702,131 @@ describe("SAR router", () => {
               "You do not have permission to sign for the officer assigned to this case.",
           }),
         );
+        expect(await findSignedEvents(fakeSAR.id)).toEqual([]);
       });
 
       test("an officer cannot sign for their district supervisor", async () => {
         await expect(() =>
-          makeCallerForStaff(fakeStaff.pseudonymizedId).sar.updateSAR({
+          makeCallerForStaff(fakeStaff.pseudonymizedId).sar.signSAR({
             id: fakeSAR.id,
-            attributes: {
-              supervisorTitle: "Supervisor",
-              supervisorSignature: "John Doe",
-            },
+            role: SAREventStaffRole.Supervisor,
+            signature: "John Doe",
+            title: "Supervisor",
+          }),
+        ).rejects.toThrowError(
+          new TRPCError({
+            code: "FORBIDDEN",
+            message:
+              "You do not have permission to sign for the supervisor assigned to this case.",
+          }),
+        );
+        expect(await findSignedEvents(fakeSAR.id)).toEqual([]);
+      });
+
+      test("the officer assigned to the case can sign as the officer", async () => {
+        const { signedAt } = await makeCallerForStaff(
+          fakeStaff.pseudonymizedId,
+        ).sar.signSAR({
+          id: fakeSAR.id,
+          role: SAREventStaffRole.Officer,
+          signature: "Jane Doe",
+          title: "Officer",
+        });
+
+        const updated =
+          await testPrismaClient.sentencingAssessmentReport.findUniqueOrThrow({
+            where: { id: fakeSAR.id },
+          });
+        expect(updated).toMatchObject({
+          officerSignature: "Jane Doe",
+          officerTitle: "Officer",
+          officerLastSignedAt: signedAt,
+          supervisorSignature: null,
+        });
+        expect(await findSignedEvents(fakeSAR.id)).toEqual([
+          expect.objectContaining({
+            actorType: SAREventActorType.Staff,
+            staffId: fakeStaff.externalId,
+            staffName: fakeStaff.fullName,
+            staffRole: SAREventStaffRole.Officer,
+          }),
+        ]);
+      });
+
+      test("the assignee's district supervisor can sign as the supervisor", async () => {
+        const { signedAt } = await makeCallerForStaff(
+          districtSupervisorPseudoId,
+        ).sar.signSAR({
+          id: fakeSAR.id,
+          role: SAREventStaffRole.Supervisor,
+          signature: "John Doe",
+          title: "Supervisor",
+        });
+
+        const updated =
+          await testPrismaClient.sentencingAssessmentReport.findUniqueOrThrow({
+            where: { id: fakeSAR.id },
+          });
+        expect(updated).toMatchObject({
+          supervisorSignature: "John Doe",
+          supervisorTitle: "Supervisor",
+          supervisorLastSignedAt: signedAt,
+          officerSignature: null,
+        });
+        expect(await findSignedEvents(fakeSAR.id)).toEqual([
+          expect.objectContaining({
+            actorType: SAREventActorType.Staff,
+            staffId: "district-supervisor-ext",
+            staffName: "District Supervisor",
+            staffRole: SAREventStaffRole.Supervisor,
+          }),
+        ]);
+      });
+
+      test("an org-wide supervisor outside the assignee's district cannot sign as the supervisor", async () => {
+        await createStaffInDistrict({
+          externalId: "org-wide-supervisor-ext",
+          pseudonymizedId: "org-wide-supervisor-pid",
+          fullName: "Org Wide Supervisor",
+          districtName: "District 3",
+          supervisesAll: true,
+          directReportExternalId: fakeSupervisor.externalId,
+        });
+
+        await expect(() =>
+          makeCallerForStaff("org-wide-supervisor-pid").sar.signSAR({
+            id: fakeSAR.id,
+            role: SAREventStaffRole.Supervisor,
+            signature: "John Doe",
+            title: "Supervisor",
+          }),
+        ).rejects.toThrowError(
+          new TRPCError({
+            code: "FORBIDDEN",
+            message:
+              "You do not have permission to sign for the supervisor assigned to this case.",
+          }),
+        );
+        expect(await findSignedEvents(fakeSAR.id)).toEqual([]);
+      });
+
+      test("a staff member in the assignee's district with no direct reports cannot sign as the supervisor", async () => {
+        // supervisesAll gives them access to the report, so the signing
+        // check is what stops them.
+        await createStaffInDistrict({
+          externalId: "no-reports-staff-ext",
+          pseudonymizedId: "no-reports-staff-pid",
+          fullName: "No Reports Staff",
+          districtName: "District 1",
+          supervisesAll: true,
+        });
+
+        await expect(() =>
+          makeCallerForStaff("no-reports-staff-pid").sar.signSAR({
+            id: fakeSAR.id,
+            role: SAREventStaffRole.Supervisor,
+            signature: "John Doe",
+            title: "Supervisor",
           }),
         ).rejects.toThrowError(
           new TRPCError({
@@ -1671,67 +1837,111 @@ describe("SAR router", () => {
         );
       });
 
-      test("a district supervisor cannot forge the officer's sign-off timestamp alone", async () => {
-        // No officerSignature/officerTitle in this payload -- only the
-        // timestamp, which must be gated the same way.
+      test("a Recidiviz user's signature is logged without a staff id or name", async () => {
+        await makeCallerForStaff(undefined).sar.signSAR({
+          id: fakeSAR.id,
+          role: SAREventStaffRole.Supervisor,
+          signature: "John Doe",
+          title: "Supervisor",
+        });
+
+        expect(await findSignedEvents(fakeSAR.id)).toEqual([
+          expect.objectContaining({
+            actorType: SAREventActorType.Recidiviz,
+            staffId: null,
+            staffName: null,
+            staffRole: SAREventStaffRole.Supervisor,
+          }),
+        ]);
+      });
+
+      test("a state user without a staff id cannot sign", async () => {
+        const caller = makeCallerForStaff(undefined, {
+          isRecidivizUser: false,
+        });
+
         await expect(() =>
-          makeCallerForStaff(districtSupervisorPseudoId).sar.updateSAR({
+          caller.sar.signSAR({
             id: fakeSAR.id,
-            attributes: {
-              officerLastSignedAt: new Date(),
-            },
+            role: SAREventStaffRole.Officer,
+            signature: "Jane Doe",
+            title: "Officer",
+          }),
+        ).rejects.toThrowError(
+          new TRPCError({
+            code: "FORBIDDEN",
+            message: "You do not have permission to sign this report.",
+          }),
+        );
+        expect(await findSignedEvents(fakeSAR.id)).toEqual([]);
+      });
+
+      test("a staff user can't reach an unassigned report to sign it", async () => {
+        await testPrismaClient.sentencingAssessmentReport.update({
+          where: { id: fakeSAR.id },
+          data: { staff: { disconnect: true } },
+        });
+
+        await expect(() =>
+          makeCallerForStaff(districtSupervisorPseudoId).sar.signSAR({
+            id: fakeSAR.id,
+            role: SAREventStaffRole.Supervisor,
+            signature: "John Doe",
+            title: "Supervisor",
           }),
         ).rejects.toThrowError(
           new TRPCError({
             code: "FORBIDDEN",
             message:
-              "You do not have permission to sign for the officer assigned to this case.",
+              "You do not have access to edit this Sentencing Assessment Report",
           }),
         );
       });
 
-      test("the officer assigned to the case can sign their own officer fields", async () => {
-        await makeCallerForStaff(fakeStaff.pseudonymizedId).sar.updateSAR({
-          id: fakeSAR.id,
-          attributes: {
-            officerTitle: "Officer",
-            officerSignature: "Jane Doe",
-          },
-        });
+      test.each([
+        ["a blank signature", { signature: "   ", title: "Officer" }],
+        ["a blank title", { signature: "Jane Doe", title: "" }],
+      ])("rejects %s without saving or logging it", async (_, fields) => {
+        await expect(() =>
+          makeCallerForStaff(fakeStaff.pseudonymizedId).sar.signSAR({
+            id: fakeSAR.id,
+            role: SAREventStaffRole.Officer,
+            ...fields,
+          }),
+        ).rejects.toThrowError(
+          expect.objectContaining({ code: "BAD_REQUEST" }),
+        );
 
-        const updated =
+        const sar =
           await testPrismaClient.sentencingAssessmentReport.findUniqueOrThrow({
             where: { id: fakeSAR.id },
           });
-        expect(updated.officerTitle).toBe("Officer");
-        expect(updated.officerSignature).toBe("Jane Doe");
+        expect(sar.officerSignature).toBeNull();
+        expect(await findSignedEvents(fakeSAR.id)).toEqual([]);
       });
 
-      test("the assignee's district supervisor can sign their own supervisor fields", async () => {
-        await makeCallerForStaff(districtSupervisorPseudoId).sar.updateSAR({
+      test("a signature is not logged as ReportEdited", async () => {
+        await makeCallerForStaff(fakeStaff.pseudonymizedId).sar.signSAR({
           id: fakeSAR.id,
-          attributes: {
-            supervisorTitle: "Supervisor",
-            supervisorSignature: "John Doe",
-          },
+          role: SAREventStaffRole.Officer,
+          signature: "Jane Doe",
+          title: "Officer",
         });
 
-        const updated =
-          await testPrismaClient.sentencingAssessmentReport.findUniqueOrThrow({
-            where: { id: fakeSAR.id },
-          });
-        expect(updated.supervisorTitle).toBe("Supervisor");
-        expect(updated.supervisorSignature).toBe("John Doe");
+        expect(
+          await testPrismaClient.sAREvent.findMany({
+            where: { type: SAREventType.ReportEdited },
+          }),
+        ).toEqual([]);
       });
 
       test("the assignee's district supervisor cannot sign a locked report", async () => {
         await expect(() =>
-          makeCallerForStaff(districtSupervisorPseudoId).sar.updateSAR({
+          makeCallerForStaff(districtSupervisorPseudoId).sar.signSAR({
             id: fakeLockedSAR.id,
-            attributes: {
-              supervisorTitle: "Supervisor",
-              supervisorSignature: "John Doe",
-            },
+            role: SAREventStaffRole.Supervisor,
+            signature: "John Doe",
+            title: "Supervisor",
           }),
         ).rejects.toThrowError(
           new TRPCError({
@@ -1746,6 +1956,7 @@ describe("SAR router", () => {
             where: { id: fakeLockedSAR.id },
           });
         expect(locked.supervisorSignature).toBeNull();
+        expect(await findSignedEvents(fakeLockedSAR.id)).toEqual([]);
       });
     });
 
@@ -1786,7 +1997,9 @@ describe("SAR router", () => {
     test("the assignee has no access to an in-progress SAR without SAR product access, even though they're the assignee", async () => {
       // fakeStaff is fakeSAR's assignee, but assignee-on-paper isn't the
       // same as being granted the tool (hasSARRouteAccess: false).
-      const caller = makeCallerForStaff(fakeStaff.pseudonymizedId, false);
+      const caller = makeCallerForStaff(fakeStaff.pseudonymizedId, {
+        hasSARRouteAccess: false,
+      });
       const sars = await caller.sar.getSARsByClient({
         clientExternalId: fakeSARClient.externalId,
       });
@@ -1803,7 +2016,9 @@ describe("SAR router", () => {
         data: { completionDate: new Date("2020-01-01") },
       });
 
-      const caller = makeCallerForStaff(fakeStaff.pseudonymizedId, false);
+      const caller = makeCallerForStaff(fakeStaff.pseudonymizedId, {
+        hasSARRouteAccess: false,
+      });
       const sars = await caller.sar.getSARsByClient({
         clientExternalId: fakeSARClient.externalId,
       });
@@ -1902,5 +2117,13 @@ describe("SAR router", () => {
         }),
       ).rejects.toThrow();
     });
+  });
+});
+
+describe("sarEventActor", () => {
+  test("throws for a staff user without a staff record", () => {
+    expect(() =>
+      sarEventActor(false, undefined, SAREventStaffRole.Officer),
+    ).toThrowError(expect.objectContaining({ code: "FORBIDDEN" }));
   });
 });

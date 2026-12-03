@@ -18,13 +18,19 @@
 import { TRPCError } from "@trpc/server";
 import _ from "lodash";
 
-import { Prisma, PrismaClient } from "~@sentencing/prisma/client";
+import {
+  Prisma,
+  PrismaClient,
+  SAREventStaffRole,
+  SAREventType,
+} from "~@sentencing/prisma/client";
 import { handlePrismaError } from "~@sentencing/trpc/errors";
 import { baseProcedure, router } from "~@sentencing/trpc/init";
 import { SAR_LOCKED_ERROR_MESSAGE } from "~@sentencing/trpc/routes/sar/constants";
 import {
   lookUpSARInsight,
   SAR_INSIGHT_SELECT,
+  sarEventActor,
   saveInsightSnapshot,
   snapshotToInsight,
 } from "~@sentencing/trpc/routes/sar/sar.helpers";
@@ -40,6 +46,7 @@ import {
   getSARsByClientInputSchema,
   getSARsForStaffInputSchema,
   ORAS_FIELDS,
+  signSARSchema,
   updateDrugHistorySchema,
   updateEmploymentHistorySchema,
   updatePriorTreatmentHistorySchema,
@@ -51,6 +58,9 @@ import {
   fetchStaffById,
   resolveAssignedTo,
   sarAccessFilter,
+  sarStaffAccessFilter,
+  StaffInfo,
+  supervisedDistrictId,
 } from "~@sentencing/trpc/routes/staff/staff.helpers";
 
 // Locked SARs are read-only for everyone, internal users included. Edits
@@ -138,6 +148,14 @@ function sarLockedError() {
   });
 }
 
+// An editable SAR's assignee and their district, and the caller's Staff row,
+// which is undefined for an internal user.
+type EditableSAR = {
+  staffId: string | null;
+  assigneeDistrictId: string | null;
+  staff: StaffInfo | undefined;
+};
+
 // Throws FORBIDDEN unless the given SAR is accessible to staffPseudonymizedId
 // (its assignee or their district/org-wide supervisor), and
 // CONFLICT if it's locked. No staffPseudonymizedId means an
@@ -147,13 +165,20 @@ async function assertSAREditable(
   prisma: PrismaClient,
   sarId: string,
   staffPseudonymizedId: string | undefined,
-): Promise<{ staffId: string | null }> {
+): Promise<EditableSAR> {
+  const staff = staffPseudonymizedId
+    ? await fetchStaffById(prisma, staffPseudonymizedId)
+    : undefined;
   const sar = await prisma.sentencingAssessmentReport.findFirst({
     where: {
       id: sarId,
-      ...(await sarAccessFilter(prisma, staffPseudonymizedId)),
+      ...sarStaffAccessFilter(staff),
     },
-    select: { staffId: true, lockedAt: true },
+    select: {
+      staffId: true,
+      lockedAt: true,
+      staff: { select: { districtId: true } },
+    },
   });
   if (!sar) {
     throw new TRPCError({
@@ -163,7 +188,50 @@ async function assertSAREditable(
     });
   }
   if (sar.lockedAt) throw sarLockedError();
-  return sar;
+  return {
+    staffId: sar.staffId,
+    assigneeDistrictId: sar.staff?.districtId ?? null,
+    staff,
+  };
+}
+
+// Throws FORBIDDEN unless the caller may add the role's signature to a SAR.
+// Only the assignee signs as the officer, and only a district supervisor in
+// the assignee's district signs as the supervisor. Recidiviz users have no
+// Staff row and may sign either role.
+function assertCanSignSAR(
+  role: SAREventStaffRole,
+  { staffId: assigneeId, assigneeDistrictId, staff }: EditableSAR,
+  isRecidivizUser: boolean,
+) {
+  const forbidden = (message: string) =>
+    new TRPCError({ code: "FORBIDDEN", message });
+
+  if (!staff) {
+    // assertSAREditable skips staff scoping for any caller without a staff
+    // id, but only Recidiviz users may sign without one.
+    if (!isRecidivizUser) {
+      throw forbidden("You do not have permission to sign this report.");
+    }
+    return;
+  }
+
+  const isDirectReport = staff.externalId === assigneeId;
+  const isAssigneesDistrictSupervisor =
+    !isDirectReport &&
+    assigneeDistrictId !== null &&
+    supervisedDistrictId(staff) === assigneeDistrictId;
+
+  if (role === SAREventStaffRole.Officer && !isDirectReport) {
+    throw forbidden(
+      "You do not have permission to sign for the officer assigned to this case.",
+    );
+  }
+  if (role === SAREventStaffRole.Supervisor && !isAssigneesDistrictSupervisor) {
+    throw forbidden(
+      "You do not have permission to sign for the supervisor assigned to this case.",
+    );
+  }
 }
 
 // Throws FORBIDDEN unless `findRecord` resolves to a record, and
@@ -187,27 +255,6 @@ async function assertEditable(
     });
   }
   if (record.sentencingAssessmentReport.lockedAt) throw sarLockedError();
-}
-
-// Fields only the SAR's assignee may set (an officer signing their own report).
-const OFFICER_SIGNATURE_FIELDS = [
-  "officerSignature",
-  "officerTitle",
-  "officerLastSignedAt",
-] as const satisfies readonly (keyof Prisma.SentencingAssessmentReportUpdateInput)[];
-
-// Fields only the assignee's supervisor may set.
-const SUPERVISOR_SIGNATURE_FIELDS = [
-  "supervisorSignature",
-  "supervisorTitle",
-  "supervisorLastSignedAt",
-] as const satisfies readonly (keyof Prisma.SentencingAssessmentReportUpdateInput)[];
-
-function touchesAnyField(
-  updateData: Prisma.SentencingAssessmentReportUpdateInput,
-  fields: readonly (keyof Prisma.SentencingAssessmentReportUpdateInput)[],
-): boolean {
-  return fields.some((field) => updateData[field] !== undefined);
 }
 
 export const sarRouter = router({
@@ -274,6 +321,7 @@ export const sarRouter = router({
               email: true,
               officeAddress: true,
               officePhoneNumber: true,
+              districtId: true,
               district: {
                 select: {
                   name: true,
@@ -472,11 +520,7 @@ export const sarRouter = router({
         input: { id, attributes },
         ctx: { prisma, staffPseudonymizedId },
       }) => {
-        const editableSAR = await assertSAREditable(
-          prisma,
-          id,
-          staffPseudonymizedId,
-        );
+        await assertSAREditable(prisma, id, staffPseudonymizedId);
         try {
           const { motherName, fatherName, guardianName, charges } = attributes;
 
@@ -535,43 +579,6 @@ export const sarRouter = router({
             };
           }
 
-          // Secure signatures - do not let supervisors sign for officers and
-          // vice-versa. No staffPseudonymizedId means an internal user, who
-          // may sign either -- same staff-scoping exemption as
-          // assertSAREditable above.
-          // Skipped entirely (no extra queries) unless the update actually
-          // touches a signature field.
-          const touchesOfficerFields = touchesAnyField(
-            updateData,
-            OFFICER_SIGNATURE_FIELDS,
-          );
-          const touchesSupervisorFields = touchesAnyField(
-            updateData,
-            SUPERVISOR_SIGNATURE_FIELDS,
-          );
-
-          if (
-            staffPseudonymizedId &&
-            (touchesOfficerFields || touchesSupervisorFields)
-          ) {
-            const staff = await fetchStaffById(prisma, staffPseudonymizedId);
-            const isDirectReport = staff.externalId === editableSAR.staffId;
-
-            if (touchesOfficerFields && !isDirectReport) {
-              throw new TRPCError({
-                code: "FORBIDDEN",
-                message: `You do not have permission to sign for the officer assigned to this case.`,
-              });
-            }
-
-            if (touchesSupervisorFields && isDirectReport) {
-              throw new TRPCError({
-                code: "FORBIDDEN",
-                message: `You do not have permission to sign for the supervisor assigned to this case.`,
-              });
-            }
-          }
-
           await prisma.sentencingAssessmentReport.update({
             where: { id, ...UNLOCKED_SAR_WHERE },
             data: updateData,
@@ -582,6 +589,59 @@ export const sarRouter = router({
             "Sentencing Assessment Report with that id was not found",
           );
         }
+      },
+    ),
+
+  // Adds the caller's signature as the SAR's officer or supervisor, and logs
+  // a Signed event with it. See assertCanSignSAR for who may sign.
+  signSAR: baseProcedure
+    .input(signSARSchema)
+    .mutation(
+      async ({
+        input: { id, role, signature, title },
+        ctx: { prisma, staffPseudonymizedId, isRecidivizUser },
+      }) => {
+        const editableSAR = await assertSAREditable(
+          prisma,
+          id,
+          staffPseudonymizedId,
+        );
+        assertCanSignSAR(role, editableSAR, isRecidivizUser);
+
+        const signedAt = new Date();
+        const signatureData =
+          role === SAREventStaffRole.Officer
+            ? {
+                officerSignature: signature,
+                officerTitle: title,
+                officerLastSignedAt: signedAt,
+              }
+            : {
+                supervisorSignature: signature,
+                supervisorTitle: title,
+                supervisorLastSignedAt: signedAt,
+              };
+        const actor = sarEventActor(isRecidivizUser, editableSAR.staff, role);
+
+        try {
+          // A nested write runs as one transaction, so the signature and its
+          // event save together or not at all.
+          await prisma.sentencingAssessmentReport.update({
+            where: { id, ...UNLOCKED_SAR_WHERE },
+            data: {
+              ...signatureData,
+              events: { create: { type: SAREventType.Signed, ...actor } },
+            },
+            select: { id: true },
+          });
+        } catch (e) {
+          handlePrismaError(
+            e,
+            "Sentencing Assessment Report with that id was not found",
+          );
+        }
+
+        return { signedAt };
       },
     ),
 

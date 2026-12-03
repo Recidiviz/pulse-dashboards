@@ -25,6 +25,7 @@ import type { AppRouter } from "~@sentencing/trpc-types";
 import {
   FormAttributes,
   MutableSARAttributes,
+  SignSARInput,
 } from "../components/CaseDetails/types";
 import {
   FrequencyOfUse,
@@ -255,6 +256,13 @@ export class APIClient {
       id: SARId,
       attributes,
     });
+  }
+
+  async signSAR(input: SignSARInput) {
+    if (!this.trpcClient)
+      return Promise.reject({ message: "No tRPC client initialized" });
+
+    return await this.trpcClient.sar.signSAR.mutate(input);
   }
 
   async getCommunityOpportunities(isDemoMode = false): Promise<Opportunities> {

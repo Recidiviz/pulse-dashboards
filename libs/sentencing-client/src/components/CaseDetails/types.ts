@@ -37,6 +37,10 @@ export enum ProfileStrength {
 export type MutableSARAttributes =
   inferRouterInputs<AppRouter>["sar"]["updateSAR"]["attributes"];
 
+export type SignSARInput = inferRouterInputs<AppRouter>["sar"]["signSAR"];
+
+export type SignatureRole = SignSARInput["role"];
+
 export type MutableCaseAttributes =
   inferRouterInputs<AppRouter>["case"]["updateCase"]["attributes"];
 

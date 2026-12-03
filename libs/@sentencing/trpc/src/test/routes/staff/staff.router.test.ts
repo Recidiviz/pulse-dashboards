@@ -35,6 +35,7 @@ function makeCallerForStaff(staffPseudonymizedId: string | undefined) {
     isAuthorized: true,
     prisma: testPrismaClient,
     staffPseudonymizedId,
+    isRecidivizUser: false,
     hasSARRouteAccess: true,
   });
 }

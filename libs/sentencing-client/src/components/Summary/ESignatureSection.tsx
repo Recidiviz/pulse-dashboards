@@ -135,7 +135,8 @@ export const ESignatureSection: React.FC<ESignatureSectionProps> = observer(
     // be signed or re-signed until it's unlocked.
     const canSignAsOfficer =
       presenter.SARIsAssignedToCurrentUser && !presenter.isLocked;
-    const canSignAsSupervisor = presenter.isSupervisor && !presenter.isLocked;
+    const canSignAsSupervisor =
+      presenter.isAssigneesDistrictSupervisor && !presenter.isLocked;
 
     // Track only the "user explicitly clicked Edit" override — the base
     // edit-vs-signed display is derived live from MobX observables so it
@@ -150,7 +151,8 @@ export const ESignatureSection: React.FC<ESignatureSectionProps> = observer(
 
     const isSupervisorEditing =
       isSupervisorEditForced ||
-      (!isSignatureComplete(supervisorSignatureData) && presenter.isSupervisor);
+      (!isSignatureComplete(supervisorSignatureData) &&
+        presenter.isAssigneesDistrictSupervisor);
 
     const showSignError = () =>
       toast("Failed to save signature. Please try again.", {

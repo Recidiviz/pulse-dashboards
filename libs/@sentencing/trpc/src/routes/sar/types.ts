@@ -17,10 +17,22 @@
 
 import { z } from "zod";
 
-import type { Prisma } from "~@sentencing/prisma/client";
+import type {
+  Prisma,
+  SAREventActorType,
+  SAREventStaffRole,
+} from "~@sentencing/prisma/client";
 import { SARMetadataSchema } from "~@sentencing/trpc/routes/sar/sar.schema";
 
 export type SARMetadata = z.infer<typeof SARMetadataSchema>;
+
+// Who triggered a SAREvent, as stored in its actor columns.
+export type SAREventActor = {
+  actorType: SAREventActorType;
+  staffId: string | null;
+  staffName: string | null;
+  staffRole: SAREventStaffRole | null;
+};
 
 export type GetSARInput = Pick<
   Prisma.SentencingAssessmentReportWhereUniqueInput,

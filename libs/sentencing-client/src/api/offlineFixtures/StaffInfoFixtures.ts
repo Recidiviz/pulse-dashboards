@@ -32,6 +32,7 @@ export const StaffInfoFixture: Staff = {
   hasLoggedIn: false,
   supervisesAll: null,
   isSupervisor: false,
+  supervisedDistrictId: null,
   districtId: null,
   officeAddress: null,
   officePhoneNumber: null,
