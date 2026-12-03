@@ -43,19 +43,20 @@ export class OpportunityConfigurationAPIClient
   async fetchForTenantId(
     tenantId: TenantId,
   ): Promise<ApiOpportunityConfigurationResponse> {
-    let endpoint = `${import.meta.env.VITE_NEW_BACKEND_API_URL}/workflows/${tenantId}/opportunities`;
-    const { isImpersonating, isRecidivizUser } =
+    const endpoint = `${import.meta.env.VITE_NEW_BACKEND_API_URL}/workflows/${tenantId}/opportunities`;
+    const { isImpersonating, isRecidivizUser, activeFeatureVariants } =
       this.opportunityConfigurationStore.rootStore.userStore;
-    if (isRecidivizUser || isImpersonating) {
-      const featureVariantsParam = Object.keys(
-        this.opportunityConfigurationStore.rootStore.userStore
-          .activeFeatureVariants,
-      ).join(",");
-      endpoint += `?featureVariants=${featureVariantsParam}`;
-    }
+    // The feature variants go in the body because Recidiviz users can have
+    // enough of them to push a query string past the backend's request line
+    // limit. The backend only reads them for Recidiviz users and otherwise
+    // uses the user's own feature variants.
+    const body =
+      isRecidivizUser || isImpersonating
+        ? { featureVariants: Object.keys(activeFeatureVariants) }
+        : undefined;
     try {
       // this await isn't redundant, because without it we don't catch the error
-      return (await this.apiStore.client.get(endpoint)).data;
+      return (await this.apiStore.client.post(endpoint, body)).data;
     } catch (e) {
       // This isn't optimal error handling, but the backend sends a 401
       // for non-workflows enabled states, and apiStore doesn't throw a
