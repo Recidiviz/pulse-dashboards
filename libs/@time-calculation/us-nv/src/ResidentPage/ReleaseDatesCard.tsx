@@ -26,6 +26,7 @@ import {
   describeDateDifference,
   formatShortMonthDate,
 } from "../utils/formatting";
+import { MainCard, MainCardHeading } from "./cardStyles";
 
 type RegimeDates = NonNullable<UsNvResidentDetail["sb413Dates"]>;
 
@@ -36,13 +37,6 @@ const DATE_ROWS: Array<{ key: keyof RegimeDates; label: string }> = [
   { key: "maxDischargeDate", label: "Max discharge (PEXD)" },
 ];
 
-const Card = styled.section`
-  background: ${palette.white};
-  border: 1px solid ${palette.slate20};
-  border-radius: ${rem(8)};
-  padding: ${rem(24)};
-`;
-
 const Header = styled.div`
   align-items: baseline;
   display: flex;
@@ -50,13 +44,6 @@ const Header = styled.div`
   gap: ${rem(spacing.sm)};
   justify-content: space-between;
   margin-bottom: ${rem(spacing.md)};
-`;
-
-const Heading = styled.h3`
-  ${typography.Sans18}
-
-  color: ${palette.pine1};
-  margin: 0;
 `;
 
 const AsOf = styled.span`
@@ -189,9 +176,11 @@ export function ReleaseDatesCard({
   whenCalculatedDate,
 }: Props) {
   return (
-    <Card aria-labelledby="release-dates-heading">
+    <MainCard aria-labelledby="release-dates-heading">
       <Header>
-        <Heading id="release-dates-heading">Release dates</Heading>
+        <MainCardHeading id="release-dates-heading">
+          Release dates
+        </MainCardHeading>
         {whenCalculatedDate && (
           <AsOf>Calculated as of {formatIsoDate(whenCalculatedDate)}</AsOf>
         )}
@@ -248,6 +237,6 @@ export function ReleaseDatesCard({
           })}
         </tbody>
       </Table>
-    </Card>
+    </MainCard>
   );
 }

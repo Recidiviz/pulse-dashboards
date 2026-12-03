@@ -127,6 +127,18 @@ const termSchema = z.object({
   days: z.number().int().nonnegative(),
 });
 
+/**
+ * A sentence's or aggregate's status. UNKNOWN when NDOC's status doesn't say
+ * whether the sentence is being served, waiting to start, or finished, such as
+ * a suspended sentence.
+ */
+const sentenceStatusSchema = z.enum([
+  "ACTIVE",
+  "PENDING",
+  "DISCHARGED",
+  "UNKNOWN",
+]);
+
 const baseSentenceSchema = z.object({
   sequenceNumber: z.number().int().positive(),
   offenseDescription: z.string(),
@@ -144,11 +156,7 @@ const baseSentenceSchema = z.object({
    */
   consecutiveToSequenceNumbers: z.array(z.number().int().positive()),
   isMinTermEligible: z.boolean(),
-  /**
-   * UNKNOWN when NDOC's status doesn't say whether the sentence is being
-   * served, waiting to start, or finished, such as a suspended sentence.
-   */
-  status: z.enum(["ACTIVE", "PENDING", "DISCHARGED", "UNKNOWN"]),
+  status: sentenceStatusSchema,
   /**
    * Whether this sentence controls the resident's next-up PED. Only an active
    * sentence can be controlling.
@@ -172,6 +180,8 @@ const sentenceSchema = baseSentenceSchema.extend({
 const aggregateSchema = z.object({
   /** The sequence numbers of the sentences in this aggregate. */
   sequenceNumbers: z.array(z.number().int().positive()).min(2),
+  /** The aggregate's own status, which its sentences share. */
+  status: sentenceStatusSchema,
   /**
    * Whether this aggregate sentence controls the resident's next-up PED. Only
    * an active sentence can be controlling.

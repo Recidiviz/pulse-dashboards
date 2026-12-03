@@ -187,6 +187,7 @@ export const residentDetailFixture: UsNvResidentDetail = {
   aggregates: [
     {
       sequenceNumbers: [1, 2],
+      status: "ACTIVE",
       isControllingPed: true,
       isControllingPexd: true,
     },

@@ -19,6 +19,7 @@ import {
   describeDateDifference,
   formatListDate,
   formatShortMonthDate,
+  formatTerm,
 } from "./formatting";
 
 describe("formatShortMonthDate", () => {
@@ -77,5 +78,16 @@ describe("describeDateDifference", () => {
 
   it("describes no difference when the dates match", () => {
     expect(describeDateDifference("2030-09-11", "2030-09-11")).toBeNull();
+  });
+});
+
+describe("formatTerm", () => {
+  it.each([
+    [{ years: 1, months: 6, days: 0 }, "1 yr 6 mo"],
+    [{ years: 10, months: 0, days: 0 }, "10 yrs"],
+    [{ years: 0, months: 0, days: 45 }, "45 days"],
+    [{ years: 0, months: 0, days: 0 }, "0 days"],
+  ])("prints %j as %s", (term, expected) => {
+    expect(formatTerm(term)).toBe(expected);
   });
 });

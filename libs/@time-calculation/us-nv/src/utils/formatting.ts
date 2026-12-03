@@ -17,10 +17,28 @@
 
 import { differenceInCalendarDays, format, parseISO } from "date-fns";
 
-import type { UsNvResidentSummary } from "../types";
+import { pluralize } from "~utils";
+
+import type {
+  UsNvResidentSummary,
+  UsNvSentenceStatus,
+  UsNvTerm,
+} from "../types";
 
 type ListDate = UsNvResidentSummary["paroleEligibilityDate"];
 type CalculationStatus = UsNvResidentSummary["calculationStatus"];
+
+/**
+ * Each sentence status's label, which titles the status's section of the
+ * current sentences and badges its sentences. The sections are listed in this
+ * order.
+ */
+export const SENTENCE_STATUS_LABELS: Record<UsNvSentenceStatus, string> = {
+  ACTIVE: "Active",
+  PENDING: "Pending",
+  UNKNOWN: "Unknown status",
+  DISCHARGED: "Discharged",
+};
 
 /**
  * Returns a date written out with its month's short name, such as
@@ -78,4 +96,14 @@ export function describeDateDifference(
     text: `${count.toLocaleString("en-US")} ${unit} ${isEarlier ? "earlier" : "later"} than current law`,
     isEarlier,
   };
+}
+
+/** Returns a sentence term in the short form NDOC staff use, such as "1 yr 6 mo". */
+export function formatTerm({ years, months, days }: UsNvTerm): string {
+  const parts = [
+    years ? `${years} ${years === 1 ? "yr" : "yrs"}` : "",
+    months ? `${months} mo` : "",
+    days ? pluralize(days, "day") : "",
+  ].filter(Boolean);
+  return parts.length ? parts.join(" ") : "0 days";
 }

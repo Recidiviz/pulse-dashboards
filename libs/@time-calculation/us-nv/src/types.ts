@@ -34,3 +34,9 @@ export type UsNvResidentSummary =
   UsNvResidentSearchResponse["residents"][number];
 export type UsNvResidentDetailResponse = UsNvOutputs["getResident"];
 export type UsNvResidentDetail = UsNvResidentDetailResponse["resident"];
+
+export type UsNvSentence = UsNvResidentDetail["sentences"][number];
+export type UsNvAggregate = UsNvResidentDetail["aggregates"][number];
+export type UsNvEnhancement = UsNvSentence["enhancements"][number];
+export type UsNvSentenceStatus = UsNvSentence["status"];
+export type UsNvTerm = UsNvSentence["minTerm"];

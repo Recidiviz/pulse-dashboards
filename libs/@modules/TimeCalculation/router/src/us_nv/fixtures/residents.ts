@@ -202,6 +202,7 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
     aggregates: [
       {
         sequenceNumbers: [1, 2],
+        status: "ACTIVE",
         isControllingPed: true,
         isControllingPexd: true,
       },
@@ -525,6 +526,7 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
     aggregates: [
       {
         sequenceNumbers: [6, 7, 8],
+        status: "ACTIVE",
         isControllingPed: true,
         isControllingPexd: true,
       },

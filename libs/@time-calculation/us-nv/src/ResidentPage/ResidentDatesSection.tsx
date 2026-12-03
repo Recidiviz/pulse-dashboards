@@ -22,6 +22,7 @@ import { formatIsoDate, SyncedLabel } from "~@time-calculation/common";
 import { palette, spacing, typography } from "~design-system";
 
 import { UsNvResidentDetail } from "../types";
+import { CurrentSentences } from "./CurrentSentences";
 import { ReleaseDatesCard } from "./ReleaseDatesCard";
 
 const Header = styled.div`
@@ -129,10 +130,10 @@ function ResidentDates({ resident }: { resident: UsNvResidentDetail }) {
 }
 
 /**
- * The resident page's main column. It shows when OSM last synced and the
- * resident's pre-SB 413 and SB 413 dates side by side. A safekeeper, or a
- * resident with no sentences recorded yet, has no dates, so the column says
- * that in their place.
+ * The resident page's main column. It shows when OSM last synced, the
+ * resident's pre-SB 413 and SB 413 dates side by side, and their current
+ * sentences. A safekeeper, or a resident with no sentences recorded yet, has
+ * no dates, so the column says that in their place.
  */
 export function ResidentDatesSection({
   resident,
@@ -150,6 +151,12 @@ export function ResidentDatesSection({
         </SyncedLabel>
       </Header>
       <ResidentDates resident={resident} />
+      {resident.sentences.length > 0 && (
+        <CurrentSentences
+          sentences={resident.sentences}
+          aggregates={resident.aggregates}
+        />
+      )}
     </section>
   );
 }
