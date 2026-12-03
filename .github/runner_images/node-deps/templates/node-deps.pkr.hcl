@@ -16,6 +16,20 @@ variable "subnet_id" {
   type = string
 }
 
+# How Packer reaches the build instance over SSH. The workflow uses private_ip
+# from a runner in the same VPC, so the connection never leaves it.
+variable "ssh_interface" {
+  type    = string
+  default = "public_ip"
+}
+
+# The CIDRs the build instance's temporary security group admits on port 22.
+# When empty, it admits only the caller's own public IP.
+variable "ssh_source_cidrs" {
+  type    = list(string)
+  default = []
+}
+
 variable "region" {
   type    = string
   default = "us-east-2"
@@ -105,11 +119,14 @@ source "amazon-ebs" "build-x64" {
   subnet_id      = var.subnet_id
   user_data_file = "${path.root}/../scripts/user_data.sh"
   tags           = local.ami_tags
-  # Packer connects over SSH from wherever it runs, and the RunsOn subnets
-  # don't assign public IPs. The temporary security group only admits the
-  # caller's own public IP.
+  # The RunsOn subnets don't assign public IPs, and the build instance needs
+  # one for its own downloads. Packer SSHes to the address var.ssh_interface
+  # names, and the temporary security group admits var.ssh_source_cidrs, or
+  # the caller's own public IP when that's empty.
   associate_public_ip_address               = true
-  temporary_security_group_source_public_ip = true
+  ssh_interface                             = var.ssh_interface
+  temporary_security_group_source_cidrs     = var.ssh_source_cidrs
+  temporary_security_group_source_public_ip = length(var.ssh_source_cidrs) == 0
   # The base image's 30 GB root fills up during yarn install. This sets the
   # AMI's root volume size, and must stay below runs-on.yml's volume.
   launch_block_device_mappings {
@@ -149,11 +166,14 @@ source "amazon-ebs" "build-arm64" {
   subnet_id      = var.subnet_id
   user_data_file = "${path.root}/../scripts/user_data.sh"
   tags           = local.ami_tags
-  # Packer connects over SSH from wherever it runs, and the RunsOn subnets
-  # don't assign public IPs. The temporary security group only admits the
-  # caller's own public IP.
+  # The RunsOn subnets don't assign public IPs, and the build instance needs
+  # one for its own downloads. Packer SSHes to the address var.ssh_interface
+  # names, and the temporary security group admits var.ssh_source_cidrs, or
+  # the caller's own public IP when that's empty.
   associate_public_ip_address               = true
-  temporary_security_group_source_public_ip = true
+  ssh_interface                             = var.ssh_interface
+  temporary_security_group_source_cidrs     = var.ssh_source_cidrs
+  temporary_security_group_source_public_ip = length(var.ssh_source_cidrs) == 0
   # The base image's 30 GB root fills up during yarn install. This sets the
   # AMI's root volume size, and must stay below runs-on.yml's volume.
   launch_block_device_mappings {
