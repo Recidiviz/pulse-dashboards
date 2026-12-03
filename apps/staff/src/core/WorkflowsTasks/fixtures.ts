@@ -77,6 +77,7 @@ export const TASK_SELECTOR_LABELS: Record<SupervisionTaskCategory, string> = {
   usNeCollateralContact: "Collateral Contacts",
   usNePersonalContact: "Personal Contacts",
   usNeNCJISCheckContact: "NCJIS Checks",
+  usNeEmploymentVerificationContact: "Employment Verifications",
   usTxCollateralContactScheduled: "Collateral Contacts",
   usTxTypeAgnosticContact: "Contacts",
   usTxHomeContactScheduled: "Home Contacts (Scheduled)",

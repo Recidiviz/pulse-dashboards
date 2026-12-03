@@ -120,6 +120,15 @@ const data: SupervisionTasksRecord<"US_NE">[] = [
           typeOfContact: "PERSONAL",
         },
       },
+      {
+        taskDisplayName: "Employment Verification",
+        type: "usNeEmploymentVerificationContact",
+        dueDate: relativeFixtureDate({ days: 25 }),
+        details: {
+          contactCadence: "1 WITHIN FIRST 60 DAYS",
+          lastContactDate: null,
+        },
+      },
     ],
   },
   {

@@ -96,6 +96,11 @@ type UsNeContactDetails = {
   typeOfContact: string;
 };
 
+type UsNeInitialContactDetails = {
+  contactCadence: string;
+  lastContactDate: string | null;
+};
+
 type UsTxContactDetails = {
   contactCount: number;
   lastContactDate: string | null;
@@ -202,6 +207,7 @@ export const SUPERVISION_TASK_TYPES = [
   "usNePersonalContact",
   "usNeCollateralContact",
   "usNeNCJISCheckContact",
+  "usNeEmploymentVerificationContact",
   "usTxTypeAgnosticContact",
   "usTxCollateralContactScheduled",
   "usTxHomeContactScheduled",
@@ -235,6 +241,7 @@ export type SupervisionDetails =
   | UsNdEmptyDetails
   | UsNeAssessmentDetails
   | UsNeContactDetails
+  | UsNeInitialContactDetails
   | UsTxContactDetails
   | UsTxTypeAgnosticContactDetails
   | UsTxEdgeCaseContactDetails
@@ -265,6 +272,7 @@ export type SupervisionDetailsForTask = {
   usNePersonalContact: UsNeContactDetails;
   usNeCollateralContact: UsNeContactDetails;
   usNeNCJISCheckContact: UsNeContactDetails;
+  usNeEmploymentVerificationContact: UsNeInitialContactDetails;
   usTxCollateralContactScheduled: UsTxContactDetails;
   usTxTypeAgnosticContact: UsTxTypeAgnosticContactDetails;
   usTxHomeContactScheduled: UsTxOverridableContactDetails;

@@ -18,6 +18,7 @@
 import { TenantConfig } from "../core/models/types";
 import * as dashboard from "../RootStore/TenantStore/dashboardTenants";
 import UsNeCollateralContactTask from "../WorkflowsStore/Task/US_NE/UsNeCollateralContactTask";
+import UsNeEmploymentVerificationContactTask from "../WorkflowsStore/Task/US_NE/UsNeEmploymentVerificationContactTask";
 import UsNeNCJISCheckContactTask from "../WorkflowsStore/Task/US_NE/UsNeNCJISCheckContactTask";
 import UsNeOrasAssessmentTask from "../WorkflowsStore/Task/US_NE/UsNeOrasAssessmentTask";
 import UsNePersonalContactTask from "../WorkflowsStore/Task/US_NE/UsNePersonalContactTask";
@@ -56,6 +57,10 @@ const US_NE_CONFIG = {
       usNeNCJISCheckContact: {
         constructor: UsNeNCJISCheckContactTask,
         snoozeForOptionsInDays: [7, 30, 90],
+      },
+      usNeEmploymentVerificationContact: {
+        constructor: UsNeEmploymentVerificationContactTask,
+        snoozeForOptionsInDays: [7, 30],
       },
     },
     categories: ["OVERDUE", "DUE_THIS_MONTH", "DUE_NEXT_MONTH", "HIDDEN"],
@@ -103,6 +108,10 @@ const US_NE_CONFIG = {
           {
             value: "usNeNCJISCheckContact",
             label: "NCJIS Check",
+          },
+          {
+            value: "usNeEmploymentVerificationContact",
+            label: "Employment Verification",
           },
         ],
       },
