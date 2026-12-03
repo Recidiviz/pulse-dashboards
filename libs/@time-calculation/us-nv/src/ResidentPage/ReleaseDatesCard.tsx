@@ -1,0 +1,253 @@
+// Recidiviz - a data platform for criminal justice reform
+// Copyright (C) 2026 Recidiviz, Inc.
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+// =============================================================================
+
+import { rem } from "polished";
+import styled from "styled-components";
+
+import { formatIsoDate } from "~@time-calculation/common";
+import { palette, spacing, typography } from "~design-system";
+
+import { UsNvResidentDetail } from "../types";
+import {
+  describeDateDifference,
+  formatShortMonthDate,
+} from "../utils/formatting";
+
+type RegimeDates = NonNullable<UsNvResidentDetail["sb413Dates"]>;
+
+const DATE_ROWS: Array<{ key: keyof RegimeDates; label: string }> = [
+  { key: "bottomParoleEligibilityDate", label: "Bottom parole (BPED)" },
+  { key: "paroleEligibilityDate", label: "Parole eligibility (PED)" },
+  { key: "mandatoryParoleReleaseDate", label: "Mandatory parole (MPR)" },
+  { key: "maxDischargeDate", label: "Max discharge (PEXD)" },
+];
+
+const Card = styled.section`
+  background: ${palette.white};
+  border: 1px solid ${palette.slate20};
+  border-radius: ${rem(8)};
+  padding: ${rem(24)};
+`;
+
+const Header = styled.div`
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: ${rem(spacing.sm)};
+  justify-content: space-between;
+  margin-bottom: ${rem(spacing.md)};
+`;
+
+const Heading = styled.h3`
+  ${typography.Sans18}
+
+  color: ${palette.pine1};
+  margin: 0;
+`;
+
+const AsOf = styled.span`
+  ${typography.Sans14}
+
+  color: ${palette.slate80};
+`;
+
+const Table = styled.table`
+  ${typography.Sans14}
+
+  border-collapse: collapse;
+  width: 100%;
+
+  th,
+  td {
+    padding: ${rem(12)} ${rem(spacing.sm)} ${rem(12)} 0;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  thead th {
+    vertical-align: bottom;
+  }
+
+  tbody tr {
+    border-top: 1px solid ${palette.slate10};
+  }
+`;
+
+const DateHeader = styled.th`
+  ${typography.Sans12}
+
+  color: ${palette.slate80};
+  font-weight: 500;
+  text-transform: uppercase;
+`;
+
+const RegimeName = styled.span`
+  ${typography.Sans16}
+
+  color: ${palette.pine1};
+  font-weight: 600;
+`;
+
+const Statute = styled.span`
+  color: ${palette.slate80};
+  font-weight: 400;
+  margin-left: ${rem(spacing.sm)};
+`;
+
+const Source = styled.div`
+  ${typography.Sans12}
+
+  color: ${palette.slate80};
+  font-weight: 400;
+`;
+
+const RowLabel = styled.th`
+  color: ${palette.slate80};
+  font-weight: 400;
+`;
+
+const DateValue = styled.td`
+  color: ${palette.pine1};
+  font-weight: 500;
+`;
+
+const Difference = styled.div<{ $isEarlier: boolean }>`
+  ${typography.Sans12}
+
+  color: ${({ $isEarlier }) => ($isEarlier ? palette.pine4 : palette.slate80)};
+  font-weight: 400;
+  margin-top: ${rem(2)};
+`;
+
+/**
+ * Returns how the dates table shows one date. It says "Can’t calculate" when
+ * the regime has no dates, "Not applicable" when a LIFE, LWO, or DEATH sentence
+ * rules the date out, and "None" when the resident has no such date.
+ */
+function formatReleaseDate(
+  trackedDate: RegimeDates[keyof RegimeDates] | undefined,
+) {
+  if (!trackedDate) return "Can’t calculate";
+  if (trackedDate.isNotApplicable) return "Not applicable";
+  return trackedDate.date ? formatShortMonthDate(trackedDate.date) : "None";
+}
+
+/**
+ * The dates table's column header for one regime, with the regime's name, its
+ * statute, and where its dates come from.
+ */
+function RegimeHeader({
+  name,
+  statute,
+  source,
+}: {
+  name: string;
+  statute: string;
+  source: string;
+}) {
+  return (
+    <th scope="col">
+      <RegimeName>
+        {name}
+        <Statute>{statute}</Statute>
+      </RegimeName>
+      <Source>{source}</Source>
+    </th>
+  );
+}
+
+type Props = {
+  /** OSM's dates, or null when only SB 413 dates apply. */
+  currentLawDates: RegimeDates | null;
+  /** Null when the SB 413 dates couldn't be calculated. */
+  sb413Dates: RegimeDates | null;
+  /** When Recidiviz calculated the SB 413 dates, if it did. */
+  whenCalculatedDate: string | null;
+};
+
+/**
+ * The resident's four release dates under current law and under SB 413, side
+ * by side, with how far each SB 413 date falls from its current-law date.
+ */
+export function ReleaseDatesCard({
+  currentLawDates,
+  sb413Dates,
+  whenCalculatedDate,
+}: Props) {
+  return (
+    <Card aria-labelledby="release-dates-heading">
+      <Header>
+        <Heading id="release-dates-heading">Release dates</Heading>
+        {whenCalculatedDate && (
+          <AsOf>Calculated as of {formatIsoDate(whenCalculatedDate)}</AsOf>
+        )}
+      </Header>
+      <Table>
+        <thead>
+          <tr>
+            <DateHeader scope="col">Date</DateHeader>
+            {currentLawDates && (
+              <RegimeHeader
+                name="Current law"
+                statute="NRS 209.4465"
+                source="From OSM"
+              />
+            )}
+            <RegimeHeader
+              name="SB 413"
+              statute="NRS 209.4467"
+              source="Calculated by Recidiviz"
+            />
+          </tr>
+        </thead>
+        <tbody>
+          {DATE_ROWS.map(({ key, label }) => {
+            const trackedDate = sb413Dates?.[key];
+            const date = trackedDate?.date ?? null;
+            const currentLawDate = currentLawDates?.[key].date ?? null;
+            const difference =
+              date && currentLawDate
+                ? describeDateDifference(currentLawDate, date)
+                : null;
+
+            return (
+              <tr key={key}>
+                <RowLabel scope="row">{label}</RowLabel>
+                {currentLawDates && (
+                  <DateValue>
+                    {formatReleaseDate(currentLawDates[key])}
+                  </DateValue>
+                )}
+                <DateValue>
+                  {formatReleaseDate(trackedDate)}
+                  {difference && (
+                    <Difference $isEarlier={difference.isEarlier}>
+                      <span aria-hidden>
+                        {difference.isEarlier ? "↑" : "↓"}
+                      </span>{" "}
+                      {difference.text}
+                    </Difference>
+                  )}
+                </DateValue>
+              </tr>
+            );
+          })}
+        </tbody>
+      </Table>
+    </Card>
+  );
+}

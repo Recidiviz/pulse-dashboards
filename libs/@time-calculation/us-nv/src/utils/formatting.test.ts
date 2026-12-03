@@ -15,7 +15,11 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { formatListDate, formatShortMonthDate } from "./formatting";
+import {
+  describeDateDifference,
+  formatListDate,
+  formatShortMonthDate,
+} from "./formatting";
 
 describe("formatShortMonthDate", () => {
   it("writes the month's short name without a leading zero on the day", () => {
@@ -57,4 +61,21 @@ describe("formatListDate", () => {
       expect(formatListDate(noDate, status)).toBe("—");
     },
   );
+});
+
+describe("describeDateDifference", () => {
+  it.each([
+    ["2042-11-30", "2042-09-10", "81 days earlier than current law", true],
+    ["2028-01-15", "2028-01-16", "1 day later than current law", false],
+    ["2027-07-02", "2032-09-30", "1,917 days later than current law", false],
+  ])("from %s to %s is %s", (currentLaw, sb413, text, isEarlier) => {
+    expect(describeDateDifference(currentLaw, sb413)).toEqual({
+      text,
+      isEarlier,
+    });
+  });
+
+  it("describes no difference when the dates match", () => {
+    expect(describeDateDifference("2030-09-11", "2030-09-11")).toBeNull();
+  });
 });

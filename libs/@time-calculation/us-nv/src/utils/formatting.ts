@@ -15,7 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { format, parseISO } from "date-fns";
+import { differenceInCalendarDays, format, parseISO } from "date-fns";
 
 import type { UsNvResidentSummary } from "../types";
 
@@ -53,4 +53,29 @@ export function formatListDate(
   return calculationStatus === "NOT_YET_CALCULATED"
     ? "Not yet calculated"
     : "—";
+}
+
+/**
+ * Returns how many days earlier or later the SB 413 date falls than the
+ * current-law date, such as "81 days earlier than current law", or null when
+ * they fall on the same day.
+ *
+ * @param currentLaw The current-law date as YYYY-MM-DD.
+ * @param sb413 The SB 413 date as YYYY-MM-DD.
+ */
+export function describeDateDifference(
+  currentLaw: string,
+  sb413: string,
+): { text: string; isEarlier: boolean } | null {
+  // parseISO reads a bare date as local midnight, so no day shifts.
+  const days = differenceInCalendarDays(parseISO(sb413), parseISO(currentLaw));
+  if (days === 0) return null;
+
+  const count = Math.abs(days);
+  const isEarlier = days < 0;
+  const unit = count === 1 ? "day" : "days";
+  return {
+    text: `${count.toLocaleString("en-US")} ${unit} ${isEarlier ? "earlier" : "later"} than current law`,
+    isEarlier,
+  };
 }

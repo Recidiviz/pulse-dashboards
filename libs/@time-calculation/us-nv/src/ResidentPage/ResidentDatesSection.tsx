@@ -22,6 +22,7 @@ import { formatIsoDate, SyncedLabel } from "~@time-calculation/common";
 import { palette, spacing, typography } from "~design-system";
 
 import { UsNvResidentDetail } from "../types";
+import { ReleaseDatesCard } from "./ReleaseDatesCard";
 
 const Header = styled.div`
   align-items: center;
@@ -49,11 +50,92 @@ const Note = styled.div`
   padding: ${rem(spacing.md)};
 `;
 
+const Muted = styled.p`
+  ${typography.Sans14}
+
+  color: ${palette.slate70};
+  margin: 0 0 ${rem(12)};
+`;
+
+const ErrorRegion = styled.div`
+  ${typography.Sans14}
+
+  border: 2px solid ${palette.signal.error};
+  border-radius: ${rem(8)};
+  color: ${palette.pine1};
+  margin-bottom: ${rem(20)};
+  padding: ${rem(spacing.md)} ${rem(18)};
+`;
+
+const ErrorTitle = styled.h3`
+  ${typography.Sans16}
+
+  margin: 0;
+`;
+
+function CalculationErrors({ errors }: { errors: string[] }) {
+  return (
+    <ErrorRegion role="region" aria-label="Calculation error">
+      <ErrorTitle>
+        {errors.length === 1
+          ? "1 error in the sentence calculation"
+          : `${errors.length} errors in the sentence calculation`}
+      </ErrorTitle>
+      <Muted>
+        SB 413 dates can’t be calculated until these are fixed in OSM.
+      </Muted>
+      <ol>
+        {errors.map((error) => (
+          <li key={error}>{error}</li>
+        ))}
+      </ol>
+    </ErrorRegion>
+  );
+}
+
+function ResidentDates({ resident }: { resident: UsNvResidentDetail }) {
+  if (resident.calculationStatus === "NOT_APPLICABLE") {
+    return (
+      <Note role="note">
+        This person is a safekeeper, held for the {resident.safekeepingAgency}.
+        That jurisdiction calculates the sentence and release dates, so there is
+        no NDOC sentence data.
+      </Note>
+    );
+  }
+
+  if (resident.calculationStatus === "NOT_YET_CALCULATED") {
+    return <Note>No sentences recorded yet.</Note>;
+  }
+
+  return (
+    <>
+      {resident.calculationErrors.length > 0 && (
+        <CalculationErrors errors={resident.calculationErrors} />
+      )}
+      {resident.isServingUnderSb413 && (
+        <Muted>
+          This person is already serving under SB 413, so only SB 413 dates
+          apply.
+        </Muted>
+      )}
+      <ReleaseDatesCard
+        currentLawDates={resident.preSb413Dates}
+        sb413Dates={resident.sb413Dates}
+        whenCalculatedDate={resident.sb413CalculatedDate}
+      />
+    </>
+  );
+}
+
 /**
- * The resident page's main column: when OSM last synced, then the resident's
- * dates, which come next.
+ * The resident page's main column. It shows when OSM last synced and the
+ * resident's pre-SB 413 and SB 413 dates side by side. A safekeeper, or a
+ * resident with no sentences recorded yet, has no dates, so the column says
+ * that in their place.
  */
 export function ResidentDatesSection({
+  resident,
   lastSyncedDate,
 }: {
   resident: UsNvResidentDetail;
@@ -67,7 +149,7 @@ export function ResidentDatesSection({
           OSM data last synced {formatIsoDate(lastSyncedDate)}
         </SyncedLabel>
       </Header>
-      <Note>Dates are not shown yet.</Note>
+      <ResidentDates resident={resident} />
     </section>
   );
 }

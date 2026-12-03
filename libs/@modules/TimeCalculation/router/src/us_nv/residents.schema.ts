@@ -202,6 +202,10 @@ export const usNvResidentDetailSchema = z.object({
   calculationErrors: z.array(z.string()),
   /** From OSM. Null without sentence data or when serving under SB 413. */
   preSb413Dates: regimeDatesSchema.nullable(),
+  /** When Recidiviz calculated sb413Dates. Null unless calculationStatus is CALCULATED. */
+  // TODO(OBT-58277): Also set this when the calculation fails with an error, so
+  // the page says when Recidiviz last tried to calculate the dates.
+  sb413CalculatedDate: isoDateSchema.nullable(),
   /** Calculated by Recidiviz. Null unless calculationStatus is CALCULATED. */
   sb413Dates: regimeDatesSchema.nullable(),
   sentences: z.array(sentenceSchema),

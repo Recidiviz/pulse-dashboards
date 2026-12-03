@@ -63,6 +63,7 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         derivation: null,
       },
     },
+    sb413CalculatedDate: "2026-10-06",
     sb413Dates: {
       bottomParoleEligibilityDate: {
         date: "2026-02-21",
@@ -243,6 +244,7 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         derivation: null,
       },
     },
+    sb413CalculatedDate: "2026-10-06",
     sb413Dates: {
       bottomParoleEligibilityDate: {
         date: "2030-09-11",
@@ -544,6 +546,7 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
     calculationStatus: "CALCULATED",
     calculationErrors: [],
     preSb413Dates: null,
+    sb413CalculatedDate: "2026-10-06",
     sb413Dates: {
       bottomParoleEligibilityDate: {
         date: null,
@@ -660,6 +663,7 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         derivation: null,
       },
     },
+    sb413CalculatedDate: null,
     sb413Dates: null,
     sentences: [
       {
@@ -782,6 +786,7 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
     calculationStatus: "NOT_YET_CALCULATED",
     calculationErrors: [],
     preSb413Dates: null,
+    sb413CalculatedDate: null,
     sb413Dates: null,
     sentences: [],
     aggregates: [],
@@ -823,6 +828,7 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         derivation: null,
       },
     },
+    sb413CalculatedDate: "2026-10-06",
     sb413Dates: {
       bottomParoleEligibilityDate: {
         date: null,
@@ -915,6 +921,7 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
     calculationStatus: "NOT_APPLICABLE",
     calculationErrors: [],
     preSb413Dates: null,
+    sb413CalculatedDate: null,
     sb413Dates: null,
     sentences: [],
     aggregates: [],
@@ -956,6 +963,7 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         derivation: null,
       },
     },
+    sb413CalculatedDate: "2026-10-06",
     sb413Dates: {
       bottomParoleEligibilityDate: {
         date: null,
@@ -1071,6 +1079,7 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         derivation: null,
       },
     },
+    sb413CalculatedDate: "2026-10-06",
     sb413Dates: {
       bottomParoleEligibilityDate: {
         date: null,
@@ -1186,6 +1195,7 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         derivation: null,
       },
     },
+    sb413CalculatedDate: "2026-10-06",
     sb413Dates: {
       bottomParoleEligibilityDate: {
         date: null,
@@ -1302,6 +1312,7 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         derivation: null,
       },
     },
+    sb413CalculatedDate: null,
     sb413Dates: null,
     sentences: [
       {
@@ -1394,6 +1405,7 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         derivation: null,
       },
     },
+    sb413CalculatedDate: "2026-10-06",
     sb413Dates: {
       bottomParoleEligibilityDate: {
         date: null,
@@ -1482,6 +1494,7 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         derivation: null,
       },
     },
+    sb413CalculatedDate: "2026-10-06",
     sb413Dates: {
       bottomParoleEligibilityDate: {
         date: null,

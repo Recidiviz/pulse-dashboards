@@ -15,7 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
 import { useUsNvApiClient } from "../client";
@@ -55,6 +55,22 @@ function renderResident(resident: UsNvResidentDetail | Error) {
   return client;
 }
 
+function releaseDatesCard() {
+  return screen.getByRole("region", { name: "Release dates" });
+}
+
+/** Returns the text of each release date row's cells, after the row's label. */
+function releaseDateRows() {
+  return within(releaseDatesCard())
+    .getAllByRole("row")
+    .slice(1)
+    .map((row) =>
+      within(row)
+        .getAllByRole("cell")
+        .map((cell) => cell.textContent),
+    );
+}
+
 describe("ResidentPage", () => {
   it("loads the resident in the URL and shows the info card", async () => {
     const client = renderResident(residentDetailFixture);
@@ -77,10 +93,163 @@ describe("ResidentPage", () => {
     expect(
       screen.getByRole("heading", { level: 2, name: "Sentence Management" }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 3, name: "Release dates" }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back" })).toHaveAttribute(
       "href",
       "/timeCalculation",
     );
+  });
+
+  it("compares pre-SB 413 dates with SB 413 dates", async () => {
+    renderResident(residentDetailFixture);
+
+    expect(
+      await screen.findByText("OSM data last synced 10/06/2026"),
+    ).toBeInTheDocument();
+    expect(
+      within(releaseDatesCard()).getByText("Calculated as of 10/06/2026"),
+    ).toBeInTheDocument();
+    expect(releaseDateRows()).toEqual([
+      ["Feb 21, 2026", "Feb 21, 2026"],
+      ["Jul 2, 2027", "Jul 16, 2029↓ 745 days later than current law"],
+      ["Jul 16, 2035", "Jul 26, 2036↓ 376 days later than current law"],
+      ["Jul 16, 2036", "Jul 26, 2037↓ 375 days later than current law"],
+    ]);
+  });
+
+  it("says None for a missing SB 413 BPED", async () => {
+    renderResident({
+      ...residentDetailFixture,
+      sb413Dates: {
+        bottomParoleEligibilityDate: {
+          date: null,
+          isNotApplicable: false,
+          derivation: null,
+        },
+        paroleEligibilityDate: {
+          date: "2029-07-16",
+          isNotApplicable: false,
+          derivation: null,
+        },
+        mandatoryParoleReleaseDate: {
+          date: "2036-07-26",
+          isNotApplicable: false,
+          derivation: null,
+        },
+        maxDischargeDate: {
+          date: "2037-07-26",
+          isNotApplicable: false,
+          derivation: null,
+        },
+      },
+    });
+
+    const card = await screen.findByRole("region", { name: "Release dates" });
+    expect(within(card).getByText("None")).toBeInTheDocument();
+  });
+
+  it("says which dates a LIFE sentence rules out", async () => {
+    const notApplicable = {
+      date: null,
+      isNotApplicable: true,
+      derivation: null,
+    };
+    renderResident({
+      ...residentDetailFixture,
+      sb413Dates: {
+        bottomParoleEligibilityDate: notApplicable,
+        paroleEligibilityDate: {
+          date: "2029-07-16",
+          isNotApplicable: false,
+          derivation: null,
+        },
+        mandatoryParoleReleaseDate: notApplicable,
+        maxDischargeDate: notApplicable,
+      },
+    });
+
+    const card = await screen.findByRole("region", { name: "Release dates" });
+    expect(within(card).getAllByText("Not applicable")).toHaveLength(3);
+  });
+
+  it("lists calculation errors and leaves SB 413 dates uncalculated", async () => {
+    renderResident({
+      ...residentDetailFixture,
+      calculationStatus: "CALCULATION_ERROR",
+      calculationErrors: [
+        "Minimum term (5 yrs) is longer than the maximum term (2 yrs). (Sentence 4)",
+      ],
+      sb413CalculatedDate: null,
+      sb413Dates: null,
+    });
+
+    const errors = await screen.findByRole("region", {
+      name: "Calculation error",
+    });
+    expect(
+      within(errors).getByText("1 error in the sentence calculation"),
+    ).toBeInTheDocument();
+    expect(within(errors).getAllByRole("listitem")).toHaveLength(1);
+    expect(
+      within(releaseDatesCard()).getAllByText("Can’t calculate"),
+    ).toHaveLength(4);
+    expect(
+      within(releaseDatesCard()).queryByText(/Calculated as of/),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows only SB 413 dates for a resident already serving under SB 413", async () => {
+    renderResident({
+      ...residentDetailFixture,
+      isServingUnderSb413: true,
+      preSb413Dates: null,
+    });
+
+    expect(
+      await screen.findByText(
+        "This person is already serving under SB 413, so only SB 413 dates apply.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("columnheader", { name: /Current law/ }),
+    ).not.toBeInTheDocument();
+    expect(releaseDateRows()[1]).toEqual(["Jul 16, 2029"]);
+  });
+
+  it("explains why a safekeeper has no dates", async () => {
+    renderResident({
+      ...residentDetailFixture,
+      imprisonmentStatus: "SAFEKEEPER",
+      calculationStatus: "NOT_APPLICABLE",
+      safekeepingAgency: "U.S. Marshals Service",
+      preSb413Dates: null,
+      sb413CalculatedDate: null,
+      sb413Dates: null,
+      sentences: [],
+      aggregates: [],
+    });
+
+    expect(await screen.findByRole("note")).toHaveTextContent(
+      "This person is a safekeeper, held for the U.S. Marshals Service.",
+    );
+  });
+
+  it("says when no sentences are recorded", async () => {
+    renderResident({
+      ...residentDetailFixture,
+      calculationStatus: "NOT_YET_CALCULATED",
+      preSb413Dates: null,
+      sb413CalculatedDate: null,
+      sb413Dates: null,
+      sentences: [],
+      aggregates: [],
+    });
+
+    expect(
+      await screen.findByText("No sentences recorded yet."),
+    ).toBeInTheDocument();
   });
 
   it("tells the user when the resident cannot be loaded", async () => {

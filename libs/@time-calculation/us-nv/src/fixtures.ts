@@ -94,6 +94,7 @@ export const residentDetailFixture: UsNvResidentDetail = {
       derivation: null,
     },
   },
+  sb413CalculatedDate: "2026-10-06",
   sb413Dates: {
     bottomParoleEligibilityDate: {
       date: "2026-02-21",
