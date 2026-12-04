@@ -251,11 +251,11 @@ describe("client router", () => {
         expect(meeting.clientId).toBe(LARGE_ID);
       });
 
-      test("Resolves a number that was also rounded to 15 significant digits", async () => {
-        // Synthetic pair: the id's nearest double is 2468013579246813696, and
-        // rounding that to 15 significant digits gives the number sent.
+      test("Resolves a number parsed digit by digit to a double other than the nearest", async () => {
+        // Synthetic pair: the id's nearest double is 2468013579246813696, but
+        // parsing its digits one at a time lands on 2468013579246813184.
         const id = 2468013579246813500n;
-        const sent = 2468013579246810000;
+        const sent = 2468013579246813184;
         expect(Number(id)).not.toBe(sent);
         await createClientWithId(id);
         const meetingId = createId();

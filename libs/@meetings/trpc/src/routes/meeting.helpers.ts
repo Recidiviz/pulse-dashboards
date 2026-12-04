@@ -64,14 +64,27 @@ export function deriveValidationErrorType(
 }
 
 /**
+ * Returns the JS number a digit-by-digit parse of the decimal string gives. The
+ * rounding error builds up with each digit, so for ids above
+ * Number.MAX_SAFE_INTEGER the result can land up to a few doubles away from
+ * the nearest one. Ids that older native builds sent match this parse.
+ */
+function parseDigitByDigit(digits: string): number {
+  let value = 0;
+  for (const digit of digits) value = value * 10 + Number(digit);
+  return value;
+}
+
+/**
  * Returns whether a person id, after the precision loss older native builds
- * applied, comes out as personId. Converting a bigint id to a JS number rounds
- * it to the nearest double, and at least one stuck device sent an id that was
- * also rounded to 15 significant digits, so either result counts.
+ * applied, comes out as personId. Either the nearest double or the result of
+ * a digit-by-digit parse counts; across production ids, no two people in a
+ * state share either value.
  */
 function roundsTo(id: bigint, personId: number): boolean {
-  const asNumber = Number(id);
-  return asNumber === personId || Number(asNumber.toPrecision(15)) === personId;
+  return (
+    Number(id) === personId || parseDigitByDigit(id.toString()) === personId
+  );
 }
 
 /**
@@ -100,14 +113,13 @@ export async function resolvePersonId({
     return BigInt(personId);
   }
 
-  // Search wide enough for both kinds of rounding in roundsTo: one double
-  // spacing at this magnitude, plus one unit in the 15th significant digit.
+  // Across production ids, a digit-by-digit parse lands at most 4 doubles from
+  // the nearest one, so searching 8 doubles each way covers both kinds of
+  // rounding in roundsTo.
   const center = BigInt(personId);
   const magnitude = center < 0n ? -center : center;
   const doubleSpacing = 2n ** BigInt(magnitude.toString(2).length - 53);
-  const fifteenDigitUnit =
-    10n ** BigInt(Math.max(0, magnitude.toString().length - 15));
-  const window = doubleSpacing + fifteenDigitUnit;
+  const window = 8n * doubleSpacing;
   const args = {
     where: { personId: { gte: center - window, lte: center + window } },
     select: { personId: true },
