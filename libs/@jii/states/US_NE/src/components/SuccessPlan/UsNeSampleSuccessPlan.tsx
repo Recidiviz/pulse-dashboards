@@ -20,15 +20,16 @@ import { rem } from "polished";
 import { FC, useState } from "react";
 import styled from "styled-components";
 
-import { Card, CopyWrapper, SlateCopy } from "~@jii/common-ui";
-import { useUsNeTranslations } from "~@jii/translation";
+import { Card, CopyWrapper, JIIButton, SlateCopy } from "~@jii/common-ui";
+import { useCommonTranslations, useUsNeTranslations } from "~@jii/translation";
 import {
+  Icon,
   Modal as BaseModal,
+  palette,
   Serif34,
   spacing,
   typography,
 } from "~design-system";
-import { palette } from "~design-system";
 
 import { sampleSuccessPlan } from "../../fixtures/sampleSuccessPlan";
 import { SuccessPlanPageContainer } from "./PageUsNeSuccessPlan";
@@ -40,10 +41,22 @@ const Modal = styled(BaseModal)`
   }
 `;
 
-const ModalHeader = styled.header`
+const ModalHeaderText = styled.div`
   display: flex;
-  flex-direction: column;
-  gap: ${rem(spacing.md)};
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: ${rem(spacing.md)};
+`;
+
+const CloseIconButton = styled.button`
+  background: none;
+  border: 0;
+  cursor: pointer;
+`;
+
+const CloseButton = styled(JIIButton)`
+  width: fit-content;
+  flex: none;
 `;
 
 const SampleCard = styled(Card)`
@@ -62,11 +75,15 @@ const ShowExampleButton = styled.button`
 
 export const UsNeSampleSuccessPlan: FC = () => {
   const { t } = useUsNeTranslations();
+  const commonT = useCommonTranslations().t;
   const [modalIsOpen, setModalIsOpen] = useState(false);
+
+  const closeModal = () => setModalIsOpen(false);
 
   const { cta, modal } = t(($) => $.successPlan.example, {
     returnObjects: true,
   });
+  const closeModalText = commonT(($) => $.modal.closeWindow);
 
   return (
     <>
@@ -81,16 +98,28 @@ export const UsNeSampleSuccessPlan: FC = () => {
         </ShowExampleButton>
       </SampleCard>
 
-      <Modal isOpen={modalIsOpen} onRequestClose={() => setModalIsOpen(false)}>
+      <Modal isOpen={modalIsOpen} onRequestClose={closeModal}>
         <SuccessPlanPageContainer>
-          <ModalHeader>
-            <Serif34 as={"h1"}>{modal.heading}</Serif34>
+          <header>
+            <ModalHeaderText>
+              <Serif34 as={"h1"}>{modal.heading}</Serif34>
+              <CloseIconButton
+                type="button"
+                onClick={closeModal}
+                aria-label={closeModalText}
+              >
+                <Icon kind="Close" size={16} color={palette.slate85} />
+              </CloseIconButton>
+            </ModalHeaderText>
             <SlateCopy>{modal.description}</SlateCopy>
-          </ModalHeader>
+          </header>
           <UsNeSuccessPlanContent
             plan={sampleSuccessPlan}
             isInteractive={false}
           />
+          <CloseButton kind={"secondary"} onClick={closeModal}>
+            {closeModalText}
+          </CloseButton>
         </SuccessPlanPageContainer>
       </Modal>
     </>

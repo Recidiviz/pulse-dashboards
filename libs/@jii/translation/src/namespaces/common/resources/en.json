@@ -44,6 +44,9 @@
   "backLinks": {
     "home": "Back to home"
   },
+  "modal": {
+    "closeWindow": "Close window"
+  },
   "programs": {
     "lastUpdated": "This information was last updated {{date, formatFullDate}}.",
     "backLink": "Back to Home",

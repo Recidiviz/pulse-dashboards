@@ -40,6 +40,9 @@
   "backLinks": {
     "home": "Volver al inicio"
   },
+  "modal": {
+    "closeWindow": "Cerrar ventana"
+  },
   "programs": {
     "lastUpdated": "Esta información se actualizó por última vez en {{date, formatFullDate}}.",
     "backLink": "Volver al inicio",

@@ -44,6 +44,9 @@
   "backLinks": {
     "home": "[common]backLinks.home"
   },
+  "modal": {
+    "closeWindow": "[common]modal.closeWindow"
+  },
   "programs": {
     "lastUpdated": "[common]programs.lastUpdated",
     "backLink": "[common]programs.backLink",
