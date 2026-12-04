@@ -20,7 +20,6 @@ import styled from "styled-components";
 
 import { formatIsoDate } from "~@time-calculation/common";
 import { palette, spacing, typography } from "~design-system";
-import { pluralize } from "~utils";
 
 import {
   UsNvEnhancement as Enhancement,
@@ -28,6 +27,7 @@ import {
   UsNvSentenceStatus as SentenceStatus,
 } from "../types";
 import {
+  formatDays,
   formatOrDash,
   formatTerm,
   SENTENCE_STATUS_LABELS,
@@ -170,7 +170,7 @@ export function SentenceTerms({
     ["Min. term", formatTerm(sentence.minTerm)],
     ["Max. term", formatTerm(sentence.maxTerm)],
     ["Begin date", formatIsoDate(sentence.beginDate)],
-    ["Jail credit", pluralize(sentence.jailCreditDays, "day")],
+    ["Jail credit", formatDays(sentence.jailCreditDays)],
   ];
   const consecutiveTo = sentence.consecutiveToSequenceNumbers;
   if (consecutiveTo.length > 0) {

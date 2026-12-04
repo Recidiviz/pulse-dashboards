@@ -104,16 +104,148 @@ describe("CurrentSentences", () => {
     expect(sectionHeading("Unknown status 2 sentences")).toBeInTheDocument();
   });
 
-  it("outlines an aggregated group with its controlling banner", () => {
+  it("shows an aggregate in one card with its controlling banner", () => {
     render(<CurrentSentences sentences={sentences} aggregates={aggregates} />);
 
-    const active = screen.getByRole("region", { name: "Active" });
+    const aggregate = screen.getByRole("article", { name: "Sentences 1 + 2" });
     expect(
-      within(active).getByText("Aggregated · Sentences 1 + 2"),
+      within(aggregate).getByText("Aggregated · Sentences 1 + 2"),
     ).toBeInTheDocument();
     expect(
-      within(active).getByText("▸ Controlling sentence"),
+      within(aggregate).getByText("Controlling sentence"),
     ).toBeInTheDocument();
+    expect(
+      within(aggregate).getByText(
+        "2 sentences served as one combined term · credits apply to the total",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(aggregate).getByText("Case # C-23-381044-1"),
+    ).toBeInTheDocument();
+  });
+
+  it("shows what an aggregate's sentences share, and the credits applied to them", () => {
+    render(<CurrentSentences sentences={sentences} aggregates={aggregates} />);
+
+    const aggregate = screen.getByRole("article", { name: "Sentences 1 + 2" });
+    expect(termsOf(aggregate).slice(0, 7)).toEqual([
+      "Clark",
+      "01/22/2024",
+      "03/05/2024",
+      "—",
+      "03/12/2024",
+      "07/02/2027",
+      "07/16/2036",
+    ]);
+    expect(within(aggregate).queryByText("CEXD")).not.toBeInTheDocument();
+    expect(
+      termsOf(
+        within(aggregate).getByRole("group", {
+          name: "Credits applied to Sentences 1 + 2",
+        }),
+      ),
+    ).toEqual([
+      "300 days",
+      "90 days",
+      "840 days",
+      "1,230 days",
+      "Not reduced",
+      "35% · 1,917 days",
+      "Not reduced",
+    ]);
+  });
+
+  it("adds no landmark regions inside an open aggregate", () => {
+    render(<CurrentSentences sentences={sentences} aggregates={aggregates} />);
+
+    const aggregate = screen.getByRole("article", { name: "Sentences 1 + 2" });
+    expect(within(aggregate).queryAllByRole("region")).toEqual([]);
+  });
+
+  it.each([
+    [["C-23-381044-1", null], "Case # C-23-381044-1"],
+    [["C-23-381044-1", "C-23-381044-2"], "Case # C-23-381044-1, C-23-381044-2"],
+    [[null, null], "Case # —"],
+  ])("lists an aggregate's case numbers %j as %s", (caseNumbers, expected) => {
+    render(
+      <CurrentSentences
+        sentences={sentences.map((sentence, index) =>
+          index < 2
+            ? { ...sentence, caseNumber: caseNumbers[index] }
+            : sentence,
+        )}
+        aggregates={aggregates}
+      />,
+    );
+
+    expect(
+      within(
+        screen.getByRole("article", { name: "Sentences 1 + 2" }),
+      ).getByText(expected),
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    [30.000000000000004, "30% · 1,917 days"],
+    [33.333333, "33.3% · 1,917 days"],
+  ])("rounds an SB 413 credit percent of %s", (offMaxTermPercent, expected) => {
+    const [aggregate] = aggregates;
+    render(
+      <CurrentSentences
+        sentences={sentences}
+        aggregates={[
+          {
+            ...aggregate,
+            sb413Credits: {
+              offMaxTermPercent,
+              offMaxTermDays: 1917,
+              offMinTermDays: 0,
+            },
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText(expected)).toBeInTheDocument();
+  });
+
+  it("shows a dash for each shared detail or credit an aggregate doesn't have", () => {
+    const [aggregate] = aggregates;
+    render(
+      <CurrentSentences
+        sentences={sentences}
+        aggregates={[
+          {
+            ...aggregate,
+            countyOfConviction: null,
+            convictionDate: null,
+            sentencingDate: null,
+            paroleEligibilityDate: null,
+            maxDischargeDate: null,
+            currentLawCredits: null,
+            sb413Credits: null,
+          },
+        ]}
+      />,
+    );
+
+    const card = screen.getByRole("article", { name: "Sentences 1 + 2" });
+    expect(termsOf(card).slice(0, 7)).toEqual([
+      "—",
+      "—",
+      "—",
+      "—",
+      "03/12/2024",
+      "—",
+      "—",
+    ]);
+    expect(
+      termsOf(
+        within(card).getByRole("group", {
+          name: "Credits applied to Sentences 1 + 2",
+        }),
+      ),
+    ).toEqual(["—", "—", "—", "—", "—", "—", "—"]);
   });
 
   it("starts the controlling sentences open and the rest collapsed", () => {
@@ -124,13 +256,10 @@ describe("CurrentSentences", () => {
         .getAllByRole("button", { name: /details for/ })
         .map((toggle) => toggle.getAttribute("aria-label")),
     ).toEqual([
-      "Hide details for Sentence 1",
-      "Hide details for Sentence 2",
+      "Hide details for Sentences 1 + 2",
       "Show details for Sentence 3",
     ]);
-    expect(
-      termsOf(screen.getByRole("article", { name: "Sentence 2" })),
-    ).toEqual([
+    expect(termsOf(screen.getByRole("group", { name: "Sentence 2" }))).toEqual([
       "2 yrs",
       "5 yrs",
       "03/12/2024",
@@ -150,8 +279,7 @@ describe("CurrentSentences", () => {
         sentences={[first, { ...first, sequenceNumber: 5 }, second]}
         aggregates={[
           {
-            sequenceNumbers: [1, 2],
-            status: "ACTIVE",
+            ...aggregates[0],
             isControllingPed: false,
             isControllingPexd: false,
           },
@@ -161,25 +289,10 @@ describe("CurrentSentences", () => {
 
     const toggles = screen.getAllByRole("button", { name: /details for/ });
     expect(toggles.map((toggle) => toggle.getAttribute("aria-label"))).toEqual([
-      "Show details for Sentence 1",
-      "Show details for Sentence 2",
+      "Show details for Sentences 1 + 2",
       "Show details for Sentence 5",
     ]);
-    expect(screen.queryByText("▸ Controlling sentence")).toBeNull();
-  });
-
-  it("sections an aggregate by its own status", () => {
-    render(
-      <CurrentSentences
-        sentences={[{ ...sentences[0], status: "DISCHARGED" }, sentences[1]]}
-        aggregates={[{ ...aggregates[0], status: "PENDING" }]}
-      />,
-    );
-
-    expect(sectionHeading("Pending 2 sentences")).toBeInTheDocument();
-    expect(
-      screen.queryByRole("heading", { level: 4, name: /^Discharged/ }),
-    ).toBeNull();
+    expect(screen.queryByText("Controlling sentence")).toBeNull();
   });
 
   it("names every sentence of the aggregate a sentence follows", async () => {
@@ -209,19 +322,34 @@ describe("CurrentSentences", () => {
     expect(screen.queryByText("Severity")).not.toBeInTheDocument();
   });
 
-  it("badges each sentence with its status", () => {
+  it("badges each sentence and aggregate with its status", () => {
     render(<CurrentSentences sentences={sentences} aggregates={aggregates} />);
 
-    for (const sequenceNumber of [1, 2]) {
-      const card = screen.getByRole("article", {
-        name: `Sentence ${sequenceNumber}`,
-      });
-      expect(within(card).getByText("Active")).toBeInTheDocument();
-    }
+    expect(
+      within(
+        screen.getByRole("article", { name: "Sentences 1 + 2" }),
+      ).getByText("Active"),
+    ).toBeInTheDocument();
     expect(
       within(screen.getByRole("article", { name: "Sentence 3" })).getByText(
         "Discharged",
       ),
+    ).toBeInTheDocument();
+  });
+
+  it("sections and badges an aggregate by its own status", () => {
+    render(
+      <CurrentSentences
+        sentences={sentences.slice(0, 2)}
+        aggregates={[{ ...aggregates[0], status: "PENDING" }]}
+      />,
+    );
+
+    expect(sectionHeading("Pending 2 sentences")).toBeInTheDocument();
+    expect(
+      within(
+        screen.getByRole("article", { name: "Sentences 1 + 2" }),
+      ).getByText("Pending"),
     ).toBeInTheDocument();
   });
 

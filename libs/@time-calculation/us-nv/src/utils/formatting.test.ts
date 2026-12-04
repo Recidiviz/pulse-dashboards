@@ -17,6 +17,7 @@
 
 import {
   describeDateDifference,
+  formatDays,
   formatListDate,
   formatOrDash,
   formatShortMonthDate,
@@ -79,6 +80,17 @@ describe("describeDateDifference", () => {
 
   it("describes no difference when the dates match", () => {
     expect(describeDateDifference("2030-09-11", "2030-09-11")).toBeNull();
+  });
+});
+
+describe("formatDays", () => {
+  it.each([
+    [0, "0 days"],
+    [1, "1 day"],
+    [75, "75 days"],
+    [1230, "1,230 days"],
+  ])("prints %d as %s", (days, expected) => {
+    expect(formatDays(days)).toBe(expected);
   });
 });
 

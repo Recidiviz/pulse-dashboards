@@ -199,6 +199,23 @@ export const residentDetailFixture: UsNvResidentDetail = {
       status: "ACTIVE",
       isControllingPed: true,
       isControllingPexd: true,
+      countyOfConviction: "Clark",
+      convictionDate: "2024-01-22",
+      sentencingDate: "2024-03-05",
+      retroDate: null,
+      paroleEligibilityDate: "2027-07-02",
+      maxDischargeDate: "2036-07-16",
+      currentLawCredits: {
+        workDays: 300,
+        meritDays: 90,
+        statDays: 840,
+        offMinTermDays: 0,
+      },
+      sb413Credits: {
+        offMaxTermPercent: 35,
+        offMaxTermDays: 1917,
+        offMinTermDays: 0,
+      },
     },
   ],
 };

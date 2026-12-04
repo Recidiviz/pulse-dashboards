@@ -15,16 +15,26 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { rem } from "polished";
 import { useState } from "react";
-import styled from "styled-components";
 
-import { palette, spacing, typography } from "~design-system";
 import { pluralize } from "~utils";
 
 import { UsNvSentence as Sentence } from "../types";
 import { formatOrDash } from "../utils/formatting";
 import { EnhancementCard } from "./EnhancementCard";
+import {
+  Body,
+  Caption,
+  Card,
+  CaseNumber,
+  ControllingBanner,
+  Offense,
+  OffenseName,
+  Sequence,
+  Summary,
+  TitleRow,
+  ToggleButton,
+} from "./sentenceCardStyles";
 import {
   DetailColumns,
   formatOffenseCaption,
@@ -33,94 +43,39 @@ import {
   StatusBadge,
 } from "./SentenceDetails";
 
-const Card = styled.article`
-  background: ${palette.white};
-  border: 1px solid ${palette.slate20};
-  border-radius: ${rem(8)};
-  padding: ${rem(spacing.md)};
-`;
+/** A sentence's terms and offense details, then its enhancements' cards. */
+export function SentenceBody({ sentence }: { sentence: Sentence }) {
+  return (
+    <>
+      <DetailColumns>
+        <SentenceTerms sentence={sentence} />
+        <OffenseDetails sentence={sentence} />
+      </DetailColumns>
+      {sentence.enhancements.map((enhancement) => (
+        <EnhancementCard
+          key={enhancement.sequenceNumber}
+          enhancement={enhancement}
+          sentenceNumber={sentence.sequenceNumber}
+        />
+      ))}
+    </>
+  );
+}
 
-export const ControllingBanner = styled.div`
-  ${typography.Sans14}
-
-  background: ${palette.pine3};
-  border-radius: ${rem(6)} ${rem(6)} 0 0;
-  color: ${palette.white};
-  font-weight: 700;
-  margin: -${rem(spacing.md)} -${rem(spacing.md)} ${rem(12)};
-  padding: ${rem(7)} ${rem(14)};
-`;
-
-const Summary = styled.div`
-  align-items: flex-start;
-  display: flex;
-  gap: ${rem(12)};
-`;
-
-const Sequence = styled.span`
-  ${typography.Sans12}
-
-  align-items: center;
-  background: ${palette.slate10};
-  border-radius: 50%;
-  color: ${palette.slate80};
-  display: inline-flex;
-  flex: none;
-  height: ${rem(24)};
-  justify-content: center;
-  width: ${rem(24)};
-`;
-
-const Offense = styled.div`
-  flex: 1 1 auto;
-  min-width: 0;
-`;
-
-const TitleRow = styled.div`
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: ${rem(spacing.sm)};
-`;
-
-const OffenseName = styled.span`
-  ${typography.Sans16}
-
-  color: ${palette.pine1};
-`;
-
-const Caption = styled.div`
-  ${typography.Sans12}
-
-  color: ${palette.slate80};
-  margin-top: ${rem(spacing.xs)};
-`;
-
-const CaseNumber = styled.span`
-  ${typography.Sans12}
-
-  color: ${palette.slate80};
-  flex: none;
-`;
-
-const ToggleButton = styled.button`
-  ${typography.Sans16}
-
-  background: transparent;
-  border: 0;
-  color: ${palette.pine1};
-  cursor: pointer;
-  flex: none;
-  line-height: 1;
-  padding: 0 ${rem(spacing.xs)};
-`;
-
-const Body = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: ${rem(spacing.md)};
-  margin-top: ${rem(spacing.md)};
-`;
+/**
+ * Returns the line under a sentence's offense: its code, its statute, and how
+ * many enhancements add to it.
+ */
+export function formatSentenceCaption(sentence: Sentence): string {
+  const { enhancements } = sentence;
+  return [
+    formatOffenseCaption(sentence),
+    enhancements.length > 0 &&
+      `with ${pluralize(enhancements.length, "enhancement")}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
 
 /**
  * One sentence, collapsed to its offense, status, and case number until
@@ -137,19 +92,12 @@ export function SentenceCard({
   isInitiallyOpen?: boolean;
 }) {
   const [isOpen, setIsOpen] = useState(isInitiallyOpen);
-  const { enhancements } = sentence;
-  const caption = [
-    formatOffenseCaption(sentence),
-    enhancements.length > 0 &&
-      `with ${pluralize(enhancements.length, "enhancement")}`,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const caption = formatSentenceCaption(sentence);
 
   return (
     <Card aria-label={`Sentence ${sentence.sequenceNumber}`}>
       {sentence.isControllingPexd && (
-        <ControllingBanner>▸ Controlling sentence</ControllingBanner>
+        <ControllingBanner>Controlling sentence</ControllingBanner>
       )}
       <Summary>
         <Sequence aria-hidden>{sentence.sequenceNumber}</Sequence>
@@ -174,17 +122,7 @@ export function SentenceCard({
       </Summary>
       {isOpen && (
         <Body>
-          <DetailColumns>
-            <SentenceTerms sentence={sentence} />
-            <OffenseDetails sentence={sentence} />
-          </DetailColumns>
-          {enhancements.map((enhancement) => (
-            <EnhancementCard
-              key={enhancement.sequenceNumber}
-              enhancement={enhancement}
-              sentenceNumber={sentence.sequenceNumber}
-            />
-          ))}
+          <SentenceBody sentence={sentence} />
         </Body>
       )}
     </Card>

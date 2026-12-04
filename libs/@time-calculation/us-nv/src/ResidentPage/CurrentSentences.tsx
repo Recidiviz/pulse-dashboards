@@ -27,8 +27,9 @@ import {
   UsNvSentenceStatus as SentenceStatus,
 } from "../types";
 import { SENTENCE_STATUS_LABELS } from "../utils/formatting";
+import { AggregateCard } from "./AggregateCard";
 import { MainCard, MainCardHeading } from "./cardStyles";
-import { ControllingBanner, SentenceCard } from "./SentenceCard";
+import { SentenceCard } from "./SentenceCard";
 
 const SECTION_STATUSES = Object.keys(
   SENTENCE_STATUS_LABELS,
@@ -61,29 +62,6 @@ const Groups = styled.div`
   flex-direction: column;
   gap: ${rem(12)};
   margin-top: ${rem(10)};
-`;
-
-const AggregatedGroup = styled.div`
-  border: 1px dashed ${palette.slate30};
-  border-radius: ${rem(10)};
-  display: flex;
-  flex-direction: column;
-  gap: ${rem(spacing.sm)};
-  padding: ${rem(10)};
-
-  & > ${ControllingBanner} {
-    margin: -${rem(10)} -${rem(10)} ${rem(2)};
-  }
-`;
-
-const AggregatedLabel = styled.div`
-  ${typography.Sans14}
-
-  align-self: flex-start;
-  background: ${palette.slate10};
-  border-radius: ${rem(999)};
-  font-weight: 600;
-  padding: ${rem(3)} ${rem(10)};
 `;
 
 /** One unaggregated sentence, or the sentences of one aggregate. */
@@ -130,31 +108,21 @@ function sentenceCount(groups: SentenceGroup[]): number {
 }
 
 function Group({ group }: { group: SentenceGroup }) {
-  const isControlling = group.aggregate
-    ? group.aggregate.isControllingPexd
-    : group.sentences[0].isControllingPexd;
-  const cards = group.sentences.map((sentence) => (
-    <SentenceCard
-      key={sentence.sequenceNumber}
-      sentence={sentence}
-      isInitiallyOpen={isControlling}
-    />
-  ));
-  if (!group.aggregate) return <>{cards}</>;
-
-  const sequenceNumbers = group.sentences
-    .map((sentence) => sentence.sequenceNumber)
-    .join(" + ");
+  if (group.aggregate) {
+    return (
+      <AggregateCard
+        aggregate={group.aggregate}
+        sentences={group.sentences}
+        isInitiallyOpen={group.aggregate.isControllingPexd}
+      />
+    );
+  }
+  const [sentence] = group.sentences;
   return (
-    <AggregatedGroup>
-      {group.aggregate.isControllingPexd && (
-        <ControllingBanner>▸ Controlling sentence</ControllingBanner>
-      )}
-      <AggregatedLabel>
-        Aggregated · Sentences {sequenceNumbers}
-      </AggregatedLabel>
-      {cards}
-    </AggregatedGroup>
+    <SentenceCard
+      sentence={sentence}
+      isInitiallyOpen={sentence.isControllingPexd}
+    />
   );
 }
 
@@ -181,7 +149,7 @@ function StatusSection({
 }
 
 /**
- * The resident's sentences, with each aggregate outlined, under Active,
+ * The resident's sentences, with each aggregate in one card, under Active,
  * Pending, Unknown status, and Discharged by the status of the sentence or the
  * aggregate. Each sentence starts collapsed unless it's controlling.
  */

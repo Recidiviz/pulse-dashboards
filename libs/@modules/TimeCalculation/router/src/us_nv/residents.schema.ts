@@ -206,6 +206,37 @@ const aggregateSchema = z.object({
    * an active sentence can be controlling.
    */
   isControllingPexd: z.boolean(),
+  /** Null while it isn't in the sentence data, as for the rest of these fields. */
+  countyOfConviction: z.string().nullable(),
+  convictionDate: isoDateSchema.nullable(),
+  sentencingDate: isoDateSchema.nullable(),
+  /** The aggregate's RETRO date as OSM shows it. */
+  retroDate: isoDateSchema.nullable(),
+  /** The aggregate's parole eligibility date under current law, from OSM. */
+  paroleEligibilityDate: isoDateSchema.nullable(),
+  /** The aggregate's max discharge date under current law, from OSM. */
+  maxDischargeDate: isoDateSchema.nullable(),
+  /** The credits OSM applies to the aggregate under current law. */
+  currentLawCredits: z
+    .object({
+      workDays: z.number().int().nonnegative(),
+      meritDays: z.number().int().nonnegative(),
+      /** Statutory credit, net of any forfeited. */
+      statDays: z.number().int().nonnegative(),
+      /** Zero when credits don't reduce the minimum term. */
+      offMinTermDays: z.number().int().nonnegative(),
+    })
+    .nullable(),
+  /** The credits the calculator applies to the aggregate under SB 413. */
+  sb413Credits: z
+    .object({
+      /** The share of the maximum term the credits take off, such as 35. */
+      offMaxTermPercent: z.number().nonnegative(),
+      offMaxTermDays: z.number().int().nonnegative(),
+      /** Zero when credits don't reduce the minimum term. */
+      offMinTermDays: z.number().int().nonnegative(),
+    })
+    .nullable(),
 });
 
 /** Everything the Nevada resident page shows for one resident. */

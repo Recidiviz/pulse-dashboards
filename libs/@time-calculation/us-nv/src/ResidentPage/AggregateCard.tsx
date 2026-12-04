@@ -1,0 +1,258 @@
+// Recidiviz - a data platform for criminal justice reform
+// Copyright (C) 2026 Recidiviz, Inc.
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+// =============================================================================
+
+import { rem } from "polished";
+import { useId, useState } from "react";
+import styled from "styled-components";
+
+import { formatIsoDate } from "~@time-calculation/common";
+import { palette, spacing, typography } from "~design-system";
+import { pluralize } from "~utils";
+
+import { UsNvAggregate as Aggregate, UsNvSentence as Sentence } from "../types";
+import { formatDays, formatOrDash } from "../utils/formatting";
+import { formatSentenceCaption, SentenceBody } from "./SentenceCard";
+import {
+  Body,
+  Caption,
+  Card,
+  CaseNumber,
+  ControllingBanner,
+  Offense,
+  OffenseName,
+  Sequence,
+  Summary,
+  TitleRow,
+  ToggleButton,
+} from "./sentenceCardStyles";
+import { DetailColumn, DetailColumns, StatusBadge } from "./SentenceDetails";
+
+const AggregatePill = styled(Sequence)`
+  border-radius: ${rem(999)};
+  padding: 0 ${rem(spacing.sm)};
+  width: auto;
+`;
+
+// A group rather than a section, so an open card doesn't add a landmark per
+// sentence to the page.
+const Part = styled.div.attrs({ role: "group" })`
+  border-top: 1px solid ${palette.slate20};
+  display: flex;
+  flex-direction: column;
+  gap: ${rem(spacing.md)};
+  padding-top: ${rem(spacing.md)};
+`;
+
+const PartTitle = styled.h5`
+  ${typography.Sans18}
+
+  color: ${palette.slate80};
+  margin: 0;
+`;
+
+/**
+ * Returns a percent to at most one decimal place, such as "35%" or "33.3%",
+ * since the file can carry floating-point noise like 30.000000000000004.
+ */
+function formatPercent(percent: number): string {
+  return `${Number(percent.toFixed(1))}%`;
+}
+
+function formatOffMinTerm(days: number): string {
+  return days === 0 ? "Not reduced" : formatDays(days);
+}
+
+/** The credits that apply to every sentence in the aggregate, under each regime. */
+function Credits({
+  aggregate,
+  label,
+}: {
+  aggregate: Aggregate;
+  label: string;
+}) {
+  const titleId = useId();
+  const current = aggregate.currentLawCredits;
+  const sb413 = aggregate.sb413Credits;
+  return (
+    <Part aria-labelledby={titleId}>
+      <PartTitle id={titleId}>Credits applied to Sentences {label}</PartTitle>
+      <DetailColumns>
+        <DetailColumn
+          title="Current law · NRS 209.4465"
+          rows={[
+            ["Work", formatOrDash(current && formatDays(current.workDays))],
+            ["Merit", formatOrDash(current && formatDays(current.meritDays))],
+            [
+              "STAT (net)",
+              formatOrDash(current && formatDays(current.statDays)),
+            ],
+            [
+              "Total off max. term",
+              formatOrDash(
+                current &&
+                  formatDays(
+                    current.workDays + current.meritDays + current.statDays,
+                  ),
+              ),
+            ],
+            [
+              "Total off min. term",
+              formatOrDash(current && formatOffMinTerm(current.offMinTermDays)),
+            ],
+          ]}
+        />
+        <DetailColumn
+          title="SB 413 · NRS 209.4467"
+          rows={[
+            [
+              "Total off max. term",
+              formatOrDash(
+                sb413 &&
+                  `${formatPercent(sb413.offMaxTermPercent)} · ${formatDays(sb413.offMaxTermDays)}`,
+              ),
+            ],
+            [
+              "Total off min. term",
+              formatOrDash(sb413 && formatOffMinTerm(sb413.offMinTermDays)),
+            ],
+          ]}
+        />
+      </DetailColumns>
+    </Part>
+  );
+}
+
+/**
+ * Sentences NDOC aggregates and serves as one term, in a single card. Opened,
+ * it shows the case and current-law dates the sentences share, each
+ * sentence's terms and offense, and the credits applied to the whole.
+ *
+ * @param sentences The aggregate's sentences, in order.
+ * @param isInitiallyOpen Whether the card starts open, as a controlling
+ * aggregate's does.
+ */
+export function AggregateCard({
+  aggregate,
+  sentences,
+  isInitiallyOpen = false,
+}: {
+  aggregate: Aggregate;
+  sentences: Sentence[];
+  isInitiallyOpen?: boolean;
+}) {
+  const [isOpen, setIsOpen] = useState(isInitiallyOpen);
+  const numbers = sentences.map((sentence) => sentence.sequenceNumber);
+  const label = numbers.join(" + ");
+  const caseNumbers = [
+    ...new Set(
+      sentences
+        .map((sentence) => sentence.caseNumber)
+        .filter((caseNumber): caseNumber is string => caseNumber !== null),
+    ),
+  ];
+  // The aggregate starts when its earliest sentence does.
+  const [beginDate = null] = sentences
+    .map((sentence) => sentence.beginDate)
+    .filter((date): date is string => date !== null)
+    .sort();
+
+  return (
+    <Card aria-label={`Sentences ${label}`}>
+      {aggregate.isControllingPexd && (
+        <ControllingBanner>Controlling sentence</ControllingBanner>
+      )}
+      <Summary>
+        <AggregatePill aria-hidden>{numbers.join("+")}</AggregatePill>
+        <Offense>
+          <TitleRow>
+            <OffenseName>Aggregated · Sentences {label}</OffenseName>
+            <StatusBadge status={aggregate.status} />
+          </TitleRow>
+          <Caption>
+            {pluralize(sentences.length, "sentence")} served as one combined
+            term · credits apply to the total
+          </Caption>
+        </Offense>
+        <CaseNumber>
+          Case #{" "}
+          {formatOrDash(caseNumbers.length ? caseNumbers.join(", ") : null)}
+        </CaseNumber>
+        <ToggleButton
+          type="button"
+          aria-expanded={isOpen}
+          aria-label={`${isOpen ? "Hide" : "Show"} details for Sentences ${label}`}
+          onClick={() => setIsOpen(!isOpen)}
+        >
+          <span aria-hidden>{isOpen ? "−" : "+"}</span>
+        </ToggleButton>
+      </Summary>
+      {isOpen && (
+        <Body>
+          <DetailColumns>
+            <DetailColumn
+              title="Case · shared"
+              rows={[
+                [
+                  "County of conviction",
+                  formatOrDash(aggregate.countyOfConviction),
+                ],
+                ["Date of conviction", formatIsoDate(aggregate.convictionDate)],
+                ["Date of sentencing", formatIsoDate(aggregate.sentencingDate)],
+              ]}
+            />
+            <DetailColumn
+              title="Dates · current law · shared"
+              rows={[
+                ["RETRO", formatIsoDate(aggregate.retroDate)],
+                ["Sentence begins (SBD)", formatIsoDate(beginDate)],
+                [
+                  "Parole eligibility (PED)",
+                  formatIsoDate(aggregate.paroleEligibilityDate),
+                ],
+                [
+                  "Max discharge (PEXD)",
+                  formatIsoDate(aggregate.maxDischargeDate),
+                ],
+              ]}
+            />
+          </DetailColumns>
+          {sentences.map((sentence) => {
+            const caption = formatSentenceCaption(sentence);
+            return (
+              <Part
+                key={sentence.sequenceNumber}
+                aria-label={`Sentence ${sentence.sequenceNumber}`}
+              >
+                <Summary>
+                  <Sequence aria-hidden>{sentence.sequenceNumber}</Sequence>
+                  <Offense>
+                    <OffenseName>
+                      {formatOrDash(sentence.offenseDescription)}
+                    </OffenseName>
+                    {caption && <Caption>{caption}</Caption>}
+                  </Offense>
+                </Summary>
+                <SentenceBody sentence={sentence} />
+              </Part>
+            );
+          })}
+          <Credits aggregate={aggregate} label={label} />
+        </Body>
+      )}
+    </Card>
+  );
+}

@@ -73,6 +73,11 @@ export function formatListDate(
     : "—";
 }
 
+/** Returns a count of days with a thousands separator, such as "1,230 days". */
+export function formatDays(days: number): string {
+  return `${days.toLocaleString("en-US")} ${days === 1 ? "day" : "days"}`;
+}
+
 /**
  * Returns how many days earlier or later the SB 413 date falls than the
  * current-law date, such as "81 days earlier than current law", or null when
@@ -89,11 +94,9 @@ export function describeDateDifference(
   const days = differenceInCalendarDays(parseISO(sb413), parseISO(currentLaw));
   if (days === 0) return null;
 
-  const count = Math.abs(days);
   const isEarlier = days < 0;
-  const unit = count === 1 ? "day" : "days";
   return {
-    text: `${count.toLocaleString("en-US")} ${unit} ${isEarlier ? "earlier" : "later"} than current law`,
+    text: `${formatDays(Math.abs(days))} ${isEarlier ? "earlier" : "later"} than current law`,
     isEarlier,
   };
 }
