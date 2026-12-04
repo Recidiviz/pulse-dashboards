@@ -43,20 +43,23 @@ describe("main", () => {
     ]);
   });
 
-  test("without a FILES env var, imports the CNI files after the other files for a CNI-enabled state", async () => {
-    process.env["STATE_CODE"] = "US_CO";
+  test.each(["US_CO", "US_ID"])(
+    "without a FILES env var, imports the CNI files after the other files for CNI-enabled state %s",
+    async (stateCode) => {
+      process.env["STATE_CODE"] = stateCode;
 
-    await import("~@meetings/import/main");
+      await import("~@meetings/import/main");
 
-    expect(importMock).toHaveBeenCalledWith("US_CO", [
-      "clients.json",
-      "residents.json",
-      "staff.json",
-      "case_note_insights_employment_summary.json",
-      "case_note_insights_housing_summary.json",
-      "case_note_insights_payments_summary.json",
-    ]);
-  });
+      expect(importMock).toHaveBeenCalledWith(stateCode, [
+        "clients.json",
+        "residents.json",
+        "staff.json",
+        "case_note_insights_employment_summary.json",
+        "case_note_insights_housing_summary.json",
+        "case_note_insights_payments_summary.json",
+      ]);
+    },
+  );
 
   test("with a FILES env var set (e.g. a manual CNI import), imports only those files", async () => {
     process.env["STATE_CODE"] = "US_XX";

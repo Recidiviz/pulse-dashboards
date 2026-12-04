@@ -51,15 +51,17 @@ export const CNI_FILE_NAMES = [
   CNI_PAYMENTS_FILE_NAME,
 ];
 
+export const CNI_ENABLED_STATE_CODES = ["US_CO", "US_ID"];
+
 /**
  * Returns the files to be imported for a given state (you can override this manually
  * by passing a FILES override in the gcloud execute command).
  *
- * CNI is only enabled in US_CO right now, and CNI files must be imported after
- * clients.json because each CNI summary references a Client row.
+ * States in CNI_ENABLED_STATE_CODES also import the CNI files (CNI imports occur after
+ * clients.json because each CNI summary references a Client row).
  */
 export function getImportFileNames(stateCode: string) {
-  if (stateCode === "US_CO")
+  if (CNI_ENABLED_STATE_CODES.includes(stateCode))
     return [...DEFAULT_IMPORT_FILE_NAMES, ...CNI_FILE_NAMES];
   return DEFAULT_IMPORT_FILE_NAMES;
 }
