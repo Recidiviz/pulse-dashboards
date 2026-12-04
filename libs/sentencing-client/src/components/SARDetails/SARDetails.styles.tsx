@@ -19,6 +19,8 @@ import styled from "styled-components";
 
 import { palette } from "~design-system";
 
+import { Banner } from "../shared/styles/Banner";
+
 export const PageContainer = styled.div`
   height: 100vh;
   overflow: auto;
@@ -67,4 +69,8 @@ export const MainContent = styled.div`
   padding-top: 2rem;
   padding-bottom: 2rem;
   gap: 32px;
+`;
+
+export const ArchivedBanner = styled(Banner)`
+  width: 50rem;
 `;

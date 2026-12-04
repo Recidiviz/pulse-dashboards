@@ -37,7 +37,6 @@ import { OffenderAssessment } from "../OffenderAssessment";
 import { PriorTreatmentHistorySection } from "../OffenderAssessment/PriorTreatmentHistory/PriorTreatmentHistorySection";
 import { PageHydrator } from "../PageHydrator/PageHydrator";
 import { Recommendation } from "../Recommendation";
-import { Banner } from "../shared/styles/Banner";
 import { TopProgressBar } from "../shared/TopProgressBar";
 import { SkippableTextSection } from "../SkippableTextSection";
 import { StoreProvider } from "../StoreProvider/StoreProvider";
@@ -207,11 +206,13 @@ const SARDetailsWithPresenter = observer(function SARDetailsWithPresenter({
           ) : (
             <>
               {presenter.SARData?.completionDate && (
-                <Banner>
-                  This investigation was completed on{" "}
-                  {formatDisplayDate(presenter.SARData.completionDate)} and the
-                  report can no longer be edited.
-                </Banner>
+                <Styled.ArchivedBanner>
+                  This report can no longer be edited because a Completed date
+                  of {formatDisplayDate(presenter.SARData.completionDate)} was
+                  entered in OPII. If the SAR is still in progress, remove the
+                  Completed date in OPII or ask clerical to remove it. The
+                  report will return to Active within 48 hours.
+                </Styled.ArchivedBanner>
               )}
 
               <SARSectionContent
