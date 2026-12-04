@@ -366,6 +366,7 @@ enum SubstanceType {
   Benzodiazepines
   Hallucinogens
   Inhalants
+  Fentanyl
   Other
 }
 

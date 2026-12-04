@@ -27,14 +27,15 @@ export type MethodOfUse = NonNullable<DrugHistory["method"]>;
 
 export const SubstanceTypeLabels: Record<SubstanceType, string> = {
   Alcohol: "Alcohol",
-  Marijuana: "Marijuana",
-  Cocaine: "Cocaine",
-  Methamphetamine: "Methamphetamine",
-  Heroin: "Heroin",
-  Prescription_Opioids: "Prescription Opioids",
   Benzodiazepines: "Benzodiazepines",
+  Cocaine: "Cocaine",
+  Fentanyl: "Fentanyl",
   Hallucinogens: "Hallucinogens",
+  Heroin: "Heroin",
   Inhalants: "Inhalants",
+  Marijuana: "Marijuana",
+  Methamphetamine: "Methamphetamine",
+  Prescription_Opioids: "Prescription Opioids",
   Other: "Other",
 };
 
