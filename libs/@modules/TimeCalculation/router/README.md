@@ -75,6 +75,9 @@ It prints the residents counted by calculation status, or each failing path
 and how it failed, and exits 1 if the file is invalid. It never prints a
 value from the file.
 
+[docs/us_nv_residents_upload.md](docs/us_nv_residents_upload.md) covers
+writing, uploading, and rolling back Nevada's file.
+
 ## Tests
 
 ```bash
