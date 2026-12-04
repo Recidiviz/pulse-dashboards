@@ -53,8 +53,8 @@ resource "auth0_resource_server" "module_server" {
   allow_offline_access                            = true
   skip_consent_for_verifiable_first_party_clients = true
   token_dialect                                   = "access_token"
-  token_lifetime                                  = 86400
-  token_lifetime_for_web                          = 7200
+  token_lifetime                                  = 3600
+  token_lifetime_for_web                          = 3600
 }
 
 resource "auth0_client_grant" "module_server_api_grant" {
