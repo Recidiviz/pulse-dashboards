@@ -28,10 +28,7 @@ import {
   ResolvedCriminalHistory,
 } from "../../../../ParoleStore/report/criminalHistory";
 import { ResolvedRow } from "../../../../ParoleStore/report/resolveSection";
-import {
-  ParoleSectionCard,
-  ParoleSectionTitle,
-} from "../ParoleCaseProfileStyles";
+import { ParoleSectionTitle } from "../ParoleCaseProfileStyles";
 import { formatReportDate } from "./report/reportDate";
 import { ReportDateInput } from "./report/ReportDateInput";
 import { ReportLongTextField } from "./report/ReportLongTextField";
@@ -199,54 +196,52 @@ export function UsIdCriminalHistorySection({
   const { fields } = history;
 
   return (
-    <ParoleSectionCard>
-      <Body>
-        <Heading>
-          <ParoleSectionTitle>Criminal History</ParoleSectionTitle>
-          <Subtitle>
-            Crimes listed below are misdemeanors, unless noted with a (F) for
-            felony or (U) for an unknown severity.
-          </Subtitle>
-        </Heading>
-        <ReportRowList
-          mode={mode}
-          rows={history.rows}
-          columns={CRIMINAL_HISTORY_COLUMNS}
-          itemName="Case"
-          emptyState="No criminal history entered"
-          onSave={onSaveCase}
-          onRemove={onRemoveCase}
-        />
-        <ReportLongTextField
-          mode={mode}
-          label="Detainers/Warrants/No Contact Orders"
-          value={fields.detainersWarrantsNoContactOrders.value}
-          onSave={(value) =>
-            onSaveText("detainersWarrantsNoContactOrders", value)
-          }
-          maxLength={DETAINERS_MAX_LENGTH}
-        />
-        <ReportRadioGroup
-          mode={mode}
-          label="Prosecutor's Comments"
-          options={PROSECUTOR_CONTACT_OPTIONS}
-          value={fields.prosecutorContact.value}
-          onSave={onSaveProsecutorContact}
-          details={{
-            CONTACTED_WITH_COMMENT: (
-              <ReportLongTextField
-                mode={mode}
-                label="Prosecutor's comment"
-                hideLabel
-                value={fields.prosecutorComment.value}
-                onSave={(value) => onSaveText("prosecutorComment", value)}
-                maxLength={PROSECUTOR_COMMENT_MAX_LENGTH}
-                placeholder="Enter comments"
-              />
-            ),
-          }}
-        />
-      </Body>
-    </ParoleSectionCard>
+    <Body>
+      <Heading>
+        <ParoleSectionTitle>Criminal History</ParoleSectionTitle>
+        <Subtitle>
+          Crimes listed below are misdemeanors, unless noted with a (F) for
+          felony or (U) for an unknown severity.
+        </Subtitle>
+      </Heading>
+      <ReportRowList
+        mode={mode}
+        rows={history.rows}
+        columns={CRIMINAL_HISTORY_COLUMNS}
+        itemName="Case"
+        emptyState="No criminal history entered"
+        onSave={onSaveCase}
+        onRemove={onRemoveCase}
+      />
+      <ReportLongTextField
+        mode={mode}
+        label="Detainers/Warrants/No Contact Orders"
+        value={fields.detainersWarrantsNoContactOrders.value}
+        onSave={(value) =>
+          onSaveText("detainersWarrantsNoContactOrders", value)
+        }
+        maxLength={DETAINERS_MAX_LENGTH}
+      />
+      <ReportRadioGroup
+        mode={mode}
+        label="Prosecutor's Comments"
+        options={PROSECUTOR_CONTACT_OPTIONS}
+        value={fields.prosecutorContact.value}
+        onSave={onSaveProsecutorContact}
+        details={{
+          CONTACTED_WITH_COMMENT: (
+            <ReportLongTextField
+              mode={mode}
+              label="Prosecutor's comment"
+              hideLabel
+              value={fields.prosecutorComment.value}
+              onSave={(value) => onSaveText("prosecutorComment", value)}
+              maxLength={PROSECUTOR_COMMENT_MAX_LENGTH}
+              placeholder="Enter comments"
+            />
+          ),
+        }}
+      />
+    </Body>
   );
 }

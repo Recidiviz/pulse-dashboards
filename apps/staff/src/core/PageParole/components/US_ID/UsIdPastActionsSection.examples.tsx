@@ -23,6 +23,7 @@ import { PastActionsInput } from "~datatypes";
 import StyledToaster from "../../../../components/StyledToaster";
 import { ParoleBoardReportMode } from "../../../../ParoleStore/presenters/ParoleBoardReportPresenter";
 import { resolvePastActions } from "../../../../ParoleStore/report/pastActions";
+import { ParoleSectionCard } from "../ParoleCaseProfileStyles";
 import { UsIdPastActionsSection } from "./UsIdPastActionsSection";
 
 // Required by the custom CSF indexer. Title auto-derives from the file path.
@@ -78,50 +79,52 @@ function PastActions({
   );
   return (
     <div style={{ width: 800, padding: 16 }}>
-      <UsIdPastActionsSection
-        mode={mode}
-        pastActions={resolvePastActions(pastActionsInput)}
-        onSave={async (rowId, changes) =>
-          setInput((current) => {
-            const changedFields = Object.fromEntries(
-              Object.entries(changes).map(([name, value]) => [
-                name,
-                phiValue(value),
-              ]),
-            ) as RowFields;
-            return {
-              ...current,
-              rows: {
-                ...current.rows,
-                [rowId]: {
-                  source: "PHI",
-                  fields: {
-                    ...current.rows?.[rowId]?.fields,
-                    ...changedFields,
+      <ParoleSectionCard>
+        <UsIdPastActionsSection
+          mode={mode}
+          pastActions={resolvePastActions(pastActionsInput)}
+          onSave={async (rowId, changes) =>
+            setInput((current) => {
+              const changedFields = Object.fromEntries(
+                Object.entries(changes).map(([name, value]) => [
+                  name,
+                  phiValue(value),
+                ]),
+              ) as RowFields;
+              return {
+                ...current,
+                rows: {
+                  ...current.rows,
+                  [rowId]: {
+                    source: "PHI",
+                    fields: {
+                      ...current.rows?.[rowId]?.fields,
+                      ...changedFields,
+                    },
                   },
                 },
+              };
+            })
+          }
+          onRemove={(row) => {
+            const removed = pastActionsInput.rows?.[row.id];
+            setInput((current) => ({
+              ...current,
+              rows: omit(current.rows, row.id),
+            }));
+            return {
+              done: Promise.resolve(),
+              undo: async () => {
+                if (!removed) return;
+                setInput((current) => ({
+                  ...current,
+                  rows: { ...current.rows, [row.id]: removed },
+                }));
               },
             };
-          })
-        }
-        onRemove={(row) => {
-          const removed = pastActionsInput.rows?.[row.id];
-          setInput((current) => ({
-            ...current,
-            rows: omit(current.rows, row.id),
-          }));
-          return {
-            done: Promise.resolve(),
-            undo: async () => {
-              if (!removed) return;
-              setInput((current) => ({
-                ...current,
-                rows: { ...current.rows, [row.id]: removed },
-              }));
-            },
-          };
-        }}
-      />
+          }}
+        />{" "}
+      </ParoleSectionCard>
       <StyledToaster />
     </div>
   );

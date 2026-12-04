@@ -29,7 +29,6 @@ import {
 } from "../../../../ParoleStore/report/hearingHistory";
 import { ResolvedRow } from "../../../../ParoleStore/report/resolveSection";
 import {
-  ParoleSectionCard,
   ParoleSectionTitle,
   ParoleSubsectionCaption,
 } from "../ParoleCaseProfileStyles";
@@ -180,7 +179,7 @@ function HearingHistoryReportCard({
 }) {
   const { rows } = report.section;
   return (
-    <ParoleSectionCard>
+    <>
       <ParoleSectionTitle>Hearing History</ParoleSectionTitle>
       <ReportRowList
         mode={report.mode}
@@ -201,7 +200,7 @@ function HearingHistoryReportCard({
         onRevert={report.onRevert}
         onRemove={report.onRemove}
       />
-    </ParoleSectionCard>
+    </>
   );
 }
 
@@ -228,15 +227,15 @@ export function UsIdHearingHistorySection({
 
   if (!hearingHistory.length) {
     return (
-      <ParoleSectionCard>
+      <>
         <ParoleSectionTitle>Hearing History</ParoleSectionTitle>
         <ParoleSubsectionCaption>{EMPTY_STATE_TEXT}</ParoleSubsectionCaption>
-      </ParoleSectionCard>
+      </>
     );
   }
 
   return (
-    <ParoleSectionCard>
+    <>
       <ParoleSectionTitle>Hearing History</ParoleSectionTitle>
       <HearingList>
         {hearingHistory.map((hearing, index) => (
@@ -259,6 +258,6 @@ export function UsIdHearingHistorySection({
           </HearingItem>
         ))}
       </HearingList>
-    </ParoleSectionCard>
+    </>
   );
 }

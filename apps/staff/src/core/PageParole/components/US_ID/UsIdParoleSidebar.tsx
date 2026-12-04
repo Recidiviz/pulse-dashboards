@@ -37,12 +37,13 @@ import {
   ParoleSidebarTitle,
   ParoleSmallFactValue,
 } from "../ParoleCaseProfileStyles";
-import { FullWidthHr, ParoleGeneralInfoProps } from "../ParoleGeneralInfo";
+import { ParoleGeneralInfoProps } from "../ParoleGeneralInfo";
 import {
   calculateAge,
   FactRow,
   formatDate,
   formatMonth,
+  FullWidthHr,
   Hr,
   StackedFactRow,
   StackedFacts,

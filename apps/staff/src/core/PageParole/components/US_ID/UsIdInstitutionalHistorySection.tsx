@@ -20,10 +20,7 @@ import { ParoleCase } from "~datatypes";
 import { ParoleBoardReportMode } from "../../../../ParoleStore/presenters/ParoleBoardReportPresenter";
 import { ResolvedInstitutionalWorkHistory } from "../../../../ParoleStore/report/institutionalHistory";
 import type { ParoleConfig } from "../../../models/types";
-import {
-  ParoleSectionCard,
-  ParoleSectionTitle,
-} from "../ParoleCaseProfileStyles";
+import { ParoleSectionTitle } from "../ParoleCaseProfileStyles";
 import { ReportLongTextField } from "./report/ReportLongTextField";
 import {
   UsIdCaseNotesReport,
@@ -80,7 +77,7 @@ export function UsIdInstitutionalHistorySection({
   report?: UsIdInstitutionalHistoryReport;
 }) {
   return (
-    <ParoleSectionCard>
+    <>
       <ParoleSectionTitle>Institutional History</ParoleSectionTitle>
       {report && (
         <ReportLongTextField
@@ -118,6 +115,6 @@ export function UsIdInstitutionalHistorySection({
         tools={config.riskAssessmentConfig?.tools ?? []}
         report={report && { mode: report.mode, ...report.healthAssessments }}
       />
-    </ParoleSectionCard>
+    </>
   );
 }

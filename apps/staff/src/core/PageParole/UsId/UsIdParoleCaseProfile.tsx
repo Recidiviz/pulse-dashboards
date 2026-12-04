@@ -17,11 +17,11 @@
 
 import { observer } from "mobx-react-lite";
 import { rem } from "polished";
-import { ReactNode } from "react";
-import styled from "styled-components";
+import { Fragment, ReactNode, useEffect, useState } from "react";
+import styled, { css } from "styled-components";
 
 import { ParoleCase } from "~datatypes";
-import { palette, typography } from "~design-system";
+import { Button, palette, spacing, typography } from "~design-system";
 import {
   Hydratable,
   hydrationFailure,
@@ -32,6 +32,7 @@ import {
   useFeatureVariants,
   useRootStore,
 } from "../../../components/StoreProvider";
+import useIsStuck from "../../../hooks/useIsStuck";
 import {
   ParoleBoardReportPresenter,
   reportRowFor,
@@ -46,12 +47,25 @@ import { resolvePersonalHistory } from "../../../ParoleStore/report/personalHist
 import { resolveSummary } from "../../../ParoleStore/report/summary";
 import ModelHydrator from "../../ModelHydrator";
 import type { ParoleConfig } from "../../models/types";
+import { NAV_BAR_HEIGHT } from "../../NavigationLayout";
 import {
   CaseProfileSidebar,
   ParoleSectionNavItem,
 } from "../components/CaseProfileSidebar";
+import {
+  PAROLE_CARD_BACKGROUND_COLOR,
+  PAROLE_CARD_CORNER_RADIUS,
+  ParoleSectionCard,
+  ParoleSectionTitle,
+  ParoleSubsectionCaption,
+} from "../components/ParoleCaseProfileStyles";
 import { SectionAnchor } from "../components/SectionAnchor";
-import { PAROLE_SECTION_IDS } from "../components/shared";
+import {
+  FullWidthHr,
+  PAROLE_SECTION_IDS,
+  scrollToSection,
+  StickyNavSentinel,
+} from "../components/shared";
 import { institutionalHistoryReport } from "../components/US_ID/institutionalHistoryReport";
 import { UsIdCommunityReentryPlanSection } from "../components/US_ID/UsIdCommunityReentryPlanSection";
 import { UsIdCriminalHistorySection } from "../components/US_ID/UsIdCriminalHistorySection";
@@ -123,6 +137,87 @@ const ReportLoadFailedBanner = styled.div.attrs({ role: "alert" })`
   padding: ${rem(16)};
 `;
 
+const PrevButton = styled(Button).attrs({ kind: "secondary", shape: "block" })`
+  && {
+    min-width: ${rem(108)};
+    min-height: ${rem(44)};
+    padding: 0 ${rem(spacing.lg)};
+    flex-grow: 1;
+  }
+`;
+
+const ReviewButton = styled(Button).attrs({ shape: "block" })`
+  && {
+    min-width: ${rem(108)};
+    min-height: ${rem(44)};
+    padding: 0 ${rem(spacing.lg)};
+    flex-grow: 1;
+  }
+`;
+
+const ReviewButtonsContainer = styled.div`
+  display: flex;
+  flex-direction: row;
+  justify-content: space-around;
+  gap: ${rem(spacing.md)};
+`;
+
+const SharedColumnParoleCard = styled(ParoleSectionCard)`
+  padding: 0px;
+  gap: 0px;
+`;
+const SharedColumnStickyHeader = styled.div`
+  position: sticky;
+  top: ${rem(NAV_BAR_HEIGHT)};
+
+  z-index: 20;
+
+  margin: -${rem(spacing.lg)} -1px 0px -1px;
+  padding-top: ${rem(spacing.lg)};
+  background: ${palette.marble3};
+`;
+const SharedColumnHeaderContent = styled.div<{ $isNavStuck: boolean }>`
+  padding: ${rem(spacing.lg)};
+  background-color: ${PAROLE_CARD_BACKGROUND_COLOR};
+  border-radius: ${PAROLE_CARD_CORNER_RADIUS} ${PAROLE_CARD_CORNER_RADIUS} 0px
+    0px;
+  border: 1px solid ${palette.slate20};
+
+  ${({ $isNavStuck }) =>
+    $isNavStuck &&
+    css`
+      box-shadow: 0px 4px 4px -2px ${palette.slate20};
+    `}
+`;
+const SharedColumnBody = styled.div`
+  padding: ${rem(spacing.lg)};
+  padding-top: 0px;
+
+  display: flex;
+  flex-direction: column;
+  gap: ${rem(spacing.md)};
+`;
+const SharedColumnBodySection = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: ${rem(spacing.md)};
+`;
+
+const PublishSection = styled.div`
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+`;
+
+const PublishButton = styled(Button).attrs({ shape: "block" })`
+  && {
+    min-width: ${rem(108)};
+    min-height: ${rem(40)};
+    padding: 0 ${rem(spacing.lg)};
+  }
+`;
+
 const UsIdParoleCaseProfileContents = observer(
   function UsIdParoleCaseProfileContents({
     caseDetail,
@@ -130,32 +225,56 @@ const UsIdParoleCaseProfileContents = observer(
     presenter,
   }: UsIdParoleCaseProfileProps & { presenter: ParoleBoardReportPresenter }) {
     const { mode } = presenter;
+    const [inReviewMode, setInReviewMode] = useState(false);
+    const effectiveInReview = inReviewMode && mode === "EDIT";
+    const effectiveMode = effectiveInReview ? "READ" : mode;
     const { usIdParoleBoardReports } = useFeatureVariants();
     const sections = SECTION_NAV.filter((entry) => mode || !entry.reportOnly);
 
-    return (
-      <ParoleCaseProfileLayout
-        sidebar={
-          <CaseProfileSidebar caseDetail={caseDetail} sections={sections}>
-            <UsIdParoleSidebar caseDetail={caseDetail} config={config} />
-          </CaseProfileSidebar>
-        }
-        beforeReport={
-          presenter.reportFailedToLoad && (
-            <ReportLoadFailedBanner>
-              We couldn’t load the PHI report, so this page shows the current
-              Atlas data and editing is off. Reload the page to try again.
-            </ReportLoadFailedBanner>
-          )
-        }
-      >
-        <SectionAnchor id={PAROLE_SECTION_IDS.offenseHistory}>
+    const publishSectionId = "publish-report-section";
+
+    // scroll to the publish section anchor once it renders post-state update
+    useEffect(() => {
+      effectiveInReview && scrollToSection(publishSectionId);
+    }, [effectiveInReview]);
+
+    const [sentinel, setSentinel] = useState<HTMLDivElement | null>(null);
+    const isNavStuck = useIsStuck(
+      sentinel,
+      `-${NAV_BAR_HEIGHT + spacing.lg}px 0px 0px 0px`,
+    );
+
+    const reviewModeControls =
+      mode === "EDIT" ? (
+        <ReviewButtonsContainer>
+          <PrevButton
+            onClick={() => setInReviewMode(false)}
+            disabled={!effectiveInReview}
+          >
+            Previous
+          </PrevButton>
+          <ReviewButton
+            onClick={() => setInReviewMode(true)}
+            disabled={effectiveInReview}
+          >
+            Review Report
+          </ReviewButton>
+        </ReviewButtonsContainer>
+      ) : undefined;
+
+    const reportSections: {
+      anchorId: string;
+      element: ReactNode | null;
+    }[] = [
+      {
+        anchorId: PAROLE_SECTION_IDS.offenseHistory,
+        element: (
           <UsIdOffenseHistorySection
             caseDetail={caseDetail}
             showSentencingDate={!!usIdParoleBoardReports}
             report={
-              mode && {
-                mode,
+              effectiveMode && {
+                mode: effectiveMode,
                 section: resolveOffenseInformation(
                   caseDetail.offenseHistory.offenses,
                   presenter.report?.sections.offenseInformation,
@@ -189,129 +308,130 @@ const UsIdParoleCaseProfileContents = observer(
               }
             }
           />
-        </SectionAnchor>
-
-        {mode && (
-          <SectionAnchor id={PAROLE_SECTION_IDS.pastActions}>
-            <UsIdPastActionsSection
-              mode={mode}
-              pastActions={resolvePastActions(
-                presenter.report?.sections.pastActions,
-              )}
-              onSave={(rowId, changes) => {
-                return presenter.setRowValues(
-                  "pastActions",
-                  { id: rowId, source: "PHI" },
-                  changes,
-                );
-              }}
-              onRemove={(row) => {
-                return presenter.removeRow("pastActions", row);
-              }}
-            />
-          </SectionAnchor>
-        )}
-
-        {mode && (
-          <SectionAnchor id={PAROLE_SECTION_IDS.descriptionOfCrimes}>
-            <UsIdDescriptionOfCrimesSection
-              mode={mode}
-              section={resolveDescriptionOfCrimes(
-                caseDetail.offenseHistory.offenses,
-                presenter.report?.sections.descriptionOfCrimes,
-              )}
-              onSave={(row, field, value) =>
-                presenter.setRowValues(
-                  "descriptionOfCrimes",
-                  reportRowFor(row),
-                  {
-                    [field]: value,
-                  },
-                )
-              }
-              onRemove={(row) =>
-                presenter.removeRow("descriptionOfCrimes", row)
-              }
-            />
-          </SectionAnchor>
-        )}
-
-        <SectionAnchor id={PAROLE_SECTION_IDS.institutionalHistory}>
+        ),
+      },
+      {
+        anchorId: PAROLE_SECTION_IDS.pastActions,
+        element: effectiveMode ? (
+          <UsIdPastActionsSection
+            mode={effectiveMode}
+            pastActions={resolvePastActions(
+              presenter.report?.sections.pastActions,
+            )}
+            onSave={(rowId, changes) => {
+              return presenter.setRowValues(
+                "pastActions",
+                { id: rowId, source: "PHI" },
+                changes,
+              );
+            }}
+            onRemove={(row) => {
+              return presenter.removeRow("pastActions", row);
+            }}
+          />
+        ) : null,
+      },
+      {
+        anchorId: PAROLE_SECTION_IDS.descriptionOfCrimes,
+        element: effectiveMode ? (
+          <UsIdDescriptionOfCrimesSection
+            mode={effectiveMode}
+            section={resolveDescriptionOfCrimes(
+              caseDetail.offenseHistory.offenses,
+              presenter.report?.sections.descriptionOfCrimes,
+            )}
+            onSave={(row, field, value) =>
+              presenter.setRowValues("descriptionOfCrimes", reportRowFor(row), {
+                [field]: value,
+              })
+            }
+            onRemove={(row) => presenter.removeRow("descriptionOfCrimes", row)}
+          />
+        ) : null,
+      },
+      {
+        anchorId: PAROLE_SECTION_IDS.institutionalHistory,
+        element: (
           <UsIdInstitutionalHistorySection
             caseDetail={caseDetail}
             config={config}
             report={
-              mode &&
-              institutionalHistoryReport(mode, presenter, caseDetail, config)
+              effectiveMode &&
+              institutionalHistoryReport(
+                effectiveMode,
+                presenter,
+                caseDetail,
+                config,
+              )
             }
           />
-        </SectionAnchor>
-
-        {mode && (
-          <SectionAnchor id={PAROLE_SECTION_IDS.criminalHistory}>
-            <UsIdCriminalHistorySection
-              mode={mode}
-              history={resolveCriminalHistory(
-                presenter.report?.sections.criminalHistory,
-              )}
-              onSaveText={(field, value) =>
-                presenter.setFieldValue("criminalHistory", field, value)
-              }
-              onSaveProsecutorContact={(value) =>
-                presenter.setFieldValue(
-                  "criminalHistory",
-                  "prosecutorContact",
-                  value,
-                )
-              }
-              // The report doesn't pre-fill criminal history from Atlas, so
-              // every case is one the PHI added.
-              onSaveCase={(rowId, changes) =>
-                presenter.setRowValues(
-                  "criminalHistory",
-                  { id: rowId, source: "PHI" },
-                  changes,
-                )
-              }
-              onRemoveCase={(row) =>
-                presenter.removeRow("criminalHistory", row)
-              }
-            />
-          </SectionAnchor>
-        )}
-
-        {mode && (
-          <SectionAnchor id={PAROLE_SECTION_IDS.personalHistory}>
-            <UsIdPersonalHistorySection
-              mode={mode}
-              history={resolvePersonalHistory(
-                presenter.report?.sections.personalHistory,
-              )}
-              onSave={(field, value) =>
-                presenter.setFieldValue("personalHistory", field, value)
-              }
-              // Atlas has no substance use rows, so every row is one the
-              // PHI added.
-              onSaveSubstance={(rowId, changes) =>
-                presenter.setRowValues(
-                  "personalHistory",
-                  { id: rowId, source: "PHI" },
-                  changes,
-                )
-              }
-              onRemoveSubstance={(row) =>
-                presenter.removeRow("personalHistory", row)
-              }
-            />
-          </SectionAnchor>
-        )}
-
-        <SectionAnchor id={PAROLE_SECTION_IDS.hearingHistory}>
+        ),
+      },
+      {
+        anchorId: PAROLE_SECTION_IDS.criminalHistory,
+        element: effectiveMode ? (
+          <UsIdCriminalHistorySection
+            mode={effectiveMode}
+            history={resolveCriminalHistory(
+              presenter.report?.sections.criminalHistory,
+            )}
+            onSaveText={(field, value) =>
+              presenter.setFieldValue("criminalHistory", field, value)
+            }
+            onSaveProsecutorContact={(value) =>
+              presenter.setFieldValue(
+                "criminalHistory",
+                "prosecutorContact",
+                value,
+              )
+            }
+            // The report doesn't pre-fill criminal history from Atlas, so
+            // every case is one the PHI added.
+            onSaveCase={(rowId, changes) =>
+              presenter.setRowValues(
+                "criminalHistory",
+                { id: rowId, source: "PHI" },
+                changes,
+              )
+            }
+            onRemoveCase={(row) => presenter.removeRow("criminalHistory", row)}
+          />
+        ) : null,
+      },
+      {
+        anchorId: PAROLE_SECTION_IDS.personalHistory,
+        element: effectiveMode ? (
+          <UsIdPersonalHistorySection
+            mode={effectiveMode}
+            history={resolvePersonalHistory(
+              presenter.report?.sections.personalHistory,
+            )}
+            onSave={(field, value) =>
+              presenter.setFieldValue("personalHistory", field, value)
+            }
+            // Atlas has no substance use rows, so every row is one the
+            // PHI added.
+            onSaveSubstance={(rowId, changes) =>
+              presenter.setRowValues(
+                "personalHistory",
+                { id: rowId, source: "PHI" },
+                changes,
+              )
+            }
+            onRemoveSubstance={(row) =>
+              presenter.removeRow("personalHistory", row)
+            }
+          />
+        ) : null,
+      },
+      {
+        anchorId: PAROLE_SECTION_IDS.hearingHistory,
+        element: (
           <UsIdHearingHistorySection
             hearingHistory={caseDetail.hearingHistory ?? []}
             report={
-              mode && {
-                mode,
+              effectiveMode && {
+                mode: effectiveMode,
                 section: resolveHearingHistory(
                   caseDetail.hearingHistory ?? [],
                   presenter.report?.sections.hearingHistory,
@@ -328,40 +448,108 @@ const UsIdParoleCaseProfileContents = observer(
               }
             }
           />
-        </SectionAnchor>
+        ),
+      },
+      {
+        anchorId: PAROLE_SECTION_IDS.communityReentryPlan,
+        element: effectiveMode ? (
+          <UsIdCommunityReentryPlanSection
+            mode={effectiveMode}
+            plan={resolveCommunityReentryPlan(
+              presenter.report?.sections.communityReentryPlan,
+            )}
+            onSave={(field, value) =>
+              presenter.setFieldValue("communityReentryPlan", field, value)
+            }
+          />
+        ) : null,
+      },
+      {
+        anchorId: PAROLE_SECTION_IDS.summary,
+        element: effectiveMode ? (
+          <UsIdSummarySection
+            mode={effectiveMode}
+            summary={resolveSummary(presenter.report?.sections.summary)}
+            onSaveSummary={(value) =>
+              presenter.setFieldValue("summary", "summary", value)
+            }
+            onSaveWaiver={(value) =>
+              presenter.setFieldValue("summary", "fourthAmendmentWaiver", value)
+            }
+          />
+        ) : null,
+      },
+    ];
 
-        {mode && (
-          <SectionAnchor id={PAROLE_SECTION_IDS.communityReentryPlan}>
-            <UsIdCommunityReentryPlanSection
-              mode={mode}
-              plan={resolveCommunityReentryPlan(
-                presenter.report?.sections.communityReentryPlan,
-              )}
-              onSave={(field, value) =>
-                presenter.setFieldValue("communityReentryPlan", field, value)
-              }
-            />
-          </SectionAnchor>
-        )}
+    const regularLayout = reportSections.flatMap((section) => {
+      if (section.element === null) return [];
 
-        {mode && (
-          <SectionAnchor id={PAROLE_SECTION_IDS.summary}>
-            <UsIdSummarySection
-              mode={mode}
-              summary={resolveSummary(presenter.report?.sections.summary)}
-              onSaveSummary={(value) =>
-                presenter.setFieldValue("summary", "summary", value)
-              }
-              onSaveWaiver={(value) =>
-                presenter.setFieldValue(
-                  "summary",
-                  "fourthAmendmentWaiver",
-                  value,
-                )
-              }
-            />
-          </SectionAnchor>
-        )}
+      return [
+        <SectionAnchor id={section.anchorId} key={section.anchorId}>
+          <ParoleSectionCard>{section.element}</ParoleSectionCard>
+        </SectionAnchor>,
+      ];
+    });
+
+    const reviewModeLayout = (
+      <SectionAnchor id={publishSectionId}>
+        <SharedColumnParoleCard>
+          <StickyNavSentinel ref={setSentinel} />
+          <SharedColumnStickyHeader>
+            <SharedColumnHeaderContent $isNavStuck={isNavStuck}>
+              <PublishSection>
+                <div>
+                  <ParoleSectionTitle>Publish Report</ParoleSectionTitle>
+                  <ParoleSubsectionCaption>
+                    Clicking "Publish Report" will share this report with
+                    Commissioners
+                  </ParoleSubsectionCaption>
+                </div>
+                <PublishButton disabled={true}>Publish Report</PublishButton>
+              </PublishSection>
+            </SharedColumnHeaderContent>
+          </SharedColumnStickyHeader>
+          <SharedColumnBody>
+            {reportSections.flatMap((section) => {
+              if (section.element === null) return [];
+
+              return [
+                <Fragment key={section.anchorId}>
+                  <FullWidthHr />
+                  <SectionAnchor $additionalBuffer={120} id={section.anchorId}>
+                    <SharedColumnBodySection>
+                      {section.element}
+                    </SharedColumnBodySection>
+                  </SectionAnchor>
+                </Fragment>,
+              ];
+            })}
+          </SharedColumnBody>
+        </SharedColumnParoleCard>
+      </SectionAnchor>
+    );
+
+    return (
+      <ParoleCaseProfileLayout
+        sidebar={
+          <CaseProfileSidebar
+            caseDetail={caseDetail}
+            sections={sections}
+            navSectionControls={reviewModeControls}
+          >
+            <UsIdParoleSidebar caseDetail={caseDetail} config={config} />
+          </CaseProfileSidebar>
+        }
+        beforeReport={
+          presenter.reportFailedToLoad && (
+            <ReportLoadFailedBanner>
+              We couldn’t load the PHI report, so this page shows the current
+              Atlas data and editing is off. Reload the page to try again.
+            </ReportLoadFailedBanner>
+          )
+        }
+      >
+        {effectiveInReview ? reviewModeLayout : regularLayout}
       </ParoleCaseProfileLayout>
     );
   },

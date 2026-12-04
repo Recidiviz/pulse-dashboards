@@ -24,10 +24,7 @@ import { palette } from "~design-system";
 
 import { ParoleBoardReportMode } from "../../../../ParoleStore/presenters/ParoleBoardReportPresenter";
 import { ResolvedSummary } from "../../../../ParoleStore/report/summary";
-import {
-  ParoleSectionCard,
-  ParoleSectionTitle,
-} from "../ParoleCaseProfileStyles";
+import { ParoleSectionTitle } from "../ParoleCaseProfileStyles";
 import { ReportDropdown, ReportDropdownOption } from "./report/ReportDropdown";
 import { ReportLongTextField } from "./report/ReportLongTextField";
 
@@ -81,7 +78,7 @@ export function UsIdSummarySection({
   onSaveWaiver: (value: ParoleReportFourthAmendmentWaiver) => Promise<void>;
 }) {
   return (
-    <ParoleSectionCard>
+    <>
       <ParoleSectionTitle>Summary</ParoleSectionTitle>
       <Body>
         <ReportLongTextField
@@ -106,6 +103,6 @@ export function UsIdSummarySection({
           onSave={onSaveWaiver}
         />
       </Body>
-    </ParoleSectionCard>
+    </>
   );
 }

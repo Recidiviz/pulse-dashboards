@@ -21,10 +21,7 @@ import {
   ResolvedPastActions,
 } from "../../../../ParoleStore/report/pastActions";
 import { ResolvedRow } from "../../../../ParoleStore/report/resolveSection";
-import {
-  ParoleSectionCard,
-  ParoleSectionTitle,
-} from "../ParoleCaseProfileStyles";
+import { ParoleSectionTitle } from "../ParoleCaseProfileStyles";
 import { formatReportMonth } from "./report/reportMonth";
 import { ReportMonthInput } from "./report/ReportMonthInput";
 import { ReportRowColumn } from "./report/reportRowColumn";
@@ -93,7 +90,7 @@ export function UsIdPastActionsSection({
   onRemove: (row: ResolvedRow<PastActionFields>) => Removal;
 }) {
   return (
-    <ParoleSectionCard>
+    <>
       <ParoleSectionTitle>Past Actions</ParoleSectionTitle>
       <ReportRowList
         mode={mode}
@@ -104,6 +101,6 @@ export function UsIdPastActionsSection({
         onSave={onSave}
         onRemove={onRemove}
       />
-    </ParoleSectionCard>
+    </>
   );
 }

@@ -192,6 +192,11 @@ export const Hr = styled.hr`
   width: 100%;
 `;
 
+export const FullWidthHr = styled(Hr)`
+  width: auto;
+  margin: 0 -${PAROLE_SIDEBAR_PADDING_HORIZONTAL};
+`;
+
 export const SubsectionTitle = styled.div`
   ${typography.Sans16}
   font-weight: 600;
@@ -349,6 +354,10 @@ export const DocumentLink = styled.a`
   gap: ${rem(spacing.xs)};
   color: ${palette.signal.links};
   font-weight: 600;
+`;
+
+export const StickyNavSentinel = styled.div`
+  height: 0;
 `;
 
 // Anchor targets for the case profile's "jump to section" nav. Each state's

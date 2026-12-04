@@ -22,10 +22,7 @@ import {
   CommunityReentryPlanFields,
   ResolvedCommunityReentryPlan,
 } from "../../../../ParoleStore/report/communityReentryPlan";
-import {
-  ParoleSectionCard,
-  ParoleSectionTitle,
-} from "../ParoleCaseProfileStyles";
+import { ParoleSectionTitle } from "../ParoleCaseProfileStyles";
 import { ReportTextBox, ReportTextBoxes } from "./report/ReportTextBoxes";
 
 type Field = keyof CommunityReentryPlanFields;
@@ -65,7 +62,7 @@ export function UsIdCommunityReentryPlanSection({
   onSave: (field: Field, value: string | null) => Promise<void>;
 }) {
   return (
-    <ParoleSectionCard>
+    <>
       <ParoleSectionTitle>Community Reentry Plan</ParoleSectionTitle>
       <ReportTextBoxes
         mode={mode}
@@ -73,6 +70,6 @@ export function UsIdCommunityReentryPlanSection({
         values={mapValues(plan.fields, (field) => field.value)}
         onSave={onSave}
       />
-    </ParoleSectionCard>
+    </>
   );
 }

@@ -23,6 +23,7 @@ import { HearingHistoryInput, ParoleHearingHistoryEntry } from "~datatypes";
 import StyledToaster from "../../../../components/StyledToaster";
 import { ParoleBoardReportMode } from "../../../../ParoleStore/presenters/ParoleBoardReportPresenter";
 import { resolveHearingHistory } from "../../../../ParoleStore/report/hearingHistory";
+import { ParoleSectionCard } from "../ParoleCaseProfileStyles";
 import {
   HearingHistoryRow,
   UsIdHearingHistorySection,
@@ -140,50 +141,52 @@ function HearingHistory({
 
   return (
     <div style={{ width: 800, padding: 16 }}>
-      <UsIdHearingHistorySection
-        hearingHistory={hearings}
-        report={{
-          mode,
-          section: resolveHearingHistory(hearings, input),
-          onSave: async (row, changes) => {
-            const { id } = row;
-            const changedFields = Object.fromEntries(
-              Object.entries(changes).map(([name, value]) => [
-                name,
-                phiValue(value),
-              ]),
-            ) as RowFields;
-            setRow(id, {
-              ...input.rows?.[id],
-              ...savedRow(row),
-              fields: { ...input.rows?.[id]?.fields, ...changedFields },
-            });
-          },
-          onRevert: async (row, field) => {
-            const entry = input.rows?.[row.id];
-            if (entry) {
-              setRow(row.id, { ...entry, fields: omit(entry.fields, field) });
-            }
-          },
-          onRemove: (row) => {
-            const entry = input.rows?.[row.id];
-            setRow(
-              row.id,
-              row.status === "IN_ATLAS"
-                ? {
-                    ...entry,
-                    ...savedRow(row),
-                    removed: { by: PHI_EMAIL, at: EDITED_AT },
-                  }
-                : undefined,
-            );
-            return {
-              done: Promise.resolve(),
-              undo: async () => setRow(row.id, entry),
-            };
-          },
-        }}
-      />
+      <ParoleSectionCard>
+        <UsIdHearingHistorySection
+          hearingHistory={hearings}
+          report={{
+            mode,
+            section: resolveHearingHistory(hearings, input),
+            onSave: async (row, changes) => {
+              const { id } = row;
+              const changedFields = Object.fromEntries(
+                Object.entries(changes).map(([name, value]) => [
+                  name,
+                  phiValue(value),
+                ]),
+              ) as RowFields;
+              setRow(id, {
+                ...input.rows?.[id],
+                ...savedRow(row),
+                fields: { ...input.rows?.[id]?.fields, ...changedFields },
+              });
+            },
+            onRevert: async (row, field) => {
+              const entry = input.rows?.[row.id];
+              if (entry) {
+                setRow(row.id, { ...entry, fields: omit(entry.fields, field) });
+              }
+            },
+            onRemove: (row) => {
+              const entry = input.rows?.[row.id];
+              setRow(
+                row.id,
+                row.status === "IN_ATLAS"
+                  ? {
+                      ...entry,
+                      ...savedRow(row),
+                      removed: { by: PHI_EMAIL, at: EDITED_AT },
+                    }
+                  : undefined,
+              );
+              return {
+                done: Promise.resolve(),
+                undo: async () => setRow(row.id, entry),
+              };
+            },
+          }}
+        />{" "}
+      </ParoleSectionCard>
       <StyledToaster />
     </div>
   );

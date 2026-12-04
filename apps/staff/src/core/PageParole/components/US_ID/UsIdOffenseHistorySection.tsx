@@ -36,7 +36,6 @@ import {
   ParoleRecordHeader,
   ParoleRecordHeaderDetail,
   ParoleRecordHeading,
-  ParoleSectionCard,
   ParoleSectionTitle,
   ParoleSmallFactValue,
   ParoleSubsection,
@@ -400,7 +399,7 @@ export function UsIdOffenseHistorySection({
   }
 
   return (
-    <ParoleSectionCard>
+    <>
       <ParoleSectionTitle>Offense Information</ParoleSectionTitle>
       {report && (
         <UsIdCaseDetails
@@ -414,6 +413,6 @@ export function UsIdOffenseHistorySection({
         <ParoleSubsectionTitle>Instant Offenses</ParoleSubsectionTitle>
         <SectionStack>{cards}</SectionStack>
       </ParoleSubsection>
-    </ParoleSectionCard>
+    </>
   );
 }

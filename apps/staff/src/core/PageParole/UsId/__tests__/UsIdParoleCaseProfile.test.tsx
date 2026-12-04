@@ -274,6 +274,62 @@ describe("UsIdParoleCaseProfile with the PHI report", () => {
     });
   });
 
+  it("renders the publish header only after clicking the review button", async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <MemoryRouter>
+        <UsIdParoleCaseProfile
+          caseDetail={{ ...CASE, recordId: "us_id_000001" }}
+          config={US_ID_CONFIG.paroleConfig}
+        />
+      </MemoryRouter>,
+    );
+    await screen.findByRole("button", { name: "Personal History" });
+
+    expect(
+      screen.getByRole("button", { name: "Previous" }),
+    ).toBeInTheDocument();
+    const reviewButton = screen.getByRole("button", { name: "Review Report" });
+
+    expect(
+      screen.queryByText(
+        'Clicking "Publish Report" will share this report with Commissioners',
+      ),
+    ).not.toBeInTheDocument();
+
+    await user.click(reviewButton);
+    expect(
+      screen.getByText(
+        'Clicking "Publish Report" will share this report with Commissioners',
+      ),
+    ).toBeInTheDocument();
+
+    const publishAnchor = container.querySelector("#publish-report-section");
+    expect(publishAnchor).not.toEqual(null);
+    expect(scrolledTo).toContainEqual(publishAnchor);
+  });
+
+  it("renders publish button in review mode as disabled", async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <UsIdParoleCaseProfile
+          caseDetail={{ ...CASE, recordId: "us_id_000001" }}
+          config={US_ID_CONFIG.paroleConfig}
+        />
+      </MemoryRouter>,
+    );
+    await screen.findByRole("button", { name: "Personal History" });
+
+    const reviewButton = screen.getByRole("button", { name: "Review Report" });
+    await user.click(reviewButton);
+
+    const publishButton = screen.getByRole("button", {
+      name: "Publish Report",
+    });
+    expect(publishButton).toBeDisabled();
+  });
+
   it("shows each instant offense's sentencing date", async () => {
     render(
       <MemoryRouter>
@@ -594,5 +650,54 @@ describe("UsIdParoleCaseProfile with the PHI report", () => {
         { outcome: "Granted, to release on the tentative date" },
       ),
     );
+  });
+});
+
+describe("UsIdParoleCaseProfile for the commissioner report view", () => {
+  let setParoleBoardReportFieldValue: ReturnType<typeof vi.fn>;
+  let setParoleBoardReportRowValues: ReturnType<typeof vi.fn>;
+  beforeEach(() => {
+    const reportsForResident = {
+      hydrationState: { status: "hydrated" },
+      data: undefined,
+      hydrate: vi.fn(),
+      unsubscribe: vi.fn(),
+    };
+    setParoleBoardReportFieldValue = vi.fn().mockResolvedValue(undefined);
+    setParoleBoardReportRowValues = vi.fn().mockResolvedValue(undefined);
+    vi.mocked(StoreProvider.useRootStore).mockReturnValue({
+      firestoreStore: {
+        buildParoleBoardReportsForResidentSubscription: () =>
+          reportsForResident,
+        getOrCreateActiveParoleBoardReport: vi
+          .fn()
+          .mockResolvedValue("new_report"),
+        setParoleBoardReportFieldValue,
+        setParoleBoardReportRowValues,
+      },
+      userStore: {
+        activeFeatureVariants: { usIdParoleBoardReports: {} },
+        canEditParoleBoardReports: false,
+      },
+    } as unknown as RootStore);
+  });
+
+  it("shows no review mode sidebar controls are present for commissioner", async () => {
+    render(
+      <MemoryRouter>
+        <UsIdParoleCaseProfile
+          caseDetail={{ ...CASE, recordId: "us_id_000001" }}
+          config={US_ID_CONFIG.paroleConfig}
+        />
+      </MemoryRouter>,
+    );
+    await screen.findByRole("button", { name: "Offense Information" });
+
+    expect(
+      screen.queryByRole("button", { name: "Previous" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Review Report" }),
+    ).not.toBeInTheDocument();
   });
 });

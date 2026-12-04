@@ -32,11 +32,13 @@ import {
 import { ParoleSidebarBanner } from "./ParoleSidebarBanner";
 import {
   AlertBanner,
+  FullWidthHr,
   PAROLE_SIDEBAR_PADDING_HORIZONTAL,
   PAROLE_SIDEBAR_PADDING_VERTICAL,
   scrollToSection,
   SectionCard,
   SectionStack,
+  StickyNavSentinel,
 } from "./shared";
 
 const PAROLE_RETURN_COLOR = palette.signal.notification;
@@ -50,10 +52,6 @@ const FullWidthAlertBanner = styled(AlertBanner)`
 const InfoCardBody = styled.div`
   padding: ${PAROLE_SIDEBAR_PADDING_VERTICAL}
     ${PAROLE_SIDEBAR_PADDING_HORIZONTAL};
-`;
-
-const StickyNavSentinel = styled.div`
-  height: 0;
 `;
 
 const cardStyles = css`
@@ -127,6 +125,11 @@ const SectionNavButton = styled.button`
   }
 `;
 
+const PaddedFullWidthHr = styled(FullWidthHr)`
+  margin-top: ${rem(spacing.sm)};
+  margin-bottom: 16px;
+`;
+
 /** One "jump to section" nav entry. `id` is the DOM id it scrolls to. */
 export type ParoleSectionNavItem = {
   id: string;
@@ -143,10 +146,12 @@ export type ParoleSectionNavItem = {
 export function CaseProfileSidebar({
   caseDetail,
   sections,
+  navSectionControls,
   children,
 }: {
   caseDetail: ParoleCase;
   sections: ReadonlyArray<ParoleSectionNavItem>;
+  navSectionControls?: ReactNode;
   children: ReactNode;
 }) {
   const [sentinel, setSentinel] = useState<HTMLDivElement | null>(null);
@@ -201,6 +206,12 @@ export function CaseProfileSidebar({
               </SectionNavButton>
             ))}
           </SectionNav>
+          {!!navSectionControls && (
+            <>
+              <PaddedFullWidthHr />
+              {navSectionControls}
+            </>
+          )}
         </NavCardBody>
       </SectionNavCard>
     </>

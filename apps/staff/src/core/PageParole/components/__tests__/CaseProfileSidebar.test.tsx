@@ -17,6 +17,7 @@
 
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { ReactNode } from "react";
 
 import { paroleCasesFixtureByState } from "~datatypes";
 
@@ -38,15 +39,28 @@ const NAV_ITEMS: ReadonlyArray<ParoleSectionNavItem> = [
   { id: "section-beta", label: "Beta Section" },
 ];
 
+// Placeholder element to represent nav controls
+const NAV_CONTROLS_COPY = "PlACEHOLDER";
+const NAV_CONTROLS = (
+  <div>
+    <button>{NAV_CONTROLS_COPY}</button>
+  </div>
+);
+
 // Renders each nav entry's target element alongside the sidebar, the same way
 // a tenant's case profile does, so scrollIntoView calls can be matched back to
 // a specific section by element identity.
 function renderSidebar(
   sections: ReadonlyArray<ParoleSectionNavItem> = NAV_ITEMS,
+  controls?: ReactNode,
 ) {
   return render(
     <>
-      <CaseProfileSidebar caseDetail={CASE} sections={sections}>
+      <CaseProfileSidebar
+        caseDetail={CASE}
+        sections={sections}
+        navSectionControls={controls}
+      >
         <div>{BODY_MARKER}</div>
       </CaseProfileSidebar>
       {sections.map((section) => (
@@ -125,5 +139,11 @@ describe("CaseProfileSidebar", () => {
     expect(scrollIntoViewMock.mock.instances[0]).toBe(
       document.getElementById("section-beta"),
     );
+  });
+
+  it("renders provided nav controls", () => {
+    renderSidebar(NAV_ITEMS, NAV_CONTROLS);
+
+    expect(screen.getByText(NAV_CONTROLS_COPY)).toBeInTheDocument();
   });
 });

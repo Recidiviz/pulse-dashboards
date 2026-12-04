@@ -25,7 +25,6 @@ import {
 } from "../../../../ParoleStore/report/personalHistory";
 import { ResolvedRow } from "../../../../ParoleStore/report/resolveSection";
 import {
-  ParoleSectionCard,
   ParoleSectionTitle,
   ParoleSubsection,
   ParoleSubsectionTitle,
@@ -175,7 +174,7 @@ export function UsIdPersonalHistorySection({
   const values = mapValues(history.fields, (field) => field.value);
 
   return (
-    <ParoleSectionCard>
+    <>
       <ParoleSectionTitle>Personal History</ParoleSectionTitle>
       <ReportTextBoxes
         mode={mode}
@@ -202,6 +201,6 @@ export function UsIdPersonalHistorySection({
         values={values}
         onSave={onSave}
       />
-    </ParoleSectionCard>
+    </>
   );
 }

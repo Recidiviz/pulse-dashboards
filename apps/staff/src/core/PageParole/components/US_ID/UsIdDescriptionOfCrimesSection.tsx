@@ -32,7 +32,6 @@ import {
   ParoleRecordHeader,
   ParoleRecordHeaderDetail,
   ParoleRecordHeading,
-  ParoleSectionCard,
   ParoleSectionTitle,
 } from "../ParoleCaseProfileStyles";
 import { EmptyState } from "../shared";
@@ -151,45 +150,43 @@ export function UsIdDescriptionOfCrimesSection({
   });
 
   return (
-    <ParoleSectionCard>
-      <Body>
-        <ParoleSectionTitle>Description of Crime(s)</ParoleSectionTitle>
-        {section.rows.length === 0 ? (
-          <EmptyState>{NO_INSTANT_OFFENSES_TEXT}</EmptyState>
-        ) : (
-          section.rows.map((row) => {
-            const inAtlas = row.status === "IN_ATLAS";
-            return (
-              // Every card has a Description box, so the group's name tells
-              // a screen reader which offense a box belongs to.
-              <CrimeCard
-                key={row.id}
-                role="group"
-                aria-label={row.label ?? undefined}
-              >
-                <CrimeCardHeading>
-                  <CrimeHeading row={row} />
-                  {!inAtlas && mode === "EDIT" && (
-                    <NoLongerInAtlasNote
-                      label={row.label ?? "offense"}
-                      onRemove={() => remove(row.id, () => onRemove(row))}
-                    />
-                  )}
-                </CrimeCardHeading>
-                <ReportTextBoxes
-                  mode={inAtlas ? mode : "READ"}
-                  boxes={DESCRIPTION_OF_CRIME_BOXES}
-                  values={{
-                    description: row.fields.description.value,
-                    residentComments: row.fields.residentComments.value,
-                  }}
-                  onSave={(field, value) => onSave(row, field, value)}
-                />
-              </CrimeCard>
-            );
-          })
-        )}
-      </Body>
-    </ParoleSectionCard>
+    <Body>
+      <ParoleSectionTitle>Description of Crime(s)</ParoleSectionTitle>
+      {section.rows.length === 0 ? (
+        <EmptyState>{NO_INSTANT_OFFENSES_TEXT}</EmptyState>
+      ) : (
+        section.rows.map((row) => {
+          const inAtlas = row.status === "IN_ATLAS";
+          return (
+            // Every card has a Description box, so the group's name tells
+            // a screen reader which offense a box belongs to.
+            <CrimeCard
+              key={row.id}
+              role="group"
+              aria-label={row.label ?? undefined}
+            >
+              <CrimeCardHeading>
+                <CrimeHeading row={row} />
+                {!inAtlas && mode === "EDIT" && (
+                  <NoLongerInAtlasNote
+                    label={row.label ?? "offense"}
+                    onRemove={() => remove(row.id, () => onRemove(row))}
+                  />
+                )}
+              </CrimeCardHeading>
+              <ReportTextBoxes
+                mode={inAtlas ? mode : "READ"}
+                boxes={DESCRIPTION_OF_CRIME_BOXES}
+                values={{
+                  description: row.fields.description.value,
+                  residentComments: row.fields.residentComments.value,
+                }}
+                onSave={(field, value) => onSave(row, field, value)}
+              />
+            </CrimeCard>
+          );
+        })
+      )}
+    </Body>
   );
 }

@@ -23,6 +23,7 @@ import { DescriptionOfCrimesInput, ParoleOffense } from "~datatypes";
 import StyledToaster from "../../../../components/StyledToaster";
 import { ParoleBoardReportMode } from "../../../../ParoleStore/presenters/ParoleBoardReportPresenter";
 import { resolveDescriptionOfCrimes } from "../../../../ParoleStore/report/descriptionOfCrimes";
+import { ParoleSectionCard } from "../ParoleCaseProfileStyles";
 import { UsIdDescriptionOfCrimesSection } from "./UsIdDescriptionOfCrimesSection";
 
 // Required by the custom CSF indexer. Title auto-derives from the file path.
@@ -114,31 +115,36 @@ function DescriptionOfCrimes({
 
   return (
     <div style={{ width: 1000, padding: 24 }}>
-      <UsIdDescriptionOfCrimesSection
-        mode={mode}
-        section={resolveDescriptionOfCrimes(offenses, { rows })}
-        onSave={async (row, field, value) =>
-          setRows((current) => ({
-            ...current,
-            [row.id]: {
-              source: "ATLAS",
-              atlasLabel: row.label ?? undefined,
-              fields: { ...current[row.id]?.fields, [field]: phiValue(value) },
-            },
-          }))
-        }
-        onRemove={(row) => {
-          const removed = rows[row.id];
-          setRows((current) => omit(current, row.id));
-          return {
-            done: Promise.resolve(),
-            undo: async () => {
-              if (!removed) return;
-              setRows((current) => ({ ...current, [row.id]: removed }));
-            },
-          };
-        }}
-      />
+      <ParoleSectionCard>
+        <UsIdDescriptionOfCrimesSection
+          mode={mode}
+          section={resolveDescriptionOfCrimes(offenses, { rows })}
+          onSave={async (row, field, value) =>
+            setRows((current) => ({
+              ...current,
+              [row.id]: {
+                source: "ATLAS",
+                atlasLabel: row.label ?? undefined,
+                fields: {
+                  ...current[row.id]?.fields,
+                  [field]: phiValue(value),
+                },
+              },
+            }))
+          }
+          onRemove={(row) => {
+            const removed = rows[row.id];
+            setRows((current) => omit(current, row.id));
+            return {
+              done: Promise.resolve(),
+              undo: async () => {
+                if (!removed) return;
+                setRows((current) => ({ ...current, [row.id]: removed }));
+              },
+            };
+          }}
+        />
+      </ParoleSectionCard>
       <StyledToaster />
     </div>
   );

@@ -23,6 +23,7 @@ import { PersonalHistoryInput } from "~datatypes";
 import StyledToaster from "../../../../components/StyledToaster";
 import { ParoleBoardReportMode } from "../../../../ParoleStore/presenters/ParoleBoardReportPresenter";
 import { resolvePersonalHistory } from "../../../../ParoleStore/report/personalHistory";
+import { ParoleSectionCard } from "../ParoleCaseProfileStyles";
 import { UsIdPersonalHistorySection } from "./UsIdPersonalHistorySection";
 
 // Required by the custom CSF indexer. Title auto-derives from the file path.
@@ -83,56 +84,58 @@ function PersonalHistory({
 
   return (
     <div style={{ width: 1000, padding: 24 }}>
-      <UsIdPersonalHistorySection
-        mode={mode}
-        history={resolvePersonalHistory(input)}
-        onSave={async (field, value) =>
-          setInput((current) => ({
-            ...current,
-            fields: { ...current.fields, [field]: phiValue(value) },
-          }))
-        }
-        onSaveSubstance={async (rowId, changes) =>
-          setInput((current) => {
-            const changedFields = Object.fromEntries(
-              Object.entries(changes).map(([name, value]) => [
-                name,
-                phiValue(value),
-              ]),
-            ) as RowFields;
-            return {
+      <ParoleSectionCard>
+        <UsIdPersonalHistorySection
+          mode={mode}
+          history={resolvePersonalHistory(input)}
+          onSave={async (field, value) =>
+            setInput((current) => ({
               ...current,
-              rows: {
-                ...current.rows,
-                [rowId]: {
-                  source: "PHI",
-                  fields: {
-                    ...current.rows?.[rowId]?.fields,
-                    ...changedFields,
+              fields: { ...current.fields, [field]: phiValue(value) },
+            }))
+          }
+          onSaveSubstance={async (rowId, changes) =>
+            setInput((current) => {
+              const changedFields = Object.fromEntries(
+                Object.entries(changes).map(([name, value]) => [
+                  name,
+                  phiValue(value),
+                ]),
+              ) as RowFields;
+              return {
+                ...current,
+                rows: {
+                  ...current.rows,
+                  [rowId]: {
+                    source: "PHI",
+                    fields: {
+                      ...current.rows?.[rowId]?.fields,
+                      ...changedFields,
+                    },
                   },
                 },
+              };
+            })
+          }
+          onRemoveSubstance={(row) => {
+            const removed = input.rows?.[row.id];
+            setInput((current) => ({
+              ...current,
+              rows: omit(current.rows, row.id),
+            }));
+            return {
+              done: Promise.resolve(),
+              undo: async () => {
+                if (!removed) return;
+                setInput((current) => ({
+                  ...current,
+                  rows: { ...current.rows, [row.id]: removed },
+                }));
               },
             };
-          })
-        }
-        onRemoveSubstance={(row) => {
-          const removed = input.rows?.[row.id];
-          setInput((current) => ({
-            ...current,
-            rows: omit(current.rows, row.id),
-          }));
-          return {
-            done: Promise.resolve(),
-            undo: async () => {
-              if (!removed) return;
-              setInput((current) => ({
-                ...current,
-                rows: { ...current.rows, [row.id]: removed },
-              }));
-            },
-          };
-        }}
-      />
+          }}
+        />{" "}
+      </ParoleSectionCard>
       <StyledToaster />
     </div>
   );

@@ -41,8 +41,8 @@ import {
   FactRow,
   formatDate,
   formatMonth,
+  FullWidthHr,
   Hr,
-  PAROLE_SIDEBAR_PADDING_HORIZONTAL,
   StackedFactRow,
   StackedFacts,
 } from "./shared";
@@ -51,11 +51,6 @@ export type ParoleGeneralInfoProps = {
   caseDetail: ParoleCase;
   config: ParoleConfig;
 };
-
-export const FullWidthHr = styled(Hr)`
-  width: auto;
-  margin: 0 -${PAROLE_SIDEBAR_PADDING_HORIZONTAL};
-`;
 
 export function ParolePersonalDetails({
   caseDetail,

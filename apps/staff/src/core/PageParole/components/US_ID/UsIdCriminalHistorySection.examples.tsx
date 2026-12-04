@@ -23,6 +23,7 @@ import { CriminalHistoryInput } from "~datatypes";
 import StyledToaster from "../../../../components/StyledToaster";
 import { ParoleBoardReportMode } from "../../../../ParoleStore/presenters/ParoleBoardReportPresenter";
 import { resolveCriminalHistory } from "../../../../ParoleStore/report/criminalHistory";
+import { ParoleSectionCard } from "../ParoleCaseProfileStyles";
 import { UsIdCriminalHistorySection } from "./UsIdCriminalHistorySection";
 
 // Required by the custom CSF indexer. Title auto-derives from the file path.
@@ -104,54 +105,56 @@ function CriminalHistory({
 
   return (
     <div style={{ width: 1000, padding: 24 }}>
-      <UsIdCriminalHistorySection
-        mode={mode}
-        history={resolveCriminalHistory(input)}
-        onSaveText={setField}
-        onSaveProsecutorContact={(value) =>
-          setField("prosecutorContact", value)
-        }
-        onSaveCase={async (rowId, changes) =>
-          setInput((current) => {
-            const changedFields = Object.fromEntries(
-              Object.entries(changes).map(([name, value]) => [
-                name,
-                phiValue(value),
-              ]),
-            ) as RowFields;
-            return {
-              ...current,
-              rows: {
-                ...current.rows,
-                [rowId]: {
-                  source: "PHI",
-                  fields: {
-                    ...current.rows?.[rowId]?.fields,
-                    ...changedFields,
+      <ParoleSectionCard>
+        <UsIdCriminalHistorySection
+          mode={mode}
+          history={resolveCriminalHistory(input)}
+          onSaveText={setField}
+          onSaveProsecutorContact={(value) =>
+            setField("prosecutorContact", value)
+          }
+          onSaveCase={async (rowId, changes) =>
+            setInput((current) => {
+              const changedFields = Object.fromEntries(
+                Object.entries(changes).map(([name, value]) => [
+                  name,
+                  phiValue(value),
+                ]),
+              ) as RowFields;
+              return {
+                ...current,
+                rows: {
+                  ...current.rows,
+                  [rowId]: {
+                    source: "PHI",
+                    fields: {
+                      ...current.rows?.[rowId]?.fields,
+                      ...changedFields,
+                    },
                   },
                 },
+              };
+            })
+          }
+          onRemoveCase={(row) => {
+            const removed = input.rows?.[row.id];
+            setInput((current) => ({
+              ...current,
+              rows: omit(current.rows, row.id),
+            }));
+            return {
+              done: Promise.resolve(),
+              undo: async () => {
+                if (!removed) return;
+                setInput((current) => ({
+                  ...current,
+                  rows: { ...current.rows, [row.id]: removed },
+                }));
               },
             };
-          })
-        }
-        onRemoveCase={(row) => {
-          const removed = input.rows?.[row.id];
-          setInput((current) => ({
-            ...current,
-            rows: omit(current.rows, row.id),
-          }));
-          return {
-            done: Promise.resolve(),
-            undo: async () => {
-              if (!removed) return;
-              setInput((current) => ({
-                ...current,
-                rows: { ...current.rows, [row.id]: removed },
-              }));
-            },
-          };
-        }}
-      />
+          }}
+        />
+      </ParoleSectionCard>
       <StyledToaster />
     </div>
   );

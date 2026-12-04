@@ -33,6 +33,7 @@ import { NAV_BAR_HEIGHT } from "../../NavigationLayout";
 // NavigationLayout in from there closes an import cycle that leaves
 // CoreStoreProvider's module-level `new CoreStore(RootStore)` reading
 // `RootStore` before it's assigned.
-export const SectionAnchor = styled.div`
-  scroll-margin-top: ${rem(NAV_BAR_HEIGHT + spacing.lg)};
+export const SectionAnchor = styled.div<{ $additionalBuffer?: number }>`
+  scroll-margin-top: ${({ $additionalBuffer }) =>
+    rem(NAV_BAR_HEIGHT + spacing.lg + ($additionalBuffer ?? 0))};
 `;
