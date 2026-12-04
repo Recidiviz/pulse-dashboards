@@ -104,6 +104,22 @@ describe("CurrentSentences", () => {
     expect(sectionHeading("Unknown status 2 sentences")).toBeInTheDocument();
   });
 
+  it("puts an overturned sentence in its own section with its badge", () => {
+    render(
+      <CurrentSentences
+        sentences={[{ ...sentences[2], status: "OVERTURNED" }]}
+        aggregates={[]}
+      />,
+    );
+
+    expect(sectionHeading("Overturned 1 sentence")).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("article", { name: "Sentence 3" })).getByText(
+        "Overturned",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("shows an aggregate in one card with its controlling banner", () => {
     render(<CurrentSentences sentences={sentences} aggregates={aggregates} />);
 
@@ -350,6 +366,22 @@ describe("CurrentSentences", () => {
       within(
         screen.getByRole("article", { name: "Sentences 1 + 2" }),
       ).getByText("Pending"),
+    ).toBeInTheDocument();
+  });
+
+  it("puts an overturned aggregate in the Overturned section", () => {
+    render(
+      <CurrentSentences
+        sentences={sentences.slice(0, 2)}
+        aggregates={[{ ...aggregates[0], status: "OVERTURNED" }]}
+      />,
+    );
+
+    expect(sectionHeading("Overturned 2 sentences")).toBeInTheDocument();
+    expect(
+      within(
+        screen.getByRole("article", { name: "Sentences 1 + 2" }),
+      ).getByText("Overturned"),
     ).toBeInTheDocument();
   });
 

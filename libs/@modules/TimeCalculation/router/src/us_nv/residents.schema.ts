@@ -129,14 +129,16 @@ const termSchema = z.object({
 });
 
 /**
- * A sentence's or aggregate's status. UNKNOWN when NDOC's status doesn't say
- * whether the sentence is being served, waiting to start, or finished, such as
- * a suspended sentence.
+ * A sentence's or aggregate's status. OVERTURNED when a court overturned the
+ * sentence, which NDOC records as status OT. UNKNOWN when NDOC's status doesn't
+ * say whether the sentence is being served, waiting to start, or finished, such
+ * as a suspended sentence.
  */
 const sentenceStatusSchema = z.enum([
   "ACTIVE",
   "PENDING",
   "DISCHARGED",
+  "OVERTURNED",
   "UNKNOWN",
 ]);
 

@@ -150,8 +150,9 @@ function StatusSection({
 
 /**
  * The resident's sentences, with each aggregate in one card, under Active,
- * Pending, Unknown status, and Discharged by the status of the sentence or the
- * aggregate. Each sentence starts collapsed unless it's controlling.
+ * Pending, Unknown status, Discharged, and Overturned by the status of the
+ * sentence or the aggregate. Each sentence starts collapsed unless it's
+ * controlling.
  */
 export function CurrentSentences({
   sentences,

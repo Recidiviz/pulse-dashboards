@@ -52,6 +52,11 @@ const STATUS_COLORS: Record<
     border: palette.slate30,
     background: palette.slate10,
   },
+  OVERTURNED: {
+    text: palette.slate80,
+    border: palette.slate30,
+    background: palette.slate10,
+  },
   UNKNOWN: {
     text: palette.slate80,
     border: palette.slate30,

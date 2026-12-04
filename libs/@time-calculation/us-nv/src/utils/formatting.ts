@@ -38,6 +38,7 @@ export const SENTENCE_STATUS_LABELS: Record<UsNvSentenceStatus, string> = {
   PENDING: "Pending",
   UNKNOWN: "Unknown status",
   DISCHARGED: "Discharged",
+  OVERTURNED: "Overturned",
 };
 
 /**
