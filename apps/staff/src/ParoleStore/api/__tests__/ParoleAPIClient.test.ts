@@ -2070,6 +2070,7 @@ describe("ParoleAPIClient", () => {
           parolePlanSponsorRelationship: "Sister",
           parolePlanAddress: "123 Main St",
           parolePlanRecommended: "Pending",
+          parolePlanType: "SXO PPI Plan",
         },
       });
 
@@ -2077,13 +2078,38 @@ describe("ParoleAPIClient", () => {
 
       expect(result.communitySupervisionPlan).toEqual([
         {
-          typeOfPlan: "Not yet available",
+          typeOfPlan: "SXO PPI Plan",
           name: "Jane Doe",
           relationship: "Sister",
           address: "123 Main St",
           recommended: "Pending",
         },
       ]);
+    });
+
+    it("falls back to the placeholder typeOfPlan when parolePlanType is absent", async () => {
+      vi.spyOn(rootStore.firestoreStore, "getResident").mockResolvedValue(
+        buildUsIdResident({
+          metadata: {
+            stateCode: "US_ID",
+            crcFacilities: [],
+          },
+        }),
+      );
+      stubProfile(rootStore, {
+        demographics: {},
+        parolePlan: {
+          parolePlanIsOnFile: true,
+          parolePlanSponsorName: "Jane Doe",
+          parolePlanRecommended: "Pending",
+        },
+      });
+
+      const result = await client.caseDetail("RES999");
+
+      expect(result.communitySupervisionPlan[0].typeOfPlan).toBe(
+        "Not yet available",
+      );
     });
 
     it("maps attachments, falling back to Other for an unrecognized type and dropping one with no url", async () => {

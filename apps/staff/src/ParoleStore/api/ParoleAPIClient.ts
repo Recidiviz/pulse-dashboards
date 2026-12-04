@@ -974,8 +974,7 @@ export class ParoleAPIClient implements ParoleAPI {
 
     return [
       {
-        // No source yet for what kind of plan this is (e.g. "Home Plan").
-        typeOfPlan: UNKNOWN_TEXT,
+        typeOfPlan: plan.parolePlanType ?? UNKNOWN_TEXT,
         name: plan.parolePlanSponsorName,
         relationship: plan.parolePlanSponsorRelationship ?? UNKNOWN_TEXT,
         address: plan.parolePlanAddress ?? UNKNOWN_TEXT,

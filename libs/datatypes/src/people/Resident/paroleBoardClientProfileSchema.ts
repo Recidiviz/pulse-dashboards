@@ -271,6 +271,7 @@ export const paroleBoardClientProfileParolePlanSchema = z.object({
   parolePlanSponsorRelationship: nullishAsUndefined(z.string()),
   parolePlanAddress: nullishAsUndefined(z.string()),
   parolePlanRecommended: nullishAsUndefined(z.string()),
+  parolePlanType: nullishAsUndefined(z.string()),
 });
 export type ParoleBoardClientProfileParolePlan = z.infer<
   typeof paroleBoardClientProfileParolePlanSchema
