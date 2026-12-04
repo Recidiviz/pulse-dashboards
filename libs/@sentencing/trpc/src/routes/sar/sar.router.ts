@@ -15,6 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import { getIsolationScope } from "@sentry/node";
 import { TRPCError } from "@trpc/server";
 import _ from "lodash";
 
@@ -156,6 +157,14 @@ type EditableSAR = {
   staff: StaffInfo | undefined;
 };
 
+// Tags the current Sentry event with whether the record a FORBIDDEN edit
+// targeted exists at all, so triage can tell a caller without access from a
+// stale or deleted id. recordExists looks the id up without access scoping,
+// so its result goes only to Sentry, never into the response.
+async function tagRecordExists(recordExists: () => Promise<boolean>) {
+  getIsolationScope().setTag("record_exists", await recordExists());
+}
+
 // Throws FORBIDDEN unless the given SAR is accessible to staffPseudonymizedId
 // (its assignee or their district/org-wide supervisor), and
 // CONFLICT if it's locked. No staffPseudonymizedId means an
@@ -181,6 +190,12 @@ async function assertSAREditable(
     },
   });
   if (!sar) {
+    await tagRecordExists(
+      async () =>
+        (await prisma.sentencingAssessmentReport.count({
+          where: { id: sarId },
+        })) > 0,
+    );
     throw new TRPCError({
       code: "FORBIDDEN",
       message:
@@ -240,15 +255,19 @@ function assertCanSignSAR(
 // prior-treatment history) scoped to an accessible SAR via its own delegate
 // -- `findRecord` supplies that delegate-specific lookup, this just owns the
 // shared access and lock handling. The lookup runs for internal users too, so
-// they can't edit a locked SAR's history either.
+// they can't edit a locked SAR's history either. When findRecord finds
+// nothing, recordExists (if given) runs only to tag the Sentry event; see
+// tagRecordExists.
 async function assertEditable(
   findRecord: () => Promise<{
     sentencingAssessmentReport: { lockedAt: Date | null };
   } | null>,
   label: string,
+  recordExists?: () => Promise<boolean>,
 ): Promise<void> {
   const record = await findRecord();
   if (!record) {
+    if (recordExists) await tagRecordExists(recordExists);
     throw new TRPCError({
       code: "FORBIDDEN",
       message: `You do not have access to edit this ${label}`,
@@ -689,6 +708,9 @@ export const sarRouter = router({
             select: SAR_LOCK_STATE_SELECT,
           }),
         "employment history record",
+        async () =>
+          (await prisma.employmentHistory.count({ where: { id: input.id } })) >
+          0,
       );
 
       try {
@@ -726,6 +748,9 @@ export const sarRouter = router({
             select: SAR_LOCK_STATE_SELECT,
           }),
         "employment history record",
+        async () =>
+          (await prisma.employmentHistory.count({ where: { id: input.id } })) >
+          0,
       );
 
       try {
@@ -792,6 +817,8 @@ export const sarRouter = router({
             select: SAR_LOCK_STATE_SELECT,
           }),
         "substance use history record",
+        async () =>
+          (await prisma.drugHistory.count({ where: { id: input.id } })) > 0,
       );
 
       try {
@@ -824,6 +851,8 @@ export const sarRouter = router({
             select: SAR_LOCK_STATE_SELECT,
           }),
         "substance use history record",
+        async () =>
+          (await prisma.drugHistory.count({ where: { id: input.id } })) > 0,
       );
 
       try {
@@ -881,6 +910,10 @@ export const sarRouter = router({
             select: SAR_LOCK_STATE_SELECT,
           }),
         "prior treatment history record",
+        async () =>
+          (await prisma.priorTreatmentHistory.count({
+            where: { id: input.id },
+          })) > 0,
       );
 
       try {
@@ -913,6 +946,10 @@ export const sarRouter = router({
             select: SAR_LOCK_STATE_SELECT,
           }),
         "prior treatment history record",
+        async () =>
+          (await prisma.priorTreatmentHistory.count({
+            where: { id: input.id },
+          })) > 0,
       );
 
       try {

@@ -18,8 +18,7 @@
 import { init, prismaIntegration } from "@sentry/node";
 import { nodeProfilingIntegration } from "@sentry/profiling-node";
 
-import { SAR_LOCKED_ERROR_MESSAGE } from "~@sentencing/trpc/routes/sar/constants";
-import { asTrpcError } from "~observability";
+import { beforeSend } from "~@sentencing/server/sentry/beforeSend";
 
 init({
   dsn: process.env["SENTRY_DSN"],
@@ -28,15 +27,5 @@ init({
   profilesSampleRate: 0,
   integrations: [nodeProfilingIntegration(), prismaIntegration()],
   maxValueLength: 5000,
-  beforeSend(event, hint) {
-    // A rejected edit to a locked SAR is the lock working, so it's a warning
-    // rather than an error.  This matches the message rather than the
-    // CONFLICT code, so a future error that uses CONFLICT isn't downgraded.
-    if (
-      asTrpcError(hint.originalException)?.message === SAR_LOCKED_ERROR_MESSAGE
-    ) {
-      event.level = "warning";
-    }
-    return event;
-  },
+  beforeSend,
 });

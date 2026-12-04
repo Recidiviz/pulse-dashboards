@@ -18,6 +18,7 @@
 // Required to get the "request.jwtVerify" decorator to be recongized by typescript
 import "@fastify/jwt";
 
+import { getIsolationScope } from "@sentry/node";
 import { TRPCError } from "@trpc/server";
 import type { CreateFastifyContextOptions } from "@trpc/server/adapters/fastify";
 
@@ -99,6 +100,14 @@ export async function createContext(opts: CreateFastifyContextOptions) {
     // everything. They retain unrestricted access via the state-code check above.
     if (!isRecidivizUser) {
       staffPseudonymizedId = auth0User[APP_METADATA_KEY]?.pseudonymizedId;
+    }
+
+    // Identifies the caller on this request's Sentry events. Only the
+    // pseudonymized id is sent, never an email or name.
+    if (staffPseudonymizedId) {
+      getIsolationScope().setUser({ id: staffPseudonymizedId });
+    } else if (isRecidivizUser) {
+      getIsolationScope().setTag("user.internal", true);
     }
 
     hasSARRouteAccess = resolveHasSARRouteAccess(

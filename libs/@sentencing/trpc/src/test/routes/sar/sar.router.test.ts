@@ -40,6 +40,7 @@ import {
   sarEventActor,
   saveInsightSnapshot,
 } from "~@sentencing/trpc/routes/sar/sar.helpers";
+import { testAndGetSentryReports } from "~@sentencing/trpc/test/common/utils";
 import { testPrismaClient } from "~@sentencing/trpc/test/setup";
 import {
   fakeDispositions,
@@ -922,6 +923,24 @@ describe("SAR router", () => {
       );
     });
 
+    test("tags record_exists on a FORBIDDEN SAR edit", async () => {
+      await expect(() =>
+        makeCallerForStaff(fakeSARStaff.pseudonymizedId).sar.updateSAR({
+          id: fakeSAR.id,
+          attributes: { address: "123 Test St" },
+        }),
+      ).rejects.toThrowError(
+        new TRPCError({
+          code: "FORBIDDEN",
+          message:
+            "You do not have access to edit this Sentencing Assessment Report",
+        }),
+      );
+
+      const [report] = await testAndGetSentryReports();
+      expect(report.tags).toMatchObject({ record_exists: true });
+    });
+
     test("should throw error when user attempts to update a locked SAR", async () => {
       const caller = makeCallerForStaff(fakeStaff.pseudonymizedId);
       await expect(() =>
@@ -993,6 +1012,47 @@ describe("SAR router", () => {
   });
 
   describe("employment history CRUD", () => {
+    test("tags record_exists=true when the record exists but the caller can't access it", async () => {
+      const record = await testPrismaClient.employmentHistory.create({
+        data: {
+          sentencingAssessmentReportId: fakeSAR.id,
+          employerName: "Acme",
+        },
+      });
+
+      await expect(() =>
+        makeCallerForStaff(
+          fakeSARStaff.pseudonymizedId,
+        ).sar.deleteEmploymentHistory({ id: record.id }),
+      ).rejects.toThrowError(
+        new TRPCError({
+          code: "FORBIDDEN",
+          message:
+            "You do not have access to edit this employment history record",
+        }),
+      );
+
+      const [report] = await testAndGetSentryReports();
+      expect(report.tags).toMatchObject({ record_exists: true });
+    });
+
+    test("tags record_exists=false when the record doesn't exist", async () => {
+      await expect(() =>
+        makeCallerForStaff(
+          fakeStaff.pseudonymizedId,
+        ).sar.deleteEmploymentHistory({ id: "not-a-real-id" }),
+      ).rejects.toThrowError(
+        new TRPCError({
+          code: "FORBIDDEN",
+          message:
+            "You do not have access to edit this employment history record",
+        }),
+      );
+
+      const [report] = await testAndGetSentryReports();
+      expect(report.tags).toMatchObject({ record_exists: false });
+    });
+
     test("should create an employment history record linked to the SAR", async () => {
       const startDate = new Date("2020-03-01");
       const endDate = new Date("2023-06-30");
