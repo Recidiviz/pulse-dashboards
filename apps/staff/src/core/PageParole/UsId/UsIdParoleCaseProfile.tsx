@@ -55,18 +55,23 @@ import {
 import {
   PAROLE_CARD_BACKGROUND_COLOR,
   PAROLE_CARD_CORNER_RADIUS,
+  ParoleFactLabel,
+  ParoleFactStack,
   ParoleSectionCard,
   ParoleSectionTitle,
+  ParoleSmallFactValue,
   ParoleSubsectionCaption,
 } from "../components/ParoleCaseProfileStyles";
 import { SectionAnchor } from "../components/SectionAnchor";
 import {
+  formatDateLong,
   FullWidthHr,
   PAROLE_SECTION_IDS,
   scrollToSection,
   StickyNavSentinel,
 } from "../components/shared";
 import { institutionalHistoryReport } from "../components/US_ID/institutionalHistoryReport";
+import { AUTOSAVE_FAILED_MESSAGE } from "../components/US_ID/report/constants";
 import { UsIdCommunityReentryPlanSection } from "../components/US_ID/UsIdCommunityReentryPlanSection";
 import { UsIdCriminalHistorySection } from "../components/US_ID/UsIdCriminalHistorySection";
 import { UsIdDescriptionOfCrimesSection } from "../components/US_ID/UsIdDescriptionOfCrimesSection";
@@ -216,6 +221,29 @@ const PublishButton = styled(Button).attrs({ shape: "block" })`
     min-height: ${rem(40)};
     padding: 0 ${rem(spacing.lg)};
   }
+`;
+
+const SignButton = styled(Button).attrs({ shape: "block" })`
+  && {
+    max-width: ${rem(100)};
+    padding: 0 ${rem(spacing.lg)};
+  }
+`;
+
+const SignSectionInput = styled.input`
+  max-width: ${rem(310)};
+  padding: ${rem(spacing.sm)};
+`;
+
+const Label = styled.label`
+  ${typography.Sans16}
+  color: ${palette.slate85};
+  margin-bottom: 0;
+`;
+
+const ErrorText = styled.div`
+  ${typography.Sans12}
+  color: ${palette.signal.error};
 `;
 
 const UsIdParoleCaseProfileContents = observer(
@@ -491,42 +519,111 @@ const UsIdParoleCaseProfileContents = observer(
       ];
     });
 
-    const reviewModeLayout = (
-      <SectionAnchor id={publishSectionId}>
-        <SharedColumnParoleCard>
-          <StickyNavSentinel ref={setSentinel} />
-          <SharedColumnStickyHeader>
-            <SharedColumnHeaderContent $isNavStuck={isNavStuck}>
-              <PublishSection>
-                <div>
-                  <ParoleSectionTitle>Publish Report</ParoleSectionTitle>
-                  <ParoleSubsectionCaption>
-                    Clicking "Publish Report" will share this report with
-                    Commissioners
-                  </ParoleSubsectionCaption>
-                </div>
-                <PublishButton disabled={true}>Publish Report</PublishButton>
-              </PublishSection>
-            </SharedColumnHeaderContent>
-          </SharedColumnStickyHeader>
-          <SharedColumnBody>
-            {reportSections.flatMap((section) => {
-              if (section.element === null) return [];
+    const [signSaveState, setSignSaveState] = useState<
+      "PENDING" | "FAIL" | undefined
+    >(undefined);
+    const [name, setName] = useState<string | undefined>(
+      presenter.report?.signature?.name,
+    );
+    const [title, setTitle] = useState<string | undefined>(
+      presenter.report?.signature?.title ?? "PHI",
+    );
 
-              return [
-                <Fragment key={section.anchorId}>
-                  <FullWidthHr />
-                  <SectionAnchor $additionalBuffer={120} id={section.anchorId}>
-                    <SharedColumnBodySection>
-                      {section.element}
-                    </SharedColumnBodySection>
-                  </SectionAnchor>
-                </Fragment>,
-              ];
-            })}
-          </SharedColumnBody>
-        </SharedColumnParoleCard>
-      </SectionAnchor>
+    // Firestore sends a Timestamp, and tests and offline fixtures a Date.
+    const signedAt = presenter.report?.signature?.signedAt;
+    const dateSigned =
+      signedAt && (signedAt instanceof Date ? signedAt : signedAt.toDate());
+    const cannotSign = !name?.trim() || !title?.trim();
+    const handleSign = async () => {
+      if (cannotSign || name === undefined || title === undefined) return;
+      setSignSaveState("PENDING");
+      try {
+        await presenter.setSignature(name.trim(), title.trim());
+        setSignSaveState(undefined);
+      } catch {
+        setSignSaveState("FAIL");
+      }
+    };
+    const reviewModeLayout = (
+      <>
+        <SectionAnchor id={publishSectionId}>
+          <SharedColumnParoleCard>
+            <StickyNavSentinel ref={setSentinel} />
+            <SharedColumnStickyHeader>
+              <SharedColumnHeaderContent $isNavStuck={isNavStuck}>
+                <PublishSection>
+                  <div>
+                    <ParoleSectionTitle>Publish Report</ParoleSectionTitle>
+                    <ParoleSubsectionCaption>
+                      Clicking "Publish Report" will share this report with
+                      Commissioners
+                    </ParoleSubsectionCaption>
+                  </div>
+                  <PublishButton disabled={true}>Publish Report</PublishButton>
+                </PublishSection>
+              </SharedColumnHeaderContent>
+            </SharedColumnStickyHeader>
+            <SharedColumnBody>
+              {reportSections.flatMap((section) => {
+                if (section.element === null) return [];
+
+                return [
+                  <Fragment key={section.anchorId}>
+                    <FullWidthHr />
+                    <SectionAnchor
+                      $additionalBuffer={120}
+                      id={section.anchorId}
+                    >
+                      <SharedColumnBodySection>
+                        {section.element}
+                      </SharedColumnBodySection>
+                    </SectionAnchor>
+                  </Fragment>,
+                ];
+              })}
+            </SharedColumnBody>
+          </SharedColumnParoleCard>
+        </SectionAnchor>
+        <ParoleSectionCard>
+          <ParoleSectionTitle>Signature</ParoleSectionTitle>
+          <Label htmlFor={"signature-name"}>Investigator Signature</Label>
+          <SignSectionInput
+            placeholder={"Type your full name"}
+            type={"text"}
+            id={"signature-name"}
+            maxLength={100}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+          {dateSigned && (
+            <ParoleFactStack>
+              <ParoleFactLabel>Date signed</ParoleFactLabel>
+              <ParoleSmallFactValue>
+                {formatDateLong(dateSigned)}
+              </ParoleSmallFactValue>
+            </ParoleFactStack>
+          )}
+          <Label htmlFor={"signature-title"}>Title</Label>
+          <SignSectionInput
+            placeholder={"PHI"}
+            type={"text"}
+            id={"signature-title"}
+            maxLength={100}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+          />
+          <SignButton
+            onClick={handleSign}
+            disabled={cannotSign || signSaveState === "PENDING"}
+          >
+            Sign
+          </SignButton>
+
+          {signSaveState === "FAIL" && (
+            <ErrorText role="alert">{AUTOSAVE_FAILED_MESSAGE}</ErrorText>
+          )}
+        </ParoleSectionCard>
+      </>
     );
 
     return (

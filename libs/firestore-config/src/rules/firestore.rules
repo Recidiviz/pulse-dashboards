@@ -281,25 +281,42 @@ service cloud.firestore {
       request.resource.data.get("updatedAt", null) == request.time;
   }
 
+  // Signing stamps the signature with the signer's uid and the request time,
+  // which the rules check the way they check updatedBy and updatedAt. The
+  // typed name and title are the PHI's own words, so nothing checks them.
+  function isSignatureStampedByRequester(signature) {
+    return signature != null &&
+      signature.get("signedBy", null) == request.auth.uid &&
+      signature.get("signedAt", null) == request.time;
+  }
+
   // A report starts in progress, and a client can only edit it or submit it.
   // Submitting must create the report's snapshot/manifest doc in the same
-  // batch, so a submitted report always has a snapshot. No client sets
-  // ARCHIVED. createdBy and createdAt are set on creation and never change.
+  // batch, so a submitted report always has a snapshot, and the report must
+  // be signed. No client sets ARCHIVED. createdBy and createdAt are set on
+  // creation and never change. Any write that changes the signature must sign
+  // it as the requester, so a PHI can't sign in someone else's name.
   function allowParoleBoardReportCreate(collection, recordId) {
+    let signature = request.resource.data.get("signature", null);
     return allowParoleBoardReportsWrite(collection, recordId) &&
       request.resource.data.get("status", null) == "IN_PROGRESS" &&
       isParoleBoardReportStampedByRequester() &&
       request.resource.data.get("createdBy", null) == request.auth.uid &&
-      request.resource.data.get("createdAt", null) == request.time;
+      request.resource.data.get("createdAt", null) == request.time &&
+      (signature == null || isSignatureStampedByRequester(signature));
   }
 
   function allowParoleBoardReportUpdate(collection, recordId, manifestPath) {
     let newStatus = request.resource.data.get("status", null);
+    // The report after the write, so it includes a signature saved earlier.
+    let signature = request.resource.data.get("signature", null);
+    let changedKeys = request.resource.data.diff(resource.data).affectedKeys();
     return allowParoleBoardReportsWrite(collection, recordId) &&
       isParoleBoardReportInProgress(resource) &&
       isParoleBoardReportStampedByRequester() &&
-      !request.resource.data.diff(resource.data).affectedKeys().hasAny(["createdBy", "createdAt"]) &&
-      (newStatus == "IN_PROGRESS" || (newStatus == "SUBMITTED" && existsAfter(manifestPath)));
+      !changedKeys.hasAny(["createdBy", "createdAt"]) &&
+      (!changedKeys.hasAny(["signature"]) || isSignatureStampedByRequester(signature)) &&
+      (newStatus == "IN_PROGRESS" || (newStatus == "SUBMITTED" && existsAfter(manifestPath) && signature != null));
   }
 
   // A snapshot is written only in the batch that submits its report, so the

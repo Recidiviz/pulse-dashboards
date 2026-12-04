@@ -23,6 +23,7 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Timestamp } from "firebase/firestore";
 import { MemoryRouter } from "react-router-dom";
 
 import { paroleCasesFixtureByState } from "~datatypes";
@@ -36,6 +37,7 @@ import { programLabel } from "../../../../ParoleStore/report/programming";
 import { RootStore } from "../../../../RootStore";
 import US_ID_CONFIG from "../../../../tenants/US_ID";
 import { PAROLE_SECTION_IDS } from "../../components/shared";
+import { AUTOSAVE_FAILED_MESSAGE } from "../../components/US_ID/report/constants";
 import { UsIdParoleCaseProfile } from "../UsIdParoleCaseProfile";
 
 vi.mock("../../../../components/StoreProvider");
@@ -205,6 +207,7 @@ describe("UsIdParoleCaseProfile with the PHI report", () => {
   let scrolledTo: Element[];
   let setParoleBoardReportFieldValue: ReturnType<typeof vi.fn>;
   let setParoleBoardReportRowValues: ReturnType<typeof vi.fn>;
+  let setParoleBoardReportSignature: ReturnType<typeof vi.fn>;
 
   // A PHI with the report's feature variant on, for a resident with no report
   // yet, so the profile shows an empty report to edit.
@@ -221,6 +224,7 @@ describe("UsIdParoleCaseProfile with the PHI report", () => {
     };
     setParoleBoardReportFieldValue = vi.fn().mockResolvedValue(undefined);
     setParoleBoardReportRowValues = vi.fn().mockResolvedValue(undefined);
+    setParoleBoardReportSignature = vi.fn().mockResolvedValue(undefined);
     vi.mocked(StoreProvider.useRootStore).mockReturnValue({
       firestoreStore: {
         buildParoleBoardReportsForResidentSubscription: () =>
@@ -230,6 +234,7 @@ describe("UsIdParoleCaseProfile with the PHI report", () => {
           .mockResolvedValue("new_report"),
         setParoleBoardReportFieldValue,
         setParoleBoardReportRowValues,
+        setParoleBoardReportSignature,
       },
       userStore: {
         activeFeatureVariants: { usIdParoleBoardReports: {} },
@@ -328,6 +333,88 @@ describe("UsIdParoleCaseProfile with the PHI report", () => {
       name: "Publish Report",
     });
     expect(publishButton).toBeDisabled();
+  });
+
+  it("does not show the sign card until review mode is enabled", async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <UsIdParoleCaseProfile
+          caseDetail={{ ...CASE, recordId: "us_id_000001" }}
+          config={US_ID_CONFIG.paroleConfig}
+        />
+      </MemoryRouter>,
+    );
+    await screen.findByRole("button", { name: "Personal History" });
+
+    const reviewButton = screen.getByRole("button", { name: "Review Report" });
+
+    expect(screen.queryByText("Signature")).not.toBeInTheDocument();
+
+    await user.click(reviewButton);
+    expect(screen.queryByText("Signature")).toBeInTheDocument();
+  });
+
+  it("blocks the sign button until the inputs have value", async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <UsIdParoleCaseProfile
+          caseDetail={{ ...CASE, recordId: "us_id_000001" }}
+          config={US_ID_CONFIG.paroleConfig}
+        />
+      </MemoryRouter>,
+    );
+    await screen.findByRole("button", { name: "Personal History" });
+
+    const reviewButton = screen.getByRole("button", { name: "Review Report" });
+    await user.click(reviewButton);
+
+    const signButton = screen.getByRole("button", {
+      name: "Sign",
+    });
+    expect(signButton).toBeDisabled();
+
+    const nameInput = screen.getByLabelText("Investigator Signature");
+
+    await user.type(nameInput, "test-name");
+
+    expect(signButton).not.toBeDisabled();
+  });
+
+  it("calls to firestore with the correct values when signing the report", async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <UsIdParoleCaseProfile
+          caseDetail={{ ...CASE, recordId: "us_id_000001" }}
+          config={US_ID_CONFIG.paroleConfig}
+        />
+      </MemoryRouter>,
+    );
+    await screen.findByRole("button", { name: "Personal History" });
+
+    const reviewButton = screen.getByRole("button", { name: "Review Report" });
+    await user.click(reviewButton);
+
+    const signButton = screen.getByRole("button", {
+      name: "Sign",
+    });
+
+    const nameInput = screen.getByLabelText("Investigator Signature");
+
+    await user.type(nameInput, "test-name");
+
+    await user.click(signButton);
+
+    expect(setParoleBoardReportSignature).toHaveBeenCalledWith(
+      {
+        recordId: "us_id_000001",
+        reportId: "new_report",
+      },
+      "test-name",
+      "PHI",
+    );
   });
 
   it("shows each instant offense's sentencing date", async () => {
@@ -699,5 +786,128 @@ describe("UsIdParoleCaseProfile for the commissioner report view", () => {
     expect(
       screen.queryByRole("button", { name: "Review Report" }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("UsIdParoleCaseProfile's Signature card", () => {
+  const SIGNED_REPORT = {
+    stateCode: "US_ID",
+    pseudonymizedId: "anon_000001",
+    hearing: { hearingDate: "2026-12-01" },
+    status: "IN_PROGRESS",
+    createdBy: "phi@example.com",
+    createdAt: new Date(2026, 10, 30),
+    updatedBy: "phi@example.com",
+    updatedAt: new Date(2026, 11, 4),
+    sections: {},
+    signature: {
+      name: "John Doe",
+      title: "PHI",
+      signedBy: "phi@example.com",
+      signedAt: Timestamp.fromDate(new Date(2026, 11, 4)),
+    },
+  };
+
+  let setParoleBoardReportSignature: ReturnType<typeof vi.fn>;
+
+  /** Mocks a PHI whose resident has a report in progress. */
+  function mockReport(report: object) {
+    const hydrated = (data: object) => ({
+      hydrationState: { status: "hydrated" },
+      data,
+      hydrate: vi.fn(),
+      unsubscribe: vi.fn(),
+    });
+    setParoleBoardReportSignature = vi.fn().mockResolvedValue(undefined);
+    vi.mocked(StoreProvider.useRootStore).mockReturnValue({
+      firestoreStore: {
+        buildParoleBoardReportsForResidentSubscription: () =>
+          hydrated({
+            stateCode: "US_ID",
+            activeReportId: "report_1",
+            latestReport: null,
+          }),
+        buildParoleBoardReportSubscription: () => hydrated(report),
+        setParoleBoardReportSignature,
+      },
+      userStore: {
+        activeFeatureVariants: { usIdParoleBoardReports: {} },
+        canEditParoleBoardReports: true,
+      },
+    } as unknown as RootStore);
+  }
+
+  /** Renders the profile and opens the review page. */
+  async function openReview() {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <UsIdParoleCaseProfile
+          caseDetail={{
+            ...CASE,
+            recordId: "us_id_000001",
+            hearingDate: "2026-12-01",
+          }}
+          config={US_ID_CONFIG.paroleConfig}
+        />
+      </MemoryRouter>,
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Review Report" }),
+    );
+    return user;
+  }
+
+  beforeEach(() => {
+    Element.prototype.scrollIntoView = vi.fn();
+  });
+
+  afterAll(() => {
+    Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+  });
+
+  it("shows a signed report's signature and the date it was signed", async () => {
+    mockReport(SIGNED_REPORT);
+    await openReview();
+
+    expect(screen.getByLabelText("Investigator Signature")).toHaveValue(
+      "John Doe",
+    );
+    const dateSigned = screen.getByText("Date signed")
+      .parentElement as HTMLElement;
+    expect(within(dateSigned).getByText("December 4, 2026")).toBeVisible();
+  });
+
+  it("signs with the name and title trimmed", async () => {
+    mockReport({ ...SIGNED_REPORT, signature: undefined });
+    const user = await openReview();
+
+    await user.type(
+      screen.getByLabelText("Investigator Signature"),
+      "  John Doe  ",
+    );
+    await user.click(screen.getByRole("button", { name: "Sign" }));
+
+    expect(setParoleBoardReportSignature).toHaveBeenCalledWith(
+      { recordId: "us_id_000001", reportId: "report_1" },
+      "John Doe",
+      "PHI",
+    );
+  });
+
+  it("shows an error when signing fails, and lets the PHI try again", async () => {
+    mockReport({ ...SIGNED_REPORT, signature: undefined });
+    setParoleBoardReportSignature.mockRejectedValue(
+      new Error("permission denied"),
+    );
+    const user = await openReview();
+
+    await user.type(screen.getByLabelText("Investigator Signature"), "John");
+    await user.click(screen.getByRole("button", { name: "Sign" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      AUTOSAVE_FAILED_MESSAGE,
+    );
+    expect(screen.getByRole("button", { name: "Sign" })).toBeEnabled();
   });
 });

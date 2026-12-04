@@ -502,7 +502,7 @@ export const paroleBoardReportSchema = z.object({
   updatedAt: firestoreTimestampSchema,
   submittedBy: z.string().optional(),
   submittedAt: firestoreTimestampSchema.optional(),
-  // From the review page's Signature card. Signing submits the report.
+  // From the review page's Signature card.
   signature: z
     .object({
       name: z.string(),

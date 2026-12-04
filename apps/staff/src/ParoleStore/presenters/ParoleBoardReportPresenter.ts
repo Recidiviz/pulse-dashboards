@@ -369,6 +369,23 @@ export class ParoleBoardReportPresenter implements Hydratable {
   }
 
   /**
+   * Saves the provided signature name & title as well as signedBy and signedAt fields on
+   * the report in one write. Like every edit, the first one creates the report.
+   *
+   * @param name - The name to sign the report with
+   * @param title - The title to sign the report with
+   */
+  setSignature(name: string, title: string): Promise<void> {
+    return this.editReport((report) => {
+      return this.firestoreStore.setParoleBoardReportSignature(
+        report,
+        name,
+        title,
+      );
+    });
+  }
+
+  /**
    * Reverts correctable fields on one row, such as an instant offense's
    * sentencing date, to their Atlas values by deleting the PHI's, in one
    * write. Unlike saving null, which records that the PHI cleared a field,

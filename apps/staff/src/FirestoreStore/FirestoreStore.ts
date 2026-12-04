@@ -1023,6 +1023,25 @@ export default class FirestoreStore {
   }
 
   /**
+   * Saves the signature, signedBy, and signedAt values to the report
+   *
+   * @param name - The name to sign the report with
+   * @param title - The title to sign the report with
+   */
+  async setParoleBoardReportSignature(
+    report: ParoleBoardReportRef,
+    name: string,
+    title: string,
+  ): Promise<void> {
+    return this.updateParoleBoardReport(report, [
+      [new FieldPath("signature", "name"), name],
+      [new FieldPath("signature", "title"), title],
+      [new FieldPath("signature", "signedBy"), this.paroleBoardReportEditor],
+      [new FieldPath("signature", "signedAt"), serverTimestamp()],
+    ]);
+  }
+
+  /**
    * Points a report in progress at its hearing's current date, type, and
    * Atlas id, and keeps the parent document's latestReport in step. The app
    * calls this when the docket hearing changes, for example after a

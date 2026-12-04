@@ -110,6 +110,15 @@ const FIELD_EDIT = {
   ...STAMP,
 };
 
+// The write the review page's Sign makes, signed as the PHI test users.
+const SIGN = {
+  "signature.name": "John Doe",
+  "signature.title": "PHI",
+  "signature.signedBy": PHI_UID,
+  "signature.signedAt": serverTimestamp(),
+  ...STAMP,
+};
+
 /** Builds a report in progress as the app creates it, with overrides. */
 function newReport(overrides: Record<string, unknown> = {}) {
   return {
@@ -150,6 +159,15 @@ function submissionBatch(
     });
   }
   return batch;
+}
+
+/** Signs a report in progress as the PHI test users, as Sign does. */
+function signReport(
+  db: FirestoreInstance,
+  reportId: string,
+  collectionName = REPORTS,
+) {
+  return updateDoc(reportDoc(db, ID_RECORD, reportId, collectionName), SIGN);
 }
 
 /**
@@ -315,6 +333,28 @@ describe("paroleBoardReports reports", () => {
     ["updatedBy", { updatedBy: OTHER_PHI_UID }],
     ["createdAt", { createdAt: SEEDED_AT }],
     ["updatedAt", { updatedAt: SEEDED_AT }],
+    [
+      "signature.signedBy",
+      {
+        signature: {
+          name: "John Doe",
+          title: "PHI",
+          signedBy: OTHER_PHI_UID,
+          signedAt: serverTimestamp(),
+        },
+      },
+    ],
+    [
+      "signature.signedAt",
+      {
+        signature: {
+          name: "John Doe",
+          title: "PHI",
+          signedBy: PHI_UID,
+          signedAt: SEEDED_AT,
+        },
+      },
+    ],
   ])(
     "PHI cannot create a report whose %s is not their own uid or the request time",
     async (_field, overrides) => {
@@ -348,8 +388,55 @@ describe("paroleBoardReports reports", () => {
   });
 
   // eslint-disable-next-line vitest/expect-expect
-  test("PHI can submit a report in progress in a batch that creates its snapshot manifest", async () => {
+  test("PHI can sign a report in progress as themselves and keep editing it", async () => {
+    const db = getIDPhi(testEnv).firestore();
+    await assertSucceeds(signReport(db, IN_PROGRESS));
     await assertSucceeds(
+      updateDoc(reportDoc(db, ID_RECORD, IN_PROGRESS), FIELD_EDIT),
+    );
+  });
+
+  // eslint-disable-next-line vitest/expect-expect
+  test.each([
+    ["as another user", { ...SIGN, "signature.signedBy": OTHER_PHI_UID }],
+    ["with a backdated signedAt", { ...SIGN, "signature.signedAt": SEEDED_AT }],
+  ])("PHI cannot sign a report %s", async (_label, signing) => {
+    await assertFails(
+      updateDoc(
+        reportDoc(getIDPhi(testEnv).firestore(), ID_RECORD, IN_PROGRESS),
+        signing,
+      ),
+    );
+  });
+
+  // eslint-disable-next-line vitest/expect-expect
+  test("PHI cannot change a signature's name or title without signing again", async () => {
+    const db = getIDPhi(testEnv).firestore();
+    await assertSucceeds(signReport(db, IN_PROGRESS));
+    await assertFails(
+      updateDoc(reportDoc(db, ID_RECORD, IN_PROGRESS), {
+        "signature.name": "Another Name",
+        ...STAMP,
+      }),
+    );
+    await assertFails(
+      updateDoc(reportDoc(db, ID_RECORD, IN_PROGRESS), {
+        "signature.title": "Supervisor",
+        ...STAMP,
+      }),
+    );
+  });
+
+  // eslint-disable-next-line vitest/expect-expect
+  test("PHI can submit a signed report in a batch that creates its snapshot manifest", async () => {
+    const db = getIDPhi(testEnv).firestore();
+    await assertSucceeds(signReport(db, IN_PROGRESS));
+    await assertSucceeds(submissionBatch(db, IN_PROGRESS).commit());
+  });
+
+  // eslint-disable-next-line vitest/expect-expect
+  test("PHI cannot submit a report no one has signed", async () => {
+    await assertFails(
       submissionBatch(getIDPhi(testEnv).firestore(), IN_PROGRESS).commit(),
     );
   });
@@ -357,6 +444,7 @@ describe("paroleBoardReports reports", () => {
   // eslint-disable-next-line vitest/expect-expect
   test("PHI cannot submit a report without creating its snapshot manifest, so a submitted report always has a snapshot", async () => {
     const db = getIDPhi(testEnv).firestore();
+    await assertSucceeds(signReport(db, IN_PROGRESS));
     await assertFails(
       updateDoc(reportDoc(db, ID_RECORD, IN_PROGRESS), {
         status: "SUBMITTED",
@@ -561,9 +649,9 @@ describe("paroleBoardReports reports", () => {
 describe("paroleBoardReports snapshots", () => {
   // eslint-disable-next-line vitest/expect-expect
   test("PHI can create snapshots in the batch that submits their report", async () => {
-    await assertSucceeds(
-      submissionBatch(getIDPhi(testEnv).firestore(), IN_PROGRESS).commit(),
-    );
+    const db = getIDPhi(testEnv).firestore();
+    await assertSucceeds(signReport(db, IN_PROGRESS));
+    await assertSucceeds(submissionBatch(db, IN_PROGRESS).commit());
   });
 
   // eslint-disable-next-line vitest/expect-expect
@@ -639,6 +727,7 @@ describe("DEMO_paroleBoardReports", () => {
         FIELD_EDIT,
       ),
     );
+    await assertSucceeds(signReport(db, IN_PROGRESS, DEMO_REPORTS));
     await assertSucceeds(
       submissionBatch(db, IN_PROGRESS, {
         collectionName: DEMO_REPORTS,
