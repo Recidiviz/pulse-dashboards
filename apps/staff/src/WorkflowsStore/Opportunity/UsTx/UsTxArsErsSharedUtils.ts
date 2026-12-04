@@ -281,7 +281,7 @@ export function arsErsSectionEditedByCurrentUser({
   );
 }
 
-const HEADERS_TO_HOIST = ["Current Fees", "Most Recent Payments"];
+const HEADERS_TO_HOIST = ["Current Fees"];
 
 export function getDynamicCaseNoteHeaders(opportunity: Opportunity): string[] {
   const { record } = opportunity;

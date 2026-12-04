@@ -92,19 +92,16 @@ describe.each([
     eventDate: "2026-06-03",
   };
 
-  test("lists Current Fees before Most Recent Payments when fees are present", () => {
+  test("lists Current Fees first when fees are present", () => {
     const opp = new OpportunityClass(createClient({}), {
       ...record,
       caseNotes: {
-        "Most Recent Payments": [note],
+        "Other Notes": [note],
         "Current Fees": [note],
       },
     });
 
-    expect(opp.caseNoteHeaders).toEqual([
-      "Current Fees",
-      "Most Recent Payments",
-    ]);
+    expect(opp.caseNoteHeaders).toEqual(["Current Fees"]);
   });
 
   test("returns no headers when fees are absent", () => {

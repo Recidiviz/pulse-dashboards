@@ -460,30 +460,19 @@ describe("getDynamicCaseNoteHeaders", () => {
     } as unknown as Opportunity;
   };
 
-  it("returns both headers if either present", () => {
-    expect(
-      getDynamicCaseNoteHeaders(mockOpp(["Most Recent Payments"])),
-    ).toEqual(["Current Fees", "Most Recent Payments"]);
+  it("returns Current Fees if present", () => {
     expect(getDynamicCaseNoteHeaders(mockOpp(["Current Fees"]))).toEqual([
       "Current Fees",
-      "Most Recent Payments",
     ]);
     expect(
-      getDynamicCaseNoteHeaders(
-        mockOpp(["Current Fees", "Most Recent Payments"]),
-      ),
-    ).toEqual(["Current Fees", "Most Recent Payments"]);
-    expect(
-      getDynamicCaseNoteHeaders(
-        mockOpp(["Current Fees", "Most Recent Payments", "And Others"]),
-      ),
-    ).toEqual(["Current Fees", "Most Recent Payments"]);
+      getDynamicCaseNoteHeaders(mockOpp(["Current Fees", "And Others"])),
+    ).toEqual(["Current Fees"]);
   });
 
-  it("returns [] if headers not present", () => {
+  it("returns [] if Current Fees not present", () => {
     expect(
       getDynamicCaseNoteHeaders(
-        mockOpp(["Some header", "Other title about Most Recent Payments"]),
+        mockOpp(["Some header", "Other title about Current Fees"]),
       ),
     ).toEqual([]);
   });

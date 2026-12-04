@@ -61,28 +61,6 @@ export const usTxEarlyReleaseFromSupervisionReferralsFixture = fixtureWithIdKey<
           eventDate: "2026-06-30",
         },
       ],
-      "Most Recent Payments": [
-        {
-          noteTitle: "Supervision",
-          noteBody: "$21.00",
-          eventDate: "2026-06-03",
-        },
-        {
-          noteTitle: "Crime Victim Fund",
-          noteBody: "$5.00",
-          eventDate: "2026-06-03",
-        },
-        {
-          noteTitle: "Supervision",
-          noteBody: "$20.00",
-          eventDate: "2026-05-29",
-        },
-        {
-          noteTitle: "Crime Victim Fund",
-          noteBody: "$5.00",
-          eventDate: "2026-05-27",
-        },
-      ],
     },
     isEligible: true,
     isAlmostEligible: false,
@@ -129,23 +107,6 @@ export const usTxEarlyReleaseFromSupervisionReferralsFixture = fixtureWithIdKey<
           eventDate: "2026-06-30",
         },
       ],
-      "Most Recent Payments": [
-        {
-          noteTitle: "Supervision",
-          noteBody: "$30.00",
-          eventDate: "2026-06-10",
-        },
-        {
-          noteTitle: "Crime Victim Fund",
-          noteBody: "$15.00",
-          eventDate: "2026-06-10",
-        },
-        {
-          noteTitle: "Supervision",
-          noteBody: "$30.00",
-          eventDate: "2026-05-12",
-        },
-      ],
     },
     isEligible: true,
     isAlmostEligible: false,
@@ -190,28 +151,6 @@ export const usTxEarlyReleaseFromSupervisionReferralsFixture = fixtureWithIdKey<
           noteTitle: "Crime Victim Fund",
           noteBody: "Amount assessed: $500.00 | Balance remaining: $100.00",
           eventDate: "2026-06-30",
-        },
-      ],
-      "Most Recent Payments": [
-        {
-          noteTitle: "Crime Victim Fund",
-          noteBody: "$25.00",
-          eventDate: "2026-06-15",
-        },
-        {
-          noteTitle: "Supervision",
-          noteBody: "$50.00",
-          eventDate: "2026-06-15",
-        },
-        {
-          noteTitle: "Crime Victim Fund",
-          noteBody: "$25.00",
-          eventDate: "2026-05-15",
-        },
-        {
-          noteTitle: "Supervision",
-          noteBody: "$50.00",
-          eventDate: "2026-05-15",
         },
       ],
     },
@@ -295,23 +234,6 @@ export const usTxEarlyReleaseFromSupervisionReferralsFixture = fixtureWithIdKey<
           eventDate: "2026-06-30",
         },
       ],
-      "Most Recent Payments": [
-        {
-          noteTitle: "Supervision",
-          noteBody: "$50.00",
-          eventDate: "2026-06-20",
-        },
-        {
-          noteTitle: "Crime Victim Fund",
-          noteBody: "$25.00",
-          eventDate: "2026-06-20",
-        },
-        {
-          noteTitle: "Supervision",
-          noteBody: "$50.00",
-          eventDate: "2026-05-20",
-        },
-      ],
     },
     isEligible: true,
     isAlmostEligible: false,
@@ -356,18 +278,6 @@ export const usTxEarlyReleaseFromSupervisionReferralsFixture = fixtureWithIdKey<
           noteTitle: "Crime Victim Fund",
           noteBody: "Amount assessed: $250.00 | Balance remaining: $0.00",
           eventDate: "2026-06-30",
-        },
-      ],
-      "Most Recent Payments": [
-        {
-          noteTitle: "Supervision",
-          noteBody: "$25.00",
-          eventDate: "2026-06-04",
-        },
-        {
-          noteTitle: "Crime Victim Fund",
-          noteBody: "$10.00",
-          eventDate: "2026-06-04",
         },
       ],
     },
@@ -416,18 +326,6 @@ export const usTxEarlyReleaseFromSupervisionReferralsFixture = fixtureWithIdKey<
           eventDate: "2026-06-30",
         },
       ],
-      "Most Recent Payments": [
-        {
-          noteTitle: "Supervision",
-          noteBody: "$75.00",
-          eventDate: "2026-06-01",
-        },
-        {
-          noteTitle: "Supervision",
-          noteBody: "$75.00",
-          eventDate: "2026-05-01",
-        },
-      ],
     },
     isEligible: true,
     isAlmostEligible: false,
@@ -472,28 +370,6 @@ export const usTxEarlyReleaseFromSupervisionReferralsFixture = fixtureWithIdKey<
           noteTitle: "Crime Victim Fund",
           noteBody: "Amount assessed: $450.00 | Balance remaining: $200.00",
           eventDate: "2026-06-30",
-        },
-      ],
-      "Most Recent Payments": [
-        {
-          noteTitle: "Supervision",
-          noteBody: "$40.00",
-          eventDate: "2026-06-18",
-        },
-        {
-          noteTitle: "Crime Victim Fund",
-          noteBody: "$20.00",
-          eventDate: "2026-06-18",
-        },
-        {
-          noteTitle: "Supervision",
-          noteBody: "$40.00",
-          eventDate: "2026-05-20",
-        },
-        {
-          noteTitle: "Crime Victim Fund",
-          noteBody: "$20.00",
-          eventDate: "2026-05-18",
         },
       ],
     },
