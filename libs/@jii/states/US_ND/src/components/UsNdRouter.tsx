@@ -15,28 +15,26 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import { observer } from "mobx-react-lite";
 import { Route, Routes } from "react-router-dom";
 
 import { NotFound } from "~@jii/common-ui";
-import { useSingleResidentContext } from "~@jii/data";
 import { ProgramCatalog, UsNdMoreInformation } from "~@jii/paths";
+import { useProgramCatalogV2 } from "~@jii/program-catalog";
 
 import { DrilldownPage } from "./DrilldownPage/DrilldownPage";
 import { ProgramCatalogPage } from "./ProgramCatalog/ProgramCatalogPage";
 import { ResidentHomepage } from "./ResidentHomepage/ResidentHomepage";
 
-export function UsNdRouter() {
-  const {
-    residentFlags: { programCatalogV2 },
-  } = useSingleResidentContext();
+export const UsNdRouter = observer(function UsNdRouter() {
   return (
     <Routes>
       <Route index element={<ResidentHomepage />} />
       <Route path={UsNdMoreInformation.path} element={<DrilldownPage />} />
-      {programCatalogV2 && (
+      {useProgramCatalogV2() && (
         <Route path={ProgramCatalog.path} element={<ProgramCatalogPage />} />
       )}
       <Route path="*" element={<NotFound />} />
     </Routes>
   );
-}
+});

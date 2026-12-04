@@ -20,3 +20,4 @@ export {
   ProgramsCtaCard,
   ProgramsCtaSection,
 } from "./components/ProgramsCta/ProgramsCta";
+export * from "./hooks/useProgramCatalogV2";

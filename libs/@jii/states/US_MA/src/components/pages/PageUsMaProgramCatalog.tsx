@@ -19,15 +19,11 @@ import { parseISO } from "date-fns";
 import { FC } from "react";
 import { useTypedParams } from "react-router-typesafe-routes/dom";
 
-import { useSingleResidentContext } from "~@jii/data";
 import { State } from "~@jii/paths";
-import { ProgramCatalog } from "~@jii/program-catalog";
+import { ProgramCatalog, useProgramCatalogV2 } from "~@jii/program-catalog";
 
 export const PageUsMaProgramCatalog: FC = () => {
   const pathParams = useTypedParams(State.Resident);
-  const {
-    residentFlags: { programCatalogV2 },
-  } = useSingleResidentContext();
 
   return (
     <ProgramCatalog
@@ -41,7 +37,7 @@ export const PageUsMaProgramCatalog: FC = () => {
       })}
       backHref={State.Resident.buildPath(pathParams)}
       defaultExpanded={false}
-      v2Data={programCatalogV2}
+      v2Data={useProgramCatalogV2()}
     />
   );
 };

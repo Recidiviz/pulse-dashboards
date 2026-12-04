@@ -41,7 +41,7 @@ type ResidentFlag =
 
 // this type must stay in sync with the UserFlagId enum
 // defined in the prisma schema.
-type UserFlag = "intercom";
+type UserFlag = "intercom" | "programCatalogPreRelease";
 
 export type ResidentsConfig = {
   home: {

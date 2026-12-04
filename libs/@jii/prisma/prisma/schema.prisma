@@ -77,6 +77,9 @@ model ResidentFlagInstance {
 // properties see the UserProperties model.)
 enum UserFlagId {
     intercom
+    // normally we'd roll this out with resident flags;
+    // use this flag to, e.g., give staff access before that
+    programCatalogPreRelease
 }
 
 model UserFlagInstance {
