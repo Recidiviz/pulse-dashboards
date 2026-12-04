@@ -60,95 +60,97 @@ Inspect reads `TYPESENSE_HOST` and `TYPESENSE_API_INSPECT_KEY` from the
 SOPS-encrypted env file for the chosen configuration. The full key inventory
 lives in [`env.staging.enc.yaml`](env.staging.enc.yaml) / [`env.production.enc.yaml`](env.production.enc.yaml).
 
-## Minting a new TYPESENSE_API_SEARCH_KEY (search-only parent)
+## Rotating the Typesense API keys
 
-The search bar minting endpoint signs runtime scoped keys off of this parent
-key, then hands them to the staff app. Typesense rejects admin keys as parent
-keys for scoped-key generation, so it MUST be `documents:search`-only.
+`nx rotate-keys '@typesense/tools'` rotates four keys for one cluster:
 
-Stash the cluster admin key first — it comes from the typesense component's
-SOPS file:
+| `--key`    | Key                         | Used by                                 |
+| ---------- | --------------------------- | --------------------------------------- |
+| `search`   | `TYPESENSE_API_SEARCH_KEY`  | staff-server, to sign scoped keys       |
+| `inspect`  | `TYPESENSE_API_INSPECT_KEY` | staff-server admin panel, inspect tools |
+| `write`    | `TYPESENSE_API_WRITE_KEY`   | provision and migrate-schemas           |
+| `function` | `typesense-write-api-key`   | typesense-sync and typesense-backfill   |
 
-```bash
-export TS_ADMIN_KEY="$(sops -d ../../atmos/components/terraform/apps/typesense/secrets/recidiviz-dashboard-staging.enc.yaml | yq '.typesense_admin_api_key')"
-```
+The write and function keys have the same scope, but they stay separate keys.
+Engineers hold the write key, so if you revoke it, indexing continues.
 
-Mint, scoped narrowly to the searchable collection set. That set is
-`BROWSER_SEARCHABLE_COLLECTIONS` in [`src/schemas/index.ts`](src/schemas/index.ts),
-which is the source of truth — read it rather than copying the list below, which
-only shows the shape. **Keys are immutable**, so adding a collection to that
-constant means re-minting this key; a key minted before a collection existed
-cannot search it, and the browser gets a 403 that names no collection:
+The script mints each new key with the old key's scope, verifies it against the
+cluster, and writes it into every SOPS file that points at that cluster. It
+never prints a key value. It needs access to the cluster's admin key.
 
 ```bash
-curl -fsS "https://typesense-staging.recidiviz.org/keys" \
-  -H "X-TYPESENSE-API-KEY: $TS_ADMIN_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "description": "Parent search key — staff client (staging)",
-    "actions": ["documents:search"],
-    "collections": ["clients", "residents", "locations", "supervisionStaff", "incarcerationStaff", "opportunities"]
-  }' | jq
+nx rotate-keys '@typesense/tools' -c staging                      # all four keys
+nx rotate-keys '@typesense/tools' -c staging -- --key=search      # one key
 ```
 
-The response's `value` is the only copy — capture it now. Verify it's search-only by confirming a non-search action 403s:
+A normal rotation leaves the old keys live, because each consumer keeps using
+them until it gets the new value. Finish it in this order, and skip the steps
+for keys that you did not rotate. The script prints the steps that apply.
 
-```bash
-# Should 200:
-curl -fsS "https://typesense-staging.recidiviz.org/collections/clients/documents/search?q=*&query_by=stateCode" \
-  -H "X-TYPESENSE-API-KEY: <new-key-value>" | jq '.found'
+1. Commit the SOPS files that the script changed.
+2. For the search and inspect keys, redeploy staff-server for that environment,
+   and confirm that search works.
+3. For the function key, apply the `apps/typesense-api-key` stack entry, which
+   adds a new Secret Manager version. Then restart typesense-sync and
+   typesense-backfill, because each instance reads the `latest` version only
+   when it starts.
+4. Revoke the old keys with the ids that the script printed:
 
-# Should 403:
-curl -fsS -X DELETE "https://typesense-staging.recidiviz.org/collections/clients/documents/__nope__" \
-  -H "X-TYPESENSE-API-KEY: <new-key-value>"
-```
+   ```bash
+   nx rotate-keys '@typesense/tools' -c staging -- --revoke=<ids>
+   ```
 
-Encrypt into the env file:
+   Until you revoke the old search key, scoped keys signed with it stay valid
+   until their `expires_at`.
 
-```bash
-sops env.staging.enc.yaml
-# Set:
-#   TYPESENSE_API_SEARCH_KEY: <value>
-```
+   If you lost the ids, run `--list`. It shows each key on the cluster, and
+   marks a key that no file in `CANDIDATE_FILES` holds as "not in a tracked
+   SOPS file". That label does not mean the key is unused. The cluster can also
+   hold keys that the script does not manage, such as keys made by hand, so
+   confirm who uses a key before you revoke it.
 
-### The value lives in several files — update all of them
+If a key is compromised, add `--revoke-old` to revoke the old keys in the same
+run. Each consumer of an old key then fails until it gets the new key.
 
-This file is **not** the one a deployed server reads. `additional-sops-env-files`
-wires it into the local `nx dev staff` target only. Every deployed environment
-reads its own GAE env file:
+The script does not rotate the cluster admin key.
 
-| Reads it                         | File                                                       |
-| -------------------------------- | ---------------------------------------------------------- |
-| local `nx dev staff`             | `libs/@typesense/client/env.staging.enc.yaml`              |
-| ops tooling and inspect commands | `libs/@typesense/client/env.{staging,production}.enc.yaml` |
-| deployed staging                 | `apps/staff-server/gae-staging.enc.yaml`                   |
-| deployed staging-demo            | `apps/staff-server/gae-staging-demo.enc.yaml`              |
-| deployed production              | `apps/staff-server/gae-production.enc.yaml`                |
+### The search key must stay search-only
 
-**Rotating the key means writing the new value into every file for that
-environment.** A copy that drifts does not fail at deploy. It fails for users,
-as every minted scoped key coming back `Forbidden - a valid
-x-typesense-api-key header must be sent` — a message that names neither the key
-nor the file. No stack deploy repairs it either: `apps/typesense-api-key`
-pushes a SOPS value into Secret Manager and never touches the cluster.
+The minting endpoint signs runtime scoped keys with the search key, and
+Typesense enforces a scoped key's filter only when its parent is
+`documents:search`-only. The script always mints the search key with exactly
+that action on `BROWSER_SEARCHABLE_COLLECTIONS` in
+[`src/schemas/index.ts`](src/schemas/index.ts), and it fails if the new key can
+list collections.
 
-Nothing checks this today. TODO(OBT-55038) replaces the copies with one value
-injected at deploy time.
+**Keys are immutable.** When you add a collection to
+`BROWSER_SEARCHABLE_COLLECTIONS`, run `--key=search` to re-mint the key. A key
+minted before a collection existed cannot search it, and the browser gets a 403
+that names no collection.
 
-After rotation, revoke the old parent key in Typesense (otherwise any
-previously-issued scoped key signed off it remains valid until its
-`expires_at`):
+### Every copy must change together
 
-```bash
-# Find id by value_prefix:
-curl -fsS "https://typesense-staging.recidiviz.org/keys" \
-  -H "X-TYPESENSE-API-KEY: $TS_ADMIN_KEY" \
-  | jq '.keys[] | {id, description, value_prefix}'
+Each key lives in several SOPS files. The script reads only the files listed
+for the selected cluster in `CANDIDATE_FILES` in
+[`rotate-keys.ts`](../tools/src/rotate-keys.ts), and updates each one whose
+`TYPESENSE_HOST` matches that cluster. The secrets file has no
+`TYPESENSE_HOST`, so the script relies on its file name instead.
 
-# Delete:
-curl -fsS -X DELETE "https://typesense-staging.recidiviz.org/keys/<id>" \
-  -H "X-TYPESENSE-API-KEY: $TS_ADMIN_KEY"
-```
+| Reads it                           | File                                                                                             |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------ |
+| local `nx dev staff`               | `libs/@typesense/client/env.staging.enc.yaml`                                                    |
+| ops tooling and inspect commands   | `libs/@typesense/client/env.{staging,production}.enc.yaml`                                       |
+| provision and migrate-schemas      | `libs/@typesense/tools/env.{staging,production}.enc.yaml`                                        |
+| deployed staging                   | `apps/staff-server/gae-staging.enc.yaml`                                                         |
+| deployed staging-demo              | `apps/staff-server/gae-staging-demo.enc.yaml`                                                    |
+| deployed production                | `apps/staff-server/gae-production.enc.yaml`                                                      |
+| typesense-sync, typesense-backfill | `libs/atmos/components/terraform/secrets/sops/recidiviz-dashboard-{staging,production}.enc.yaml` |
+
+When a new file starts to hold one of these keys, add it to `CANDIDATE_FILES`.
+A copy that the script misses does not fail at deploy. It fails for users after
+the old key is revoked, with `Forbidden - a valid x-typesense-api-key header
+must be sent`, a message that names neither the key nor the file.
+TODO(OBT-55038) replaces the copies with one value injected at deploy time.
 
 ## Health check from a workstation
 

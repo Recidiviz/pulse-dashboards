@@ -50,6 +50,22 @@
         "cwd": "{projectRoot}"
       }
     },
+    "rotate-keys": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "tsx src/rotate-keys.ts {args}",
+        "cwd": "{projectRoot}"
+      },
+      "configurations": {
+        "staging": {
+          "command": "tsx src/rotate-keys.ts --env=staging {args}"
+        },
+        "production": {
+          "command": "tsx src/rotate-keys.ts --env=production {args}"
+        }
+      }
+    },
     "requires-sops-env:provision": {
       "executor": "nx:run-commands",
       "options": {
