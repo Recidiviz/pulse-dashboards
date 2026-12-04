@@ -19,6 +19,7 @@ import { observer } from "mobx-react-lite";
 import React, { useState } from "react";
 
 import { OffenderAssessmentPresenter } from "../../../presenters/OffenderAssessmentPresenter";
+import { InfoBox } from "../DomainCard.styles";
 import * as Styled from "../HistoryCardStyles";
 import { CreateEmploymentHistoryInput, EmploymentHistory } from "./constants";
 import { EmploymentHistoryItem } from "./EmploymentHistoryItem";
@@ -80,6 +81,12 @@ export const EmploymentHistoryCard: React.FC<EmploymentHistoryCardProps> =
       <>
         <Styled.HistorySection>
           <Styled.SectionTitle>Employment History</Styled.SectionTitle>
+          {!disabled && (
+            <InfoBox>
+              Employment history from the last 5 years is suggested. Entries can
+              be self-reported and do not need to be verified by you.
+            </InfoBox>
+          )}
 
           {employmentHistories && employmentHistories.length > 0 ? (
             <Styled.HistoryTable>

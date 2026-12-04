@@ -24,6 +24,7 @@ import { PriorTreatmentHistoryPresenter } from "../../../presenters/PriorTreatme
 import { formatDisplayDate } from "../../../utils/utils";
 import { SkippableTextArea } from "../../shared/SkippableTextArea";
 import { SectionTitle } from "../../shared/styles/SectionStyles";
+import { InfoBox } from "../DomainCard.styles";
 import {
   MAX_DOC_HISTORIES_PER_CATEGORY,
   TREATMENT_PROGRAM_CATEGORY_LABELS,
@@ -139,6 +140,12 @@ export const PriorTreatmentHistorySection: React.FC<PriorTreatmentHistorySection
         <PriorTreatmentSection>
           <ReportTypeNotice presenter={presenter} />
           <SectionTitle>Prior Community Treatment History</SectionTitle>
+          {!isDisabled && (
+            <InfoBox>
+              Community treatment from the last 5 years is suggested. Entries
+              can be self-reported and do not need to be verified by you.
+            </InfoBox>
+          )}
           <PriorTreatmentHistoryCard
             presenter={presenter}
             disabled={isDisabled}
