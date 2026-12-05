@@ -160,7 +160,10 @@ export class AuthClient<AppMetadata extends z.ZodType<object> = z.ZodTypeAny>
       this.isLoading = true;
       try {
         if (!this._authClient) {
-          const client = await createAuth0Client(this.authSettings);
+          const client = await createAuth0Client({
+            ...this.authSettings,
+            refreshTokenMode: "offline",
+          });
           runInAction(() => {
             this._authClient = client;
           });
@@ -283,7 +286,12 @@ export class AuthClient<AppMetadata extends z.ZodType<object> = z.ZodTypeAny>
     const auth0 = await this.authClient();
 
     try {
-      return auth0.getTokenSilently(options);
+      return auth0.getTokenSilently(options).then((token) => {
+        if (token === undefined) {
+          throw new Error("Unable to retrieve token - none returned");
+        }
+        return token;
+      });
     } catch (caught) {
       const e = castToError(caught);
       if ("error" in e && e.error === "login_required") {

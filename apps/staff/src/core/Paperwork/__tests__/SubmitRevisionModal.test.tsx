@@ -15,7 +15,13 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import ReactModal from "react-modal";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
@@ -139,6 +145,9 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  // Unmount while fake timers are active so react-modal's close timeout is
+  // flushed here, not left to fire after the test environment is torn down.
+  cleanup();
   vi.runOnlyPendingTimers();
   vi.useRealTimers();
 });

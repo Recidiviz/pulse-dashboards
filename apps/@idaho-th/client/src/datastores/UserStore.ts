@@ -90,7 +90,10 @@ export class UserStore {
     try {
       let auth0 = this.auth0;
       if (!auth0) {
-        auth0 = await createAuth0Client(this.authSettings);
+        auth0 = await createAuth0Client({
+          ...this.authSettings,
+          refreshTokenMode: "offline",
+        });
         runInAction(() => {
           this.auth0 = auth0;
         });
@@ -321,7 +324,10 @@ export class UserStore {
     const role = getAuth0RoleForFlow(flow);
 
     if (!this.auth0) {
-      const auth0 = await createAuth0Client(this.authSettings);
+      const auth0 = await createAuth0Client({
+        ...this.authSettings,
+        refreshTokenMode: "offline",
+      });
       runInAction(() => {
         this.auth0 = auth0;
       });

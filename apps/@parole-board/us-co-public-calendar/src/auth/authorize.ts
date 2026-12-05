@@ -53,7 +53,10 @@ export async function authorize(
 ): Promise<GateState> {
   if (!settings) return { status: "denied", message: NOT_CONFIGURED_MESSAGE };
 
-  const auth0 = await createAuth0Client(settings);
+  const auth0 = await createAuth0Client({
+    ...settings,
+    refreshTokenMode: "offline",
+  });
   try {
     const query = new URLSearchParams(window.location.search);
     const error = query.get("error");

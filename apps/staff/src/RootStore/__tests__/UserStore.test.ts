@@ -114,6 +114,7 @@ function getMockUserObject({
 
 beforeEach(() => {
   mockGetUser.mockResolvedValue(metadata);
+  mockGetTokenSilently.mockResolvedValue("token123");
   mockCreateAuth0Client.mockResolvedValue({
     getUser: mockGetUser,
     handleRedirectCallback: mockHandleRedirectCallback,

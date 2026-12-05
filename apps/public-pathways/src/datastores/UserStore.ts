@@ -66,7 +66,7 @@ export default class UserStore {
 
   user?: User;
 
-  getToken?: (options?: GetTokenSilentlyOptions) => Promise<string>;
+  getToken?: (options?: GetTokenSilentlyOptions) => Promise<string | undefined>;
 
   logout?: (options?: LogoutOptions) => void;
 
@@ -101,7 +101,10 @@ export default class UserStore {
     }
 
     try {
-      const auth0 = await createAuth0Client(this.authSettings);
+      const auth0 = await createAuth0Client({
+        ...this.authSettings,
+        refreshTokenMode: "offline",
+      });
       this.auth0 = auth0;
       const urlQuery = qs.parse(window.location.search, {
         ignoreQueryPrefix: true,

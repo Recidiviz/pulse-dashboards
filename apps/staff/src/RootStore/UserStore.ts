@@ -178,7 +178,10 @@ export default class UserStore {
     }
 
     try {
-      const auth0 = await createAuth0Client(this.authSettings);
+      const auth0 = await createAuth0Client({
+        ...this.authSettings,
+        refreshTokenMode: "offline",
+      });
       this.auth0 = auth0;
       const urlQuery = qs.parse(window.location.search, {
         ignoreQueryPrefix: true,
@@ -204,8 +207,12 @@ export default class UserStore {
       if (await auth0.isAuthenticated()) {
         const user = await auth0.getUser();
         if (user) {
+          const token = await auth0.getTokenSilently();
+          if (!token) {
+            throw new Error("Unable to retrieve token - none returned");
+          }
           await this.rootStore?.firestoreStore.authenticate(
-            await auth0.getTokenSilently(),
+            token,
             user[`${METADATA_NAMESPACE}app_metadata`],
           );
           runInAction(() => {

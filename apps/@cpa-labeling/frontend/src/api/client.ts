@@ -36,7 +36,7 @@ const BACKEND_URL = import.meta.env.VITE_API_URL || "/api";
 const API_BASE = `${BACKEND_URL}/labeling`;
 
 // Token getter function type
-type GetToken = () => Promise<string>;
+type GetToken = () => Promise<string | undefined>;
 
 // Store the token getter globally so it can be set by App.tsx
 let getAuthToken: GetToken | null = null;
@@ -55,7 +55,9 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
   if (getAuthToken) {
     try {
       const token = await getAuthToken();
-      headers["Authorization"] = `Bearer ${token}`;
+      if (token) {
+        headers["Authorization"] = `Bearer ${token}`;
+      }
     } catch (err) {
       console.error("Failed to get auth token:", err);
     }
@@ -147,7 +149,9 @@ export async function fetchAudioBlobUrl(intakeId: string): Promise<string> {
   if (getAuthToken) {
     try {
       const token = await getAuthToken();
-      headers["Authorization"] = `Bearer ${token}`;
+      if (token) {
+        headers["Authorization"] = `Bearer ${token}`;
+      }
     } catch (err) {
       console.error("Failed to get auth token:", err);
     }
