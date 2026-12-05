@@ -28329,10 +28329,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"boring-avatars@npm:^1.10.1":
-  version: 1.10.1
-  resolution: "boring-avatars@npm:1.10.1"
-  checksum: 10c0/ed5eeb9ad692aab47c35828b743a194b122aeb0573188c6696081c74ca485be0ad98951ee7da2e9ec1f55f4a8ca24d8e1632f854b214a894703cd26bdf1ca4ad
+"boring-avatars@npm:^1.11.2":
+  version: 1.11.2
+  resolution: "boring-avatars@npm:1.11.2"
+  checksum: 10c0/b574bbbd926faeca7615c82a1bc2e0dda85803ed677c5e243b27cdda7b1ee97289d53f81bfe89087429b73897e2a329e306f13fd65c279e23b394595cfa15828
   languageName: node
   linkType: hard
 
@@ -54401,7 +54401,7 @@ __metadata:
     babel-jest: "npm:^30.0.2"
     babel-plugin-styled-components: "npm:^2.1.4"
     body-scroll-lock: "npm:^3.1.5"
-    boring-avatars: "npm:^1.10.1"
+    boring-avatars: "npm:^1.11.2"
     cache-manager: "npm:^3.6.1"
     cache-manager-ioredis: "npm:^2.1.0"
     camelcase: "npm:^9.0.0"

@@ -104,7 +104,7 @@
     "axios": "^1.21.1",
     "axios-mock-adapter": "^2.1.0",
     "body-scroll-lock": "^3.1.5",
-    "boring-avatars": "^1.10.1",
+    "boring-avatars": "^1.11.2",
     "cache-manager": "^3.6.1",
     "cache-manager-ioredis": "^2.1.0",
     "camelcase": "^9.0.0",

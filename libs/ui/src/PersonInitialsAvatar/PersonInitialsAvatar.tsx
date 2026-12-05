@@ -94,7 +94,6 @@ export const PersonInitialsAvatar: React.FC<AvatarProps> = ({
         name={initials}
         colors={colors}
         square={square}
-        // @ts-expect-error the title prop is missing from the package's types
         title // required for axe compliance
       />
       <AvatarInitials className="fs-exclude" size={size}>
