@@ -220,6 +220,18 @@ model UsNeCheckIn {
     version UsNeCheckInVersion
 }
 
+// Tracks whether a resident has checked off the Success Plan checklist item
+// with the text in "item" under the area "focusArea"
+model UsNeSuccessPlanChecklistItemState {
+    pseudonymizedId String
+    focusArea       String
+    item            String
+    checked         Boolean
+    updatedAt       DateTime @updatedAt
+
+    @@id([pseudonymizedId, focusArea, item])
+}
+
 // US_MA (Massachussets)
 
 // An instance of a questionnaire completed by a given resident
