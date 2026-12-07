@@ -26,7 +26,12 @@ import userEvent from "@testing-library/user-event";
 import { Timestamp } from "firebase/firestore";
 import { MemoryRouter } from "react-router-dom";
 
-import { paroleCasesFixtureByState } from "~datatypes";
+import {
+  CaseNotesInput,
+  ParoleBoardReport,
+  ParoleCase,
+  paroleCasesFixtureByState,
+} from "~datatypes";
 
 import * as StoreProvider from "../../../../components/StoreProvider";
 import {
@@ -62,6 +67,113 @@ const CASE = {
     },
   ],
 };
+
+/**
+ * Returns a signed report in progress with every required field filled in for
+ * the case: an answer for each Atlas offense and program, a tag on the newest
+ * case note, and text in every required box.
+ */
+function completeReport(caseDetail: ParoleCase): ParoleBoardReport {
+  const updatedAt = new Date("2026-12-04T15:00:00Z");
+  const edit = <T,>(value: T) => ({
+    value,
+    updatedBy: "phi@example.com",
+    updatedAt,
+  });
+  const offenseIds = caseDetail.offenseHistory.offenses.flatMap((offense) =>
+    offense.id ? [offense.id] : [],
+  );
+  const programIds = caseDetail.docPrograms.flatMap((program) =>
+    program.externalId ? [program.externalId] : [],
+  );
+  const [newestNote] = identifiedCaseNotes(caseDetail.caseNotes).sort((a, b) =>
+    b.date.localeCompare(a.date),
+  );
+  const { id: noteId, ...noteRow } = caseNoteReportRow(newestNote);
+
+  return {
+    stateCode: "US_ID",
+    pseudonymizedId: "anon_000001",
+    hearing: { hearingDate: "2026-12-01" },
+    status: "IN_PROGRESS",
+    createdBy: "phi@example.com",
+    createdAt: updatedAt,
+    updatedBy: "phi@example.com",
+    updatedAt,
+    signature: {
+      name: "John Doe",
+      title: "PHI",
+      signedBy: "phi@example.com",
+      signedAt: updatedAt,
+    },
+    sections: {
+      offenseInformation: {
+        fields: {
+          psychologicalEvaluation: edit("NONE"),
+          victim: edit("NO"),
+        },
+        rows: Object.fromEntries(
+          offenseIds.map((id) => [
+            id,
+            {
+              source: "ATLAS" as const,
+              fields: { sentencingDate: edit("2020-01-15") },
+            },
+          ]),
+        ),
+      },
+      descriptionOfCrimes: {
+        rows: Object.fromEntries(
+          offenseIds.map((id) => [
+            id,
+            {
+              source: "ATLAS" as const,
+              fields: {
+                description: edit("Took a wallet outside a store."),
+                residentComments: edit("Says they regret it."),
+              },
+            },
+          ]),
+        ),
+      },
+      institutionalWorkHistory: {
+        fields: { workHistory: edit("Kitchen crew since 2024.") },
+      },
+      programming: {
+        fields: { residentComments: edit("Wants to finish welding.") },
+        rows: Object.fromEntries(
+          programIds.map((id) => [
+            id,
+            { source: "ATLAS" as const, fields: { status: edit("ENROLLED") } },
+          ]),
+        ),
+      },
+      disciplinaryReports: {
+        fields: { residentComments: edit("Says it was self-defense.") },
+      },
+      caseNotes: {
+        rows: { [noteId]: { ...noteRow, fields: { tag: edit("FACILITY") } } },
+      } as CaseNotesInput,
+      healthAssessments: {
+        fields: { physicalHealth: edit("Managed hypertension.") },
+      },
+      personalHistory: {
+        fields: {
+          socialHistory: edit("Grew up in Boise."),
+          relationships: edit("Close with a sibling."),
+          education: edit("GED in 2025."),
+          occupation: edit("Line cook."),
+        },
+      },
+      summary: {
+        fields: {
+          summary: edit("Recommends parole."),
+          fourthAmendmentWaiver: edit("YES"),
+        },
+      },
+    },
+  };
+}
 
 // The nav list and the SectionAnchors are two separate lists in the same
 // file, so an entry can drift to an id that nothing renders.
@@ -314,7 +426,7 @@ describe("UsIdParoleCaseProfile with the PHI report", () => {
     expect(scrolledTo).toContainEqual(publishAnchor);
   });
 
-  it("renders publish button in review mode as disabled", async () => {
+  it("disables Publish Report while the report is missing required fields", async () => {
     const user = userEvent.setup();
     render(
       <MemoryRouter>
@@ -415,6 +527,75 @@ describe("UsIdParoleCaseProfile with the PHI report", () => {
       "test-name",
       "PHI",
     );
+  });
+
+  it("shows every section read-only in review mode", async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <MemoryRouter>
+        <UsIdParoleCaseProfile
+          caseDetail={{
+            ...CASE,
+            recordId: "us_id_000001",
+            hearingDate: "2026-12-01",
+          }}
+          config={US_ID_CONFIG.paroleConfig}
+        />
+      </MemoryRouter>,
+    );
+    await screen.findByLabelText("Institutional Work History");
+    // Case Notes' Keyword search filters the list in both modes.
+    const reportBoxes = (scope: HTMLElement) =>
+      within(scope)
+        .queryAllByRole("textbox")
+        .filter((box) => box.getAttribute("aria-label") !== "Keyword search");
+    expect(reportBoxes(container).length).toBeGreaterThan(0);
+
+    await user.click(screen.getByRole("button", { name: "Review Report" }));
+
+    // The Signature card's boxes sit below the report's sections.
+    const sections = container.querySelector(
+      "#publish-report-section",
+    ) as HTMLElement;
+    expect(reportBoxes(sections)).toEqual([]);
+    expect(
+      screen.queryByRole("button", { name: "Victim: Select" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Clear Sentencing Date" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Facility Notes" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("returns to editing from Previous", async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <UsIdParoleCaseProfile
+          caseDetail={{
+            ...CASE,
+            recordId: "us_id_000001",
+            hearingDate: "2026-12-01",
+          }}
+          config={US_ID_CONFIG.paroleConfig}
+        />
+      </MemoryRouter>,
+    );
+    await screen.findByLabelText("Institutional Work History");
+
+    await user.click(screen.getByRole("button", { name: "Review Report" }));
+    await user.click(screen.getByRole("button", { name: "Previous" }));
+
+    expect(
+      screen.queryByRole("button", { name: "Publish Report" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByLabelText("Institutional Work History"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Review Report" })).toBeEnabled();
   });
 
   it("shows each instant offense's sentencing date", async () => {
@@ -909,5 +1090,116 @@ describe("UsIdParoleCaseProfile's Signature card", () => {
       AUTOSAVE_FAILED_MESSAGE,
     );
     expect(screen.getByRole("button", { name: "Sign" })).toBeEnabled();
+  });
+});
+
+/**
+ * Mocks the root store for a PHI with the report's feature variant on, whose
+ * resident's parent report document is reportsForResident and whose report
+ * in progress, if any, is activeReport.
+ */
+function mockPhiReports(
+  reportsForResident: object,
+  activeReport?: ParoleBoardReport,
+) {
+  const hydrated = (data: object | undefined) => ({
+    hydrationState: { status: "hydrated" },
+    data,
+    hydrate: vi.fn(),
+    unsubscribe: vi.fn(),
+  });
+  vi.mocked(StoreProvider.useRootStore).mockReturnValue({
+    firestoreStore: {
+      buildParoleBoardReportsForResidentSubscription: () =>
+        hydrated(reportsForResident),
+      buildParoleBoardReportSubscription: () => hydrated(activeReport),
+    },
+    userStore: {
+      activeFeatureVariants: { usIdParoleBoardReports: {} },
+      canEditParoleBoardReports: true,
+    },
+  } as unknown as RootStore);
+}
+
+describe("UsIdParoleCaseProfile with a complete, signed report", () => {
+  beforeEach(() => {
+    Element.prototype.scrollIntoView = vi.fn();
+    mockPhiReports(
+      {
+        stateCode: "US_ID",
+        activeReportId: "report_1",
+        latestReport: {
+          reportId: "report_1",
+          status: "IN_PROGRESS",
+          hearingDate: "2026-12-01",
+        },
+      },
+      completeReport(CASE),
+    );
+  });
+
+  afterAll(() => {
+    Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+  });
+
+  it("enables Publish Report", async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <UsIdParoleCaseProfile
+          caseDetail={{
+            ...CASE,
+            recordId: "us_id_000001",
+            hearingDate: "2026-12-01",
+          }}
+          config={US_ID_CONFIG.paroleConfig}
+        />
+      </MemoryRouter>,
+    );
+
+    await user.click(
+      await screen.findByRole("button", { name: "Review Report" }),
+    );
+
+    expect(
+      screen.getByRole("button", { name: "Publish Report" }),
+    ).toBeEnabled();
+  });
+});
+
+describe("UsIdParoleCaseProfile with a submitted report", () => {
+  beforeEach(() => {
+    mockPhiReports({
+      stateCode: "US_ID",
+      activeReportId: null,
+      latestReport: {
+        reportId: "report_1",
+        status: "SUBMITTED",
+        hearingDate: "2026-12-01",
+      },
+    });
+  });
+
+  it("shows no Review Report or Previous button", async () => {
+    render(
+      <MemoryRouter>
+        <UsIdParoleCaseProfile
+          caseDetail={{
+            ...CASE,
+            recordId: "us_id_000001",
+            hearingDate: "2026-12-01",
+          }}
+          config={US_ID_CONFIG.paroleConfig}
+        />
+      </MemoryRouter>,
+    );
+    await screen.findByRole("button", { name: "Summary" });
+
+    expect(
+      screen.queryByRole("button", { name: "Review Report" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Previous" }),
+    ).not.toBeInTheDocument();
   });
 });

@@ -127,7 +127,7 @@ const SectionNavButton = styled.button`
 
 const PaddedFullWidthHr = styled(FullWidthHr)`
   margin-top: ${rem(spacing.sm)};
-  margin-bottom: 16px;
+  margin-bottom: ${rem(spacing.md)};
 `;
 
 /** One "jump to section" nav entry. `id` is the DOM id it scrolls to. */

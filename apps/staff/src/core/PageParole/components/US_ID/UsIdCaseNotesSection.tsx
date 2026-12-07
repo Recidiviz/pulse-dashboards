@@ -185,6 +185,33 @@ function toCaseNote(note: ParoleCaseNote): UsIdCaseNote {
 }
 
 /**
+ * Returns the earliest date the case notes list shows, CASE_NOTE_YEARS back
+ * from today. It counts calendar years, not a duration: subYears lands on the
+ * same day N years back, so a note can't drift across the boundary as leap
+ * days accumulate.
+ */
+function caseNoteListCutoff(): Date {
+  return subYears(new Date(), CASE_NOTE_YEARS);
+}
+
+/**
+ * Returns whether the case notes list shows a note the PHI can tag, one from
+ * the last CASE_NOTE_YEARS years with an Atlas note ID. The PHI report needs
+ * a tagged note only when there's one to tag.
+ *
+ * @param caseNotes - The resident's case notes as the profile sends them.
+ */
+export function usIdHasTaggableCaseNotes(
+  caseNotes: ParoleCaseNote[] | undefined,
+): boolean {
+  const cutoff = caseNoteListCutoff();
+  return (caseNotes ?? []).some(
+    (note) =>
+      note.externalId !== undefined && parseIsoDate(note.date) >= cutoff,
+  );
+}
+
+/**
  * What the case notes list needs to tag notes for the PHI report: the
  * notes the PHI tagged, and how to save a tag or remove one.
  */
@@ -252,10 +279,7 @@ export function UsIdCaseNotesSection({
   const withReport = report !== undefined;
 
   const notes = useMemo(() => {
-    // A count of calendar years, not a duration: subYears lands on the same
-    // day N years back, so a note can't drift across the boundary as leap
-    // days accumulate.
-    const cutoff = subYears(new Date(), CASE_NOTE_YEARS);
+    const cutoff = caseNoteListCutoff();
     return (caseNotes ?? [])
       .map(toCaseNote)
       .filter((note) => note.date >= cutoff)

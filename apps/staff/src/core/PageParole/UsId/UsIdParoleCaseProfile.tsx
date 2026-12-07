@@ -81,6 +81,7 @@ import { UsIdOffenseHistorySection } from "../components/US_ID/UsIdOffenseHistor
 import { UsIdParoleSidebar } from "../components/US_ID/UsIdParoleSidebar";
 import { UsIdPastActionsSection } from "../components/US_ID/UsIdPastActionsSection";
 import { UsIdPersonalHistorySection } from "../components/US_ID/UsIdPersonalHistorySection";
+import { usIdMissingRequiredFields } from "../components/US_ID/usIdRequiredFields";
 import { UsIdSummarySection } from "../components/US_ID/UsIdSummarySection";
 import { ParoleCaseProfileLayout } from "../ParoleCaseProfile/ParoleCaseProfileLayout";
 
@@ -529,6 +530,13 @@ const UsIdParoleCaseProfileContents = observer(
       presenter.report?.signature?.title ?? "PHI",
     );
 
+    // Publish Report stays disabled until the PHI fills in every required
+    // field and signs. It has no action yet; OBT-56734 connects it.
+    const hasMissingFields =
+      effectiveInReview &&
+      usIdMissingRequiredFields(caseDetail, config, presenter.report).length >
+        0;
+
     // Firestore sends a Timestamp, and tests and offline fixtures a Date.
     const signedAt = presenter.report?.signature?.signedAt;
     const dateSigned =
@@ -559,7 +567,9 @@ const UsIdParoleCaseProfileContents = observer(
                       Commissioners
                     </ParoleSubsectionCaption>
                   </div>
-                  <PublishButton disabled={true}>Publish Report</PublishButton>
+                  <PublishButton disabled={hasMissingFields}>
+                    Publish Report
+                  </PublishButton>
                 </PublishSection>
               </SharedColumnHeaderContent>
             </SharedColumnStickyHeader>
