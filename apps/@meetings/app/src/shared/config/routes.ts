@@ -68,6 +68,7 @@ export type RootStackParamList = {
   StateSelection: undefined;
   AgencyConfig: undefined;
   AdminFlaggedMeetings: undefined;
+  AdminDemoMeetings: undefined;
   AdminFlaggedMeeting: {
     stateCode: string;
     meetingId: string;

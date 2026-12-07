@@ -16,5 +16,6 @@
 // =============================================================================
 
 export { AgencyConfigScreen } from "./pages/agency-config";
+export { DemoMeetingsScreen } from "./pages/demo-meetings";
 export { FlaggedMeetingScreen } from "./pages/flagged-meeting";
 export { FlaggedMeetingsScreen } from "./pages/flagged-meetings";

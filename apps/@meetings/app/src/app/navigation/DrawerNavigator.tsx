@@ -21,6 +21,7 @@ import React from "react";
 
 import {
   AgencyConfigScreen,
+  DemoMeetingsScreen,
   FlaggedMeetingScreen,
   FlaggedMeetingsScreen,
 } from "~@meetings/app/admin";
@@ -143,6 +144,10 @@ export default function DrawerNavigator() {
           <Drawer.Screen
             name="AdminFlaggedMeeting"
             component={FlaggedMeetingScreen}
+          />
+          <Drawer.Screen
+            name="AdminDemoMeetings"
+            component={DemoMeetingsScreen}
           />
         </>
       )}

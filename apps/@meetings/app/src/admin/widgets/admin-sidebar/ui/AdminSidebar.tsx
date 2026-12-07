@@ -45,6 +45,10 @@ const NAV_SECTIONS: NavSection[] = [
     title: "Configuration",
     items: [{ screen: "AgencyConfig", label: "Agency configurations" }],
   },
+  {
+    title: "Demo data",
+    items: [{ screen: "AdminDemoMeetings", label: "Demo meetings" }],
+  },
 ];
 
 type AdminSidebarProps = {

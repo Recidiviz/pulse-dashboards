@@ -220,6 +220,13 @@ const AuthenticatedApp: React.FC = () => {
             // procedure's output gains, renames, or retypes a field, so that old
             // cached results are dropped that don't match the new shape).
             buster: "v4",
+            // Successful queries are persisted, as by default, unless they opt
+            // out with meta: { persist: false }.
+            dehydrateOptions: {
+              shouldDehydrateQuery: (query) =>
+                query.state.status === "success" &&
+                query.meta?.["persist"] !== false,
+            },
           }}
         >
           <AgencyConfigProvider>

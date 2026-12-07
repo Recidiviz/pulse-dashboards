@@ -16,6 +16,7 @@
 // =============================================================================
 
 import { router } from "~@meetings/trpc/init";
+import { demoMeetingsRouter } from "~@meetings/trpc/routes/admin/demo-meetings/demo-meetings.router";
 import { flaggedMeetingsRouter } from "~@meetings/trpc/routes/admin/flagged-meetings/flagged-meetings.router";
 import { clientRouter } from "~@meetings/trpc/routes/client/client.router";
 import { configRouter } from "~@meetings/trpc/routes/config/config.router";
@@ -29,6 +30,7 @@ import { userRouter } from "~@meetings/trpc/routes/user/user.router";
 const v1Router = router({
   client: clientRouter,
   config: configRouter,
+  demoMeetings: demoMeetingsRouter,
   flaggedMeetings: flaggedMeetingsRouter,
   meeting: meetingRouter,
   metadata: metadataRouter,

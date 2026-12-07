@@ -1,6 +1,6 @@
 # Admin
 
-Internal tools for Recidiviz staff: Agency Configurations, Flagged meetings and the review workflow. This area is web only, hidden while impersonating, and not part of the user-facing design. Much of it was written with AI assistance and has a lighter review bar than the rest of the app.
+Internal tools for Recidiviz staff: Agency Configurations, Flagged meetings and the review workflow, and deleting demo meetings. This area is web only, hidden while impersonating, and not part of the user-facing design. Much of it was written with AI assistance and has a lighter review bar than the rest of the app.
 
 ## Rules
 

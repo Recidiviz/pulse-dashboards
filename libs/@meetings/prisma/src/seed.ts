@@ -35,12 +35,13 @@ import {
   displaySpeaker,
   parseTranscript,
 } from "~@meetings/prisma/demo-data";
+import { DEMO_SEED_STAFF_EMAIL } from "~@meetings/prisma/utils";
 
 // Single demo staff member who "owns" all seeded meetings. Client/resident
 // lists default to the "all" caseload (no email filter), so these meetings are
 // visible to any demo user regardless of this address.
 const STAFF_ID = 1n;
-const STAFF_EMAIL = "demo.officer@recidiviz.org";
+const STAFF_EMAIL = DEMO_SEED_STAFF_EMAIL;
 
 const UTTERANCE_CONFIDENCE = 0.96;
 const TRANSCRIPTION_CONFIDENCE = 0.96;

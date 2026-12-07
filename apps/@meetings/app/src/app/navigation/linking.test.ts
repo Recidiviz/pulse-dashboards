@@ -86,6 +86,15 @@ describe("admin paths", () => {
     );
   });
 
+  it("maps admin/demo-meetings to the demo meetings screen", () => {
+    const state = parsePath("/admin/demo-meetings");
+
+    expect(findFocusedRoute(state)?.name).toBe("AdminDemoMeetings");
+    expect(linking.getPathFromState?.(state, linking.config)).toBe(
+      "/admin/demo-meetings",
+    );
+  });
+
   it("puts only the state code and meeting id in the flagged meeting URL", () => {
     const state = parsePath("/admin/flagged-meetings/US_NE/meeting-123");
 

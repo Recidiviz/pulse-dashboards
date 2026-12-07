@@ -19,6 +19,11 @@ import { PrismaPg } from "@prisma/adapter-pg";
 
 import { PrismaClient } from "~@meetings/prisma/client";
 
+// The built-in US_DEMO sample meetings: seed.ts gives them this owner and the
+// ids meeting-N and resident-meeting-N.
+export const DEMO_SEED_STAFF_EMAIL = "demo.officer@recidiviz.org";
+export const DEMO_SEED_MEETING_ID_PREFIXES = ["meeting-", "resident-meeting-"];
+
 const prismaClients: Record<string, PrismaClient> = {};
 const GLOBAL_PRISMA_CODE = "global";
 

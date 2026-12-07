@@ -16,6 +16,8 @@
 // =============================================================================
 
 export {
+  DEMO_SEED_MEETING_ID_PREFIXES,
+  DEMO_SEED_STAFF_EMAIL,
   getGlobalPrismaClient,
   getPrismaClientForStateCode,
 } from "~@meetings/prisma/utils";

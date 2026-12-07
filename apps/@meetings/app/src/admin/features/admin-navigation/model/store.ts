@@ -23,7 +23,7 @@ import { RootStackParamList } from "~@meetings/app/shared/config";
 
 export type AdminScreen = Extract<
   keyof RootStackParamList,
-  "AgencyConfig" | "AdminFlaggedMeetings"
+  "AgencyConfig" | "AdminFlaggedMeetings" | "AdminDemoMeetings"
 >;
 
 const DEFAULT_ADMIN_SCREEN: AdminScreen = "AdminFlaggedMeetings";

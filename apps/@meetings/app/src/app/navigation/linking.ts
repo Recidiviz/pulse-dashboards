@@ -55,6 +55,7 @@ export const linking: LinkingOptions<AppStackParamList> = {
           StateSelection: "settings",
           AgencyConfig: "admin/agency-config",
           AdminFlaggedMeetings: "admin/flagged-meetings",
+          AdminDemoMeetings: "admin/demo-meetings",
           AdminFlaggedMeeting: "admin/flagged-meetings/:stateCode/:meetingId",
         },
       },
