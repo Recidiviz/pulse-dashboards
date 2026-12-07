@@ -160,6 +160,33 @@ describe("getOrganizations", () => {
     expect(result[0].primaryContactValue).toBeUndefined();
   });
 
+  test("keeps MA and NYC organizations whose addresses have no city, without returning the addresses", async () => {
+    mockFetch([
+      {
+        id: 1,
+        name: "Helpful Org",
+        attributes: { tags: ["spanish"], categorizations: [] },
+        addresses: [
+          {
+            id: 10,
+            address: "10 Example St, Boston, MA 02108",
+            localities: {},
+          },
+          {
+            id: 11,
+            address: "11 Example Ave, New York, NY 10001",
+            localities: { borough: "Manhattan" },
+          },
+        ],
+      },
+    ]);
+
+    const result = await resourceApiClient.getOrganizations(US_NYC_STATE_CODE);
+
+    expect(result).toMatchObject([{ organizationId: 1 }]);
+    expect(result[0]).not.toHaveProperty("addresses");
+  });
+
   test("sends POST to /api/v1/organizations with origin and state code in body", async () => {
     const fetch = mockFetch([]);
 
@@ -199,7 +226,7 @@ describe("getOrganizations", () => {
   test("sends the CURATED origin and ID state code for US_ID", async () => {
     const fetch = mockFetch([]);
 
-    await resourceApiClient.getOrganizations("US_ID");
+    await resourceApiClient.getCityOnlyLocations("US_ID");
 
     expect(fetch).toHaveBeenCalledWith(
       `${BASE_URL}/api/v1/organizations`,
@@ -668,6 +695,78 @@ describe("getOrganizations — unconfigured state", () => {
     await expect(
       resourceApiClient.getOrganizations("US_XX"),
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+});
+
+describe("getCityOnlyLocations", () => {
+  test("builds locations from the state's organization list", async () => {
+    mockFetch([
+      {
+        id: 1,
+        name: "Grace House",
+        attributes: {},
+        addresses: [
+          {
+            id: 10,
+            address: "10 Example St, Boise, ID 83702",
+            localities: { city: "Boise" },
+            attributes: {
+              tags: ["Men"],
+              categorizations: [
+                { section: "Housing", subsection: "Transitional House" },
+              ],
+            },
+          },
+        ],
+      },
+    ]);
+
+    const locations = await resourceApiClient.getCityOnlyLocations("US_ID");
+
+    expect(locations).toEqual([
+      {
+        locationId: 10,
+        organizationId: 1,
+        name: "Grace House - Boise",
+        city: "Boise",
+        tags: ["Men"],
+        categories: [
+          { category: "Housing", subcategory: "Transitional House" },
+        ],
+      },
+    ]);
+  });
+
+  test("throws NOT_FOUND for a state not in RESOURCES_CONFIG without calling the API", async () => {
+    const fetch = mockFetch([]);
+
+    await expect(
+      resourceApiClient.getCityOnlyLocations("US_XX"),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe("a state that hides contact details", () => {
+  test("getOrganizations rejects with FORBIDDEN, pointing to getCityOnlyResources", async () => {
+    const fetch = mockFetch([]);
+
+    await expect(
+      resourceApiClient.getOrganizations("US_ID"),
+    ).rejects.toMatchObject({
+      code: "FORBIDDEN",
+      message: expect.stringContaining("getCityOnlyResources"),
+    });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  test("getOrganization rejects with FORBIDDEN without calling the API", async () => {
+    const fetch = mockFetch({});
+
+    await expect(
+      resourceApiClient.getOrganization("US_ID", 1),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    expect(fetch).not.toHaveBeenCalled();
   });
 });
 

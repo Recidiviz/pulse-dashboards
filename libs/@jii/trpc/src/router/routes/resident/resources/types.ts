@@ -15,11 +15,12 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import upperFirst from "lodash-es/upperFirst";
 import { z } from "zod";
 
 import { nullishAsUndefined } from "~datatypes";
 import { camelCaseObject } from "~utils";
+
+import { organizationTransform } from "./helpers";
 
 const rangeSchema = z.object({
   min: z.number(),
@@ -45,18 +46,39 @@ const localitiesSchema = z.object({
   borough: z.array(z.string()).optional(),
 });
 
+const categorizationsSchema = z.array(
+  z.object({
+    section: z.string(),
+    subsection: z.string(),
+  }),
+);
+
+const addressSchema = z.object({
+  id: z.number(),
+  address: z.string(),
+  googlePlaceId: nullishAsUndefined(z.string()),
+  label: nullishAsUndefined(z.string()),
+});
+
+const addressWithLocalitiesAndAttributesSchema = addressSchema.extend({
+  localities: z.object({ city: nullishAsUndefined(z.string()) }).default({}),
+  attributes: z
+    .object({
+      locationNumber: nullishAsUndefined(z.number()),
+      tags: z.array(z.string()).optional(),
+      categorizations: categorizationsSchema.optional(),
+    })
+    .default({}),
+});
+
 const organizationBaseSchema = z.object({
   id: z.number(),
   name: z.string(),
   description: nullishAsUndefined(z.string()),
   attributes: z.object({
-    categorizations: z.array(
-      z.object({
-        section: z.string(),
-        subsection: z.string(),
-      }),
-    ),
-    tags: z.array(z.string()),
+    // Default to empty for states whose tags and categorizations live on each location
+    categorizations: categorizationsSchema.default([]),
+    tags: z.array(z.string()).default([]),
     county: nullishAsUndefined(z.string()),
     categoryAttributes: categoryAttributesSchema,
     factSheetKey: nullishAsUndefined(z.string()),
@@ -66,15 +88,12 @@ const organizationBaseSchema = z.object({
   localities: nullishAsUndefined(localitiesSchema),
 });
 
+const organizationSummarySchema = organizationBaseSchema.extend({
+  addresses: z.array(addressWithLocalitiesAndAttributesSchema).default([]),
+});
+
 const organizationDetailBaseSchema = organizationBaseSchema.extend({
-  addresses: z.array(
-    z.object({
-      id: z.number(),
-      address: z.string(),
-      googlePlaceId: nullishAsUndefined(z.string()),
-      label: nullishAsUndefined(z.string()),
-    }),
-  ),
+  addresses: z.array(addressSchema),
   phoneNumbers: z.array(
     z.object({
       id: z.number(),
@@ -92,43 +111,12 @@ const organizationDetailBaseSchema = organizationBaseSchema.extend({
   ),
 });
 
-function sanitizeString(s: string): string {
-  // U+FFFC (Object Replacement Character) appears in raw API subcategory values
-  return s.replace(/￼/g, "").trim();
-}
-
-function organizationTransform<
-  T extends z.infer<typeof organizationBaseSchema>,
->({
-  id,
-  attributes: { categorizations, tags, factSheetKey, ...otherAttributes },
-  localities,
-  ...rest
-}: T) {
-  return {
-    organizationId: id,
-    ...rest,
-    ...otherAttributes,
-    // The frontend only needs to know a fact sheet exists, not its storage key
-    hasFactSheet: !!factSheetKey,
-    categories: categorizations.map(({ section, subsection }) => ({
-      category: sanitizeString(section),
-      subcategory: sanitizeString(subsection),
-    })),
-    tags: tags.map((tag) => upperFirst(tag)).sort((a, b) => a.localeCompare(b)),
-    // An organization with several locations in one borough lists it once
-    boroughs: [...new Set(localities?.borough)].sort((a, b) =>
-      a.localeCompare(b),
-    ),
-  };
-}
-
 // Each exported schema runs two steps:
 // 1. preprocess: camelCaseObject converts snake_case API fields before validation.
 // 2. transform: semantic renames are applied after validation on the typed output.
 export const organizationApiSchema = z.preprocess(
   (val) => camelCaseObject(z.object({}).passthrough().parse(val)),
-  organizationBaseSchema.transform(organizationTransform),
+  organizationSummarySchema.transform(organizationTransform),
 );
 
 export const organizationDetailApiSchema = z.preprocess(
@@ -136,5 +124,14 @@ export const organizationDetailApiSchema = z.preprocess(
   organizationDetailBaseSchema.transform(organizationTransform),
 );
 
-export type OrganizationSummary = z.infer<typeof organizationApiSchema>;
+export type OrganizationSummaryWithAddresses = z.infer<
+  typeof organizationApiSchema
+>;
+export type OrganizationSummary = Omit<
+  OrganizationSummaryWithAddresses,
+  "addresses"
+>;
 export type OrganizationDetail = z.infer<typeof organizationDetailApiSchema>;
+export type OrganizationBaseInput = z.infer<typeof organizationBaseSchema>;
+
+export type Categorizations = z.infer<typeof categorizationsSchema>;

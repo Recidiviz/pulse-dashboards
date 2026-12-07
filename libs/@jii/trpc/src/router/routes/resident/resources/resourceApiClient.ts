@@ -20,25 +20,21 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
 import { createCachedCall } from "../../../../helpers/createCachedCall";
+import { ResourceApiParams, RESOURCES_CONFIG } from "./config";
+import {
+  contactDetailsHiddenError,
+  omitAddresses,
+  requestFailedError,
+  resourcesNotConfiguredError,
+  toCityOnlyLocations,
+} from "./helpers";
 import {
   organizationApiSchema,
   OrganizationDetail,
   organizationDetailApiSchema,
   OrganizationSummary,
+  OrganizationSummaryWithAddresses,
 } from "./types";
-
-type ResourceApiParams = {
-  origin: string;
-  // The Resource API's two-letter state code, e.g. "NY" for US_NYC
-  apiStateCode: string;
-};
-
-// Maps state codes to Resource API params.
-const RESOURCES_CONFIG: Record<string, ResourceApiParams> = {
-  US_NYC: { origin: "NYC_CONNECTIONS", apiStateCode: "NY" },
-  US_MA: { origin: "CURATED", apiStateCode: "MA" },
-  US_ID: { origin: "CURATED", apiStateCode: "ID" },
-};
 
 function getApiConfig() {
   const baseUrl = process.env["RESOURCE_API_BASE_URL"];
@@ -52,15 +48,6 @@ function getApiConfig() {
   }
 
   return { baseUrl, apiKey };
-}
-
-async function requestFailedError(res: Response) {
-  const responseBody = await res.text();
-  return new TRPCError({
-    code: "INTERNAL_SERVER_ERROR",
-    message: "Resource API request failed",
-    cause: new Error(`${res.status} — ${responseBody.slice(0, 5000)}`),
-  });
 }
 
 async function request(path: string, body: unknown): Promise<unknown> {
@@ -104,7 +91,7 @@ async function fetchFactSheet(organizationId: number): Promise<string> {
 async function fetchOrganizations({
   origin,
   apiStateCode,
-}: ResourceApiParams): Promise<OrganizationSummary[]> {
+}: ResourceApiParams): Promise<OrganizationSummaryWithAddresses[]> {
   const rawResponse = await request("/api/v1/organizations", {
     origin,
     state_code: apiStateCode,
@@ -151,20 +138,24 @@ const cachedFetchersByState = Object.fromEntries(
   ]),
 );
 
-function noResourcesConfigured(stateCode: string) {
-  return new TRPCError({
-    code: "NOT_FOUND",
-    message: `No resources configured for ${stateCode}`,
-  });
-}
-
 export const resourceApiClient = {
   getOrganizations: (stateCode: string): Promise<OrganizationSummary[]> => {
+    const config = RESOURCES_CONFIG[stateCode];
     const fetcher = cachedFetchersByState[stateCode];
     if (!fetcher) {
-      return Promise.reject(noResourcesConfigured(stateCode));
+      return Promise.reject(resourcesNotConfiguredError(stateCode));
     }
-    return fetcher();
+    if (config.hideContactDetails) {
+      return Promise.reject(contactDetailsHiddenError(stateCode));
+    }
+    return fetcher().then(omitAddresses);
+  },
+  getCityOnlyLocations: (stateCode: string) => {
+    const fetcher = cachedFetchersByState[stateCode];
+    if (!fetcher) {
+      return Promise.reject(resourcesNotConfiguredError(stateCode));
+    }
+    return fetcher().then(toCityOnlyLocations);
   },
   getOrganization: (
     stateCode: string,
@@ -172,7 +163,10 @@ export const resourceApiClient = {
   ): Promise<OrganizationDetail> => {
     const config = RESOURCES_CONFIG[stateCode];
     if (!config) {
-      return Promise.reject(noResourcesConfigured(stateCode));
+      return Promise.reject(resourcesNotConfiguredError(stateCode));
+    }
+    if (config.hideContactDetails) {
+      return Promise.reject(contactDetailsHiddenError(stateCode));
     }
     return fetchOrganization(organizationId, config);
   },

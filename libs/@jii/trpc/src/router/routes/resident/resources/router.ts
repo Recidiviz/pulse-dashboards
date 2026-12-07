@@ -27,9 +27,9 @@ import { usMaProcedure } from "../../state/US_MA/usMaProcedure";
 import { resourceApiClient } from "./resourceApiClient";
 
 export const resourcesRouter = router({
-  // The stateCode input keeps each state's list in its own client cache entry.
-  // The header still decides which state's data is returned.
   getResources: firebaseAuthedResidentProcedure
+    // The stateCode input keeps each state's list in its own client cache entry.
+    // The header still decides which state's data is returned.
     .input(z.object({ stateCode: stateCodes }))
     .query(({ ctx, input }) => {
       if (input.stateCode !== ctx.stateCode) {
@@ -39,6 +39,21 @@ export const resourcesRouter = router({
         });
       }
       return resourceApiClient.getOrganizations(ctx.stateCode);
+    }),
+
+  // One record per location (for states that list each location separately).
+  getCityOnlyResources: firebaseAuthedResidentProcedure
+    // The stateCode input keeps each state's list in its own client cache entry.
+    // The header still decides which state's data is returned.
+    .input(z.object({ stateCode: stateCodes }))
+    .query(({ ctx, input }) => {
+      if (input.stateCode !== ctx.stateCode) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "stateCode input does not match the request's state",
+        });
+      }
+      return resourceApiClient.getCityOnlyLocations(ctx.stateCode);
     }),
 
   getResource: firebaseAuthedResidentProcedure

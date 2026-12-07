@@ -24,6 +24,7 @@ import { resourceApiClient } from "./resourceApiClient";
 vi.mock("./resourceApiClient", () => ({
   resourceApiClient: {
     getOrganizations: vi.fn(),
+    getCityOnlyLocations: vi.fn(),
     getOrganization: vi.fn(),
     getFactSheet: vi.fn(),
   },
@@ -55,6 +56,27 @@ describe("getResources", () => {
       caller.resources.getResources({ stateCode: "US_MA" }),
     ).rejects.toThrow("stateCode input does not match");
     expect(resourceApiClient.getOrganizations).not.toHaveBeenCalled();
+  });
+});
+
+describe("getCityOnlyResources", () => {
+  test("passes ctx.stateCode to resourceApiClient", async () => {
+    mockCtx.stateCode = "US_ID";
+
+    await caller.resources.getCityOnlyResources({ stateCode: "US_ID" });
+
+    expect(resourceApiClient.getCityOnlyLocations).toHaveBeenCalledWith(
+      "US_ID",
+    );
+  });
+
+  test("rejects a stateCode input that doesn't match the request's state", async () => {
+    mockCtx.stateCode = "US_ID";
+
+    await expect(
+      caller.resources.getCityOnlyResources({ stateCode: "US_MA" }),
+    ).rejects.toThrow("stateCode input does not match");
+    expect(resourceApiClient.getCityOnlyLocations).not.toHaveBeenCalled();
   });
 });
 
