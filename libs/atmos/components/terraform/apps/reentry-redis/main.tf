@@ -16,6 +16,21 @@ resource "google_redis_instance" "redis" {
   authorized_network = "projects/${var.project_id}/global/networks/${var.network}"
   connect_mode       = "DIRECT_PEERING"
 
+  # Takes Memorystore maintenance in the hour that starts Sunday 09:00 UTC (1 am Pacific
+  # standard time), not at a time Google picks. BASIC instances restart and lose their
+  # queue during maintenance; STANDARD_HA fails over to its replica.
+  maintenance_policy {
+    weekly_maintenance_window {
+      day = "SUNDAY"
+      start_time {
+        hours   = 9
+        minutes = 0
+        seconds = 0
+        nanos   = 0
+      }
+    }
+  }
+
   auth_enabled = true
   # Can only be set at creation; changing it replaces the instance.
   transit_encryption_mode = "SERVER_AUTHENTICATION"
