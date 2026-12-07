@@ -75,6 +75,8 @@ import { UsIdOffenseHistorySection } from "../components/US_ID/UsIdOffenseHistor
 import { UsIdParoleSidebar } from "../components/US_ID/UsIdParoleSidebar";
 import { UsIdPastActionsSection } from "../components/US_ID/UsIdPastActionsSection";
 import { UsIdPersonalHistorySection } from "../components/US_ID/UsIdPersonalHistorySection";
+import { UsIdPublishedReportBanner } from "../components/US_ID/UsIdPublishedReportBanner";
+import { UsIdPublishReportButton } from "../components/US_ID/UsIdPublishReportButton";
 import { UsIdSectionNotInReport } from "../components/US_ID/UsIdSectionNotInReport";
 import { UsIdSignatureCard } from "../components/US_ID/UsIdSignatureCard";
 import { UsIdSummarySection } from "../components/US_ID/UsIdSummarySection";
@@ -211,14 +213,6 @@ const PublishSection = styled.div`
   align-items: center;
 `;
 
-const PublishButton = styled(Button).attrs({ shape: "block" })`
-  && {
-    min-width: ${rem(108)};
-    min-height: ${rem(40)};
-    padding: 0 ${rem(spacing.lg)};
-  }
-`;
-
 const UsIdParoleCaseProfileContents = observer(
   function UsIdParoleCaseProfileContents({
     caseDetail,
@@ -291,8 +285,7 @@ const UsIdParoleCaseProfileContents = observer(
       ) : undefined;
 
     // The review page marks each missing required field, and Publish Report
-    // stays disabled until the PHI fills them in and signs. Publish has no
-    // action yet; OBT-56734 connects it.
+    // stays disabled until the PHI fills them in and signs.
     const missingFields = effectiveInReview
       ? presenter.missingRequiredFields
       : [];
@@ -574,9 +567,10 @@ const UsIdParoleCaseProfileContents = observer(
                       Commissioners
                     </ParoleSubsectionCaption>
                   </div>
-                  <PublishButton disabled={missingFields.length > 0}>
-                    Publish Report
-                  </PublishButton>
+                  <UsIdPublishReportButton
+                    disabled={!presenter.canPublish}
+                    onPublish={() => presenter.publish()}
+                  />
                 </PublishSection>
               </SharedColumnHeaderContent>
             </SharedColumnStickyHeader>
@@ -622,12 +616,19 @@ const UsIdParoleCaseProfileContents = observer(
           </CaseProfileSidebar>
         }
         beforeReport={
-          presenter.reportFailedToLoad && (
-            <ReportLoadFailedBanner>
-              We couldn’t load the PHI report, so this page shows the current
-              Atlas data and editing is off. Reload the page to try again.
-            </ReportLoadFailedBanner>
-          )
+          // A report that fails to load leaves the profile with no mode, so
+          // the two banners never show together.
+          <>
+            {presenter.reportFailedToLoad && (
+              <ReportLoadFailedBanner>
+                We couldn’t load the PHI report, so this page shows the current
+                Atlas data and editing is off. Reload the page to try again.
+              </ReportLoadFailedBanner>
+            )}
+            {mode === "READ" && (
+              <UsIdPublishedReportBanner publishedAt={presenter.publishedAt} />
+            )}
+          </>
         }
       >
         {effectiveInReview ? reviewModeLayout : regularLayout}

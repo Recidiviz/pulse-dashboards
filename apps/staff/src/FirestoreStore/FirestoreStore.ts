@@ -58,6 +58,7 @@ import {
   LocationRecord,
   locationRecordSchema,
   OpportunityType,
+  PAROLE_BOARD_REPORT_SNAPSHOT_MANIFEST_ID,
   ParoleBoardClientProfileRecord,
   paroleBoardClientProfileRecordSchema,
   ParoleBoardReport,
@@ -74,6 +75,7 @@ import {
 } from "~firestore-config";
 
 import { fetchFirebaseToken } from "../api/fetchFirebaseToken";
+import type { ParoleBoardReportSnapshots } from "../ParoleStore/report/reportSnapshots";
 import type RootStore from "../RootStore";
 import { UserAppMetadata } from "../RootStore/types";
 import {
@@ -638,6 +640,24 @@ export default class FirestoreStore {
     return this.doc({ key: "paroleBoardReports" }, recordId);
   }
 
+  /**
+   * One of a submitted report's snapshot documents: its manifest, or a
+   * section's snapshot keyed by the section's key.
+   */
+  private paroleBoardReportSnapshotDoc(
+    { recordId, reportId }: ParoleBoardReportRef,
+    snapshotId: string,
+  ) {
+    return this.doc(
+      { key: "paroleBoardReports" },
+      recordId,
+      FIRESTORE_GENERAL_COLLECTION_MAP.paroleBoardResidentReports,
+      reportId,
+      FIRESTORE_GENERAL_COLLECTION_MAP.paroleBoardReportSnapshots,
+      snapshotId,
+    );
+  }
+
   private paroleBoardReportDoc({ recordId, reportId }: ParoleBoardReportRef) {
     return this.doc(
       { key: "paroleBoardReports" },
@@ -1090,6 +1110,74 @@ export default class FirestoreStore {
       this.paroleBoardReportsDoc(report.recordId),
       new FieldPath("latestReport", "hearingDate"),
       hearingDate,
+    );
+    await batch.commit();
+  }
+
+  /**
+   * Publishes a PHI report in progress to commissioners, in one batch that
+   * does the following:
+   *
+   * - Writes each section's snapshot and the manifest under the report.
+   * - Submits the report for the hearing, recording who submitted it and
+   *   when.
+   * - Clears the resident's activeReportId and points latestReport at the
+   *   submitted report.
+   *
+   * The Firestore rules refuse a submitted report without its manifest, and
+   * any later change to a submitted report or its snapshots.
+   *
+   * @param report - The report in progress.
+   * @param hearing - The docket hearing the report is published for.
+   * @param snapshots - The manifest and section snapshots, from
+   *   reportSnapshots.
+   */
+  async publishParoleBoardReport(
+    report: ParoleBoardReportRef,
+    hearing: ParoleBoardReport["hearing"],
+    snapshots: ParoleBoardReportSnapshots,
+  ): Promise<void> {
+    const { atlasHearingId, hearingDate, hearingType } =
+      paroleBoardReportSchema.shape.hearing.parse(hearing);
+    if (this.skipParoleBoardReportWrite()) return;
+
+    const editor = this.paroleBoardReportEditor;
+    const batch = writeBatch(this.db);
+    Object.entries(snapshots.sections).forEach(([sectionKey, section]) => {
+      batch.set(this.paroleBoardReportSnapshotDoc(report, sectionKey), section);
+    });
+    batch.set(
+      this.paroleBoardReportSnapshotDoc(
+        report,
+        PAROLE_BOARD_REPORT_SNAPSHOT_MANIFEST_ID,
+      ),
+      snapshots.manifest,
+    );
+    batch.update(
+      this.paroleBoardReportDoc(report),
+      new FieldPath("status"),
+      "SUBMITTED",
+      new FieldPath("submittedBy"),
+      editor,
+      new FieldPath("submittedAt"),
+      serverTimestamp(),
+      new FieldPath("hearing"),
+      {
+        hearingDate,
+        ...(atlasHearingId !== undefined && { atlasHearingId }),
+        ...(hearingType !== undefined && { hearingType }),
+      },
+      new FieldPath("updatedBy"),
+      editor,
+      new FieldPath("updatedAt"),
+      serverTimestamp(),
+    );
+    batch.update(
+      this.paroleBoardReportsDoc(report.recordId),
+      new FieldPath("activeReportId"),
+      null,
+      new FieldPath("latestReport"),
+      { reportId: report.reportId, status: "SUBMITTED", hearingDate },
     );
     await batch.commit();
   }

@@ -15,6 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import { captureException } from "@sentry/react";
 import { makeAutoObservable, onBecomeUnobserved, runInAction } from "mobx";
 
 import {
@@ -54,7 +55,10 @@ import {
   ResolvedReportSections,
   resolveReportSections,
 } from "../report/reportSections";
-import { sectionsFromSnapshots } from "../report/reportSnapshots";
+import {
+  reportSnapshots,
+  sectionsFromSnapshots,
+} from "../report/reportSnapshots";
 import {
   MissingRequiredField,
   missingRequiredFields,
@@ -161,6 +165,7 @@ export class ParoleBoardReportPresenter implements Hydratable {
       | "reportsForResidentSubscription"
       | "reportSubscriptionsById"
       | "snapshotSubscriptionsById"
+      | "reportSubscription"
     >(this, {
       firestoreStore: false,
       userStore: false,
@@ -169,6 +174,7 @@ export class ParoleBoardReportPresenter implements Hydratable {
       reportsForResidentSubscription: false,
       reportSubscriptionsById: false,
       snapshotSubscriptionsById: false,
+      reportSubscription: false,
     });
 
     // Hydrating starts the listeners directly, so they stop when the page
@@ -185,7 +191,8 @@ export class ParoleBoardReportPresenter implements Hydratable {
    * Loads the resident's parent report document, then the active report if
    * there is one, then the snapshots of the submitted report the profile
    * shows, if any. It never reads report data inside a MobX reaction, so the
-   * listeners don't stop while they load.
+   * listeners don't stop while they load. Once loaded, it moves a report in
+   * progress to the docket's current hearing if the docket has moved it.
    */
   async hydrate(): Promise<void> {
     if (!this.readsReports || !this.reportsForResidentSubscription) return;
@@ -202,9 +209,25 @@ export class ParoleBoardReportPresenter implements Hydratable {
         const error = this.submittedReportSnapshots?.error;
         if (error) throw error;
       }
+      // A submitted report's own document has the date the banner shows. If
+      // the document fails to load, the failure goes to Sentry and the report
+      // still shows, without the date.
+      const { submittedReportId } = this;
+      if (submittedReportId && submittedReportId !== this.activeReportId) {
+        const submittedReport = this.reportSubscription(submittedReportId);
+        if (submittedReport) {
+          await loadSubscription(submittedReport).catch((error) =>
+            captureException(error),
+          );
+        }
+      }
       runInAction(() => {
         this.loadState = { status: "hydrated" };
       });
+      // Publishing writes the docket's current hearing too, so a failed sync
+      // goes to Sentry without failing the page, and only leaves the report
+      // in progress on the old date until then.
+      this.syncReportHearing().catch((error) => captureException(error));
     } catch (e) {
       runInAction(() => {
         this.loadState = { status: "failed", error: castToError(e) };
@@ -249,9 +272,7 @@ export class ParoleBoardReportPresenter implements Hydratable {
    *   the snapshots load.
    */
   get sections(): Partial<ResolvedReportSections> | undefined {
-    if (this.mode === "EDIT") {
-      return resolveReportSections(this.reportAtlas, this.report?.sections);
-    }
+    if (this.mode === "EDIT") return this.liveSections;
     if (this.mode === "READ") return this.submittedReportSnapshots?.sections;
     return undefined;
   }
@@ -264,10 +285,86 @@ export class ParoleBoardReportPresenter implements Hydratable {
   get missingRequiredFields(): MissingRequiredField[] {
     if (this.mode !== "EDIT") return [];
     return missingRequiredFields(
-      resolveReportSections(this.reportAtlas, this.report?.sections),
+      this.liveSections,
       this.report?.signature,
       this.reportAtlas.hasTaggableCaseNotes,
     );
+  }
+
+  /**
+   * Whether the PHI can publish the report: it's in progress, their first
+   * edit has created it, and it's signed with every required field filled
+   * in.
+   */
+  get canPublish(): boolean {
+    return (
+      this.mode === "EDIT" &&
+      this.report !== undefined &&
+      this.missingRequiredFields.length === 0
+    );
+  }
+
+  /**
+   * Publishes the report in progress to commissioners, with a snapshot of
+   * every section as the profile shows it, for the docket's current hearing.
+   * The profile then shows the report read-only, from those snapshots, and
+   * the report can't be edited again.
+   *
+   * @throws If there is no report in progress, or it isn't signed and
+   *   complete.
+   */
+  async publish(): Promise<void> {
+    const { recordId } = this.caseDetail;
+    const reportId = this.activeReportId;
+    const { report } = this;
+    if (!this.canPublish || !recordId || !reportId || !report) {
+      throw new Error("Trying to publish a PHI report that isn't ready");
+    }
+    await this.firestoreStore.publishParoleBoardReport(
+      { recordId, reportId },
+      // A resident whose docket hearing has gone keeps the report's own.
+      this.hearing ?? report.hearing,
+      reportSnapshots(this.liveSections),
+    );
+  }
+
+  /**
+   * Moves the report in progress to the docket's current hearing when the
+   * docket has moved it, such as when a scheduled date replaces a hearing
+   * due date, along with the parent document's latestReport. Otherwise both
+   * keep the date the report was created with until it's published. It writes
+   * only when the two differ, so opening a profile doesn't write on every
+   * visit.
+   */
+  private async syncReportHearing(): Promise<void> {
+    const { recordId } = this.caseDetail;
+    const reportId = this.activeReportId;
+    const { report, hearing } = this;
+    if (!recordId || !reportId || !report || !hearing) return;
+    if (
+      report.hearing.hearingDate === hearing.hearingDate &&
+      report.hearing.hearingType === hearing.hearingType
+    ) {
+      return;
+    }
+    await this.firestoreStore.updateParoleBoardReportHearing(
+      { recordId, reportId },
+      hearing,
+    );
+  }
+
+  /**
+   * When the PHI published the report the profile shows read-only, or
+   * undefined in other modes and until the report's document loads.
+   */
+  get publishedAt(): Date | undefined {
+    const reportId = this.mode === "READ" ? this.submittedReportId : undefined;
+    const submittedAt = reportId
+      ? this.reportSubscription(reportId)?.data?.submittedAt
+      : undefined;
+    if (!submittedAt) return undefined;
+    // Firestore sends a Timestamp, and tests and offline fixtures a Date.
+    return submittedAt instanceof Date ? submittedAt : submittedAt.toDate();
   }
 
   /**
@@ -508,9 +605,21 @@ export class ParoleBoardReportPresenter implements Hydratable {
   private get activeReportSubscription():
     | CollectionDocumentSubscription<ParoleBoardReport>
     | undefined {
-    const { recordId } = this.caseDetail;
     const reportId = this.activeReportId;
-    if (!recordId || !reportId) return undefined;
+    return reportId ? this.reportSubscription(reportId) : undefined;
+  }
+
+  /**
+   * Returns the subscription to one of the resident's reports, building it
+   * the first time and reusing it after that.
+   *
+   * @param reportId - The report's id.
+   */
+  private reportSubscription(
+    reportId: string,
+  ): CollectionDocumentSubscription<ParoleBoardReport> | undefined {
+    const { recordId } = this.caseDetail;
+    if (!recordId) return undefined;
 
     let subscription = this.reportSubscriptionsById.get(reportId);
     if (!subscription) {
@@ -518,9 +627,18 @@ export class ParoleBoardReportPresenter implements Hydratable {
         recordId,
         reportId,
       });
-      this.reportSubscriptionsById.set(reportId, subscription);
+      if (subscription)
+        this.reportSubscriptionsById.set(reportId, subscription);
     }
     return subscription;
+  }
+
+  /**
+   * Every section resolved from the Atlas data and the report in progress,
+   * as edit mode shows them and as publishing snapshots them.
+   */
+  private get liveSections(): ResolvedReportSections {
+    return resolveReportSections(this.reportAtlas, this.report?.sections);
   }
 
   /**

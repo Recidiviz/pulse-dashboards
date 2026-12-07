@@ -543,6 +543,128 @@ describe("FirestoreStore PHI report methods", () => {
     });
   });
 
+  describe("publishParoleBoardReport", () => {
+    const SUMMARY_SNAPSHOT = {
+      fields: {
+        summary: {
+          value: "Cooperative throughout the interview.",
+          source: "PHI" as const,
+          atlasValue: null,
+          editedBy: PHI_EMAIL,
+          editedAt: new Date("2026-11-20T15:00:00Z"),
+        },
+        fourthAmendmentWaiver: {
+          value: null,
+          source: "ATLAS" as const,
+          atlasValue: null,
+          editedBy: null,
+          editedAt: null,
+        },
+      },
+      rows: [],
+    };
+    // Only the Summary, to keep the expected writes short. Publishing writes
+    // whatever sections it's given.
+    const SNAPSHOTS = {
+      manifest: { schemaVersion: 1, sectionKeys: ["summary"] },
+      sections: { summary: SUMMARY_SNAPSHOT },
+    } as unknown as Parameters<FirestoreStore["publishParoleBoardReport"]>[2];
+
+    let batch: {
+      set: ReturnType<typeof vi.fn>;
+      update: ReturnType<typeof vi.fn>;
+      commit: ReturnType<typeof vi.fn>;
+    };
+
+    beforeEach(() => {
+      batch = { set: vi.fn(), update: vi.fn(), commit: vi.fn() };
+      vi.mocked(writeBatch).mockReturnValue(
+        batch as unknown as ReturnType<typeof writeBatch>,
+      );
+    });
+
+    test("writes the snapshots, submits the report, and points the parent at it, in one batch", async () => {
+      await store.publishParoleBoardReport(REPORT, HEARING, SNAPSHOTS);
+
+      expect(batch.set.mock.calls).toEqual([
+        [
+          { id: "summary", path: `${REPORT_PATH}/snapshot/summary` },
+          SUMMARY_SNAPSHOT,
+        ],
+        [
+          { id: "manifest", path: `${REPORT_PATH}/snapshot/manifest` },
+          { schemaVersion: 1, sectionKeys: ["summary"] },
+        ],
+      ]);
+      expect(batch.update.mock.calls).toEqual([
+        [
+          { id: "report1", path: REPORT_PATH },
+          { segments: ["status"] },
+          "SUBMITTED",
+          { segments: ["submittedBy"] },
+          PHI_EMAIL,
+          { segments: ["submittedAt"] },
+          "server-timestamp",
+          { segments: ["hearing"] },
+          HEARING,
+          { segments: ["updatedBy"] },
+          PHI_EMAIL,
+          { segments: ["updatedAt"] },
+          "server-timestamp",
+        ],
+        [
+          { id: RECORD_ID, path: `paroleBoardReports/${RECORD_ID}` },
+          { segments: ["activeReportId"] },
+          null,
+          { segments: ["latestReport"] },
+          {
+            reportId: "report1",
+            status: "SUBMITTED",
+            hearingDate: "2026-12-01",
+          },
+        ],
+      ]);
+      expect(batch.commit).toHaveBeenCalledTimes(1);
+    });
+
+    test("leaves out a hearing type the docket doesn't have", async () => {
+      await store.publishParoleBoardReport(
+        REPORT,
+        { hearingDate: "2026-12-01" },
+        SNAPSHOTS,
+      );
+
+      const [, , , , , , , , hearing] = batch.update.mock.calls[0];
+      expect(hearing).toEqual({ hearingDate: "2026-12-01" });
+    });
+
+    test("rejects a malformed hearing date before writing anything", async () => {
+      await expect(
+        store.publishParoleBoardReport(
+          REPORT,
+          { hearingDate: "12/01/2026" },
+          SNAPSHOTS,
+        ),
+      ).rejects.toThrow();
+
+      expect(writeBatch).not.toHaveBeenCalled();
+    });
+
+    test("skips the write for a Recidiviz user in production", async () => {
+      vi.stubEnv("VITE_DEPLOY_ENV", "production");
+      store = new FirestoreStore({
+        rootStore: {
+          ...rootStore,
+          userStore: { isRecidivizUser: true },
+        } as unknown as RootStore,
+      });
+
+      await store.publishParoleBoardReport(REPORT, HEARING, SNAPSHOTS);
+
+      expect(writeBatch).not.toHaveBeenCalled();
+    });
+  });
+
   describe("subscriptions", () => {
     const transform = (subscription: unknown) =>
       (subscription as { transformRecord: (record: unknown) => unknown })

@@ -293,9 +293,10 @@ service cloud.firestore {
   // A report starts in progress, and a client can only edit it or submit it.
   // Submitting must create the report's snapshot/manifest doc in the same
   // batch, so a submitted report always has a snapshot, and the report must
-  // be signed. No client sets ARCHIVED. createdBy and createdAt are set on
-  // creation and never change. Any write that changes the signature must sign
-  // it as the requester, so a PHI can't sign in someone else's name.
+  // be signed, with submittedBy and submittedAt stamped by the submitter. No
+  // client sets ARCHIVED. createdBy and createdAt are set on creation and
+  // never change. Any write that changes the signature must sign it as the
+  // requester, so a PHI can't sign in someone else's name.
   function allowParoleBoardReportCreate(collection, recordId) {
     let signature = request.resource.data.get("signature", null);
     return allowParoleBoardReportsWrite(collection, recordId) &&
@@ -304,6 +305,13 @@ service cloud.firestore {
       request.resource.data.get("createdBy", null) == request.auth.uid &&
       request.resource.data.get("createdAt", null) == request.time &&
       (signature == null || isSignatureStampedByRequester(signature));
+  }
+
+  // Submitting stamps submittedBy with the submitter's uid and submittedAt
+  // with the request time, which the rules check like updatedBy and updatedAt.
+  function isSubmissionStampedByRequester() {
+    return request.resource.data.get("submittedBy", null) == request.auth.uid &&
+      request.resource.data.get("submittedAt", null) == request.time;
   }
 
   function allowParoleBoardReportUpdate(collection, recordId, manifestPath) {
@@ -316,7 +324,10 @@ service cloud.firestore {
       isParoleBoardReportStampedByRequester() &&
       !changedKeys.hasAny(["createdBy", "createdAt"]) &&
       (!changedKeys.hasAny(["signature"]) || isSignatureStampedByRequester(signature)) &&
-      (newStatus == "IN_PROGRESS" || (newStatus == "SUBMITTED" && existsAfter(manifestPath) && signature != null));
+      (
+        (newStatus == "IN_PROGRESS" && !changedKeys.hasAny(["submittedBy", "submittedAt"])) ||
+        (newStatus == "SUBMITTED" && existsAfter(manifestPath) && signature != null && isSubmissionStampedByRequester())
+      );
   }
 
   // A snapshot is written only in the batch that submits its report, so the

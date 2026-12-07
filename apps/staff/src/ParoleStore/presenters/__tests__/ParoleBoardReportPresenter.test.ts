@@ -15,6 +15,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import { captureException } from "@sentry/react";
+import { Timestamp } from "firebase/firestore";
 import { autorun, runInAction } from "mobx";
 
 import {
@@ -30,6 +32,7 @@ import type FirestoreStore from "../../../FirestoreStore";
 import type { ParoleBoardReportRef } from "../../../FirestoreStore";
 import type UserStore from "../../../RootStore/UserStore";
 import { FirestoreSubscription } from "../../../WorkflowsStore/subscriptions/FirestoreSubscription";
+import { completeReport } from "../../report/__fixtures__/completeReport";
 import {
   ReportAtlasData,
   resolveReportSections,
@@ -39,6 +42,8 @@ import {
   ParoleBoardReportPresenter,
   reportRowFor,
 } from "../ParoleBoardReportPresenter";
+
+vi.mock("@sentry/react", () => ({ captureException: vi.fn() }));
 
 const RECORD_ID = "us_id_000001";
 const HEARING_DATE = "2026-11-11";
@@ -94,7 +99,8 @@ function makeReport(status: ParoleBoardReport["status"]): ParoleBoardReport {
   return {
     stateCode: "US_ID",
     pseudonymizedId: CASE.pseudonymizedId,
-    hearing: { hearingDate: HEARING_DATE },
+    // The docket's hearing, so the report has nothing to sync.
+    hearing: { hearingDate: HEARING_DATE, hearingType: "Parole Grant Hearing" },
     status,
     createdBy: "phi@example.com",
     createdAt: editedAt,
@@ -111,6 +117,8 @@ let firestoreStore: {
   buildParoleBoardReportsForResidentSubscription: ReturnType<typeof vi.fn>;
   buildParoleBoardReportSubscription: ReturnType<typeof vi.fn>;
   buildParoleBoardReportSnapshotsSubscription: ReturnType<typeof vi.fn>;
+  publishParoleBoardReport: ReturnType<typeof vi.fn>;
+  updateParoleBoardReportHearing: ReturnType<typeof vi.fn>;
   getOrCreateActiveParoleBoardReport: ReturnType<typeof vi.fn>;
   deleteParoleBoardReportRow: ReturnType<typeof vi.fn>;
   restoreParoleBoardReportRow: ReturnType<typeof vi.fn>;
@@ -229,6 +237,8 @@ beforeEach(() => {
       ({ reportId }: ParoleBoardReportRef) =>
         snapshotsById[reportId] ?? new FakeSubscription(snapshotDocuments({})),
     ),
+    publishParoleBoardReport: vi.fn().mockResolvedValue(undefined),
+    updateParoleBoardReportHearing: vi.fn().mockResolvedValue(undefined),
     getOrCreateActiveParoleBoardReport: vi.fn().mockResolvedValue("new_report"),
     deleteParoleBoardReportRow: vi.fn().mockResolvedValue(undefined),
     restoreParoleBoardReportRow: vi.fn().mockResolvedValue(undefined),
@@ -598,6 +608,59 @@ describe("sections of a submitted report", () => {
     );
   });
 
+  test("says when the PHI published the report, from its document", async () => {
+    givenReportsForResident(SUBMITTED_FOR_HEARING);
+    givenReport("report_1", {
+      ...makeReport("SUBMITTED"),
+      submittedAt: Timestamp.fromDate(new Date(2026, 11, 4)),
+    });
+    givenSnapshots("report_1", snapshotDocuments(SUBMITTED_SECTIONS));
+    const presenter = makePresenter();
+
+    await presenter.hydrate();
+
+    expect(presenter.mode).toBe("READ");
+    expect(presenter.publishedAt).toEqual(new Date(2026, 11, 4));
+  });
+
+  test("still shows a submitted report whose document fails to load, with no published date", async () => {
+    givenReportsForResident(SUBMITTED_FOR_HEARING);
+    const error = new Error("permission denied");
+    reportsById.report_1 = new FakeSubscription<ParoleBoardReport>(
+      undefined,
+      error,
+    );
+    givenSnapshots("report_1", snapshotDocuments(SUBMITTED_SECTIONS));
+    const presenter = makePresenter();
+
+    await presenter.hydrate();
+
+    expect(presenter.reportFailedToLoad).toBe(false);
+    expect(presenter.sections?.summary?.fields.summary.value).toBe(
+      SUMMARY_TEXT,
+    );
+    expect(presenter.publishedAt).toBeUndefined();
+    expect(vi.mocked(captureException)).toHaveBeenCalledWith(error);
+  });
+
+  test("has no published date for a report in progress", async () => {
+    givenReportsForResident({
+      stateCode: "US_ID",
+      activeReportId: "report_1",
+      latestReport: null,
+    });
+    givenReport("report_1", {
+      ...makeReport("IN_PROGRESS"),
+      submittedAt: new Date(2026, 11, 4),
+    });
+    const presenter = makePresenter();
+
+    await presenter.hydrate();
+
+    expect(presenter.mode).toBe("EDIT");
+    expect(presenter.publishedAt).toBeUndefined();
+  });
+
   test("leaves out a section the report has no snapshot of", async () => {
     givenReportsForResident(SUBMITTED_FOR_HEARING);
     givenSnapshots("report_1", {
@@ -669,6 +732,197 @@ describe("sections of a submitted report", () => {
     );
     expect(presenter.mode).toBe("READ");
     stopWatching();
+  });
+});
+
+describe("publish", () => {
+  const IN_PROGRESS_FOR_HEARING: ParoleBoardReportsForResident = {
+    stateCode: "US_ID",
+    activeReportId: "report_1",
+    latestReport: {
+      reportId: "report_1",
+      status: "IN_PROGRESS",
+      hearingDate: HEARING_DATE,
+    },
+  };
+
+  // A signed report with every required field filled in, for the docket's
+  // hearing, so it has nothing to sync.
+  const COMPLETE_REPORT = completeReport(CASE, {
+    hearing: { hearingDate: HEARING_DATE, hearingType: "Parole Grant Hearing" },
+  });
+
+  test("publishes the report in progress, with a snapshot of every section, for the docket hearing", async () => {
+    givenReportsForResident(IN_PROGRESS_FOR_HEARING);
+    givenReport("report_1", COMPLETE_REPORT);
+    const presenter = makePresenter();
+    await presenter.hydrate();
+
+    expect(presenter.missingRequiredFields).toEqual([]);
+    expect(presenter.canPublish).toBe(true);
+    await presenter.publish();
+
+    expect(firestoreStore.publishParoleBoardReport).toHaveBeenCalledWith(
+      { recordId: RECORD_ID, reportId: "report_1" },
+      { hearingDate: HEARING_DATE, hearingType: "Parole Grant Hearing" },
+      reportSnapshots(
+        resolveReportSections(REPORT_ATLAS, COMPLETE_REPORT.sections),
+      ),
+    );
+    const [, , snapshots] =
+      firestoreStore.publishParoleBoardReport.mock.calls[0];
+    expect(snapshots.sections.summary.fields.summary.value).toBe(
+      "Recommends parole.",
+    );
+  });
+
+  test("can't publish a report that's unsigned or missing a required field", async () => {
+    givenReportsForResident(IN_PROGRESS_FOR_HEARING);
+    givenReport("report_1", { ...COMPLETE_REPORT, signature: undefined });
+    const presenter = makePresenter();
+    await presenter.hydrate();
+
+    expect(presenter.missingRequiredFields).toEqual([
+      { section: "signature", field: "name" },
+      { section: "signature", field: "title" },
+    ]);
+    expect(presenter.canPublish).toBe(false);
+    await expect(presenter.publish()).rejects.toThrow(
+      "Trying to publish a PHI report that isn't ready",
+    );
+    expect(firestoreStore.publishParoleBoardReport).not.toHaveBeenCalled();
+  });
+
+  test("keeps the report's own hearing when the docket shows none", async () => {
+    givenReportsForResident(IN_PROGRESS_FOR_HEARING);
+    givenReport("report_1", COMPLETE_REPORT);
+    const presenter = makePresenter({ ...CASE, hearingDate: undefined });
+    await presenter.hydrate();
+
+    await presenter.publish();
+
+    expect(firestoreStore.publishParoleBoardReport).toHaveBeenCalledWith(
+      { recordId: RECORD_ID, reportId: "report_1" },
+      { hearingDate: HEARING_DATE, hearingType: "Parole Grant Hearing" },
+      expect.anything(),
+    );
+  });
+
+  test("can't publish before the PHI's first edit creates the report", async () => {
+    const presenter = makePresenter();
+    await presenter.hydrate();
+
+    expect(presenter.mode).toBe("EDIT");
+    expect(presenter.canPublish).toBe(false);
+    await expect(presenter.publish()).rejects.toThrow(
+      "Trying to publish a PHI report that isn't ready",
+    );
+    expect(firestoreStore.publishParoleBoardReport).not.toHaveBeenCalled();
+  });
+
+  test("can't publish a report that's already submitted", async () => {
+    givenReportsForResident({
+      stateCode: "US_ID",
+      activeReportId: null,
+      latestReport: {
+        reportId: "report_1",
+        status: "SUBMITTED",
+        hearingDate: HEARING_DATE,
+      },
+    });
+    const presenter = makePresenter();
+    await presenter.hydrate();
+
+    expect(presenter.canPublish).toBe(false);
+    expect(presenter.missingRequiredFields).toEqual([]);
+    await expect(presenter.publish()).rejects.toThrow();
+    expect(firestoreStore.publishParoleBoardReport).not.toHaveBeenCalled();
+  });
+});
+
+describe("hearing sync", () => {
+  const IN_PROGRESS: ParoleBoardReportsForResident = {
+    stateCode: "US_ID",
+    activeReportId: "report_1",
+    latestReport: {
+      reportId: "report_1",
+      status: "IN_PROGRESS",
+      hearingDate: "2026-10-01",
+    },
+  };
+
+  // A report created for a hearing due date that the docket has since
+  // replaced with a scheduled date.
+  const OLD_HEARING_REPORT: ParoleBoardReport = {
+    ...makeReport("IN_PROGRESS"),
+    hearing: { hearingDate: "2026-10-01" },
+  };
+
+  test("moves the report in progress to the docket's hearing when the docket has moved it", async () => {
+    givenReportsForResident(IN_PROGRESS);
+    givenReport("report_1", OLD_HEARING_REPORT);
+    const presenter = makePresenter();
+
+    await presenter.hydrate();
+
+    expect(firestoreStore.updateParoleBoardReportHearing).toHaveBeenCalledWith(
+      { recordId: RECORD_ID, reportId: "report_1" },
+      { hearingDate: HEARING_DATE, hearingType: "Parole Grant Hearing" },
+    );
+  });
+
+  test("writes nothing when the report's hearing matches the docket's", async () => {
+    givenReportsForResident(IN_PROGRESS);
+    givenReport("report_1", makeReport("IN_PROGRESS"));
+    const presenter = makePresenter();
+
+    await presenter.hydrate();
+
+    expect(
+      firestoreStore.updateParoleBoardReportHearing,
+    ).not.toHaveBeenCalled();
+  });
+
+  test("writes nothing for a report that's already submitted", async () => {
+    givenReportsForResident({ ...IN_PROGRESS, latestReport: null });
+    givenReport("report_1", { ...OLD_HEARING_REPORT, status: "SUBMITTED" });
+    const presenter = makePresenter();
+
+    await presenter.hydrate();
+
+    expect(presenter.mode).toBe("READ");
+    expect(
+      firestoreStore.updateParoleBoardReportHearing,
+    ).not.toHaveBeenCalled();
+  });
+
+  test("writes nothing when the docket shows no hearing", async () => {
+    givenReportsForResident(IN_PROGRESS);
+    givenReport("report_1", OLD_HEARING_REPORT);
+    const presenter = makePresenter({ ...CASE, hearingDate: undefined });
+
+    await presenter.hydrate();
+
+    expect(presenter.mode).toBe("EDIT");
+    expect(
+      firestoreStore.updateParoleBoardReportHearing,
+    ).not.toHaveBeenCalled();
+  });
+
+  test("still loads the profile when moving the hearing fails, and reports the failure", async () => {
+    givenReportsForResident(IN_PROGRESS);
+    givenReport("report_1", OLD_HEARING_REPORT);
+    const error = new Error("permission denied");
+    firestoreStore.updateParoleBoardReportHearing.mockRejectedValue(error);
+    const presenter = makePresenter();
+
+    await presenter.hydrate();
+
+    expect(presenter.hydrationState).toEqual({ status: "hydrated" });
+    expect(presenter.mode).toBe("EDIT");
+    await vi.waitFor(() =>
+      expect(vi.mocked(captureException)).toHaveBeenCalledWith(error),
+    );
   });
 });
 

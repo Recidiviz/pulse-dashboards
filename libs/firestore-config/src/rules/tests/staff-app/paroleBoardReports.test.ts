@@ -110,6 +110,12 @@ const FIELD_EDIT = {
   ...STAMP,
 };
 
+// Who submitted a report and when, as the app stamps them on submission.
+const SUBMISSION_STAMP = {
+  submittedBy: PHI_UID,
+  submittedAt: serverTimestamp(),
+};
+
 // The write the review page's Sign makes, signed as the PHI test users.
 const SIGN = {
   "signature.name": "John Doe",
@@ -147,6 +153,7 @@ function submissionBatch(
   const snapshotsPath = [ID_RECORD, "reports", reportId, "snapshot"] as const;
   batch.update(reportDoc(db, ID_RECORD, reportId, collectionName), {
     status: "SUBMITTED",
+    ...SUBMISSION_STAMP,
     ...STAMP,
   });
   batch.set(doc(db, collectionName, ...snapshotsPath, "summary"), {
@@ -435,10 +442,79 @@ describe("paroleBoardReports reports", () => {
   });
 
   // eslint-disable-next-line vitest/expect-expect
+  test.each([
+    ["as another user", { submittedBy: OTHER_PHI_UID }],
+    ["with a backdated submittedAt", { submittedAt: SEEDED_AT }],
+    ["without stamping who submitted it", { submittedBy: null }],
+  ])("PHI cannot submit a report %s", async (_label, submission) => {
+    const db = getIDPhi(testEnv).firestore();
+    await assertSucceeds(signReport(db, IN_PROGRESS));
+    const batch = submissionBatch(db, IN_PROGRESS);
+    batch.update(reportDoc(db, ID_RECORD, IN_PROGRESS), submission);
+    await assertFails(batch.commit());
+  });
+
+  // eslint-disable-next-line vitest/expect-expect
+  test("PHI cannot stamp a report in progress as submitted", async () => {
+    await assertFails(
+      updateDoc(
+        reportDoc(getIDPhi(testEnv).firestore(), ID_RECORD, IN_PROGRESS),
+        { ...SUBMISSION_STAMP, ...STAMP },
+      ),
+    );
+  });
+
+  // eslint-disable-next-line vitest/expect-expect
   test("PHI cannot submit a report no one has signed", async () => {
     await assertFails(
       submissionBatch(getIDPhi(testEnv).firestore(), IN_PROGRESS).commit(),
     );
+  });
+
+  // eslint-disable-next-line vitest/expect-expect
+  test("PHI can publish a report with the batch the app commits, which also points the parent doc at the submitted report", async () => {
+    const db = getIDPhi(testEnv).firestore();
+    await assertSucceeds(signReport(db, IN_PROGRESS));
+    const snapshotsPath = [
+      ID_RECORD,
+      "reports",
+      IN_PROGRESS,
+      "snapshot",
+    ] as const;
+    const batch = writeBatch(db);
+    batch.set(doc(db, REPORTS, ...snapshotsPath, "summary"), {
+      fields: {
+        summary: {
+          value: "Cooperative throughout the interview.",
+          source: "PHI",
+          atlasValue: null,
+          editedBy: PHI_UID,
+          editedAt: SEEDED_AT,
+        },
+      },
+      rows: [],
+    });
+    batch.set(doc(db, REPORTS, ...snapshotsPath, "manifest"), {
+      schemaVersion: 1,
+      sectionKeys: ["summary"],
+    });
+    batch.update(reportDoc(db, ID_RECORD, IN_PROGRESS), {
+      status: "SUBMITTED",
+      submittedBy: PHI_UID,
+      submittedAt: serverTimestamp(),
+      hearing: { hearingDate: "2026-12-01", hearingType: "Regular Hearing" },
+      ...STAMP,
+    });
+    batch.update(parentDoc(db, ID_RECORD), {
+      activeReportId: null,
+      latestReport: {
+        reportId: IN_PROGRESS,
+        status: "SUBMITTED",
+        hearingDate: "2026-12-01",
+      },
+    });
+
+    await assertSucceeds(batch.commit());
   });
 
   // eslint-disable-next-line vitest/expect-expect

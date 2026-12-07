@@ -27,14 +27,13 @@ import { Timestamp } from "firebase/firestore";
 import { MemoryRouter } from "react-router-dom";
 
 import {
-  CaseNotesInput,
   PAROLE_BOARD_REPORT_SNAPSHOT_MANIFEST_ID,
   ParoleBoardReport,
-  ParoleCase,
   paroleCasesFixtureByState,
 } from "~datatypes";
 
 import * as StoreProvider from "../../../../components/StoreProvider";
+import { completeReport } from "../../../../ParoleStore/report/__fixtures__/completeReport";
 import {
   caseNoteReportRow,
   identifiedCaseNotes,
@@ -75,113 +74,6 @@ const CASE = {
     },
   ],
 };
-
-/**
- * Returns a signed report in progress with every required field filled in for
- * the case: an answer for each Atlas offense and program, a tag on the newest
- * case note, and text in every required box.
- */
-function completeReport(caseDetail: ParoleCase): ParoleBoardReport {
-  const updatedAt = new Date("2026-12-04T15:00:00Z");
-  const edit = <T,>(value: T) => ({
-    value,
-    updatedBy: "phi@example.com",
-    updatedAt,
-  });
-  const offenseIds = caseDetail.offenseHistory.offenses.flatMap((offense) =>
-    offense.id ? [offense.id] : [],
-  );
-  const programIds = caseDetail.docPrograms.flatMap((program) =>
-    program.externalId ? [program.externalId] : [],
-  );
-  const [newestNote] = identifiedCaseNotes(caseDetail.caseNotes).sort((a, b) =>
-    b.date.localeCompare(a.date),
-  );
-  const { id: noteId, ...noteRow } = caseNoteReportRow(newestNote);
-
-  return {
-    stateCode: "US_ID",
-    pseudonymizedId: "anon_000001",
-    hearing: { hearingDate: "2026-12-01" },
-    status: "IN_PROGRESS",
-    createdBy: "phi@example.com",
-    createdAt: updatedAt,
-    updatedBy: "phi@example.com",
-    updatedAt,
-    signature: {
-      name: "John Doe",
-      title: "PHI",
-      signedBy: "phi@example.com",
-      signedAt: updatedAt,
-    },
-    sections: {
-      offenseInformation: {
-        fields: {
-          psychologicalEvaluation: edit("NONE"),
-          victim: edit("NO"),
-        },
-        rows: Object.fromEntries(
-          offenseIds.map((id) => [
-            id,
-            {
-              source: "ATLAS" as const,
-              fields: { sentencingDate: edit("2020-01-15") },
-            },
-          ]),
-        ),
-      },
-      descriptionOfCrimes: {
-        rows: Object.fromEntries(
-          offenseIds.map((id) => [
-            id,
-            {
-              source: "ATLAS" as const,
-              fields: {
-                description: edit("Took a wallet outside a store."),
-                residentComments: edit("Says they regret it."),
-              },
-            },
-          ]),
-        ),
-      },
-      institutionalWorkHistory: {
-        fields: { workHistory: edit("Kitchen crew since 2024.") },
-      },
-      programming: {
-        fields: { residentComments: edit("Wants to finish welding.") },
-        rows: Object.fromEntries(
-          programIds.map((id) => [
-            id,
-            { source: "ATLAS" as const, fields: { status: edit("ENROLLED") } },
-          ]),
-        ),
-      },
-      disciplinaryReports: {
-        fields: { residentComments: edit("Says it was self-defense.") },
-      },
-      caseNotes: {
-        rows: { [noteId]: { ...noteRow, fields: { tag: edit("FACILITY") } } },
-      } as CaseNotesInput,
-      healthAssessments: {
-        fields: { physicalHealth: edit("Managed hypertension.") },
-      },
-      personalHistory: {
-        fields: {
-          socialHistory: edit("Grew up in Boise."),
-          relationships: edit("Close with a sibling."),
-          education: edit("GED in 2025."),
-          occupation: edit("Line cook."),
-        },
-      },
-      summary: {
-        fields: {
-          summary: edit("Recommends parole."),
-          fourthAmendmentWaiver: edit("YES"),
-        },
-      },
-    },
-  };
-}
 
 // The nav list and the SectionAnchors are two separate lists in the same
 // file, so an entry can drift to an id that nothing renders.
@@ -1190,11 +1082,13 @@ describe("UsIdParoleCaseProfile's Signature card", () => {
 /**
  * Mocks the root store for a PHI with the report's feature variant on, whose
  * resident's parent report document is reportsForResident and whose report
- * in progress, if any, is activeReport.
+ * in progress, if any, is activeReport. writers adds FirestoreStore methods a
+ * test checks, such as publishParoleBoardReport.
  */
 function mockPhiReports(
   reportsForResident: object,
   activeReport?: ParoleBoardReport,
+  writers: object = {},
 ) {
   const hydrated = (data: object | undefined) => ({
     hydrationState: { status: "hydrated" },
@@ -1207,6 +1101,9 @@ function mockPhiReports(
       buildParoleBoardReportsForResidentSubscription: () =>
         hydrated(reportsForResident),
       buildParoleBoardReportSubscription: () => hydrated(activeReport),
+      // The report's hearing has no type, so opening the profile syncs it.
+      updateParoleBoardReportHearing: vi.fn().mockResolvedValue(undefined),
+      ...writers,
     },
     userStore: {
       activeFeatureVariants: { usIdParoleBoardReports: {} },
@@ -1216,19 +1113,56 @@ function mockPhiReports(
 }
 
 describe("UsIdParoleCaseProfile with a complete, signed report", () => {
+  const IN_PROGRESS = {
+    stateCode: "US_ID",
+    activeReportId: "report_1",
+    latestReport: {
+      reportId: "report_1",
+      status: "IN_PROGRESS",
+      hearingDate: "2026-12-01",
+    },
+  };
+
   beforeEach(() => {
     Element.prototype.scrollIntoView = vi.fn();
-    mockPhiReports(
-      {
-        stateCode: "US_ID",
-        activeReportId: "report_1",
-        latestReport: {
-          reportId: "report_1",
-          status: "IN_PROGRESS",
-          hearingDate: "2026-12-01",
-        },
-      },
-      completeReport(CASE),
+    mockPhiReports(IN_PROGRESS, completeReport(CASE));
+  });
+
+  it("publishes the report, with a snapshot of every section, once the PHI confirms", async () => {
+    const user = userEvent.setup();
+    const publishParoleBoardReport = vi.fn().mockResolvedValue(undefined);
+    mockPhiReports(IN_PROGRESS, completeReport(CASE), {
+      publishParoleBoardReport,
+    });
+    render(
+      <MemoryRouter>
+        <UsIdParoleCaseProfile
+          caseDetail={{
+            ...CASE,
+            recordId: "us_id_000001",
+            hearingDate: "2026-12-01",
+          }}
+          config={US_ID_CONFIG.paroleConfig}
+        />
+      </MemoryRouter>,
+    );
+
+    await user.click(
+      await screen.findByRole("button", { name: "Review Report" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Publish Report" }));
+    expect(publishParoleBoardReport).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Publish" }));
+
+    await waitFor(() => expect(publishParoleBoardReport).toHaveBeenCalled());
+    const [report, hearing, snapshots] = publishParoleBoardReport.mock.calls[0];
+    expect(report).toEqual({ recordId: "us_id_000001", reportId: "report_1" });
+    expect(hearing).toMatchObject({ hearingDate: "2026-12-01" });
+    expect(snapshots.manifest.sectionKeys).toEqual(
+      Object.keys(snapshots.sections),
+    );
+    expect(snapshots.sections.summary.fields.summary.value).toBe(
+      "Recommends parole.",
     );
   });
 
@@ -1337,6 +1271,20 @@ describe("UsIdParoleCaseProfile with a submitted PHI report", () => {
             },
           }),
         buildParoleBoardReportSnapshotsSubscription: () => loaded(documents),
+        buildParoleBoardReportSubscription: () =>
+          loaded({
+            stateCode: "US_ID",
+            pseudonymizedId: CASE.pseudonymizedId,
+            hearing: { hearingDate: "2026-12-01" },
+            status: "SUBMITTED",
+            createdBy: "phi@us_id.gov",
+            createdAt: new Date("2026-11-20T15:00:00Z"),
+            updatedBy: "phi@us_id.gov",
+            updatedAt: new Date(2026, 11, 4),
+            submittedBy: "phi@us_id.gov",
+            submittedAt: new Date(2026, 11, 4),
+            sections: SUBMITTED_SECTIONS,
+          }),
       },
       userStore: {
         activeFeatureVariants: { usIdParoleBoardReports: {} },
@@ -1386,6 +1334,19 @@ describe("UsIdParoleCaseProfile with a submitted PHI report", () => {
     expect(
       screen.queryByRole("button", { name: "Previous" }),
     ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Publish Report" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("says when the report was published, above it", async () => {
+    renderSubmittedReport(snapshotDocuments());
+
+    expect(
+      await screen.findByText(
+        "This investigation was published on 12/04/2026 and can no longer be edited.",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("shows a section the report has no snapshot of as not part of it", async () => {
