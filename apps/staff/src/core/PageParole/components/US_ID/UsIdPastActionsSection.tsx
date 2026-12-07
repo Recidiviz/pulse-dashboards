@@ -74,12 +74,15 @@ const PAST_ACTIONS_COLUMNS: ReadonlyArray<ReportRowColumn<PastActionFields>> = [
  *                 or modification
  * @param onRemove - callback to handle row removal, triggered when deleted from
  *                   the table
+ * @param isMissing - Whether a row's field is required and empty, which read
+ *   mode marks Missing.
  */
 export function UsIdPastActionsSection({
   mode,
   pastActions,
   onSave,
   onRemove,
+  isMissing,
 }: {
   mode: ParoleBoardReportMode;
   pastActions: ResolvedPastActions;
@@ -88,6 +91,7 @@ export function UsIdPastActionsSection({
     changes: Partial<ReportRowValues<PastActionFields>>,
   ) => Promise<void>;
   onRemove: (row: ResolvedRow<PastActionFields>) => Removal;
+  isMissing?: (field: keyof PastActionFields, rowId: string) => boolean;
 }) {
   return (
     <>
@@ -100,6 +104,7 @@ export function UsIdPastActionsSection({
         emptyState="No past actions recorded"
         onSave={onSave}
         onRemove={onRemove}
+        isMissing={isMissing}
       />
     </>
   );

@@ -50,9 +50,11 @@ const ROWS = resolveTrainings(trainingsInput);
 function renderTable({
   mode = "EDIT",
   rows = ROWS,
+  isMissing,
 }: {
   mode?: ParoleBoardReportMode;
   rows?: ReadonlyArray<Row>;
+  isMissing?: (field: keyof TrainingFields, rowId: string) => boolean;
 } = {}) {
   const onSave =
     vi.fn<
@@ -83,6 +85,7 @@ function renderTable({
       onSave={onSave}
       onRevert={onRevert}
       onRemove={onRemove}
+      isMissing={isMissing}
     />
   );
   const { rerender } = render(table(rows));
@@ -383,5 +386,22 @@ describe("ReportEditableTable", () => {
     ).not.toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  });
+
+  it("marks a row's required field Missing in the column that shows it, in read mode", () => {
+    renderTable({
+      mode: "READ",
+      isMissing: (field, rowId) => field === "status" && rowId === FORKLIFT_ID,
+    });
+
+    const forklift = screen.getByText("Forklift Safety").closest("tr");
+    expect(within(forklift as HTMLElement).getByText("Missing")).toBeVisible();
+    expect(screen.getAllByText("Missing")).toHaveLength(1);
+  });
+
+  it("marks nothing Missing in edit mode", () => {
+    renderTable({ isMissing: () => true });
+
+    expect(screen.queryByText("Missing")).not.toBeInTheDocument();
   });
 });

@@ -24,6 +24,7 @@ import { palette } from "~design-system";
 
 import { ParoleBoardReportMode } from "../../../../../ParoleStore/presenters/ParoleBoardReportPresenter";
 import { AUTOSAVE_FAILED_MESSAGE, MISSING_VALUE_TEXT } from "./constants";
+import { ReportMissingValue } from "./ReportMissingValue";
 import { ReportTextInput } from "./ReportTextInput";
 import { useAutosavedText } from "./useAutosavedText";
 
@@ -83,7 +84,8 @@ export type ReportLongTextFieldHandle = {
  * try again.
  *
  * In read mode, for the review page and commissioners, it shows the saved
- * text in full, keeping the PHI's line breaks.
+ * text in full, keeping the PHI's line breaks, or Missing for a required
+ * field the PHI left empty.
  *
  * @param mode - EDIT or READ. The report presenter picks it.
  * @param label - The field's visible label, such as "Description".
@@ -95,6 +97,8 @@ export type ReportLongTextFieldHandle = {
  * @param hideLabel - Whether to hide the label from view, for a field whose
  *   section title already names it. Screen readers still read the label.
  * @param ref - Receives a handle whose flush saves any unsaved text now.
+ * @param missing - Whether the field is required and empty, which read mode
+ *   marks Missing.
  */
 export function ReportLongTextField({
   mode,
@@ -106,6 +110,7 @@ export function ReportLongTextField({
   rows = 4,
   hideLabel = false,
   ref,
+  missing = false,
 }: {
   mode: ParoleBoardReportMode;
   label: string;
@@ -116,6 +121,7 @@ export function ReportLongTextField({
   rows?: number;
   hideLabel?: boolean;
   ref?: Ref<ReportLongTextFieldHandle>;
+  missing?: boolean;
 }) {
   const inputId = useId();
   const { text, onChange, onFocus, onBlur, flush, saveFailed } =
@@ -128,7 +134,11 @@ export function ReportLongTextField({
         <Label as="div" $hidden={hideLabel}>
           {label}
         </Label>
-        <ReadText>{value || MISSING_VALUE_TEXT}</ReadText>
+        {missing ? (
+          <ReportMissingValue />
+        ) : (
+          <ReadText>{value || MISSING_VALUE_TEXT}</ReadText>
+        )}
       </Field>
     );
   }

@@ -67,12 +67,15 @@ const Field = styled.div`
  * @param onSavePsychologicalEvaluation - Saves the evaluation answer the PHI
  *   picked.
  * @param onSaveVictim - Saves the victim answer the PHI picked.
+ * @param isMissing - Whether an answer is required and unset, which read
+ *   mode marks Missing.
  */
 export function UsIdCaseDetails({
   mode,
   fields,
   onSavePsychologicalEvaluation,
   onSaveVictim,
+  isMissing,
 }: {
   mode: ParoleBoardReportMode;
   fields: ResolvedOffenseInformation["fields"];
@@ -80,6 +83,7 @@ export function UsIdCaseDetails({
     value: ParoleReportPsychologicalEvaluation,
   ) => Promise<void>;
   onSaveVictim: (value: ParoleReportVictim) => Promise<void>;
+  isMissing?: (field: keyof ResolvedOffenseInformation["fields"]) => boolean;
 }) {
   return (
     <ParoleSubsection>
@@ -93,6 +97,7 @@ export function UsIdCaseDetails({
             options={PSYCHOLOGICAL_EVALUATION_OPTIONS}
             value={fields.psychologicalEvaluation.value}
             onSave={onSavePsychologicalEvaluation}
+            missing={isMissing?.("psychologicalEvaluation")}
           />
         </Field>
         <Field>
@@ -103,6 +108,7 @@ export function UsIdCaseDetails({
             options={VICTIM_OPTIONS}
             value={fields.victim.value}
             onSave={onSaveVictim}
+            missing={isMissing?.("victim")}
           />
         </Field>
       </Fields>

@@ -172,6 +172,8 @@ export const CRIMINAL_HISTORY_COLUMNS: ReadonlyArray<
  *   creates it. A null value clears the field.
  * @param onRemoveCase - Starts removing a case and returns the write and its
  *   undo, as ParoleBoardReportPresenter.removeRow does.
+ * @param isMissing - Whether a case's field is required and empty, which read
+ *   mode marks Missing.
  */
 export function UsIdCriminalHistorySection({
   mode,
@@ -180,6 +182,7 @@ export function UsIdCriminalHistorySection({
   onSaveProsecutorContact,
   onSaveCase,
   onRemoveCase,
+  isMissing,
 }: {
   mode: ParoleBoardReportMode;
   history: ResolvedCriminalHistory;
@@ -192,6 +195,10 @@ export function UsIdCriminalHistorySection({
     changes: Partial<ReportRowValues<CriminalHistoryCaseFields>>,
   ) => Promise<void>;
   onRemoveCase: (row: ResolvedRow<CriminalHistoryCaseFields>) => Removal;
+  isMissing?: (
+    field: keyof CriminalHistoryCaseFields,
+    rowId: string,
+  ) => boolean;
 }) {
   const { fields } = history;
 
@@ -212,6 +219,7 @@ export function UsIdCriminalHistorySection({
         emptyState="No criminal history entered"
         onSave={onSaveCase}
         onRemove={onRemoveCase}
+        isMissing={isMissing}
       />
       <ReportLongTextField
         mode={mode}

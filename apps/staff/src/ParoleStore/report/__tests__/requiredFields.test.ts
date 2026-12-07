@@ -40,6 +40,9 @@ import { resolvePastActions } from "../pastActions";
 import { resolvePersonalHistory } from "../personalHistory";
 import { resolveProgramming } from "../programming";
 import {
+  isFieldMissing,
+  isMissingIn,
+  MissingRequiredField,
   missingRequiredFields,
   RequiredFieldSections,
 } from "../requiredFields";
@@ -457,5 +460,29 @@ describe("missingRequiredFields", () => {
         ),
       ).toEqual([{ section: "signature", field: "name" }]);
     });
+  });
+});
+
+describe("isFieldMissing", () => {
+  const MISSING: MissingRequiredField[] = [
+    { section: "summary", field: "summary" },
+    { section: "pastActions", field: "notes", rowId: "phi_1" },
+  ];
+
+  it("finds a section's field, and a row's field by its row", () => {
+    expect(isFieldMissing(MISSING, "summary", "summary")).toBe(true);
+    expect(isFieldMissing(MISSING, "pastActions", "notes", "phi_1")).toBe(true);
+    expect(isFieldMissing(MISSING, "pastActions", "notes", "phi_2")).toBe(
+      false,
+    );
+    expect(isFieldMissing(MISSING, "pastActions", "notes")).toBe(false);
+    expect(isFieldMissing(MISSING, "personalHistory", "summary")).toBe(false);
+  });
+
+  it("answers the same through isMissingIn", () => {
+    const pastActions = isMissingIn(MISSING, "pastActions");
+
+    expect(pastActions("notes", "phi_1")).toBe(true);
+    expect(pastActions("date", "phi_1")).toBe(false);
   });
 });

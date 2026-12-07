@@ -27,6 +27,7 @@ import {
   ReportDropdownMenu,
   ReportDropdownToggle,
 } from "./reportFieldControls";
+import { ReportMissingValue } from "./ReportMissingValue";
 import { usePickedOption } from "./usePickedOption";
 
 const Field = styled.div`
@@ -58,7 +59,8 @@ export type ReportDropdownOption<Value extends string> = {
  * if an earlier pick's save finishes first, and an error if the latest save
  * fails, in which case picking again tries again.
  *
- * In read mode it shows the picked option's label as plain text.
+ * In read mode it shows the picked option's label as plain text, or Missing
+ * for a required field with no option picked.
  *
  * @param mode - EDIT or READ. The report presenter picks it.
  * @param label - Names the field for screen readers, such as "4th Amendment
@@ -67,6 +69,8 @@ export type ReportDropdownOption<Value extends string> = {
  * @param value - The saved option, or null when the PHI hasn't picked one.
  * @param onSave - Saves the option the PHI picked.
  * @param placeholder - Shows on the toggle before the PHI picks an option.
+ * @param missing - Whether the field is required and unanswered, which read
+ *   mode marks Missing.
  */
 export function ReportDropdown<Value extends string>({
   mode,
@@ -75,6 +79,7 @@ export function ReportDropdown<Value extends string>({
   value,
   onSave,
   placeholder = "Select",
+  missing = false,
 }: {
   mode: ParoleBoardReportMode;
   label: string;
@@ -82,11 +87,13 @@ export function ReportDropdown<Value extends string>({
   value: Value | null;
   onSave: (value: Value) => Promise<void>;
   placeholder?: string;
+  missing?: boolean;
 }) {
   const { shown, pick, saveFailed } = usePickedOption({ value, onSave });
   const shownLabel = options.find((option) => option.value === shown)?.label;
 
   if (mode === "READ") {
+    if (missing) return <ReportMissingValue />;
     return <ReadValue>{shownLabel ?? MISSING_VALUE_TEXT}</ReadValue>;
   }
 

@@ -38,6 +38,7 @@ import {
   ReportIconButton,
   ReportRemoveRowButton,
 } from "./reportFieldControls";
+import { ReportMissingValue } from "./ReportMissingValue";
 import { ReportRowColumn } from "./reportRowColumn";
 import { ReportRowModal, SAVE_FAILED_MESSAGE } from "./ReportRowModal";
 import {
@@ -244,6 +245,8 @@ type NewRow<Fields> = {
  * @param addLabel - The Add button's text.
  * @param addIn - Where Add opens the new row: MODAL, the default, or INLINE
  *   in the table.
+ * @param isMissing - Whether a row's field is required and empty, which read
+ *   mode marks Missing in the field's column.
  */
 export function ReportRowList<Fields>({
   mode,
@@ -256,6 +259,7 @@ export function ReportRowList<Fields>({
   onRevert,
   addLabel = "Add",
   addIn = "MODAL",
+  isMissing,
 }: {
   mode: ParoleBoardReportMode;
   rows: ReadonlyArray<ResolvedRow<Fields>>;
@@ -270,6 +274,7 @@ export function ReportRowList<Fields>({
   onRevert?: (row: ResolvedRow<Fields>, field: keyof Fields) => Promise<void>;
   addLabel?: string;
   addIn?: "MODAL" | "INLINE";
+  isMissing?: (field: keyof Fields, rowId: string) => boolean;
 }) {
   const editable = mode === "EDIT";
   const [newRow, setNewRow] = useState<NewRow<Fields>>();
@@ -365,7 +370,13 @@ export function ReportRowList<Fields>({
   const cells = (row: ResolvedRow<Fields>) => {
     const values = rowValues(row);
     return columns.map((column) => {
-      const shown = column.display(values, row) ?? MISSING_VALUE_TEXT;
+      const missing =
+        !editable && column.fields.some((name) => isMissing?.(name, row.id));
+      const shown = missing ? (
+        <ReportMissingValue />
+      ) : (
+        column.display(values, row) ?? MISSING_VALUE_TEXT
+      );
       const editedFields =
         editable && onRevert && row.status === "IN_ATLAS"
           ? column.fields.filter((name) => row.fields[name].source === "PHI")

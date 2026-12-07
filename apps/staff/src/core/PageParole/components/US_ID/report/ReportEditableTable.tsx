@@ -30,6 +30,7 @@ import { MISSING_VALUE_TEXT } from "./constants";
 import { NoLongerInAtlasNote } from "./NoLongerInAtlasNote";
 import { ReportRowFlushContext } from "./ReportEditableCells";
 import { ReportAddButton, ReportRemoveRowButton } from "./reportFieldControls";
+import { ReportMissingValue } from "./ReportMissingValue";
 import { ReportRowValues } from "./reportRowValues";
 import { Removal, useRemoveWithUndo } from "./useRemoveWithUndo";
 
@@ -105,6 +106,8 @@ export type ReportEditableColumn<Fields> = {
   // Shows the row's value as text, in read mode and on a row no longer in
   // Atlas. Null shows the missing-value text.
   read: (row: ResolvedRow<Fields>) => ReactNode;
+  // The field the column shows, so read mode can mark it Missing.
+  field?: keyof Fields;
   // Renders the row's control, such as a ReportDateCell, which saves as the
   // PHI changes it.
   edit: (cell: ReportEditableCell<Fields>) => ReactNode;
@@ -147,6 +150,8 @@ export type ReportEditableColumn<Fields> = {
  *   Atlas.
  * @param onRemove - Starts removing the row and returns the write and its
  *   undo, as ParoleBoardReportPresenter.removeRow does.
+ * @param isMissing - Whether a row's field is required and empty, which read
+ *   mode marks Missing in the column that shows the field.
  */
 export function ReportEditableTable<Fields>({
   mode,
@@ -159,6 +164,7 @@ export function ReportEditableTable<Fields>({
   onSave,
   onRevert,
   onRemove,
+  isMissing,
 }: {
   mode: ParoleBoardReportMode;
   rows: ReadonlyArray<ResolvedRow<Fields>>;
@@ -173,6 +179,7 @@ export function ReportEditableTable<Fields>({
   ) => Promise<void>;
   onRevert: (row: ResolvedRow<Fields>, field: keyof Fields) => Promise<void>;
   onRemove: (row: ResolvedRow<Fields>) => Removal;
+  isMissing?: (field: keyof Fields, rowId: string) => boolean;
 }) {
   const editable = mode === "EDIT";
   // Rows the PHI added that the report listener hasn't sent back yet. Each
@@ -292,7 +299,13 @@ export function ReportEditableTable<Fields>({
   const readCells = (row: ResolvedRow<Fields>, continued: boolean) =>
     columns.map((column) => (
       <Cell key={column.header} $continued={continued}>
-        {column.read(row) ?? MISSING_VALUE_TEXT}
+        {!editable &&
+        column.field !== undefined &&
+        isMissing?.(column.field, row.id) ? (
+          <ReportMissingValue />
+        ) : (
+          column.read(row) ?? MISSING_VALUE_TEXT
+        )}
       </Cell>
     ));
 

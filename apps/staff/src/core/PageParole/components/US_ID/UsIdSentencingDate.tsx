@@ -24,6 +24,7 @@ import {
 import { formatDateLong } from "../shared";
 import { MISSING_VALUE_TEXT } from "./report/constants";
 import { ReportDateCell } from "./report/ReportEditableCells";
+import { ReportMissingValue } from "./report/ReportMissingValue";
 
 const LABEL = "Sentencing Date";
 
@@ -37,30 +38,34 @@ const LABEL = "Sentencing Date";
  *
  * Edit mode is a ReportDateCell, so the date and the marker work the way they
  * do in the report's tables. In read mode it shows the date as plain text,
- * with no marker or actions.
+ * with no marker or actions, or Missing when the offense has no date.
  *
  * @param mode - EDIT or READ.
  * @param field - The offense's resolved sentencing date.
  * @param onSave - Saves the date the PHI picked, or null when they cleared it.
  * @param onRevert - Deletes the PHI's date so Atlas's shows again.
+ * @param missing - Whether the date is empty, which read mode marks Missing.
  */
 export function UsIdSentencingDate({
   mode,
   field,
   onSave,
   onRevert,
+  missing = false,
 }: {
   mode: ParoleBoardReportMode;
   field: ResolvedField<string>;
   onSave: (value: string | null) => Promise<void>;
   onRevert: () => Promise<void>;
+  missing?: boolean;
 }) {
   if (mode === "READ") {
+    const date = field.value ? formatDateLong(field.value) : MISSING_VALUE_TEXT;
     return (
       <>
         <ParoleFactLabel>{LABEL}</ParoleFactLabel>
         <ParoleSmallFactValue>
-          {field.value ? formatDateLong(field.value) : MISSING_VALUE_TEXT}
+          {missing ? <ReportMissingValue /> : date}
         </ParoleSmallFactValue>
       </>
     );

@@ -45,10 +45,12 @@ function DescriptionField({
   mode,
   startingValue,
   saveFails = false,
+  missing = false,
 }: {
   mode: ParoleBoardReportMode;
   startingValue: string | null;
   saveFails?: boolean;
+  missing?: boolean;
 }) {
   const [value, setValue] = useState(startingValue);
 
@@ -64,6 +66,7 @@ function DescriptionField({
           if (saveFails) throw new Error("Couldn't reach Firestore");
           setValue(text);
         }}
+        missing={missing}
       />
     </div>
   );
@@ -87,6 +90,11 @@ export const ReadMode = () => (
 
 export const EmptyReadMode = () => (
   <DescriptionField mode="READ" startingValue={null} />
+);
+
+/** A required field the PHI left empty, as the review page shows it. */
+export const MissingReadMode = () => (
+  <DescriptionField mode="READ" startingValue={null} missing />
 );
 
 /**

@@ -61,16 +61,19 @@ function toInput(valuesById: ValuesById): PastActionsInput {
 
 /**
  * Past Actions backed by local state, so Add, Edit, and Remove work as they
- * would against the report.
+ * would against the report. With markMissing, an empty date or notes is
+ * marked Missing, as on the review page.
  */
 function PastActionsList({
   mode,
   startEmpty = false,
   addIn,
+  markMissing = false,
 }: {
   mode: ParoleBoardReportMode;
   startEmpty?: boolean;
   addIn?: "MODAL" | "INLINE";
+  markMissing?: boolean;
 }) {
   const [valuesById, setValuesById] = useState<ValuesById>(
     startEmpty ? {} : STARTING_VALUES,
@@ -107,6 +110,11 @@ function PastActionsList({
           };
         }}
         addIn={addIn}
+        isMissing={
+          markMissing
+            ? (field, rowId) => !valuesById[rowId]?.[field]
+            : undefined
+        }
       />
       <StyledToaster />
     </div>
@@ -119,6 +127,11 @@ export const EditMode = () => <PastActionsList mode="EDIT" />;
 export const InlineAdd = () => <PastActionsList mode="EDIT" addIn="INLINE" />;
 
 export const ReadMode = () => <PastActionsList mode="READ" />;
+
+/** The past action with no date, as the review page shows it. */
+export const MissingReadMode = () => (
+  <PastActionsList mode="READ" markMissing />
+);
 
 export const EmptyList = () => <PastActionsList mode="EDIT" startEmpty />;
 

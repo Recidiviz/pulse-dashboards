@@ -40,10 +40,12 @@ function renderDropdown({
   mode = "EDIT",
   value = null,
   onSave = vi.fn().mockResolvedValue(undefined),
+  missing = false,
 }: {
   mode?: "EDIT" | "READ";
   value?: Waiver | null;
   onSave?: (value: Waiver) => Promise<void>;
+  missing?: boolean;
 }) {
   render(
     <ReportDropdown
@@ -52,6 +54,7 @@ function renderDropdown({
       options={[...OPTIONS]}
       value={value}
       onSave={onSave}
+      missing={missing}
     />,
   );
   return onSave;
@@ -160,5 +163,12 @@ describe("ReportDropdown", () => {
     renderDropdown({ mode: "READ" });
 
     expect(screen.getByText(MISSING_VALUE_TEXT)).toBeInTheDocument();
+  });
+
+  it("marks a required answer Missing in read mode", () => {
+    renderDropdown({ mode: "READ", missing: true });
+
+    expect(screen.getByText("Missing")).toBeInTheDocument();
+    expect(screen.queryByText(MISSING_VALUE_TEXT)).not.toBeInTheDocument();
   });
 });

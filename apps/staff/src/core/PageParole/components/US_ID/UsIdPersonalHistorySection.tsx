@@ -23,6 +23,7 @@ import {
   ResolvedPersonalHistory,
   SubstanceUseFields,
 } from "../../../../ParoleStore/report/personalHistory";
+import { IsMissing } from "../../../../ParoleStore/report/requiredFields";
 import { ResolvedRow } from "../../../../ParoleStore/report/resolveSection";
 import {
   ParoleSectionTitle,
@@ -154,6 +155,8 @@ export const SUBSTANCE_USE_COLUMNS: ReadonlyArray<
  *   row's first save creates it. A null value clears the field.
  * @param onRemoveSubstance - Starts removing a substance row and returns the
  *   write and its undo, as ParoleBoardReportPresenter.removeRow does.
+ * @param isMissing - Whether a box, or a field on a substance row, is
+ *   required and empty, which read mode marks Missing.
  */
 export function UsIdPersonalHistorySection({
   mode,
@@ -161,6 +164,7 @@ export function UsIdPersonalHistorySection({
   onSave,
   onSaveSubstance,
   onRemoveSubstance,
+  isMissing,
 }: {
   mode: ParoleBoardReportMode;
   history: ResolvedPersonalHistory;
@@ -170,6 +174,7 @@ export function UsIdPersonalHistorySection({
     changes: Partial<ReportRowValues<SubstanceUseFields>>,
   ) => Promise<void>;
   onRemoveSubstance: (row: ResolvedRow<SubstanceUseFields>) => Removal;
+  isMissing?: IsMissing;
 }) {
   const values = mapValues(history.fields, (field) => field.value);
 
@@ -181,6 +186,7 @@ export function UsIdPersonalHistorySection({
         boxes={PERSONAL_HISTORY_BOXES}
         values={values}
         onSave={onSave}
+        isMissing={isMissing}
       />
       <ParoleSubsection>
         <ParoleSubsectionTitle>Substance Use History</ParoleSubsectionTitle>
@@ -193,6 +199,7 @@ export function UsIdPersonalHistorySection({
           onSave={onSaveSubstance}
           onRemove={onRemoveSubstance}
           addIn="INLINE"
+          isMissing={isMissing}
         />
       </ParoleSubsection>
       <ReportTextBoxes

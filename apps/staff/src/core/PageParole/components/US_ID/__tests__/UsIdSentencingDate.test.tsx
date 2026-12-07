@@ -46,11 +46,13 @@ function renderDate({
   field = ATLAS_DATE,
   onSave = vi.fn().mockResolvedValue(undefined),
   onRevert = vi.fn().mockResolvedValue(undefined),
+  missing = false,
 }: {
   mode?: "EDIT" | "READ";
   field?: ResolvedField<string>;
   onSave?: (value: string | null) => Promise<void>;
   onRevert?: () => Promise<void>;
+  missing?: boolean;
 } = {}) {
   render(
     <UsIdSentencingDate
@@ -58,6 +60,7 @@ function renderDate({
       field={field}
       onSave={onSave}
       onRevert={onRevert}
+      missing={missing}
     />,
   );
   return { onSave, onRevert };
@@ -194,5 +197,15 @@ describe("UsIdSentencingDate", () => {
     renderDate({ mode: "READ", field: { ...ATLAS_DATE, value: null } });
 
     expect(screen.getByText(MISSING_VALUE_TEXT)).toBeInTheDocument();
+  });
+
+  it("marks a required date Missing in read mode", () => {
+    renderDate({
+      mode: "READ",
+      field: { ...ATLAS_DATE, value: null },
+      missing: true,
+    });
+
+    expect(screen.getByText("Missing")).toBeInTheDocument();
   });
 });

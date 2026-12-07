@@ -127,12 +127,15 @@ function CrimeHeading({ row }: { row: DescriptionOfCrimeRow }) {
  *   PHI emptied the box.
  * @param onRemove - Removes the PHI's entries on an offense that's no longer
  *   in Atlas.
+ * @param isMissing - Whether an offense's box is required and empty, which
+ *   read mode marks Missing.
  */
 export function UsIdDescriptionOfCrimesSection({
   mode,
   section,
   onSave,
   onRemove,
+  isMissing,
 }: {
   mode: ParoleBoardReportMode;
   section: ResolvedDescriptionOfCrimes;
@@ -142,6 +145,7 @@ export function UsIdDescriptionOfCrimesSection({
     value: string | null,
   ) => Promise<void>;
   onRemove: (row: DescriptionOfCrimeRow) => Removal;
+  isMissing?: (field: TextField, rowId: string) => boolean;
 }) {
   const { remove } = useRemoveWithUndo({
     removedMessage: "Offense removed",
@@ -182,6 +186,7 @@ export function UsIdDescriptionOfCrimesSection({
                   residentComments: row.fields.residentComments.value,
                 }}
                 onSave={(field, value) => onSave(row, field, value)}
+                isMissing={(field) => !!isMissing?.(field, row.id)}
               />
             </CrimeCard>
           );

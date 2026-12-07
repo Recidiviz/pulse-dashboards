@@ -42,7 +42,11 @@ import { programLabel } from "../../../../ParoleStore/report/programming";
 import { RootStore } from "../../../../RootStore";
 import US_ID_CONFIG from "../../../../tenants/US_ID";
 import { PAROLE_SECTION_IDS } from "../../components/shared";
-import { AUTOSAVE_FAILED_MESSAGE } from "../../components/US_ID/report/constants";
+import {
+  AUTOSAVE_FAILED_MESSAGE,
+  MISSING_VALUE_TEXT,
+} from "../../components/US_ID/report/constants";
+import { usIdMissingRequiredFields } from "../../components/US_ID/usIdRequiredFields";
 import { UsIdParoleCaseProfile } from "../UsIdParoleCaseProfile";
 
 vi.mock("../../../../components/StoreProvider");
@@ -544,12 +548,7 @@ describe("UsIdParoleCaseProfile with the PHI report", () => {
       </MemoryRouter>,
     );
     await screen.findByLabelText("Institutional Work History");
-    // Case Notes' Keyword search filters the list in both modes.
-    const reportBoxes = (scope: HTMLElement) =>
-      within(scope)
-        .queryAllByRole("textbox")
-        .filter((box) => box.getAttribute("aria-label") !== "Keyword search");
-    expect(reportBoxes(container).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("textbox").length).toBeGreaterThan(0);
 
     await user.click(screen.getByRole("button", { name: "Review Report" }));
 
@@ -557,7 +556,7 @@ describe("UsIdParoleCaseProfile with the PHI report", () => {
     const sections = container.querySelector(
       "#publish-report-section",
     ) as HTMLElement;
-    expect(reportBoxes(sections)).toEqual([]);
+    expect(within(sections).queryAllByRole("textbox")).toEqual([]);
     expect(
       screen.queryByRole("button", { name: "Victim: Select" }),
     ).not.toBeInTheDocument();
@@ -567,6 +566,48 @@ describe("UsIdParoleCaseProfile with the PHI report", () => {
     expect(
       screen.queryByRole("button", { name: "Facility Notes" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("marks each missing required field Missing in review mode", async () => {
+    const user = userEvent.setup();
+    const caseDetail = {
+      ...CASE,
+      recordId: "us_id_000001",
+      hearingDate: "2026-12-01",
+    };
+    render(
+      <MemoryRouter>
+        <UsIdParoleCaseProfile
+          caseDetail={caseDetail}
+          config={US_ID_CONFIG.paroleConfig}
+        />
+      </MemoryRouter>,
+    );
+    await screen.findByLabelText("Institutional Work History");
+    expect(screen.queryByText("Missing")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Review Report" }));
+
+    // The unsigned report's name and title share one marker, under the
+    // Signature heading.
+    const missing = usIdMissingRequiredFields(
+      caseDetail,
+      US_ID_CONFIG.paroleConfig,
+      undefined,
+    );
+    const outsideSignature = missing.filter(
+      (field) => field.section !== "signature",
+    );
+    expect(outsideSignature.length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Missing")).toHaveLength(
+      outsideSignature.length + 1,
+    );
+    // Gang/STG's comments are optional, so an empty box shows the usual
+    // missing-value text.
+    const stg = screen.getByText("Gang / Security Threat Group (STG)")
+      .parentElement as HTMLElement;
+    expect(within(stg).getByText(MISSING_VALUE_TEXT)).toBeInTheDocument();
+    expect(within(stg).queryByText("Missing")).not.toBeInTheDocument();
   });
 
   it("returns to editing from Previous", async () => {
@@ -1076,6 +1117,54 @@ describe("UsIdParoleCaseProfile's Signature card", () => {
     );
   });
 
+  /** Returns the Signature card. */
+  const signatureCard = () =>
+    screen.getByText("Signature").parentElement as HTMLElement;
+
+  it("marks an unsigned report's signature Missing and asks for a name", async () => {
+    mockReport({ ...SIGNED_REPORT, signature: undefined });
+    const user = await openReview();
+
+    const card = signatureCard();
+    const name = within(card).getByLabelText("Investigator Signature");
+    expect(within(card).getByText("Missing")).toBeInTheDocument();
+    expect(name).toHaveAttribute("aria-invalid", "true");
+    expect(name).toHaveAccessibleDescription("Signature required");
+    expect(within(card).queryByText("Title required")).not.toBeInTheDocument();
+
+    // Typing a name clears the box's error, but the report stays unsigned
+    // until the PHI signs.
+    await user.type(name, "John Doe");
+
+    expect(
+      within(card).queryByText("Signature required"),
+    ).not.toBeInTheDocument();
+    expect(name).not.toHaveAttribute("aria-invalid");
+    expect(within(card).getByText("Missing")).toBeInTheDocument();
+  });
+
+  it("asks for a title the PHI clears", async () => {
+    mockReport({ ...SIGNED_REPORT, signature: undefined });
+    const user = await openReview();
+
+    await user.clear(within(signatureCard()).getByLabelText("Title"));
+
+    expect(
+      within(signatureCard()).getByLabelText("Title"),
+    ).toHaveAccessibleDescription("Title required");
+  });
+
+  it("marks nothing missing on a signed report's card", async () => {
+    mockReport(SIGNED_REPORT);
+    await openReview();
+
+    const card = signatureCard();
+    expect(within(card).queryByText("Missing")).not.toBeInTheDocument();
+    expect(
+      within(card).queryByText("Signature required"),
+    ).not.toBeInTheDocument();
+  });
+
   it("shows an error when signing fails, and lets the PHI try again", async () => {
     mockReport({ ...SIGNED_REPORT, signature: undefined });
     setParoleBoardReportSignature.mockRejectedValue(
@@ -1164,6 +1253,7 @@ describe("UsIdParoleCaseProfile with a complete, signed report", () => {
     expect(
       screen.getByRole("button", { name: "Publish Report" }),
     ).toBeEnabled();
+    expect(screen.queryByText("Missing")).not.toBeInTheDocument();
   });
 });
 

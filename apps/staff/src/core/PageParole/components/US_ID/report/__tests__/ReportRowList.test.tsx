@@ -60,6 +60,7 @@ function renderList({
   columns = pastActionColumns,
   addIn,
   reverts = false,
+  isMissing,
 }: {
   mode?: ParoleBoardReportMode;
   rows?: ReadonlyArray<ResolvedRow<PastActionFields>>;
@@ -67,6 +68,7 @@ function renderList({
   addIn?: "MODAL" | "INLINE";
   // Whether the list gets onRevert, as a section with rows from Atlas does.
   reverts?: boolean;
+  isMissing?: (field: keyof PastActionFields, rowId: string) => boolean;
 } = {}) {
   const onRevert =
     vi.fn<
@@ -101,6 +103,7 @@ function renderList({
       onRemove={onRemove}
       onRevert={reverts ? onRevert : undefined}
       addIn={addIn}
+      isMissing={isMissing}
     />
   );
   const { rerender } = render(list(rows));
@@ -226,6 +229,21 @@ describe("ReportRowList", () => {
         `${MISSING_VALUE_TEXT}Completed a cognitive skills program`,
       ]);
       expect(screen.queryAllByRole("button")).toHaveLength(0);
+    });
+
+    it("marks a row's required field Missing in its column", () => {
+      const undated = pastActionRows[2];
+      renderList({
+        mode: "READ",
+        isMissing: (field, rowId) => field === "date" && rowId === undated.id,
+      });
+
+      const rows = screen.getAllByRole("row").slice(1);
+      expect(rows.map((row) => row.textContent)).toEqual([
+        "Mar 2015Sentenced, entered custody",
+        "Jun 2019Paroled to a community work center",
+        "MissingCompleted a cognitive skills program",
+      ]);
     });
 
     it("shows the empty state, with no Add button, when there are no rows", () => {

@@ -101,6 +101,9 @@ export type UsIdDisciplinaryReportsReport = {
   mode: ParoleBoardReportMode;
   section: ResolvedDisciplinaryReports;
   onSaveComments: (value: string | null) => Promise<void>;
+  // Whether the box is required and empty, which the review page marks
+  // Missing.
+  commentsMissing?: boolean;
 };
 
 /**
@@ -189,6 +192,7 @@ export function UsIdDisciplinaryReportsSection({
           onSave={report.onSaveComments}
           maxLength={1500}
           placeholder="Enter notes"
+          missing={report.commentsMissing}
         />
       )}
 

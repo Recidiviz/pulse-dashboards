@@ -65,17 +65,21 @@ const WaiverStatement = styled.p`
  * @param onSaveSummary - Saves the summary text, or null when the PHI emptied
  *   the box.
  * @param onSaveWaiver - Saves the waiver answer the PHI picked.
+ * @param isMissing - Whether the summary or the waiver answer is empty, which
+ *   read mode marks Missing.
  */
 export function UsIdSummarySection({
   mode,
   summary,
   onSaveSummary,
   onSaveWaiver,
+  isMissing,
 }: {
   mode: ParoleBoardReportMode;
   summary: ResolvedSummary;
   onSaveSummary: (value: string | null) => Promise<void>;
   onSaveWaiver: (value: ParoleReportFourthAmendmentWaiver) => Promise<void>;
+  isMissing?: (field: keyof ResolvedSummary["fields"]) => boolean;
 }) {
   return (
     <>
@@ -89,6 +93,7 @@ export function UsIdSummarySection({
           onSave={onSaveSummary}
           maxLength={SUMMARY_MAX_LENGTH}
           rows={16}
+          missing={isMissing?.("summary")}
         />
         <WaiverStatement>
           Idaho Code Section 20-1007, which requires a 4th Amendment Waiver of
@@ -101,6 +106,7 @@ export function UsIdSummarySection({
           options={WAIVER_OPTIONS}
           value={summary.fields.fourthAmendmentWaiver.value}
           onSave={onSaveWaiver}
+          missing={isMissing?.("fourthAmendmentWaiver")}
         />
       </Body>
     </>

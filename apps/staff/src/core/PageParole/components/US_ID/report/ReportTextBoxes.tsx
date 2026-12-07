@@ -48,17 +48,21 @@ export type ReportTextBox<Field extends string> = {
  * @param boxes - The boxes, in the order to show them.
  * @param values - Each box's saved text, or null when it's empty.
  * @param onSave - Saves one box's text, or null when the PHI emptied it.
+ * @param isMissing - Whether a box is required and empty, which read mode
+ *   marks Missing.
  */
 export function ReportTextBoxes<Field extends string>({
   mode,
   boxes,
   values,
   onSave,
+  isMissing,
 }: {
   mode: ParoleBoardReportMode;
   boxes: ReadonlyArray<ReportTextBox<Field>>;
   values: Record<Field, string | null>;
   onSave: (field: Field, value: string | null) => Promise<void>;
+  isMissing?: (field: Field) => boolean;
 }) {
   return (
     <Stack>
@@ -71,6 +75,7 @@ export function ReportTextBoxes<Field extends string>({
           onSave={(value) => onSave(box.field, value)}
           maxLength={box.maxLength}
           placeholder={box.placeholder}
+          missing={isMissing?.(box.field)}
         />
       ))}
     </Stack>

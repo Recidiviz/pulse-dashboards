@@ -508,17 +508,38 @@ describe("UsIdCaseNotesSection", () => {
       });
     });
 
-    it("shows tags but no chips in read mode", () => {
+    it("shows only the tagged notes, grouped by tag, in read mode", () => {
       renderWithReport("READ");
 
       expect(screen.getByText("Recent Case Notes")).toBeInTheDocument();
-      expect(
-        screen.getByText("Showing case notes from the last 3 years"),
-      ).toBeInTheDocument();
-      expect(screen.getByText("Disciplinary")).toBeInTheDocument();
-      expect(
-        screen.queryByRole("button", { name: "Facility Notes" }),
-      ).not.toBeInTheDocument();
+      const disciplinary = screen.getByRole("region", {
+        name: "Disciplinary Notes",
+      });
+      expect(within(disciplinary).getByText("Body of note 1.")).toBeVisible();
+      expect(screen.getByText("No Facility Notes")).toBeInTheDocument();
+      expect(screen.queryByText("Body of note 0.")).not.toBeInTheDocument();
+      expect(screen.queryByText("Body of note 2.")).not.toBeInTheDocument();
+      expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+      expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    });
+
+    it("marks the notes Missing in read mode when the report needs a tagged note", () => {
+      render(
+        <UsIdCaseNotesSection
+          caseNotes={notes}
+          report={{
+            mode: "READ",
+            section: resolveCaseNotes(notes, undefined),
+            onTag: vi.fn(),
+            onUntag: vi.fn(),
+            tagMissing: true,
+          }}
+        />,
+      );
+
+      expect(screen.getByText("Missing")).toBeInTheDocument();
+      expect(screen.queryByText("No Facility Notes")).not.toBeInTheDocument();
+      expect(screen.queryByText("Body of note 0.")).not.toBeInTheDocument();
     });
   });
 });

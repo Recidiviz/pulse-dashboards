@@ -34,6 +34,7 @@ import {
   ResolvedProgramming,
   ResolvedProgramRow,
 } from "../../../../ParoleStore/report/programming";
+import { IsMissing } from "../../../../ParoleStore/report/requiredFields";
 import {
   ParoleSubsection,
   ParoleSubsectionHeading,
@@ -92,6 +93,8 @@ export type UsIdProgrammingReport = {
   ) => Promise<void>;
   onRemove: (row: ResolvedProgramRow) => Removal;
   onSaveComments: (value: string | null) => Promise<void>;
+  // Whether a required field is empty, which the review page marks Missing.
+  isMissing?: IsMissing;
 };
 
 const STATUS_OPTIONS = PAROLE_REPORT_PROGRAM_STATUS.options.map((value) => ({
@@ -147,6 +150,7 @@ const COLUMNS: ReadonlyArray<ReportEditableColumn<ProgramRowFields>> = [
   {
     header: "Date",
     width: "9.5rem",
+    field: "date",
     read: (row) =>
       row.fields.date.value && formatReportDate(row.fields.date.value),
     edit: ({ row, save, revert, marksEdits }) => (
@@ -163,6 +167,7 @@ const COLUMNS: ReadonlyArray<ReportEditableColumn<ProgramRowFields>> = [
   },
   {
     header: "Program",
+    field: "program",
     read: (row) => row.fields.program.value,
     edit: ({ row, save, revert, marksEdits }) => (
       <ReportTextCell
@@ -179,6 +184,7 @@ const COLUMNS: ReadonlyArray<ReportEditableColumn<ProgramRowFields>> = [
   {
     header: "Status",
     width: "13rem",
+    field: "status",
     read: (row) => {
       const label = statusLabel(row.fields.status.value);
       const note = atlasStatus(row);
@@ -245,6 +251,7 @@ export function UsIdProgrammingReportSection({
   onRevert,
   onRemove,
   onSaveComments,
+  isMissing,
 }: UsIdProgrammingReport) {
   return (
     <ParoleSubsection>
@@ -266,6 +273,7 @@ export function UsIdProgrammingReportSection({
             field === "statusRawText" ? Promise.resolve() : onRevert(row, field)
           }
           onRemove={onRemove}
+          isMissing={isMissing}
         />
         <ReportLongTextField
           mode={mode}
@@ -274,6 +282,7 @@ export function UsIdProgrammingReportSection({
           onSave={onSaveComments}
           maxLength={COMMENTS_LIMIT}
           placeholder="Enter notes"
+          missing={isMissing?.("residentComments")}
         />
       </SectionBody>
     </ParoleSubsection>

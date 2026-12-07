@@ -58,11 +58,15 @@ import { formatDateLong, parseIsoDate } from "../shared";
 import { caseNoteMatchesQuery } from "./caseNoteSearch";
 import { usIdCaseNoteSource } from "./caseNoteSource";
 import { reportLinkButtonStyles } from "./report/reportFieldControls";
+import { ReportMissingValue } from "./report/ReportMissingValue";
 import {
   UsIdCaseNotesFilter,
   UsIdCaseNotesFilterGroup,
 } from "./UsIdCaseNotesFilter";
-import { UsIdSelectedCaseNotesModal } from "./UsIdSelectedCaseNotes";
+import {
+  UsIdSelectedCaseNotes,
+  UsIdSelectedCaseNotesModal,
+} from "./UsIdSelectedCaseNotes";
 import { UsIdTaggableCaseNote } from "./UsIdTaggableCaseNote";
 
 /** How many notes one page of the list holds. */
@@ -223,6 +227,9 @@ export type UsIdCaseNotesReport = {
     tag: ParoleReportCaseNoteTag,
   ) => Promise<void>;
   onUntag: (noteId: string) => Promise<void>;
+  // Whether the report needs a tagged note and has none, which the review
+  // page marks Missing.
+  tagMissing?: boolean;
 };
 
 /**
@@ -253,8 +260,10 @@ function tallyValues(
  * a few hundred characters and run into the thousands.
  *
  * With the PHI report, the PHI tags notes from the list as Facility Notes or
- * Disciplinary Notes to put them in the report. Each note shows its tag, and
- * in edit mode, chips to change it. See UsIdTaggableCaseNote.
+ * Disciplinary Notes to put them in the report. Each note shows its tag and
+ * chips to change it. See UsIdTaggableCaseNote. In read mode, for the review
+ * page and commissioners, the subsection shows only the notes the report
+ * keeps, grouped by tag, rather than the list. See UsIdSelectedCaseNotes.
  *
  * @param caseNotes - The case's notes.
  * @param report - The PHI report's Case Notes, or undefined when the profile
@@ -321,6 +330,19 @@ export function UsIdCaseNotesSection({
       ),
     [notes, activeTypes, activeContactTypes, withReport, query],
   );
+
+  if (report?.mode === "READ") {
+    return (
+      <ParoleSubsection>
+        <ParoleSubsectionTitle>Recent Case Notes</ParoleSubsectionTitle>
+        {report.tagMissing ? (
+          <ReportMissingValue />
+        ) : (
+          <UsIdSelectedCaseNotes section={report.section} />
+        )}
+      </ParoleSubsection>
+    );
+  }
 
   const totalPages = Math.ceil(visibleNotes.length / US_ID_NOTES_PER_PAGE);
   const pageStart = currentPage * US_ID_NOTES_PER_PAGE;
@@ -389,7 +411,7 @@ export function UsIdCaseNotesSection({
     if (notes.length === 0) {
       return `No case notes in the last ${CASE_NOTE_YEARS} years`;
     }
-    if (report?.mode === "EDIT") {
+    if (report) {
       return (
         "Hover and select a category for notes you'd like to add to the " +
         `report. Showing case notes from the last ${CASE_NOTE_YEARS} ` +
@@ -521,7 +543,7 @@ export function UsIdCaseNotesSection({
           isOpen={previewOpen}
           onRequestClose={() => setPreviewOpen(false)}
           section={report.section}
-          onUntag={report.mode === "EDIT" ? report.onUntag : undefined}
+          onUntag={report.onUntag}
         />
       )}
     </ParoleSubsection>

@@ -36,6 +36,11 @@ import {
   programRevertFields,
   resolveProgramming,
 } from "../../../../ParoleStore/report/programming";
+import {
+  isFieldMissing,
+  isMissingIn,
+  MissingRequiredField,
+} from "../../../../ParoleStore/report/requiredFields";
 import type { ParoleConfig } from "../../../models/types";
 import { usIdVisibleDisciplinaryReports } from "./UsIdDisciplinaryReportsSection";
 import {
@@ -58,6 +63,8 @@ import type { UsIdInstitutionalHistoryReport } from "./UsIdInstitutionalHistoryS
  *   that keeps the sections in local state.
  * @param caseDetail - The case the profile shows.
  * @param config - Idaho's paroleConfig, for its risk assessment tool set.
+ * @param missing - The report's missing required fields, which the review
+ *   page marks Missing. Empty everywhere else.
  */
 export function institutionalHistoryReport(
   mode: ParoleBoardReportMode,
@@ -71,6 +78,7 @@ export function institutionalHistoryReport(
   >,
   caseDetail: ParoleCase,
   config: ParoleConfig,
+  missing: MissingRequiredField[] = [],
 ): UsIdInstitutionalHistoryReport {
   const sections = presenter.report?.sections;
 
@@ -81,6 +89,11 @@ export function institutionalHistoryReport(
     ),
     onSaveWorkHistory: (value) =>
       presenter.setFieldValue("institutionalWorkHistory", "workHistory", value),
+    workHistoryMissing: isFieldMissing(
+      missing,
+      "institutionalWorkHistory",
+      "workHistory",
+    ),
     programming: {
       section: resolveProgramming(
         caseDetail.docPrograms,
@@ -97,6 +110,7 @@ export function institutionalHistoryReport(
       onRemove: (row) => presenter.removeRow("programming", row),
       onSaveComments: (value) =>
         presenter.setFieldValue("programming", "residentComments", value),
+      isMissing: isMissingIn(missing, "programming"),
     },
     disciplinaryReports: {
       section: resolveDisciplinaryReports(
@@ -109,12 +123,18 @@ export function institutionalHistoryReport(
           "residentComments",
           value,
         ),
+      commentsMissing: isFieldMissing(
+        missing,
+        "disciplinaryReports",
+        "residentComments",
+      ),
     },
     caseNotes: {
       section: resolveCaseNotes(caseDetail.caseNotes, sections?.caseNotes),
       onTag: (note, tag) =>
         presenter.setRowValues("caseNotes", caseNoteReportRow(note), { tag }),
       onUntag: (noteId) => presenter.deleteRow("caseNotes", noteId),
+      tagMissing: isFieldMissing(missing, "caseNotes", "tag"),
     },
     securityThreatGroup: {
       section: resolveSecurityThreatGroup(
@@ -143,6 +163,11 @@ export function institutionalHistoryReport(
       ),
       onSavePhysicalHealth: (value) =>
         presenter.setFieldValue("healthAssessments", "physicalHealth", value),
+      physicalHealthMissing: isFieldMissing(
+        missing,
+        "healthAssessments",
+        "physicalHealth",
+      ),
     },
   };
 }

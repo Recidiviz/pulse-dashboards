@@ -181,6 +181,9 @@ export type UsIdHealthAndAssessmentsReport = {
   mode: ParoleBoardReportMode;
   section: ResolvedHealthAssessments;
   onSavePhysicalHealth: (value: string | null) => Promise<void>;
+  // Whether the box is required and empty, which the review page marks
+  // Missing.
+  physicalHealthMissing?: boolean;
 };
 
 /**
@@ -274,6 +277,7 @@ export function UsIdHealthAndAssessmentsSection({
             onSave={report.onSavePhysicalHealth}
             maxLength={1000}
             placeholder="Enter notes"
+            missing={report.physicalHealthMissing}
           />
           {levelOfCareFact}
         </HealthFactRow>

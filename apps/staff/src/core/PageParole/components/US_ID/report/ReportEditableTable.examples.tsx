@@ -43,24 +43,35 @@ const phiValue = <Value,>(value: Value) => ({
 
 /**
  * A made-up Trainings section backed by local state, so edits, reverts,
- * removals, and undo work as they would against the report.
+ * removals, and undo work as they would against the report. With
+ * markMissing, every empty field counts as required, as on the review page.
  */
 function Trainings({
   mode,
   startingRows = {},
   atlas,
+  markMissing = false,
 }: {
   mode: ParoleBoardReportMode;
   startingRows?: Rows;
   atlas?: AtlasTraining[];
+  markMissing?: boolean;
 }) {
   const [rows, setRows] = useState<Rows>(startingRows);
+  const resolvedRows = resolveTrainings({ rows }, atlas);
 
   return (
     <div style={{ width: 900, padding: 24 }}>
       <ReportEditableTable
         mode={mode}
-        rows={resolveTrainings({ rows }, atlas)}
+        rows={resolvedRows}
+        isMissing={
+          markMissing
+            ? (field, rowId) =>
+                resolvedRows.find((row) => row.id === rowId)?.fields[field]
+                  .value == null
+            : undefined
+        }
         columns={trainingColumns}
         itemName="Training"
         emptyState="No trainings on record in Atlas"
@@ -134,4 +145,23 @@ export const NothingInAtlas = () => <Trainings mode="EDIT" atlas={[]} />;
 
 export const ReadMode = () => (
   <Trainings mode="READ" startingRows={trainingsInput.rows} />
+);
+
+/**
+ * Every training with no status, as the review page shows it: the Status
+ * column marks Missing on one the PHI added without a status, and on Welding
+ * I, which is no longer in Atlas.
+ */
+export const MissingReadMode = () => (
+  <Trainings
+    mode="READ"
+    markMissing
+    startingRows={{
+      ...trainingsInput.rows,
+      phi_1793800000000_e5f6a7b8: {
+        source: "PHI",
+        fields: { name: phiValue("Customer Service") },
+      },
+    }}
+  />
 );

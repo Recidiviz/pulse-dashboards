@@ -191,6 +191,7 @@ export const trainingColumns: ReadonlyArray<
   },
   {
     header: "Status",
+    field: "status",
     width: "12rem",
     read: (row) => statusLabel(row.fields.status.value),
     edit: ({ row, save, revert, marksEdits }) => (

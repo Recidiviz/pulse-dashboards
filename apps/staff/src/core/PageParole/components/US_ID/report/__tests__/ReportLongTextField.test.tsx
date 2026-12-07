@@ -160,4 +160,38 @@ describe("ReportLongTextField", () => {
 
     expect(screen.getByText(MISSING_VALUE_TEXT)).toBeInTheDocument();
   });
+
+  it("marks a required field Missing in read mode", () => {
+    render(
+      <ReportLongTextField
+        mode="READ"
+        label="Description"
+        value={null}
+        onSave={vi.fn()}
+        maxLength={1500}
+        missing
+      />,
+    );
+
+    expect(screen.getByText("Missing")).toBeInTheDocument();
+    expect(screen.queryByText(MISSING_VALUE_TEXT)).not.toBeInTheDocument();
+  });
+
+  it("leaves the box editable when a required field is missing in edit mode", () => {
+    render(
+      <ReportLongTextField
+        mode="EDIT"
+        label="Description"
+        value={null}
+        onSave={vi.fn()}
+        maxLength={1500}
+        missing
+      />,
+    );
+
+    expect(
+      screen.getByRole("textbox", { name: "Description" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Missing")).not.toBeInTheDocument();
+  });
 });

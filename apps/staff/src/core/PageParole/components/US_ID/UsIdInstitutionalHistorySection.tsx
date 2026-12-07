@@ -47,6 +47,9 @@ export type UsIdInstitutionalHistoryReport = {
   mode: ParoleBoardReportMode;
   workHistory: ResolvedInstitutionalWorkHistory;
   onSaveWorkHistory: (value: string | null) => Promise<void>;
+  // Whether the work history box is empty, which the review page marks
+  // Missing.
+  workHistoryMissing?: boolean;
   programming: Omit<UsIdProgrammingReport, "mode">;
   disciplinaryReports: Omit<UsIdDisciplinaryReportsReport, "mode">;
   caseNotes: Omit<UsIdCaseNotesReport, "mode">;
@@ -87,6 +90,7 @@ export function UsIdInstitutionalHistorySection({
           onSave={report.onSaveWorkHistory}
           maxLength={1000}
           placeholder="Enter notes"
+          missing={report.workHistoryMissing}
         />
       )}
       <UsIdProgrammingSection

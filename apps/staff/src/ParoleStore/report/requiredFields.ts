@@ -60,6 +60,49 @@ export type MissingRequiredField = {
   rowId?: string;
 };
 
+/**
+ * Whether a required field is missing, given its name and, for a field each
+ * row requires, the row's id. The review page marks each one Missing.
+ */
+export type IsMissing = (field: string, rowId?: string) => boolean;
+
+/**
+ * Returns whether one field is on a missingRequiredFields list.
+ *
+ * @param missing - The report's missing required fields.
+ * @param section - The field's section key in the report, or "signature".
+ * @param field - The field's name.
+ * @param rowId - The row the field belongs to, for a field each row requires.
+ */
+export function isFieldMissing(
+  missing: MissingRequiredField[],
+  section: MissingRequiredField["section"],
+  field: string,
+  rowId?: string,
+): boolean {
+  return missing.some(
+    (entry) =>
+      entry.section === section &&
+      entry.field === field &&
+      entry.rowId === rowId,
+  );
+}
+
+/**
+ * Returns whether each field of one section is on a missingRequiredFields
+ * list, for a section whose components mark more than one field or row
+ * Missing.
+ *
+ * @param missing - The report's missing required fields.
+ * @param section - The section's key in the report.
+ */
+export function isMissingIn(
+  missing: MissingRequiredField[],
+  section: MissingRequiredField["section"],
+): IsMissing {
+  return (field, rowId) => isFieldMissing(missing, section, field, rowId);
+}
+
 type FieldsOf<Fields> = {
   [Name in keyof Fields]: ResolvedField<Fields[Name]>;
 };

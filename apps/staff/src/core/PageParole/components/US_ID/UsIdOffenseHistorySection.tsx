@@ -28,6 +28,7 @@ import {
   InstantOffenseFields,
   ResolvedOffenseInformation,
 } from "../../../../ParoleStore/report/offenseInformation";
+import { IsMissing } from "../../../../ParoleStore/report/requiredFields";
 import { ResolvedRow } from "../../../../ParoleStore/report/resolveSection";
 import {
   ParoleFactLabel,
@@ -99,6 +100,8 @@ export type OffenseInformationReport = {
   onRevertSentencingDate: (row: InstantOffenseRow) => Promise<void>;
   // Removes an offense that's no longer in Atlas, with the PHI's entries.
   onRemoveOffense: (row: InstantOffenseRow) => Removal;
+  // Whether a required field is empty, which the review page marks Missing.
+  isMissing?: IsMissing;
 } & Pick<
   ComponentProps<typeof UsIdCaseDetails>,
   "onSavePsychologicalEvaluation" | "onSaveVictim"
@@ -351,6 +354,7 @@ export function UsIdOffenseHistorySection({
               field={row.fields.sentencingDate}
               onSave={(value) => report.onSaveSentencingDate(row, value)}
               onRevert={() => report.onRevertSentencingDate(row)}
+              missing={report.isMissing?.("sentencingDate", row.id)}
             />
           }
         />
@@ -407,6 +411,7 @@ export function UsIdOffenseHistorySection({
           fields={report.section.fields}
           onSavePsychologicalEvaluation={report.onSavePsychologicalEvaluation}
           onSaveVictim={report.onSaveVictim}
+          isMissing={report.isMissing}
         />
       )}
       <ParoleSubsection>
