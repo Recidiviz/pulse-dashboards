@@ -108,22 +108,3 @@ export function compareObjectivesByStatus(
 
   return dateB.getTime() - dateA.getTime();
 }
-
-export function paginateCasePlanGoals(
-  casePlan: NonNullable<UsMoClientMetadata["casePlan"]>,
-  requestedPage: number,
-  pageSize: number = CASE_PLAN_PAGE_SIZE,
-): {
-  goals: NonNullable<UsMoClientMetadata["casePlan"]>;
-  currentPage: number;
-  totalPages: number;
-} {
-  const totalPages = Math.max(1, Math.ceil(casePlan.length / pageSize));
-  const currentPage = Math.min(Math.max(requestedPage, 0), totalPages - 1);
-  const start = currentPage * pageSize;
-  return {
-    goals: casePlan.slice(start, start + pageSize),
-    currentPage,
-    totalPages,
-  };
-}

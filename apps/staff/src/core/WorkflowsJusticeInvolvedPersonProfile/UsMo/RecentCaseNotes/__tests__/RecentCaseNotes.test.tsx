@@ -21,7 +21,12 @@ import { Mock } from "vitest";
 
 import { Client } from "../../../../../WorkflowsStore";
 import { CaseNote } from "../../../../CaseNotes";
-import { RecentCaseNotes, truncateNoteBody } from "..";
+import {
+  NOTES_PAGE_SIZE,
+  RecentCaseNotes,
+  RecentCaseNotesView,
+  truncateNoteBody,
+} from "..";
 import { useRecentCaseNotes } from "../useRecentCaseNotes";
 
 vi.mock("../useRecentCaseNotes", () => ({
@@ -116,6 +121,99 @@ describe("RecentCaseNotes", () => {
     expect(container.textContent).toContain(
       "2 most recent case notes. Go to ARB to see all.",
     );
+  });
+
+  describe("pagination", () => {
+    // 12 notes is 3 pages: 5, 5, then 2.
+    const manyNotes: CaseNote[] = Array.from({ length: 12 }, (_, i) => ({
+      id: `n-${i}`,
+      source: "POV",
+      date: new Date(2026, 3, 30 - i),
+      body: `Note body ${i}`,
+    }));
+
+    const renderedBodies = () =>
+      screen.getAllByText(/^Note body \d+$/).map((el) => el.textContent);
+
+    beforeEach(() => {
+      useRecentCaseNotesMock.mockReturnValue({
+        notes: manyNotes,
+        isLoading: false,
+      });
+    });
+
+    it("shows the first page of notes and the page counter", () => {
+      render(<RecentCaseNotes client={mockClient} />);
+
+      expect(renderedBodies()).toEqual(
+        manyNotes.slice(0, NOTES_PAGE_SIZE).map((note) => note.body),
+      );
+      expect(screen.getByText("1 of 3")).toBeInTheDocument();
+      expect(screen.getByLabelText("First page")).toBeDisabled();
+      expect(screen.getByLabelText("Previous page")).toBeDisabled();
+    });
+
+    it("moves to the next page", () => {
+      render(<RecentCaseNotes client={mockClient} />);
+
+      fireEvent.click(screen.getByLabelText("Next page"));
+
+      expect(renderedBodies()).toEqual(
+        manyNotes
+          .slice(NOTES_PAGE_SIZE, NOTES_PAGE_SIZE * 2)
+          .map((note) => note.body),
+      );
+      expect(screen.getByText("2 of 3")).toBeInTheDocument();
+    });
+
+    it("shows the remaining notes on the last page", () => {
+      render(<RecentCaseNotes client={mockClient} />);
+
+      fireEvent.click(screen.getByLabelText("Last page"));
+
+      expect(renderedBodies()).toEqual(["Note body 10", "Note body 11"]);
+      expect(screen.getByText("3 of 3")).toBeInTheDocument();
+      expect(screen.getByLabelText("Next page")).toBeDisabled();
+    });
+
+    it("goes back to the first page when the client changes", () => {
+      const clientA = { pseudonymizedId: "client-a" } as Client;
+      const clientB = { pseudonymizedId: "client-b" } as Client;
+      const { rerender } = render(<RecentCaseNotes client={clientA} />);
+
+      fireEvent.click(screen.getByLabelText("Last page"));
+      expect(screen.getByText("3 of 3")).toBeInTheDocument();
+
+      rerender(<RecentCaseNotes client={clientB} />);
+
+      expect(screen.getByText("1 of 3")).toBeInTheDocument();
+      expect(renderedBodies()[0]).toBe("Note body 0");
+    });
+
+    it("shows the last remaining page when the notes list shrinks", () => {
+      // Renders the view directly: the observer wrapper skips a rerender with
+      // the same client, so a new mock return value would never be read.
+      const { rerender } = render(<RecentCaseNotesView notes={manyNotes} />);
+      fireEvent.click(screen.getByLabelText("Last page"));
+
+      rerender(
+        <RecentCaseNotesView notes={manyNotes.slice(0, NOTES_PAGE_SIZE + 1)} />,
+      );
+
+      expect(screen.getByText("2 of 2")).toBeInTheDocument();
+      expect(renderedBodies()).toEqual(["Note body 5"]);
+    });
+
+    it("hides the controls when all notes fit on one page", () => {
+      useRecentCaseNotesMock.mockReturnValue({
+        notes: manyNotes.slice(0, NOTES_PAGE_SIZE),
+        isLoading: false,
+      });
+
+      render(<RecentCaseNotes client={mockClient} />);
+
+      expect(screen.queryByLabelText("Next page")).not.toBeInTheDocument();
+    });
   });
 
   it("opens the modal showing the clicked note's body", () => {

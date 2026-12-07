@@ -21,11 +21,11 @@ import { Client } from "../../../../WorkflowsStore";
 import { CaseNote } from "../../../CaseNotes";
 
 /**
- * Maximum number of notes returned by `useRecentCaseNotes`. The card and its
- * subtitle ("3 most recent case notes…") both assume this cap; exposed so the
- * test suite can assert it without duplicating the literal.
+ * Maximum number of notes returned by useRecentCaseNotes. The card pages
+ * through them NOTES_PAGE_SIZE at a time. Exported so tests can assert the
+ * cap without repeating the literal.
  */
-export const MAX_RECENT_NOTES = 3;
+export const MAX_RECENT_NOTES = 15;
 
 type SupervisionContact = NonNullable<
   UsMoClientMetadata["supervisionContacts"]

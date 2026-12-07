@@ -20,7 +20,6 @@ import { describe, expect, test } from "vitest";
 import {
   compareObjectivesByStatus,
   getObjectiveDueStatus,
-  paginateCasePlanGoals,
 } from "./caseplanUtils";
 
 // Local Date construction (year, monthIndex, day) to avoid the UTC-midnight
@@ -171,62 +170,5 @@ describe("compareObjectivesByStatus", () => {
       compareObjectivesByStatus(a, b, NOW),
     );
     expect(sorted).toEqual([completedNewer, completedOlder]);
-  });
-});
-
-describe("paginateCasePlanGoals", () => {
-  const makeGoals = (count: number) =>
-    Array.from({ length: count }, (_, i) => ({
-      goal: `Goal ${i + 1}`,
-      objectivesAndTechniques: [],
-    }));
-
-  test("fits exactly 3 goals on a single page", () => {
-    const result = paginateCasePlanGoals(makeGoals(3), 0);
-    expect(result.totalPages).toBe(1);
-    expect(result.currentPage).toBe(0);
-    expect(result.goals.map((g) => g.goal)).toEqual([
-      "Goal 1",
-      "Goal 2",
-      "Goal 3",
-    ]);
-  });
-
-  test("a 4th goal starts a second page", () => {
-    const goals = makeGoals(4);
-    const page0 = paginateCasePlanGoals(goals, 0);
-    expect(page0.totalPages).toBe(2);
-    expect(page0.goals.map((g) => g.goal)).toEqual([
-      "Goal 1",
-      "Goal 2",
-      "Goal 3",
-    ]);
-
-    const page1 = paginateCasePlanGoals(goals, 1);
-    expect(page1.goals.map((g) => g.goal)).toEqual(["Goal 4"]);
-  });
-
-  test("clamps a too-large requested page down to the last valid page", () => {
-    const result = paginateCasePlanGoals(makeGoals(4), 10);
-    expect(result.currentPage).toBe(1);
-    expect(result.goals.map((g) => g.goal)).toEqual(["Goal 4"]);
-  });
-
-  test("clamps a negative requested page up to 0", () => {
-    const result = paginateCasePlanGoals(makeGoals(4), -3);
-    expect(result.currentPage).toBe(0);
-  });
-
-  test("returns totalPages 1 with an empty goals array for an empty case plan", () => {
-    const result = paginateCasePlanGoals([], 0);
-    expect(result.totalPages).toBe(1);
-    expect(result.currentPage).toBe(0);
-    expect(result.goals).toEqual([]);
-  });
-
-  test("supports a custom page size", () => {
-    const result = paginateCasePlanGoals(makeGoals(5), 1, 2);
-    expect(result.totalPages).toBe(3);
-    expect(result.goals.map((g) => g.goal)).toEqual(["Goal 3", "Goal 4"]);
   });
 });

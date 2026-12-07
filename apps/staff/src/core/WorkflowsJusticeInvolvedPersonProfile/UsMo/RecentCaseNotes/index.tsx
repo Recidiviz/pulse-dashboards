@@ -31,6 +31,8 @@ import {
   NotesList,
   Source,
 } from "../../../CaseNotes";
+import { paginate } from "../../../Pagination/paginate";
+import { Pagination } from "../../../Pagination/Pagination";
 import {
   CardFrame,
   ModuleEmptyState,
@@ -47,6 +49,7 @@ import { useRecentCaseNotes } from "./useRecentCaseNotes";
  */
 const TRUNCATE_ABOVE_WORDS = 60;
 const TRUNCATED_WORD_COUNT = 50;
+export const NOTES_PAGE_SIZE = 5;
 
 /**
  * Returns the note body trimmed to `TRUNCATED_WORD_COUNT` words + an ellipsis
@@ -74,6 +77,13 @@ export const RecentCaseNotesView = function RecentCaseNotesView({
   const [selectedNote, setSelectedNote] = useState<CaseNote | undefined>(
     undefined,
   );
+  const [requestedPage, setRequestedPage] = useState(0);
+
+  const {
+    items: pageNotes,
+    currentPage,
+    totalPages,
+  } = paginate(notes, requestedPage, NOTES_PAGE_SIZE);
 
   return (
     <div>
@@ -90,7 +100,7 @@ export const RecentCaseNotesView = function RecentCaseNotesView({
               Go to ARB to see all.
             </CardSubtitle>
             <NotesList>
-              {notes.map((note) => (
+              {pageNotes.map((note) => (
                 <NoteRow key={note.id} onClick={() => setSelectedNote(note)}>
                   <NoteMeta>
                     <Source>{note.source}</Source>
@@ -100,6 +110,11 @@ export const RecentCaseNotesView = function RecentCaseNotesView({
                 </NoteRow>
               ))}
             </NotesList>
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={setRequestedPage}
+            />
           </>
         )}
       </CardFrame>
@@ -113,16 +128,18 @@ export const RecentCaseNotesView = function RecentCaseNotesView({
 };
 
 /**
- * US_MO "Recent Case Notes" card. Lists up to 3 most recent case notes; each
- * row click-opens a `CaseNoteModal` with the full body. The card lives
- * in the right column of the US_MO Workflows client profile, gated by the
- * `recentCaseNotes` feature variant (wired in the parent `FullProfile`).
+ * US_MO "Recent Case Notes" card. Lists the most recent case notes, newest
+ * first, NOTES_PAGE_SIZE per page; each row click-opens a `CaseNoteModal`
+ * with the full body. The card lives in the right column of the US_MO
+ * Workflows client profile, gated by the `recentCaseNotes` feature variant
+ * (wired in the parent `FullProfile`).
  */
 export const RecentCaseNotes = observer(function RecentCaseNotes({
   client,
 }: Props) {
   const { notes } = useRecentCaseNotes(client);
-  return <RecentCaseNotesView notes={notes} />;
+  // Keyed by client so the page resets to the newest notes for each person.
+  return <RecentCaseNotesView key={client.pseudonymizedId} notes={notes} />;
 });
 
 export default RecentCaseNotes;

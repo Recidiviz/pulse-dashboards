@@ -68,15 +68,17 @@ describe("useRecentCaseNotes", () => {
     ]);
   });
 
-  it("caps the returned notes at MAX_RECENT_NOTES", () => {
+  it("caps the returned notes at MAX_RECENT_NOTES, dropping the oldest", () => {
     const client = clientWithContacts(
       Array.from({ length: MAX_RECENT_NOTES + 2 }, (_, i) =>
         contact(new Date(2026, 0, i + 1), `Note ${i}`),
       ),
     );
     const { result } = renderHook(() => useRecentCaseNotes(client));
+    const bodies = result.current.notes.map((n) => n.body);
 
-    expect(result.current.notes).toHaveLength(MAX_RECENT_NOTES);
+    expect(bodies).toHaveLength(MAX_RECENT_NOTES);
+    expect(bodies.at(-1)).toBe("Note 2");
   });
 
   it("drops contacts missing a date or note", () => {

@@ -284,7 +284,7 @@ describe("usMoClientMetadataSchema supervision contacts", () => {
   test("parses the reusable fixture, transforming contactDate to a Date", () => {
     const parsed = usMoClientMetadataSchema.parse(usMoClientMetadataFixture);
 
-    expect(parsed.supervisionContacts).toHaveLength(3);
+    expect(parsed.supervisionContacts).toHaveLength(7);
     expect(parsed.supervisionContacts?.[0].contactDate).toEqual(
       parseISO("2026-05-19"),
     );

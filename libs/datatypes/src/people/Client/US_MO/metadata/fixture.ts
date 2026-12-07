@@ -119,5 +119,29 @@ export const usMoClientMetadataFixture: z.input<
         "Tessmer states she is doing well just working a lot and trying to get custody of her grandchildren. Tessmer is working and keeping up with intervention fees. NRD 04/16 @ 9:30",
       contactTypes: ["POV"],
     },
+    {
+      contactDate: "2026-03-24",
+      contactNote:
+        "Home visit completed. Client was present at the residence and the home was in order. Client reports steady hours at work. NRD 04/07 @ 10:00",
+      contactTypes: ["HV"],
+    },
+    {
+      contactDate: "2026-03-10",
+      contactNote:
+        "Client reported as directed. Client provided proof of enrollment in the support group and has attended two sessions. Client directed to report back in two weeks.",
+      contactTypes: ["POV"],
+    },
+    {
+      contactDate: "2026-02-25",
+      contactNote:
+        "Phone check-in. Client confirmed current address and employment. No new concerns reported.",
+      contactTypes: ["PHONE"],
+    },
+    {
+      contactDate: "2026-02-11",
+      contactNote:
+        "Client reported as directed and completed a UA, which was negative. Reviewed payment plan and upcoming case plan goals. NRD 02/25 by phone.",
+      contactTypes: ["POV", "UA"],
+    },
   ],
 };

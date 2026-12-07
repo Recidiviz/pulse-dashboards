@@ -21,10 +21,11 @@ import React, { useEffect } from "react";
 import { UsMoClientMetadata } from "~datatypes";
 
 import { Client } from "../../../../WorkflowsStore";
+import { paginate } from "../../../Pagination/paginate";
 import { Pagination } from "../../../Pagination/Pagination";
 import { ModuleHeader, ModuleHeading } from "../shared/styles";
 import { CasePlanList } from "./CasePlanList";
-import { paginateCasePlanGoals } from "./caseplanUtils";
+import { CASE_PLAN_PAGE_SIZE } from "./caseplanUtils";
 import { OrasAssessmentCard } from "./OrasAssessmentCard";
 
 type UsMoCasePlanningViewProps = {
@@ -95,10 +96,11 @@ export const UsMoCasePlanning = observer(function UsMoCasePlanning({
   client,
 }: UsMoCasePlanningProps): React.ReactElement {
   const { orasAssessment, casePlan } = client.metadata as UsMoClientMetadata;
-  const { goals, currentPage, totalPages } = paginateCasePlanGoals(
-    casePlan ?? [],
-    client.casePlanPage,
-  );
+  const {
+    items: goals,
+    currentPage,
+    totalPages,
+  } = paginate(casePlan ?? [], client.casePlanPage, CASE_PLAN_PAGE_SIZE);
 
   // If the stored page was out of range (e.g. the case plan shrank since it
   // was set) and got clamped for display, persist the clamped value back so
