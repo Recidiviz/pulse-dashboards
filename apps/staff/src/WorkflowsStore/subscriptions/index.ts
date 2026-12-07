@@ -18,6 +18,7 @@
 export * from "./CaseloadSubscription";
 export * from "./CollectionDocumentSubscription";
 export * from "./CustomTasksSubscription";
+export * from "./DocumentsByIdSubscription";
 export * from "./LocationSubscription";
 export * from "./OpportunityUpdateSubscription";
 export * from "./StaffSubscription";

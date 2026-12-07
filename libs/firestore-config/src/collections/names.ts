@@ -25,6 +25,8 @@ export const FIRESTORE_GENERAL_COLLECTION_MAP = {
   paroleBoardReports: "paroleBoardReports",
   // The reports under a resident's paroleBoardReports document, one per hearing.
   paroleBoardResidentReports: "reports",
+  // A submitted report's manifest and section snapshots, under the report.
+  paroleBoardReportSnapshots: "snapshot",
   clientUpdates: "clientUpdates",
   clientUpdatesV2: "clientUpdatesV2",
   clientOpportunityUpdates: "clientOpportunityUpdates",

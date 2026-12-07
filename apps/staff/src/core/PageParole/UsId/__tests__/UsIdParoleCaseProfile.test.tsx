@@ -28,6 +28,7 @@ import { MemoryRouter } from "react-router-dom";
 
 import {
   CaseNotesInput,
+  PAROLE_BOARD_REPORT_SNAPSHOT_MANIFEST_ID,
   ParoleBoardReport,
   ParoleCase,
   paroleCasesFixtureByState,
@@ -40,6 +41,7 @@ import {
 } from "../../../../ParoleStore/report/caseNotes";
 import { programLabel } from "../../../../ParoleStore/report/programming";
 import { resolveReportSections } from "../../../../ParoleStore/report/reportSections";
+import { reportSnapshots } from "../../../../ParoleStore/report/reportSnapshots";
 import { missingRequiredFields } from "../../../../ParoleStore/report/requiredFields";
 import { RootStore } from "../../../../RootStore";
 import US_ID_CONFIG from "../../../../tenants/US_ID";
@@ -1260,20 +1262,87 @@ describe("UsIdParoleCaseProfile with a complete, signed report", () => {
   });
 });
 
-describe("UsIdParoleCaseProfile with a submitted report", () => {
-  beforeEach(() => {
-    mockPhiReports({
-      stateCode: "US_ID",
-      activeReportId: null,
-      latestReport: {
-        reportId: "report_1",
-        status: "SUBMITTED",
-        hearingDate: "2026-12-01",
-      },
-    });
+describe("UsIdParoleCaseProfile with a submitted PHI report", () => {
+  const DETAINERS =
+    "No active detainers, warrants, or no contact orders on file.";
+  const COMMENT = "The prosecutor's office opposes parole at this time.";
+  const NOT_IN_REPORT =
+    "This section wasn’t part of the report when it was published.";
+
+  const phiEdit = <T,>(value: T) => ({
+    value,
+    updatedBy: "phi@us_id.gov",
+    updatedAt: new Date("2026-11-20T15:00:00Z"),
   });
 
-  it("shows no Review Report or Previous button", async () => {
+  const SUBMITTED_SECTIONS: ParoleBoardReport["sections"] = {
+    criminalHistory: {
+      fields: {
+        detainersWarrantsNoContactOrders: phiEdit(DETAINERS),
+        prosecutorContact: phiEdit("CONTACTED_WITH_COMMENT"),
+        prosecutorComment: phiEdit(COMMENT),
+      },
+      rows: {
+        phi_1700000000000_a1b2c3d4: {
+          source: "PHI",
+          fields: {
+            date: phiEdit("2019-04-02"),
+            jurisdictionAndCaseNumber: phiEdit("Ada County, Idaho\nCR19-0077"),
+            crime: phiEdit("Burglary"),
+            disposition: phiEdit("Probation, 3 years"),
+          },
+        },
+      },
+    },
+  };
+
+  /**
+   * Returns the report's snapshot documents, keyed by id, as publishing
+   * writes them, listing only sectionKeys in the manifest if given.
+   */
+  function snapshotDocuments(sectionKeys?: string[]) {
+    const { manifest, sections } = reportSnapshots(
+      resolveReportSections(
+        usIdReportAtlasData(CASE, US_ID_CONFIG.paroleConfig),
+        SUBMITTED_SECTIONS,
+      ),
+    );
+    return {
+      ...sections,
+      [PAROLE_BOARD_REPORT_SNAPSHOT_MANIFEST_ID]: sectionKeys
+        ? { ...manifest, sectionKeys }
+        : manifest,
+    };
+  }
+
+  // A PHI with the report's feature variant on, for a resident whose latest
+  // report is submitted for the docket hearing.
+  function renderSubmittedReport(documents: Record<string, unknown>) {
+    const loaded = (data: unknown) => ({
+      hydrationState: { status: "hydrated" },
+      data,
+      hydrate: vi.fn(),
+      unsubscribe: vi.fn(),
+    });
+    vi.mocked(StoreProvider.useRootStore).mockReturnValue({
+      firestoreStore: {
+        buildParoleBoardReportsForResidentSubscription: () =>
+          loaded({
+            stateCode: "US_ID",
+            activeReportId: null,
+            latestReport: {
+              reportId: "report_1",
+              status: "SUBMITTED",
+              hearingDate: "2026-12-01",
+            },
+          }),
+        buildParoleBoardReportSnapshotsSubscription: () => loaded(documents),
+      },
+      userStore: {
+        activeFeatureVariants: { usIdParoleBoardReports: {} },
+        canEditParoleBoardReports: true,
+      },
+    } as unknown as RootStore);
     render(
       <MemoryRouter>
         <UsIdParoleCaseProfile
@@ -1286,13 +1355,62 @@ describe("UsIdParoleCaseProfile with a submitted report", () => {
         />
       </MemoryRouter>,
     );
-    await screen.findByRole("button", { name: "Summary" });
+  }
 
+  function section(id: string): HTMLElement {
+    const element = document.getElementById(id);
+    if (!element) throw new Error(`No section with id ${id}`);
+    return element;
+  }
+
+  it("shows Criminal History as the PHI submitted it, read-only", async () => {
+    renderSubmittedReport(snapshotDocuments());
+
+    await screen.findByText(DETAINERS);
+    const criminalHistory = within(section(PAROLE_SECTION_IDS.criminalHistory));
+    expect(
+      criminalHistory.getByText(
+        "Prosecutor's office was contacted and they provided the following comment",
+      ),
+    ).toBeInTheDocument();
+    expect(criminalHistory.getByText(COMMENT)).toBeInTheDocument();
+    expect(criminalHistory.getByText("Burglary")).toBeInTheDocument();
+    expect(criminalHistory.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(criminalHistory.queryByRole("radio")).not.toBeInTheDocument();
+    expect(criminalHistory.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.getByText("Institutional Work History")).toBeInTheDocument();
+    // A published report can't go back to review.
     expect(
       screen.queryByRole("button", { name: "Review Report" }),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Previous" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("shows a section the report has no snapshot of as not part of it", async () => {
+    renderSubmittedReport(snapshotDocuments(["criminalHistory"]));
+
+    await screen.findByText(DETAINERS);
+    expect(
+      within(section(PAROLE_SECTION_IDS.summary)).getByText(NOT_IN_REPORT),
+    ).toBeInTheDocument();
+    expect(
+      within(section(PAROLE_SECTION_IDS.pastActions)).getByText(NOT_IN_REPORT),
+    ).toBeInTheDocument();
+    // Institutional History is one of today's cards, so without its
+    // snapshots it shows today's read-only view and no report boxes.
+    expect(
+      screen.queryByText("Institutional Work History"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows today's sections under a banner when the report has no snapshots", async () => {
+    renderSubmittedReport({});
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "We couldn’t load the PHI report",
+    );
+    expect(screen.queryByText(DETAINERS)).not.toBeInTheDocument();
   });
 });

@@ -33,10 +33,12 @@ import type { UsIdInstitutionalHistoryReport } from "./UsIdInstitutionalHistoryS
 /**
  * Returns the PHI report's Institutional History sections for the case
  * profile's card, each with a callback that saves the PHI's input to the
- * report.
+ * report. Returns undefined if any of them is missing, as in a submitted
+ * report that predates one, so the card shows today's read-only view rather
+ * than part of the report.
  *
  * @param mode - How the profile shows the report.
- * @param sections - The report's resolved sections, from
+ * @param sections - The report's sections, from
  *   ParoleBoardReportPresenter.sections.
  * @param presenter - The report's presenter, for its writers. The examples
  *   pass a stand-in that keeps the sections in local state.
@@ -45,7 +47,7 @@ import type { UsIdInstitutionalHistoryReport } from "./UsIdInstitutionalHistoryS
  */
 export function institutionalHistoryReport(
   mode: ParoleBoardReportMode,
-  sections: ResolvedReportSections,
+  sections: Partial<ResolvedReportSections>,
   presenter: Pick<
     ParoleBoardReportPresenter,
     | "setFieldValue"
@@ -55,10 +57,29 @@ export function institutionalHistoryReport(
     | "deleteRow"
   >,
   missing: MissingRequiredField[] = [],
-): UsIdInstitutionalHistoryReport {
+): UsIdInstitutionalHistoryReport | undefined {
+  const {
+    institutionalWorkHistory,
+    programming,
+    disciplinaryReports,
+    caseNotes,
+    securityThreatGroup,
+    healthAssessments,
+  } = sections;
+  if (
+    !institutionalWorkHistory ||
+    !programming ||
+    !disciplinaryReports ||
+    !caseNotes ||
+    !securityThreatGroup ||
+    !healthAssessments
+  ) {
+    return undefined;
+  }
+
   return {
     mode,
-    workHistory: sections.institutionalWorkHistory,
+    workHistory: institutionalWorkHistory,
     onSaveWorkHistory: (value) =>
       presenter.setFieldValue("institutionalWorkHistory", "workHistory", value),
     workHistoryMissing: isFieldMissing(
@@ -67,7 +88,7 @@ export function institutionalHistoryReport(
       "workHistory",
     ),
     programming: {
-      section: sections.programming,
+      section: programming,
       onSaveRow: (row, changes) =>
         presenter.setRowValues("programming", reportRowFor(row), changes),
       onRevert: (row, field) =>
@@ -82,7 +103,7 @@ export function institutionalHistoryReport(
       isMissing: isMissingIn(missing, "programming"),
     },
     disciplinaryReports: {
-      section: sections.disciplinaryReports,
+      section: disciplinaryReports,
       onSaveComments: (value) =>
         presenter.setFieldValue(
           "disciplinaryReports",
@@ -96,14 +117,14 @@ export function institutionalHistoryReport(
       ),
     },
     caseNotes: {
-      section: sections.caseNotes,
+      section: caseNotes,
       onTag: (note, tag) =>
         presenter.setRowValues("caseNotes", caseNoteReportRow(note), { tag }),
       onUntag: (noteId) => presenter.deleteRow("caseNotes", noteId),
       tagMissing: isFieldMissing(missing, "caseNotes", "tag"),
     },
     securityThreatGroup: {
-      section: sections.securityThreatGroup,
+      section: securityThreatGroup,
       onSaveComments: (value) =>
         presenter.setFieldValue(
           "securityThreatGroup",
@@ -112,7 +133,7 @@ export function institutionalHistoryReport(
         ),
     },
     healthAssessments: {
-      section: sections.healthAssessments,
+      section: healthAssessments,
       onSavePhysicalHealth: (value) =>
         presenter.setFieldValue("healthAssessments", "physicalHealth", value),
       physicalHealthMissing: isFieldMissing(

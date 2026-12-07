@@ -34,6 +34,7 @@ import {
 } from "../../../components/StoreProvider";
 import useIsStuck from "../../../hooks/useIsStuck";
 import {
+  ParoleBoardReportMode,
   ParoleBoardReportPresenter,
   reportRowFor,
 } from "../../../ParoleStore/presenters/ParoleBoardReportPresenter";
@@ -74,6 +75,7 @@ import { UsIdOffenseHistorySection } from "../components/US_ID/UsIdOffenseHistor
 import { UsIdParoleSidebar } from "../components/US_ID/UsIdParoleSidebar";
 import { UsIdPastActionsSection } from "../components/US_ID/UsIdPastActionsSection";
 import { UsIdPersonalHistorySection } from "../components/US_ID/UsIdPersonalHistorySection";
+import { UsIdSectionNotInReport } from "../components/US_ID/UsIdSectionNotInReport";
 import { UsIdSignatureCard } from "../components/US_ID/UsIdSignatureCard";
 import { UsIdSummarySection } from "../components/US_ID/UsIdSummarySection";
 import { ParoleCaseProfileLayout } from "../ParoleCaseProfile/ParoleCaseProfileLayout";
@@ -234,6 +236,28 @@ const UsIdParoleCaseProfileContents = observer(
         : undefined;
     const { usIdParoleBoardReports } = useFeatureVariants();
     const sections = SECTION_NAV.filter((entry) => report || !entry.reportOnly);
+    // A submitted report has only the sections the app had when the PHI
+    // submitted it. A missing report-only section shows a placeholder, and a
+    // missing section on one of today's cards leaves that card as it is today.
+    const {
+      offenseInformation,
+      pastActions,
+      descriptionOfCrimes,
+      criminalHistory,
+      personalHistory,
+      hearingHistory,
+      communityReentryPlan,
+      summary,
+    } = report?.sections ?? {};
+    const reportOnlySection = <Section,>(
+      title: string,
+      section: Section | undefined,
+      render: (section: Section, mode: ParoleBoardReportMode) => ReactNode,
+    ): ReactNode | null => {
+      if (!report) return null;
+      if (!section) return <UsIdSectionNotInReport title={title} />;
+      return render(section, report.mode);
+    };
 
     const publishSectionId = "publish-report-section";
 
@@ -286,9 +310,10 @@ const UsIdParoleCaseProfileContents = observer(
             caseDetail={caseDetail}
             showSentencingDate={!!usIdParoleBoardReports}
             report={
-              report && {
+              report &&
+              offenseInformation && {
                 mode: report.mode,
-                section: report.sections.offenseInformation,
+                section: offenseInformation,
                 onSavePsychologicalEvaluation: (value) =>
                   presenter.setFieldValue(
                     "offenseInformation",
@@ -323,39 +348,53 @@ const UsIdParoleCaseProfileContents = observer(
       },
       {
         anchorId: PAROLE_SECTION_IDS.pastActions,
-        element: report ? (
-          <UsIdPastActionsSection
-            mode={report.mode}
-            pastActions={report.sections.pastActions}
-            onSave={(rowId, changes) => {
-              return presenter.setRowValues(
-                "pastActions",
-                { id: rowId, source: "PHI" },
-                changes,
-              );
-            }}
-            onRemove={(row) => {
-              return presenter.removeRow("pastActions", row);
-            }}
-            isMissing={isMissing("pastActions")}
-          />
-        ) : null,
+        element: reportOnlySection(
+          "Past Actions",
+          pastActions,
+          (section, mode) => (
+            <UsIdPastActionsSection
+              mode={mode}
+              pastActions={section}
+              onSave={(rowId, changes) => {
+                return presenter.setRowValues(
+                  "pastActions",
+                  { id: rowId, source: "PHI" },
+                  changes,
+                );
+              }}
+              onRemove={(row) => {
+                return presenter.removeRow("pastActions", row);
+              }}
+              isMissing={isMissing("pastActions")}
+            />
+          ),
+        ),
       },
       {
         anchorId: PAROLE_SECTION_IDS.descriptionOfCrimes,
-        element: report ? (
-          <UsIdDescriptionOfCrimesSection
-            mode={report.mode}
-            section={report.sections.descriptionOfCrimes}
-            onSave={(row, field, value) =>
-              presenter.setRowValues("descriptionOfCrimes", reportRowFor(row), {
-                [field]: value,
-              })
-            }
-            onRemove={(row) => presenter.removeRow("descriptionOfCrimes", row)}
-            isMissing={isMissing("descriptionOfCrimes")}
-          />
-        ) : null,
+        element: reportOnlySection(
+          "Description of Crime(s)",
+          descriptionOfCrimes,
+          (section, mode) => (
+            <UsIdDescriptionOfCrimesSection
+              mode={mode}
+              section={section}
+              onSave={(row, field, value) =>
+                presenter.setRowValues(
+                  "descriptionOfCrimes",
+                  reportRowFor(row),
+                  {
+                    [field]: value,
+                  },
+                )
+              }
+              onRemove={(row) =>
+                presenter.removeRow("descriptionOfCrimes", row)
+              }
+              isMissing={isMissing("descriptionOfCrimes")}
+            />
+          ),
+        ),
       },
       {
         anchorId: PAROLE_SECTION_IDS.institutionalHistory,
@@ -377,58 +416,68 @@ const UsIdParoleCaseProfileContents = observer(
       },
       {
         anchorId: PAROLE_SECTION_IDS.criminalHistory,
-        element: report ? (
-          <UsIdCriminalHistorySection
-            mode={report.mode}
-            history={report.sections.criminalHistory}
-            onSaveText={(field, value) =>
-              presenter.setFieldValue("criminalHistory", field, value)
-            }
-            onSaveProsecutorContact={(value) =>
-              presenter.setFieldValue(
-                "criminalHistory",
-                "prosecutorContact",
-                value,
-              )
-            }
-            // The report doesn't pre-fill criminal history from Atlas, so
-            // every case is one the PHI added.
-            onSaveCase={(rowId, changes) =>
-              presenter.setRowValues(
-                "criminalHistory",
-                { id: rowId, source: "PHI" },
-                changes,
-              )
-            }
-            onRemoveCase={(row) => presenter.removeRow("criminalHistory", row)}
-            isMissing={isMissing("criminalHistory")}
-          />
-        ) : null,
+        element: reportOnlySection(
+          "Criminal History",
+          criminalHistory,
+          (section, mode) => (
+            <UsIdCriminalHistorySection
+              mode={mode}
+              history={section}
+              onSaveText={(field, value) =>
+                presenter.setFieldValue("criminalHistory", field, value)
+              }
+              onSaveProsecutorContact={(value) =>
+                presenter.setFieldValue(
+                  "criminalHistory",
+                  "prosecutorContact",
+                  value,
+                )
+              }
+              // The report doesn't pre-fill criminal history from Atlas, so
+              // every case is one the PHI added.
+              onSaveCase={(rowId, changes) =>
+                presenter.setRowValues(
+                  "criminalHistory",
+                  { id: rowId, source: "PHI" },
+                  changes,
+                )
+              }
+              onRemoveCase={(row) =>
+                presenter.removeRow("criminalHistory", row)
+              }
+              isMissing={isMissing("criminalHistory")}
+            />
+          ),
+        ),
       },
       {
         anchorId: PAROLE_SECTION_IDS.personalHistory,
-        element: report ? (
-          <UsIdPersonalHistorySection
-            mode={report.mode}
-            history={report.sections.personalHistory}
-            onSave={(field, value) =>
-              presenter.setFieldValue("personalHistory", field, value)
-            }
-            // Atlas has no substance use rows, so every row is one the
-            // PHI added.
-            onSaveSubstance={(rowId, changes) =>
-              presenter.setRowValues(
-                "personalHistory",
-                { id: rowId, source: "PHI" },
-                changes,
-              )
-            }
-            onRemoveSubstance={(row) =>
-              presenter.removeRow("personalHistory", row)
-            }
-            isMissing={isMissing("personalHistory")}
-          />
-        ) : null,
+        element: reportOnlySection(
+          "Personal History",
+          personalHistory,
+          (section, mode) => (
+            <UsIdPersonalHistorySection
+              mode={mode}
+              history={section}
+              onSave={(field, value) =>
+                presenter.setFieldValue("personalHistory", field, value)
+              }
+              // Atlas has no substance use rows, so every row is one the
+              // PHI added.
+              onSaveSubstance={(rowId, changes) =>
+                presenter.setRowValues(
+                  "personalHistory",
+                  { id: rowId, source: "PHI" },
+                  changes,
+                )
+              }
+              onRemoveSubstance={(row) =>
+                presenter.removeRow("personalHistory", row)
+              }
+              isMissing={isMissing("personalHistory")}
+            />
+          ),
+        ),
       },
       {
         anchorId: PAROLE_SECTION_IDS.hearingHistory,
@@ -436,9 +485,10 @@ const UsIdParoleCaseProfileContents = observer(
           <UsIdHearingHistorySection
             hearingHistory={caseDetail.hearingHistory ?? []}
             report={
-              report && {
+              report &&
+              hearingHistory && {
                 mode: report.mode,
-                section: report.sections.hearingHistory,
+                section: hearingHistory,
                 onSave: (row, changes) =>
                   presenter.setRowValues(
                     "hearingHistory",
@@ -455,22 +505,26 @@ const UsIdParoleCaseProfileContents = observer(
       },
       {
         anchorId: PAROLE_SECTION_IDS.communityReentryPlan,
-        element: report ? (
-          <UsIdCommunityReentryPlanSection
-            mode={report.mode}
-            plan={report.sections.communityReentryPlan}
-            onSave={(field, value) =>
-              presenter.setFieldValue("communityReentryPlan", field, value)
-            }
-          />
-        ) : null,
+        element: reportOnlySection(
+          "Community Reentry Plan",
+          communityReentryPlan,
+          (section, mode) => (
+            <UsIdCommunityReentryPlanSection
+              mode={mode}
+              plan={section}
+              onSave={(field, value) =>
+                presenter.setFieldValue("communityReentryPlan", field, value)
+              }
+            />
+          ),
+        ),
       },
       {
         anchorId: PAROLE_SECTION_IDS.summary,
-        element: report ? (
+        element: reportOnlySection("Summary", summary, (section, mode) => (
           <UsIdSummarySection
-            mode={report.mode}
-            summary={report.sections.summary}
+            mode={mode}
+            summary={section}
             onSaveSummary={(value) =>
               presenter.setFieldValue("summary", "summary", value)
             }
@@ -479,7 +533,7 @@ const UsIdParoleCaseProfileContents = observer(
             }
             isMissing={isMissing("summary")}
           />
-        ) : null,
+        )),
       },
     ];
 

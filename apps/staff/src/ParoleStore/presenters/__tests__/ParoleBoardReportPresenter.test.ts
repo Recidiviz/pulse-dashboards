@@ -18,6 +18,7 @@
 import { autorun, runInAction } from "mobx";
 
 import {
+  PAROLE_BOARD_REPORT_SNAPSHOT_MANIFEST_ID,
   PAROLE_UNKNOWN_TEXT,
   ParoleBoardReport,
   ParoleBoardReportsForResident,
@@ -29,7 +30,11 @@ import type FirestoreStore from "../../../FirestoreStore";
 import type { ParoleBoardReportRef } from "../../../FirestoreStore";
 import type UserStore from "../../../RootStore/UserStore";
 import { FirestoreSubscription } from "../../../WorkflowsStore/subscriptions/FirestoreSubscription";
-import type { ReportAtlasData } from "../../report/reportSections";
+import {
+  ReportAtlasData,
+  resolveReportSections,
+} from "../../report/reportSections";
+import { reportSnapshots } from "../../report/reportSnapshots";
 import {
   ParoleBoardReportPresenter,
   reportRowFor,
@@ -101,9 +106,11 @@ function makeReport(status: ParoleBoardReport["status"]): ParoleBoardReport {
 
 let reportsForResident: FakeSubscription<ParoleBoardReportsForResident>;
 let reportsById: Record<string, FakeSubscription<ParoleBoardReport>>;
+let snapshotsById: Record<string, FakeSubscription<Record<string, unknown>>>;
 let firestoreStore: {
   buildParoleBoardReportsForResidentSubscription: ReturnType<typeof vi.fn>;
   buildParoleBoardReportSubscription: ReturnType<typeof vi.fn>;
+  buildParoleBoardReportSnapshotsSubscription: ReturnType<typeof vi.fn>;
   getOrCreateActiveParoleBoardReport: ReturnType<typeof vi.fn>;
   deleteParoleBoardReportRow: ReturnType<typeof vi.fn>;
   restoreParoleBoardReportRow: ReturnType<typeof vi.fn>;
@@ -148,6 +155,54 @@ const REPORT_ATLAS: ReportAtlasData = {
   hearingHistory: CASE.hearingHistory ?? [],
 };
 
+/**
+ * Returns a submitted report's snapshot documents, keyed by id, as publishing
+ * writes them: every section resolved from the Atlas data and the report's
+ * sections.
+ *
+ * @param sections - The submitted report's sections.
+ * @param atlas - The Atlas data when the PHI submitted the report.
+ */
+function snapshotDocuments(
+  sections: ParoleBoardReport["sections"],
+  atlas: ReportAtlasData = REPORT_ATLAS,
+): Record<string, unknown> {
+  const snapshots = reportSnapshots(resolveReportSections(atlas, sections));
+  return {
+    [PAROLE_BOARD_REPORT_SNAPSHOT_MANIFEST_ID]: snapshots.manifest,
+    ...snapshots.sections,
+  };
+}
+
+/** Sets what a submitted report's snapshot documents hold when they load. */
+function givenSnapshots(
+  reportId: string,
+  documents: Record<string, unknown>,
+): void {
+  snapshotsById[reportId] = new FakeSubscription(documents);
+}
+
+const SUMMARY_TEXT = "Cooperative throughout the interview.";
+
+const SUBMITTED_SECTIONS: ParoleBoardReport["sections"] = {
+  summary: {
+    fields: {
+      summary: {
+        value: SUMMARY_TEXT,
+        updatedBy: "phi@example.com",
+        updatedAt: new Date("2026-11-02T12:00:00Z"),
+      },
+    },
+  },
+};
+
+// The Atlas data when the PHI submitted the report, which has since changed,
+// so a test can tell the snapshot's values from today's.
+const ATLAS_AT_SUBMISSION: ReportAtlasData = {
+  ...REPORT_ATLAS,
+  securityThreatGroup: "Earlier Group",
+};
+
 function makePresenter(caseDetail: ParoleCase = CASE) {
   return new ParoleBoardReportPresenter(
     firestoreStore as unknown as FirestoreStore,
@@ -160,12 +215,19 @@ function makePresenter(caseDetail: ParoleCase = CASE) {
 beforeEach(() => {
   givenReportsForResident(undefined);
   reportsById = {};
+  snapshotsById = {};
   firestoreStore = {
     buildParoleBoardReportsForResidentSubscription: vi.fn(
       () => reportsForResident,
     ),
     buildParoleBoardReportSubscription: vi.fn(
       ({ reportId }: ParoleBoardReportRef) => reportsById[reportId],
+    ),
+    // A submitted report a test gives no snapshots has snapshots of every
+    // section with no PHI input.
+    buildParoleBoardReportSnapshotsSubscription: vi.fn(
+      ({ reportId }: ParoleBoardReportRef) =>
+        snapshotsById[reportId] ?? new FakeSubscription(snapshotDocuments({})),
     ),
     getOrCreateActiveParoleBoardReport: vi.fn().mockResolvedValue("new_report"),
     deleteParoleBoardReportRow: vi.fn().mockResolvedValue(undefined),
@@ -450,15 +512,15 @@ describe("sections", () => {
 
     await presenter.hydrate();
 
-    expect(presenter.sections?.summary.fields.summary).toMatchObject({
+    expect(presenter.sections?.summary?.fields.summary).toMatchObject({
       value: "Resident has completed every recommended program.",
       source: "PHI",
     });
     expect(
-      presenter.sections?.securityThreatGroup.fields.affiliations,
+      presenter.sections?.securityThreatGroup?.fields.affiliations,
     ).toMatchObject({ value: "Example Group", source: "ATLAS" });
     expect(
-      presenter.sections?.healthAssessments.fields.mentalHealthLevelOfCare,
+      presenter.sections?.healthAssessments?.fields.mentalHealthLevelOfCare,
     ).toMatchObject({ value: "3/M — High", source: "ATLAS" });
   });
 
@@ -467,33 +529,12 @@ describe("sections", () => {
 
     await presenter.hydrate();
 
-    expect(presenter.sections?.summary.fields.summary).toMatchObject({
+    expect(presenter.sections?.summary?.fields.summary).toMatchObject({
       value: null,
       source: "ATLAS",
     });
     expect(
-      presenter.sections?.securityThreatGroup.fields.affiliations.value,
-    ).toBe("Example Group");
-  });
-
-  test("resolves Atlas data with no PHI input in read mode", async () => {
-    givenReportsForResident({
-      stateCode: "US_ID",
-      activeReportId: null,
-      latestReport: {
-        reportId: "report_1",
-        status: "SUBMITTED",
-        hearingDate: HEARING_DATE,
-      },
-    });
-    const presenter = makePresenter();
-
-    await presenter.hydrate();
-
-    expect(presenter.mode).toBe("READ");
-    expect(presenter.sections?.summary.fields.summary.value).toBeNull();
-    expect(
-      presenter.sections?.securityThreatGroup.fields.affiliations.value,
+      presenter.sections?.securityThreatGroup?.fields.affiliations.value,
     ).toBe("Example Group");
   });
 
@@ -503,6 +544,131 @@ describe("sections", () => {
     await presenter.hydrate();
 
     expect(presenter.sections).toBeUndefined();
+  });
+});
+
+describe("sections of a submitted report", () => {
+  const SUBMITTED_FOR_HEARING: ParoleBoardReportsForResident = {
+    stateCode: "US_ID",
+    activeReportId: null,
+    latestReport: {
+      reportId: "report_1",
+      status: "SUBMITTED",
+      hearingDate: HEARING_DATE,
+    },
+  };
+
+  test("shows the sections from the report's snapshots, with the Atlas data as it was", async () => {
+    givenReportsForResident(SUBMITTED_FOR_HEARING);
+    givenSnapshots(
+      "report_1",
+      snapshotDocuments(SUBMITTED_SECTIONS, ATLAS_AT_SUBMISSION),
+    );
+    const presenter = makePresenter();
+
+    await presenter.hydrate();
+
+    expect(
+      firestoreStore.buildParoleBoardReportSnapshotsSubscription,
+    ).toHaveBeenCalledWith({ recordId: RECORD_ID, reportId: "report_1" });
+    expect(presenter.mode).toBe("READ");
+    expect(presenter.sections?.summary?.fields.summary).toMatchObject({
+      value: SUMMARY_TEXT,
+      source: "PHI",
+    });
+    expect(
+      presenter.sections?.securityThreatGroup?.fields.affiliations.value,
+    ).toBe("Earlier Group");
+  });
+
+  test("shows the report's snapshots once it's submitted, before its parent document catches up", async () => {
+    givenReportsForResident({
+      stateCode: "US_ID",
+      activeReportId: "report_1",
+      latestReport: null,
+    });
+    givenReport("report_1", makeReport("SUBMITTED"));
+    givenSnapshots("report_1", snapshotDocuments(SUBMITTED_SECTIONS));
+    const presenter = makePresenter();
+
+    await presenter.hydrate();
+
+    expect(presenter.sections?.summary?.fields.summary.value).toBe(
+      SUMMARY_TEXT,
+    );
+  });
+
+  test("leaves out a section the report has no snapshot of", async () => {
+    givenReportsForResident(SUBMITTED_FOR_HEARING);
+    givenSnapshots("report_1", {
+      ...snapshotDocuments(SUBMITTED_SECTIONS),
+      [PAROLE_BOARD_REPORT_SNAPSHOT_MANIFEST_ID]: {
+        schemaVersion: 1,
+        sectionKeys: ["summary"],
+      },
+    });
+    const presenter = makePresenter();
+
+    await presenter.hydrate();
+
+    expect(Object.keys(presenter.sections ?? {})).toEqual(["summary"]);
+  });
+
+  test("shows today's profile under the banner when the report has no snapshots", async () => {
+    givenReportsForResident(SUBMITTED_FOR_HEARING);
+    givenSnapshots("report_1", {});
+    const presenter = makePresenter();
+
+    await presenter.hydrate();
+
+    expect(presenter.reportFailedToLoad).toBe(true);
+    expect(presenter.mode).toBeUndefined();
+    expect(presenter.sections).toBeUndefined();
+  });
+
+  test("shows today's profile under the banner when the snapshots fail to load", async () => {
+    givenReportsForResident(SUBMITTED_FOR_HEARING);
+    snapshotsById.report_1 = new FakeSubscription<Record<string, unknown>>(
+      undefined,
+      new Error("permission denied"),
+    );
+    const presenter = makePresenter();
+
+    await presenter.hydrate();
+
+    expect(presenter.reportFailedToLoad).toBe(true);
+    expect(presenter.mode).toBeUndefined();
+  });
+
+  test("reads the snapshots once the report in progress is submitted", async () => {
+    givenReportsForResident({
+      stateCode: "US_ID",
+      activeReportId: "report_1",
+      latestReport: {
+        reportId: "report_1",
+        status: "IN_PROGRESS",
+        hearingDate: HEARING_DATE,
+      },
+    });
+    givenReport("report_1", makeReport("IN_PROGRESS"));
+    givenSnapshots("report_1", snapshotDocuments(SUBMITTED_SECTIONS));
+    const presenter = makePresenter();
+    await presenter.hydrate();
+    // A page watching the sections, as the profile does.
+    const stopWatching = autorun(() => presenter.sections);
+    expect(presenter.mode).toBe("EDIT");
+
+    runInAction(() => {
+      reportsById.report_1.data = makeReport("SUBMITTED");
+    });
+
+    await vi.waitFor(() =>
+      expect(presenter.sections?.summary?.fields.summary.value).toBe(
+        SUMMARY_TEXT,
+      ),
+    );
+    expect(presenter.mode).toBe("READ");
+    stopWatching();
   });
 });
 

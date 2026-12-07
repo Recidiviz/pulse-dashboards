@@ -86,7 +86,10 @@ import {
   UsIaEarlyDischargeOfficerDetails,
   UsIaEarlyDischargeOpportunityUpdate,
 } from "../WorkflowsStore/Opportunity/UsIa/UsIaEarlyDischargeOpportunity/types";
-import { CollectionDocumentSubscription } from "../WorkflowsStore/subscriptions";
+import {
+  CollectionDocumentSubscription,
+  DocumentsByIdSubscription,
+} from "../WorkflowsStore/subscriptions";
 import { getMonthYearFromDate } from "../WorkflowsStore/utils";
 import { collectionNameForCurrentEnv } from "./collectionNames";
 import {
@@ -683,6 +686,20 @@ export default class FirestoreStore {
         }
         return parsed.data;
       },
+    );
+  }
+
+  /**
+   * Subscribes to a submitted PHI report's snapshot documents, its manifest
+   * and one snapshot per section, each keyed by its document id. Parse them
+   * with sectionsFromSnapshots.
+   */
+  buildParoleBoardReportSnapshotsSubscription(report: ParoleBoardReportRef) {
+    return new DocumentsByIdSubscription(
+      collection(
+        this.paroleBoardReportDoc(report),
+        FIRESTORE_GENERAL_COLLECTION_MAP.paroleBoardReportSnapshots,
+      ),
     );
   }
 

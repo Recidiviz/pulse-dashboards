@@ -18,6 +18,7 @@
 import { makeAutoObservable, onBecomeUnobserved, runInAction } from "mobx";
 
 import {
+  PAROLE_BOARD_REPORT_SNAPSHOT_MANIFEST_ID,
   PAROLE_UNKNOWN_TEXT,
   ParoleBoardReport,
   ParoleBoardReportSectionKey,
@@ -44,12 +45,16 @@ import FirestoreStore, {
   ParoleBoardReportRowValues,
 } from "../../FirestoreStore";
 import UserStore from "../../RootStore/UserStore";
-import { CollectionDocumentSubscription } from "../../WorkflowsStore/subscriptions";
+import {
+  CollectionDocumentSubscription,
+  DocumentsByIdSubscription,
+} from "../../WorkflowsStore/subscriptions";
 import {
   ReportAtlasData,
   ResolvedReportSections,
   resolveReportSections,
 } from "../report/reportSections";
+import { sectionsFromSnapshots } from "../report/reportSnapshots";
 import {
   MissingRequiredField,
   missingRequiredFields,
@@ -118,6 +123,12 @@ export class ParoleBoardReportPresenter implements Hydratable {
     CollectionDocumentSubscription<ParoleBoardReport>
   >();
 
+  // Keeps one subscription per submitted report to its snapshot documents.
+  private snapshotSubscriptionsById = new Map<
+    string,
+    DocumentsByIdSubscription
+  >();
+
   /**
    * @param firestoreStore - Reads and writes the resident's reports.
    * @param userStore - The signed-in user, for their feature variants and
@@ -149,6 +160,7 @@ export class ParoleBoardReportPresenter implements Hydratable {
       | "reportAtlas"
       | "reportsForResidentSubscription"
       | "reportSubscriptionsById"
+      | "snapshotSubscriptionsById"
     >(this, {
       firestoreStore: false,
       userStore: false,
@@ -156,6 +168,7 @@ export class ParoleBoardReportPresenter implements Hydratable {
       reportAtlas: false,
       reportsForResidentSubscription: false,
       reportSubscriptionsById: false,
+      snapshotSubscriptionsById: false,
     });
 
     // Hydrating starts the listeners directly, so they stop when the page
@@ -169,9 +182,10 @@ export class ParoleBoardReportPresenter implements Hydratable {
   }
 
   /**
-   * Loads the resident's parent report document, then the report in progress
-   * if there is one. It never reads report data inside a MobX reaction, so
-   * the listeners don't stop while they load.
+   * Loads the resident's parent report document, then the active report if
+   * there is one, then the snapshots of the submitted report the profile
+   * shows, if any. It never reads report data inside a MobX reaction, so the
+   * listeners don't stop while they load.
    */
   async hydrate(): Promise<void> {
     if (!this.readsReports || !this.reportsForResidentSubscription) return;
@@ -182,6 +196,12 @@ export class ParoleBoardReportPresenter implements Hydratable {
       await loadSubscription(this.reportsForResidentSubscription);
       const report = this.activeReportSubscription;
       if (report) await loadSubscription(report);
+      const snapshots = this.submittedReportSnapshotsSubscription;
+      if (snapshots) {
+        await loadSubscription(snapshots);
+        const error = this.submittedReportSnapshots?.error;
+        if (error) throw error;
+      }
       runInAction(() => {
         this.loadState = { status: "hydrated" };
       });
@@ -200,15 +220,8 @@ export class ParoleBoardReportPresenter implements Hydratable {
    */
   get mode(): ParoleBoardReportMode | undefined {
     if (!this.readsReports || this.reportFailedToLoad) return undefined;
-
-    // Submitting a report clears activeReportId in the same batch, but the
-    // report and its parent document can load a moment apart.
-    const activeStatus = this.activeReportSubscription?.data?.status;
-    if (activeStatus !== undefined && activeStatus !== "IN_PROGRESS") {
-      return "READ";
-    }
+    if (this.submittedReportId) return "READ";
     if (this.activeReportId) return "EDIT";
-    if (this.hasSubmittedReportForHearing) return "READ";
     // Nothing creates a report until the PHI's first edit, and a report
     // needs a docket hearing to belong to.
     return this.hearing ? "EDIT" : undefined;
@@ -225,14 +238,22 @@ export class ParoleBoardReportPresenter implements Hydratable {
   }
 
   /**
-   * Every report section the profile shows, resolved from the Atlas data and
-   * the report in progress, or undefined when the profile shows no report.
-   * Read mode has no report in progress, so its sections hold Atlas data with
-   * no PHI input.
+   * Every report section the profile shows, or undefined when it shows no
+   * report.
+   *
+   * - In edit mode, each section is resolved from the Atlas data and the
+   *   report in progress, so every section is there.
+   * - In read mode, the sections are the submitted report's snapshots, as the
+   *   PHI saw them when they submitted it. A section added to the app after
+   *   the report was submitted is missing. The sections are undefined while
+   *   the snapshots load.
    */
-  get sections(): ResolvedReportSections | undefined {
-    if (!this.mode) return undefined;
-    return resolveReportSections(this.reportAtlas, this.report?.sections);
+  get sections(): Partial<ResolvedReportSections> | undefined {
+    if (this.mode === "EDIT") {
+      return resolveReportSections(this.reportAtlas, this.report?.sections);
+    }
+    if (this.mode === "READ") return this.submittedReportSnapshots?.sections;
+    return undefined;
   }
 
   /**
@@ -241,21 +262,24 @@ export class ParoleBoardReportPresenter implements Hydratable {
    * one Missing, and Publish Report stays disabled until the list is empty.
    */
   get missingRequiredFields(): MissingRequiredField[] {
-    const { sections } = this;
-    if (this.mode !== "EDIT" || !sections) return [];
+    if (this.mode !== "EDIT") return [];
     return missingRequiredFields(
-      sections,
+      resolveReportSections(this.reportAtlas, this.report?.sections),
       this.report?.signature,
       this.reportAtlas.hasTaggableCaseNotes,
     );
   }
 
   /**
-   * Whether the resident's PHI report failed to load. The profile then shows
-   * today's read-only sections under a banner saying so.
+   * Whether the resident's PHI report failed to load, including the snapshots
+   * of a submitted report. The profile then shows today's read-only sections
+   * under a banner saying so.
    */
   get reportFailedToLoad(): boolean {
-    return hydrationFailure(this) !== undefined;
+    return (
+      hydrationFailure(this) !== undefined ||
+      this.submittedReportSnapshots?.error !== undefined
+    );
   }
 
   /**
@@ -500,6 +524,72 @@ export class ParoleBoardReportPresenter implements Hydratable {
   }
 
   /**
+   * The submitted report the profile shows read-only, if any. That's the
+   * active report once it's submitted, before its parent document catches up,
+   * and otherwise the latest report when it's submitted for the docket
+   * hearing.
+   */
+  private get submittedReportId(): string | undefined {
+    // Submitting a report clears activeReportId in the same batch, but the
+    // report and its parent document can load a moment apart.
+    const activeStatus = this.activeReportSubscription?.data?.status;
+    if (activeStatus !== undefined && activeStatus !== "IN_PROGRESS") {
+      return this.activeReportId;
+    }
+    if (this.activeReportId || !this.hasSubmittedReportForHearing) {
+      return undefined;
+    }
+    return this.reportsForResident?.latestReport?.reportId;
+  }
+
+  private get submittedReportSnapshotsSubscription():
+    | DocumentsByIdSubscription
+    | undefined {
+    const { recordId } = this.caseDetail;
+    const reportId = this.submittedReportId;
+    if (!recordId || !reportId) return undefined;
+
+    let subscription = this.snapshotSubscriptionsById.get(reportId);
+    if (!subscription) {
+      subscription =
+        this.firestoreStore.buildParoleBoardReportSnapshotsSubscription({
+          recordId,
+          reportId,
+        });
+      this.snapshotSubscriptionsById.set(reportId, subscription);
+    }
+    return subscription;
+  }
+
+  /**
+   * The sections read from the submitted report's snapshots, or the error
+   * that kept them from being read. Undefined when the profile shows no
+   * submitted report, and while the snapshots load. A submitted report always
+   * has a manifest, so a report with no snapshots fails too.
+   */
+  private get submittedReportSnapshots():
+    | { sections: Partial<ResolvedReportSections>; error?: never }
+    | { sections?: never; error: Error }
+    | undefined {
+    const subscription = this.submittedReportSnapshotsSubscription;
+    if (!subscription) return undefined;
+    const failure = hydrationFailure(subscription);
+    if (failure) return { error: failure };
+    const documents = subscription.data;
+    if (!documents) return undefined;
+    try {
+      return {
+        sections: sectionsFromSnapshots(
+          documents[PAROLE_BOARD_REPORT_SNAPSHOT_MANIFEST_ID],
+          documents,
+        ),
+      };
+    } catch (e) {
+      return { error: castToError(e) };
+    }
+  }
+
+  /**
    * Whether the resident's latest report is submitted and the docket shows no
    * later hearing. The profile then shows that report, rather than an empty
    * one for the next hearing.
@@ -528,6 +618,9 @@ export class ParoleBoardReportPresenter implements Hydratable {
   private stopListening(): void {
     this.reportsForResidentSubscription?.unsubscribe();
     this.reportSubscriptionsById.forEach((subscription) =>
+      subscription.unsubscribe(),
+    );
+    this.snapshotSubscriptionsById.forEach((subscription) =>
       subscription.unsubscribe(),
     );
   }

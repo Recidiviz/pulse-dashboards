@@ -147,6 +147,8 @@ function InstitutionalHistory({
     ),
     presenter,
   );
+  // resolveReportSections resolves every section, so this never happens.
+  if (!report) return null;
 
   return (
     <div style={{ width: 1000, padding: 24 }}>

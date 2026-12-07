@@ -62,7 +62,7 @@ describe("institutionalHistoryReport", () => {
       deleteRow: vi.fn(),
     };
 
-    const { programming } = institutionalHistoryReport(
+    const report = institutionalHistoryReport(
       "EDIT",
       resolveReportSections(
         usIdReportAtlasData(CASE, config),
@@ -70,6 +70,8 @@ describe("institutionalHistoryReport", () => {
       ),
       presenter,
     );
+    if (!report) throw new Error("No Institutional History report");
+    const { programming } = report;
     const row = programming.section.rows.find(
       (candidate) => candidate.id === waitlisted.externalId,
     );
