@@ -278,6 +278,52 @@ describe("writes that return the month", () => {
     expect(queryClient.getQueryData(monthKey)).toEqual(writtenMonth);
   });
 
+  it("drops a refetch of the month that started while the write was out", async () => {
+    let answerWrite: () => void = () => undefined;
+    let answerRefetch: (month: MonthDetail) => void = () => undefined;
+    const move = vi.fn(
+      () =>
+        new Promise((resolve) => {
+          answerWrite = () =>
+            resolve({
+              entries: [writtenEntry],
+              monthRevision: 2,
+              month: writtenMonth,
+            });
+        }) as never,
+    );
+    const { queryClient, monthKey, reads, renderWrite } = setup({
+      "admin.entries.move": move,
+    });
+    const { result } = renderWrite(() => useMoveEntries());
+    reads["admin.months.get"].mockImplementationOnce(
+      () =>
+        new Promise<MonthDetail>((resolve) => {
+          answerRefetch = resolve;
+        }) as never,
+    );
+
+    let write: Promise<unknown> = Promise.resolve();
+    act(() => {
+      write = result.current.mutateAsync({
+        entries: [{ entryId: "entry-1", expectedVersion: 1 }],
+        newDate: "2026-11-04",
+      });
+    });
+    await waitFor(() => expect(move).toHaveBeenCalledTimes(1));
+    void queryClient.refetchQueries({ queryKey: monthKey });
+    await waitFor(() =>
+      expect(reads["admin.months.get"]).toHaveBeenCalledTimes(1),
+    );
+    await act(async () => {
+      answerWrite();
+      await write;
+    });
+    await act(async () => answerRefetch(openMonth));
+
+    expect(queryClient.getQueryData(monthKey)).toEqual(writtenMonth);
+  });
+
   it("lets another month's fetch finish while a write goes out", async () => {
     const DECEMBER = { year: 2026, month: 12 };
     const december = monthDetail(DECEMBER);

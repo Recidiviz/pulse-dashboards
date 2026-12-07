@@ -23,16 +23,9 @@ import {
 import { useCallback, useEffect } from "react";
 
 import { calendarRetry } from "./errors";
+import { POLL_INTERVAL_MS, pollInterval } from "./polling";
 import type { YearMonthOption } from "./types";
 import { useCalendarTrpc } from "./useCalendarTrpc";
-
-/**
- * How often an open month refetches, so editors see each other's changes
- * (Spec D, Edit conflicts). It's also how long a fetched month stays fresh,
- * so a month prefetched moments before it opens isn't fetched again, and
- * regaining focus refetches only a month older than this.
- */
-export const MONTH_REFETCH_INTERVAL_MS = 30_000;
 
 /** The retry option every calendar query takes; see calendarRetry. */
 function useCalendarRetry() {
@@ -49,8 +42,8 @@ export function useMonthQueryOptions({ year, month }: YearMonthOption) {
   return querier.admin.months.get.queryOptions(
     { year, month },
     {
-      staleTime: MONTH_REFETCH_INTERVAL_MS,
-      refetchInterval: MONTH_REFETCH_INTERVAL_MS,
+      staleTime: POLL_INTERVAL_MS,
+      refetchInterval: pollInterval,
       refetchOnWindowFocus: true,
       retry: useCalendarRetry(),
     },
@@ -59,7 +52,9 @@ export function useMonthQueryOptions({ year, month }: YearMonthOption) {
 
 /**
  * Reads one month with its entries, holidays and counts. The data is null
- * when the month doesn't exist yet.
+ * when the month doesn't exist yet. It polls about every POLL_INTERVAL_MS
+ * while the tab is visible (see pollInterval), and refetches on regaining
+ * focus once the month is older than that.
  */
 export function useMonth(yearMonth: YearMonthOption) {
   return useSuspenseQuery(useMonthQueryOptions(yearMonth));
@@ -70,7 +65,7 @@ export function useMonth(yearMonth: YearMonthOption) {
  * months either side of the open one, so opening it shows no skeleton. It
  * prefetches whenever yearMonth changes, and returns a function that
  * prefetches again, for a link's hover and focus. A month fetched in the last
- * MONTH_REFETCH_INTERVAL_MS isn't fetched again. Pass null or undefined when
+ * POLL_INTERVAL_MS isn't fetched again. Pass null or undefined when
  * there's no month, such as past the last one.
  */
 export function usePrefetchMonth(
@@ -86,7 +81,7 @@ export function usePrefetchMonth(
       querier.admin.months.get.queryOptions(
         { year, month },
         {
-          staleTime: MONTH_REFETCH_INTERVAL_MS,
+          staleTime: POLL_INTERVAL_MS,
           retry: calendarRetry(queryClient),
         },
       ),
@@ -102,7 +97,9 @@ export function usePrefetchMonth(
  * fetchNextPage and fetchPreviousPage load later and earlier months. search
  * is free text such as "Oct 2026"; the server reads a year and a month from
  * it, and text it can't read matches no months. A new search suspends, so
- * pass a deferred or debounced value while the user types.
+ * pass a deferred or debounced value while the user types. Like the open
+ * month, the list polls while it's on screen (see pollInterval), so the
+ * picker and the arrows show months other editors add.
  */
 export function useMonthsList({
   around,
@@ -118,6 +115,8 @@ export function useMonthsList({
       {
         getNextPageParam: (page) => page.nextCursor,
         getPreviousPageParam: (page) => page.prevCursor,
+        staleTime: POLL_INTERVAL_MS,
+        refetchInterval: pollInterval,
         retry: useCalendarRetry(),
       },
     ),

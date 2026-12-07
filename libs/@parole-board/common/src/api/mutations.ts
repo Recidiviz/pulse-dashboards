@@ -35,9 +35,9 @@ type MonthWriteContext = { target: YearMonthOption | undefined };
  * The cache handling every write that returns the month shares: add,
  * delete, move, cancel, uncancel, publish and unpublish.
  *
- * - Before the write goes out, any fetch of that month in flight stops, so a
- *   30-second refetch that started earlier can't land after the write and
- *   bring back the old month.
+ * - Fetches of that month stop twice, before the write goes out and again
+ *   when it succeeds, so no poll that started before or during the write can
+ *   land after it and bring back the old month.
  * - On success the month the server returned becomes that month's query
  *   data, before mutateAsync resolves, so the screen shows the write with no
  *   refetch. Lists and the publish preview don't refetch either: no write
@@ -89,11 +89,10 @@ function useMonthWriteOptions<TInput>(
       );
       return { target };
     },
-    onSuccess: ({ month }: { month: MonthDetail }) => {
-      queryClient.setQueryData(
-        monthQueryKey({ year: month.year, month: month.month }),
-        month,
-      );
+    onSuccess: async ({ month }: { month: MonthDetail }) => {
+      const queryKey = monthQueryKey({ year: month.year, month: month.month });
+      await queryClient.cancelQueries({ queryKey, exact: true });
+      queryClient.setQueryData(queryKey, month);
     },
     onError: async (
       error: unknown,

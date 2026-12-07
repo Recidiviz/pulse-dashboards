@@ -46,8 +46,8 @@ import {
   createFakeHost,
   FakeCalendarProcedures,
 } from "../../testing";
+import { MAX_POLL_INTERVAL_MS, POLL_INTERVAL_MS } from "../polling";
 import {
-  MONTH_REFETCH_INTERVAL_MS,
   useAddMonthOptions,
   useCalendarConfig,
   useCurrentPatterns,
@@ -122,51 +122,151 @@ describe("useMonth", () => {
     expect(result.current.data).toBeNull();
   });
 
-  it("refetches every 30 seconds, and on regaining focus once the month is 30 seconds old", async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    try {
+  describe("polling", () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      // Takes the jitter out, so each wait is exactly the poll interval.
+      vi.spyOn(Math, "random").mockReturnValue(0.5);
+    });
+
+    afterEach(() => {
+      focusManager.setFocused(undefined);
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    });
+
+    function MonthTitle() {
+      const { data } = useMonth({ year: 2026, month: 11 });
+      return <p>Month {data?.month}</p>;
+    }
+
+    it("polls every POLL_INTERVAL_MS, and refetches on regaining focus once the month is that old", async () => {
       const get = vi.fn(() => monthDetail());
       const { wrapper } = setup({ "admin.months.get": get });
-      function MonthTitle() {
-        const { data } = useMonth({ year: 2026, month: 11 });
-        return <p>Month {data?.month}</p>;
-      }
       render(<MonthTitle />, { wrapper });
       expect(await screen.findByText("Month 11")).toBeInTheDocument();
       expect(get).toHaveBeenCalledTimes(1);
 
-      await act(() => vi.advanceTimersByTimeAsync(MONTH_REFETCH_INTERVAL_MS));
+      await act(() => vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS));
       await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
 
-      // A quick switch away and back doesn't refetch a fresh month, once it's
-      // past the second Suspense queries always stay fresh.
-      await act(() => vi.advanceTimersByTimeAsync(5_000));
+      // A quick switch away and back doesn't refetch a fresh month.
+      await act(() => vi.advanceTimersByTimeAsync(2_000));
       await act(async () => {
         focusManager.setFocused(false);
         focusManager.setFocused(true);
       });
       expect(get).toHaveBeenCalledTimes(2);
 
-      // The interval pauses while the window is in the background, so a month
+      // Polling pauses while the window is in the background, so a month
       // left longer than the interval refetches when focus comes back.
       await act(async () => {
         focusManager.setFocused(false);
       });
-      await act(() =>
-        vi.advanceTimersByTimeAsync(MONTH_REFETCH_INTERVAL_MS + 1_000),
-      );
+      await act(() => vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS + 1_000));
       expect(get).toHaveBeenCalledTimes(2);
       await act(async () => {
         focusManager.setFocused(true);
       });
       await waitFor(() => expect(get).toHaveBeenCalledTimes(3));
-    } finally {
-      focusManager.setFocused(undefined);
-      vi.useRealTimers();
+    });
+
+    /**
+     * Fakes months.get with answer and records the fake clock's time at each
+     * call. shouldAdvanceTime lets real time move the fake clock too, so the
+     * tests compare the gaps between calls rather than counting calls at
+     * fixed times.
+     */
+    function timedGet(answer: () => unknown) {
+      const calledAt: number[] = [];
+      const get = vi.fn(() => {
+        calledAt.push(Date.now());
+        return answer();
+      });
+      return { get, calledAt };
     }
+
+    /** The gaps between consecutive calls, in milliseconds. */
+    const gaps = (calledAt: number[]) =>
+      calledAt.slice(1).map((time, index) => time - calledAt[index]);
+
+    /** Expects a gap of at least expected, give or take real-time drift. */
+    function expectGap(gap: number, expected: number) {
+      expect(gap).toBeGreaterThanOrEqual(expected);
+      expect(gap).toBeLessThan(expected + 500);
+    }
+
+    it("waits POLL_INTERVAL_MS from the last response, not from when the request went out", async () => {
+      let delayMs = 0;
+      const { get, calledAt } = timedGet(
+        () =>
+          new Promise((resolve) => {
+            setTimeout(() => resolve(monthDetail()), delayMs);
+          }),
+      );
+      const { wrapper } = setup({ "admin.months.get": get });
+      render(<MonthTitle />, { wrapper });
+      expect(await screen.findByText("Month 11")).toBeInTheDocument();
+
+      delayMs = 3_000;
+      await act(() => vi.advanceTimersByTimeAsync(3 * POLL_INTERVAL_MS));
+      await waitFor(() => expect(get).toHaveBeenCalledTimes(3));
+
+      // A fixed rate would poll again 2 seconds after the slow response.
+      expectGap(gaps(calledAt)[1], 3_000 + POLL_INTERVAL_MS);
+    });
+
+    it("keeps polling while the screen re-renders", async () => {
+      const random = vi.spyOn(Math, "random");
+      const { get, calledAt } = timedGet(() => monthDetail());
+      const { wrapper } = setup({ "admin.months.get": get });
+      const { rerender } = render(<MonthTitle />, { wrapper });
+      expect(await screen.findByText("Month 11")).toBeInTheDocument();
+
+      // Each render would pick a new wait, and restart the timer, if the wait
+      // weren't fixed until the next response.
+      let renders = 0;
+      const rerenders = setInterval(() => {
+        renders += 1;
+        random.mockReturnValue(renders % 2);
+        rerender(<MonthTitle />);
+      }, 1_000);
+      await act(() => vi.advanceTimersByTimeAsync(7_000));
+      clearInterval(rerenders);
+      expect(renders).toBeGreaterThanOrEqual(6);
+      expect(get).toHaveBeenCalledTimes(2);
+      expectGap(gaps(calledAt)[0], POLL_INTERVAL_MS);
+    });
+
+    it("backs off after a failed poll and keeps showing the month", async () => {
+      let polls = 0;
+      const { get, calledAt } = timedGet(() => {
+        polls += 1;
+        if (polls === 2) {
+          throw calendarApiError("INTERNAL_SERVER_ERROR", "db down");
+        }
+        return monthDetail();
+      });
+      const { wrapper } = setup({ "admin.months.get": get });
+      render(<MonthTitle />, { wrapper });
+      expect(await screen.findByText("Month 11")).toBeInTheDocument();
+
+      await act(() => vi.advanceTimersByTimeAsync(5 * POLL_INTERVAL_MS));
+      await waitFor(() =>
+        expect(get.mock.calls.length).toBeGreaterThanOrEqual(4),
+      );
+      expect(screen.getByText("Month 11")).toBeInTheDocument();
+
+      // The failed second call doubles the wait; the success after it puts
+      // the wait back to POLL_INTERVAL_MS.
+      const [first, afterFailure, afterSuccess] = gaps(calledAt);
+      expectGap(first, POLL_INTERVAL_MS);
+      expectGap(afterFailure, 2 * POLL_INTERVAL_MS);
+      expectGap(afterSuccess, POLL_INTERVAL_MS);
+    });
   });
 
-  it("doesn't refetch a month prefetched less than 30 seconds before it opens", async () => {
+  it("doesn't refetch a month prefetched less than POLL_INTERVAL_MS before it opens", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       const get = vi.fn(() => monthDetail());
@@ -178,7 +278,7 @@ describe("useMonth", () => {
       );
       await waitFor(() => expect(get).toHaveBeenCalledTimes(1));
       prefetch.unmount();
-      await act(() => vi.advanceTimersByTimeAsync(20_000));
+      await act(() => vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS - 2_000));
 
       const { result } = renderHook(() => useMonth({ year: 2026, month: 11 }), {
         wrapper,
@@ -246,6 +346,28 @@ describe("useMonthsList", () => {
     expect(result.current.data.pages[0].items.map((m) => m.month)).toEqual([
       11,
     ]);
+  });
+
+  it("polls on the same schedule as the open month", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.spyOn(Math, "random").mockReturnValue(0.5);
+    try {
+      const list = vi.fn(() => monthListPage([monthSummary({ month: 11 })]));
+      const { wrapper } = setup({ "admin.months.list": list });
+
+      const { result } = renderHook(
+        () => useMonthsList({ around: { year: 2026, month: 11 } }),
+        { wrapper },
+      );
+      await waitFor(() => expect(result.current).not.toBeNull());
+      expect(list).toHaveBeenCalledOnce();
+
+      await act(() => vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS));
+      expect(list).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    }
   });
 
   it("loads later months from nextCursor and earlier months from prevCursor", async () => {
@@ -352,7 +474,7 @@ describe("reading a month without suspending", () => {
     await waitFor(() => expect(result.current.data).toEqual(monthDetail()));
   });
 
-  it("usePrefetchMonth loads the month it's given, skips no month, and its function fetches again only once the month is 30 seconds old", async () => {
+  it("usePrefetchMonth loads the month it's given, skips no month, and its function fetches again only once the month is POLL_INTERVAL_MS old", async () => {
     const get = vi.fn(() => monthDetail({ year: 2026, month: 12 }));
     const { queryClient, calendarTrpc, wrapper } = setup({
       "admin.months.get": get,
@@ -385,7 +507,7 @@ describe("reading a month without suspending", () => {
       decemberKey,
       monthDetail({ year: 2026, month: 12 }),
       {
-        updatedAt: Date.now() - MONTH_REFETCH_INTERVAL_MS - 1,
+        updatedAt: Date.now() - POLL_INTERVAL_MS - 1,
       },
     );
     act(() => result.current());
@@ -445,9 +567,7 @@ describe("usePublishPreview", () => {
       render(<Revision />, { wrapper });
       expect(await screen.findByText("Revision 1")).toBeInTheDocument();
 
-      await act(() =>
-        vi.advanceTimersByTimeAsync(MONTH_REFETCH_INTERVAL_MS * 2),
-      );
+      await act(() => vi.advanceTimersByTimeAsync(MAX_POLL_INTERVAL_MS * 2));
       await act(async () => {
         focusManager.setFocused(false);
         focusManager.setFocused(true);
