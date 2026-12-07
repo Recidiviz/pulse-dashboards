@@ -192,6 +192,15 @@ export const UsMaReentry = route(
   },
 );
 
+export const UsIdReentry = route(
+  "reentry",
+  {},
+  {
+    Overview: route(""),
+    Resources: ResourceExplorer,
+  },
+);
+
 export const UsCoMoreInformation = route(
   "more-information",
   {
@@ -217,6 +226,7 @@ export const State = route(":stateSlug", types(ReturnToPathFragment), {
       UsNcRNA,
       UsNdMoreInformation,
       UsMaReentry,
+      UsIdReentry,
       UsNeCheckInTool,
       UsNeMoreInformation,
       UsNeReentryChecklist,

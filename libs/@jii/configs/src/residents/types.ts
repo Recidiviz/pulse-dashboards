@@ -33,6 +33,7 @@ type ResidentFlag =
   | "usArEdovoHistory"
   | "usNcRNAAutoEnablement"
   | "usMaReentry"
+  | "usIdReentry"
   | "usNeCheckInTool"
   | "usNycSentenceDatesV1"
   | "usTnMaintenanceBanner"

@@ -15,13 +15,43 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 
 import { NotFound } from "~@jii/common-ui";
+import { useSingleResidentContext } from "~@jii/data";
+import { UsIdReentry } from "~@jii/paths";
+
+import { PageUsIdReentryOverview } from "./pages/PageUsIdReentryOverview";
+import { PageUsIdResourceDetail } from "./pages/PageUsIdResourceDetail";
+import { PageUsIdResourceList } from "./pages/PageUsIdResourceList";
+import { ReentryLayout } from "./Reentry/ReentryLayout/ReentryLayout";
 
 export const UsIdRouter = () => {
+  const { residentFlags } = useSingleResidentContext();
+
   return (
     <Routes>
+      {residentFlags.usIdReentry && (
+        <>
+          <Route
+            index
+            element={
+              <Navigate to={UsIdReentry.buildRelativePath({})} replace />
+            }
+          />
+          <Route path={UsIdReentry.path} element={<ReentryLayout />}>
+            <Route index element={<PageUsIdReentryOverview />} />
+            <Route
+              path={UsIdReentry.Resources.CategoryResults.path}
+              element={<PageUsIdResourceList />}
+            />
+            <Route
+              path={UsIdReentry.Resources.CategoryResults.Detail.path}
+              element={<PageUsIdResourceDetail />}
+            />
+          </Route>
+        </>
+      )}
       <Route path="*" element={<NotFound />} />
     </Routes>
   );

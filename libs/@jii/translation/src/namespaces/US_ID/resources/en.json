@@ -1,1 +1,9 @@
-{}
+{
+  "reentry": {
+    "navBar": {
+      "sectionLabel": "Reentry",
+      "overview": "Overview",
+      "resourceExplorer": "Resource Explorer"
+    }
+  }
+}

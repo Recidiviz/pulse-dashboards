@@ -57,6 +57,7 @@ enum ResidentFlagId {
     usArEdovoHistory
     usNcRNAAutoEnablement
     usMaReentry
+    usIdReentry
     usNycSentenceDatesV1
     usTnMaintenanceBanner
     usTnMaintenanceDowntime

@@ -53,6 +53,10 @@ export class ResidentNavBarPresenter {
     )
       return;
 
+    // Idaho has no home page for now and redirects to Reentry
+    // Preserving the home link for future use when there are more features in Idaho
+    if (this.routeParams.stateSlug === "idaho") return;
+
     return {
       to: State.Resident.buildPath(this.routeParams),
       end: true,
@@ -114,6 +118,18 @@ export class ResidentNavBarPresenter {
         {
           navKey: "programsLink",
           to: State.Resident.ProgramCatalog.buildPath(this.routeParams),
+          activeOnSubroutes: true,
+        },
+      ];
+    }
+
+    if (this.routeParams.stateSlug === "idaho") {
+      if (!this.residentFlags?.usIdReentry) return [];
+
+      return [
+        {
+          navKey: "reentryLink",
+          to: State.Resident.UsIdReentry.buildPath(this.routeParams),
           activeOnSubroutes: true,
         },
       ];

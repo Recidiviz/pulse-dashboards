@@ -1,0 +1,9 @@
+{
+  "reentry": {
+    "navBar": {
+      "sectionLabel": "[US_ID]reentry.navBar.sectionLabel",
+      "overview": "[US_ID]reentry.navBar.overview",
+      "resourceExplorer": "[US_ID]reentry.navBar.resourceExplorer"
+    }
+  }
+}
