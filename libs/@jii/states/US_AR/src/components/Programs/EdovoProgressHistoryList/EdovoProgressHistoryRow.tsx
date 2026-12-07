@@ -19,7 +19,7 @@ import { rem } from "polished";
 import { FC } from "react";
 import styled from "styled-components";
 
-import { ActivityRow, SlateCopy } from "~@jii/common-ui";
+import { ActivityRow } from "~@jii/common-ui";
 import { UsArEdovoCreditActivity } from "~@jii/schemas";
 import { useUsArTranslations } from "~@jii/translation";
 import { spacing } from "~design-system";
@@ -34,30 +34,17 @@ const MonthName = styled.div`
   font-weight: 600;
 `;
 
-const CarryInSubtext = styled(SlateCopy)`
-  font-size: ${rem(14)};
-`;
-
 export const EdovoProgressHistoryRow: FC<{
   activity: UsArEdovoCreditActivity;
 }> = ({ activity }) => {
   const { t } = useUsArTranslations();
   return (
     <HistoryRow>
-      <div>
-        <MonthName>
-          {t(($) => $.programs.onMyTablet.history.monthLabel, {
-            date: activity.completionMonth,
-          })}
-        </MonthName>
-        {activity.carryInHours > 0 && (
-          <CarryInSubtext>
-            {t(($) => $.programs.onMyTablet.history.carriedIn, {
-              count: activity.carryInHours,
-            })}
-          </CarryInSubtext>
-        )}
-      </div>
+      <MonthName>
+        {t(($) => $.programs.onMyTablet.history.monthLabel, {
+          date: activity.completionMonth,
+        })}
+      </MonthName>
       <div>
         {t(($) => $.programs.onMyTablet.history.totalHours, {
           count: activity.totalHours,

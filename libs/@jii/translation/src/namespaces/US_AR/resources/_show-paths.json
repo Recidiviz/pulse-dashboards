@@ -103,12 +103,12 @@
       "history": {
         "heading": "[US_AR]programs.onMyTablet.history.heading",
         "monthLabel": "[US_AR]programs.onMyTablet.history.monthLabel",
-        "carriedIn": "[US_AR]programs.onMyTablet.history.carriedIn",
-        "totalHours_one": "[US_AR]programs.onMyTablet.history.totalHours_one",
-        "totalHours_other": "[US_AR]programs.onMyTablet.history.totalHours_other",
+        "totalHours": "[US_AR]programs.onMyTablet.history.totalHours",
         "extraHoursLink": "[US_AR]programs.onMyTablet.history.extraHoursLink",
         "explainer": "[US_AR]programs.onMyTablet.history.explainer",
-        "seeAllLink": "[US_AR]programs.onMyTablet.history.seeAllLink"
+        "seeAllLink": "[US_AR]programs.onMyTablet.history.seeAllLink",
+        "totalHoursHeading": "[US_AR]programs.onMyTablet.history.totalHoursHeading",
+        "monthHeading": "[US_AR]programs.onMyTablet.history.monthHeading"
       }
     }
   },

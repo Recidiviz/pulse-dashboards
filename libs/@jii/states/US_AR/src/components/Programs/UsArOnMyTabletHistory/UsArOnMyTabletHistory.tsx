@@ -73,6 +73,9 @@ const ManagedComponent: FC<{ presenter: UsArOnMyTabletHistoryPresenter }> =
           <StyledList key={year}>
             <StyledRow>
               <Year>{year}</Year>
+              <div>
+                {t(($) => $.programs.onMyTablet.history.totalHoursHeading)}
+              </div>
             </StyledRow>
             {groupedMonthsByYear[year].map((activity) => (
               <Fragment key={activity.completionMonth.getTime()}>

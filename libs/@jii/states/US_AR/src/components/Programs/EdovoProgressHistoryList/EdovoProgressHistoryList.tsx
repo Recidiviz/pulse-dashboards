@@ -23,6 +23,7 @@ import styled from "styled-components";
 
 import {
   ActivityList,
+  ActivityRow,
   GoLink,
   HomepageSectionHeading,
   RowDivider,
@@ -37,11 +38,14 @@ import { withPresenterManager } from "~hydration-utils";
 import { EdovoProgressHistoryListPresenter } from "./EdovoProgressHistoryListPresenter";
 import { EdovoProgressHistoryRow } from "./EdovoProgressHistoryRow";
 
+const StyledList = styled(ActivityList)`
+  margin-bottom: ${rem(spacing.lg)};
+`;
+
 const SeeAllLinkWrapper = styled.div`
   display: flex;
   justify-content: center;
   margin-bottom: ${rem(spacing.lg)};
-  margin-top: ${rem(spacing.lg)};
 `;
 
 const ManagedComponent: FC<{ presenter: EdovoProgressHistoryListPresenter }> =
@@ -63,14 +67,20 @@ const ManagedComponent: FC<{ presenter: EdovoProgressHistoryListPresenter }> =
         <HomepageSectionHeading>
           {t(($) => $.programs.onMyTablet.history.heading)}
         </HomepageSectionHeading>
-        <ActivityList>
+        <StyledList>
+          <ActivityRow>
+            <div>{t(($) => $.programs.onMyTablet.history.monthHeading)}</div>
+            <div>
+              {t(($) => $.programs.onMyTablet.history.totalHoursHeading)}
+            </div>
+          </ActivityRow>
           {recentMonths.map((activity) => (
             <Fragment key={activity.completionMonth.getTime()}>
               <EdovoProgressHistoryRow activity={activity} />
               <RowDivider />
             </Fragment>
           ))}
-        </ActivityList>
+        </StyledList>
         {showAllMonthsLink && (
           <SeeAllLinkWrapper>
             <GoLink
