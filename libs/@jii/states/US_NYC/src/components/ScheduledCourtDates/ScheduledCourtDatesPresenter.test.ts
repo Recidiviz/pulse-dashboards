@@ -141,6 +141,59 @@ describe("ScheduledCourtDatesPresenter", () => {
     });
   });
 
+  describe("court dates more than 180 days away", () => {
+    function docket(docketNumber: string, nextCourtDate: Date | null): Docket {
+      return {
+        docketNumber,
+        nextCourtDate,
+        nextCourtTime: null,
+        nextCourtLocation: null,
+        nextCourtBorough: null,
+      };
+    }
+
+    // Today is Nov 23, 2026, so 180 days away is May 22, 2027.
+    let presenter: ScheduledCourtDatesPresenter;
+
+    beforeEach(() => {
+      presenter = new ScheduledCourtDatesPresenter(
+        makeData([
+          docket("CR-000401-26NY", new Date(2027, 4, 23)),
+          docket("CR-000402-26NY", new Date(2027, 4, 22)),
+          docket("CR-000403-26NY", null),
+          docket("CR-000404-26NY", new Date(2026, 11, 1)),
+        ]),
+        t,
+      );
+    });
+
+    it("shows a date 181 days away as waiting for an update", () => {
+      expect(presenter.dateIdOverride[0]).toEqual({
+        id: "CR-000401-26NY",
+        label: "Scheduled court date for docket: CR-000401-26NY",
+        description:
+          "Your next court date has not been updated yet for this docket. If you had a virtual court hearing recently, this information may take several days to update. Please check again later.",
+      });
+    });
+
+    it("shows a date exactly 180 days away as usual", () => {
+      expect(presenter.dateIdOverride[1]).toEqual({
+        id: "CR-000402-26NY",
+        label: "Scheduled court date for docket: CR-000402-26NY",
+        description: undefined,
+      });
+    });
+
+    it("puts a date more than 180 days away last, with the missing dates", () => {
+      expect(presenter.scheduledCourtDatesData.dates).toEqual([
+        { id: "CR-000404-26NY", date: new Date(2026, 11, 1) },
+        { id: "CR-000402-26NY", date: new Date(2027, 4, 22) },
+        { id: "CR-000401-26NY", date: undefined },
+        { id: "CR-000403-26NY", date: undefined },
+      ]);
+    });
+  });
+
   describe("dockets without a docket number", () => {
     let presenter: ScheduledCourtDatesPresenter;
 

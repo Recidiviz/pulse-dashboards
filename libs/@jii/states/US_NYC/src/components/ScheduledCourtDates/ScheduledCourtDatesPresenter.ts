@@ -15,7 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { isBefore, startOfToday } from "date-fns";
+import { addDays, isAfter, isBefore, startOfToday } from "date-fns";
 import { makeAutoObservable } from "mobx";
 
 import type { UsNycResidentJiiData } from "~@jii/schemas";
@@ -71,6 +71,25 @@ function hasPastCourtDate({ nextCourtDate }: Docket): boolean {
   return !!nextCourtDate && isBefore(nextCourtDate, startOfToday());
 }
 
+/**
+ * Returns whether the docket's next court date is more than 180 days after
+ * today. A date exactly 180 days away still counts as shown.
+ */
+function courtDateMoreThan180DaysFuture({ nextCourtDate }: Docket): boolean {
+  return (
+    !!nextCourtDate && isAfter(nextCourtDate, addDays(startOfToday(), 180))
+  );
+}
+
+/**
+ * Returns whether the card shows the docket's court date as missing, because
+ * the date has passed or is more than 180 days away. Both cases show the
+ * pastCourtDateDescription copy.
+ */
+function hideCourtDate(docket: Docket): boolean {
+  return hasPastCourtDate(docket) || courtDateMoreThan180DaysFuture(docket);
+}
+
 export function hasScheduledCourtDates(data: UsNycResidentJiiData): boolean {
   return data.preSentenceDockets.length > 0;
 }
@@ -88,15 +107,14 @@ export class ScheduledCourtDatesPresenter {
   }
 
   // SentenceDates renders cards in this order, earliest date first and dockets
-  // without a date last. Sorting happens after past dates become undefined,
-  // since otherwise they would stay first while showing no date.
+  // without a date last. Sorting happens after hideCourtDate clears hidden
+  // dates, since a past date would otherwise sort first while showing no date.
   get scheduledCourtDatesData(): SentenceDatesData {
     return {
       dates: this.dockets
         .map((docket, i) => ({
           id: docketDateId(docket, i),
-          // Treat past dates like they are missing
-          date: hasPastCourtDate(docket)
+          date: hideCourtDate(docket)
             ? undefined
             : docket.nextCourtDate ?? undefined,
         }))
@@ -118,7 +136,7 @@ export class ScheduledCourtDatesPresenter {
           docket.docketNumber ??
           this.t(($) => $.scheduledCourtDates.unknownDocketNumber),
       });
-      if (hasPastCourtDate(docket)) {
+      if (hideCourtDate(docket)) {
         return {
           id,
           label,
