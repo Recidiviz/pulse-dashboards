@@ -18,15 +18,10 @@
 import { Route, Routes } from "react-router-dom";
 
 import { NotFound } from "~@jii/common-ui";
-import { ReentryAssessment } from "~@jii/paths";
 
-import { PageHome } from "./pages/PageHome";
-import { PageIntakeAssessment } from "./pages/PageIntakeAssessment";
 export const UsIdRouter = () => {
   return (
     <Routes>
-      <Route index element={<PageHome />} />
-      <Route path={ReentryAssessment.path} element={<PageIntakeAssessment />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   );

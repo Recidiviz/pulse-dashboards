@@ -23,7 +23,7 @@ import common from "../namespaces/common/resources/en.json";
 import US_AR from "../namespaces/US_AR/resources/en.json";
 import US_AZ from "../namespaces/US_AZ/resources/en";
 import US_CO from "../namespaces/US_CO/resources/en.json";
-import US_ID from "../namespaces/US_ID/resources/en";
+import US_ID from "../namespaces/US_ID/resources/en.json";
 import US_MA from "../namespaces/US_MA/resources/en.json";
 import US_NC from "../namespaces/US_NC/resources/en.json";
 import US_ND from "../namespaces/US_ND/resources/en.json";
