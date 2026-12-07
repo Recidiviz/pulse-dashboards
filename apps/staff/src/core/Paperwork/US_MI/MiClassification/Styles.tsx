@@ -539,6 +539,14 @@ export const ScoreSection = styled.div`
   margin-right: 20px;
 `;
 
+export const ScoreCapNote = styled.div`
+  max-width: ${rem(320)};
+  margin-top: 4px;
+  color: rgb(138, 100, 32);
+  font-size: ${rem(14)};
+  font-weight: 500;
+`;
+
 export const ScoreSupportingText = styled.span`
   font-size: ${rem(14)};
   color: ${palette.slate80};

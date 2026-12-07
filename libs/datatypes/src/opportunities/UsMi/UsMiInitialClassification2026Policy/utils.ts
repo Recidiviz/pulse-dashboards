@@ -402,14 +402,14 @@ function getVfoOptionText(vfoLevelDetail: string | null | undefined) {
 export const US_MI_MAX_TOTAL_SCORE = 60;
 export const US_MI_MIN_TOTAL_SCORE = 0;
 
-// The top of Level IV. A review form with no assaultive misconducts in the
-// past 36 months can't score above it.
+// The top of men's Level IV. A man's review form with no assaultive
+// misconducts in the past 36 months can't score above it. Women have no Level
+// V, so the cap doesn't apply to them.
 export const US_MI_NO_ASSAULTIVE_MISCONDUCT_MAX_SCORE = 49.9;
 
 export const US_MI_NO_ASSAULTIVE_MISCONDUCT_CAP_NOTE = {
-  title: "Capped at Level IV.",
-  detail:
-    "No assaultive misconducts in past 36 months, so this prisoner can’t score above Level IV.",
+  title: "Capped at 49.9.",
+  detail: "No serious assaultive incident in past 36 months (Review Q4 is 0).",
 };
 
 // The female VFO question has no "High" option, so a high score falls back to
@@ -804,13 +804,16 @@ export function deriveMiReviewClassification(
 
   // Every Q4 interval, current and previous periods, covers the past 36
   // months, so all of them at 0 means no assaultive misconducts in that time.
-  const noAssaultiveMisconducts = [
-    formData.s2q4_1Selection,
-    formData.s2q4_2Selection,
-    formData.s2q4_3Selection,
-    formData.s2q4_4Selection,
-    formData.s2q4_5Selection,
-  ].every((selection) => selection === 0);
+  // That keeps a man out of Level V; women have no Level V to keep out of.
+  const levelFourCapApplies =
+    gender === "MALE" &&
+    [
+      formData.s2q4_1Selection,
+      formData.s2q4_2Selection,
+      formData.s2q4_3Selection,
+      formData.s2q4_4Selection,
+      formData.s2q4_5Selection,
+    ].every((selection) => selection === 0);
 
   return {
     // section 1
@@ -839,10 +842,10 @@ export function deriveMiReviewClassification(
     s3q10Score,
 
     subscores: [s1SubScore, s2SubScore, s3SubScore],
-    totalScore: noAssaultiveMisconducts
+    totalScore: levelFourCapApplies
       ? Math.min(totalScore, US_MI_NO_ASSAULTIVE_MISCONDUCT_MAX_SCORE)
       : totalScore,
-    noAssaultiveMisconducts,
+    levelFourCapApplies,
 
     s1q1Notes: classificationNote("age", formData.ageNotes),
     s1q2Notes: classificationNote("vfo", formData.vfoNotes),

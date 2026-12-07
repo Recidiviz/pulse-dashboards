@@ -16,6 +16,7 @@
 // =============================================================================
 
 import { observer } from "mobx-react-lite";
+import { rgba } from "polished";
 
 import { US_MI_MAX_TOTAL_SCORE } from "~datatypes";
 import { Icon, palette } from "~design-system";
@@ -25,6 +26,7 @@ import {
   summaryFromForm,
   UsMiClassificationForm,
   UsMiClassificationSummary,
+  usMiScoreCapNote,
 } from "../classificationSummary";
 import {
   BannerContent,
@@ -33,21 +35,27 @@ import {
   FinalBannerHeader,
   FinalBannerHeaderLabel,
   FinalLevelCell,
+  FinalLevelColumn,
   FinalLevelGrid,
   InlineArrow,
   LevelChange,
   LevelColumn,
   LevelDividers,
+  LevelPill,
   LevelSummary,
+  PlacementLevel,
   PointerContainer,
   PointerRow,
   PointRange,
   PointsBySection,
+  ReasonLabel,
+  ReasonLine,
+  ReasonsSection,
   SectionDivider,
   SectionRow,
   TopBanner,
+  TotalCapNote,
   TotalRow,
-  UpChevron,
 } from "./OverrideStyle";
 
 function calculateDividers(total: number, range: string): number {
@@ -91,9 +99,15 @@ export function UsMiClassificationSummaryBanner({
     levelChange,
     levelBreakdowns,
     sections,
+    departureReason,
+    waiverReason,
   } = summary;
   const totalScoreString = `${totalScore} pts - ${calculatedLevel}`;
   const pointerPosition = (totalScore / US_MI_MAX_TOTAL_SCORE) * 100;
+  const scoreCapNote = usMiScoreCapNote(
+    sections.map((section) => section.points),
+    totalScore,
+  );
 
   return (
     <TopBanner id="top-banner" $final={final}>
@@ -106,30 +120,66 @@ export function UsMiClassificationSummaryBanner({
       <BannerContent>
         <BannerRow>
           {final ? (
-            <FinalLevelGrid>
-              <FinalLevelCell>Current Security Level</FinalLevelCell>
-              <FinalLevelCell $value>{displayCustodyLevel}</FinalLevelCell>
-              <FinalLevelCell>Calculated Security Level</FinalLevelCell>
-              <FinalLevelCell $value>{calculatedLevel}</FinalLevelCell>
-              <FinalLevelCell>True Security Level</FinalLevelCell>
-              <FinalLevelCell $value>{trueLevel}</FinalLevelCell>
-              <FinalLevelCell $placement>Actual Placement Level</FinalLevelCell>
-              <FinalLevelCell $value $placement>
-                {actualLevel}
-                {levelChange === "DECREASE" && (
-                  <LevelChange>
-                    <Icon kind="DownChevron" size={10} />
-                    <div>Downgrade from {displayCustodyLevel}</div>
-                  </LevelChange>
+            <FinalLevelColumn>
+              <FinalLevelGrid>
+                <FinalLevelCell>Current Security Level</FinalLevelCell>
+                <FinalLevelCell $value>{displayCustodyLevel}</FinalLevelCell>
+                <FinalLevelCell>Calculated level</FinalLevelCell>
+                <FinalLevelCell $value>{calculatedLevel}</FinalLevelCell>
+                <FinalLevelCell>True Security Level</FinalLevelCell>
+                <FinalLevelCell $value>
+                  {trueLevel}
+                  {departureReason && (
+                    <LevelPill
+                      $dotColor={palette.data.gold1}
+                      $bg={rgba(palette.data.gold1, 0.2)}
+                    >
+                      Departure
+                    </LevelPill>
+                  )}
+                </FinalLevelCell>
+                <FinalLevelCell $placement>
+                  Actual Placement Level
+                </FinalLevelCell>
+                <FinalLevelCell $value $placement>
+                  <PlacementLevel>
+                    {actualLevel}
+                    {waiverReason && (
+                      <LevelPill
+                        $dotColor={palette.data.indigo2}
+                        $bg={palette.slate10}
+                      >
+                        Waiver
+                      </LevelPill>
+                    )}
+                  </PlacementLevel>
+                  {levelChange === "DECREASE" && (
+                    <LevelChange>
+                      ↓ Downgrade from {displayCustodyLevel}
+                    </LevelChange>
+                  )}
+                  {levelChange === "INCREASE" && (
+                    <LevelChange>
+                      ↑ Increase from {displayCustodyLevel}
+                    </LevelChange>
+                  )}
+                </FinalLevelCell>
+              </FinalLevelGrid>
+              <ReasonsSection>
+                {departureReason && (
+                  <ReasonLine>
+                    <ReasonLabel>Departure reason: </ReasonLabel>
+                    {departureReason}
+                  </ReasonLine>
                 )}
-                {levelChange === "INCREASE" && (
-                  <LevelChange>
-                    <UpChevron kind="DownChevron" size={10} />
-                    <div>Increase from {displayCustodyLevel}</div>
-                  </LevelChange>
+                {waiverReason && (
+                  <ReasonLine>
+                    <ReasonLabel>Waiver reason: </ReasonLabel>
+                    {waiverReason}
+                  </ReasonLine>
                 )}
-              </FinalLevelCell>
-            </FinalLevelGrid>
+              </ReasonsSection>
+            </FinalLevelColumn>
           ) : (
             <LevelSummary>
               <LevelColumn>
@@ -180,6 +230,7 @@ export function UsMiClassificationSummaryBanner({
                 {totalScore}
               </ClassificationText>
             </TotalRow>
+            {scoreCapNote && <TotalCapNote>{scoreCapNote}</TotalCapNote>}
           </PointsBySection>
         </BannerRow>
         <SectionDivider />

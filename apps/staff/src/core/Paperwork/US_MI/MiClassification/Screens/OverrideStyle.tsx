@@ -18,7 +18,7 @@
 import { rem } from "polished";
 import styled from "styled-components";
 
-import { Icon, palette } from "~design-system";
+import { Icon, palette, typography } from "~design-system";
 
 import { FullWidthHr } from "../Styles";
 
@@ -81,6 +81,14 @@ export const TotalRow = styled.div`
   flex-direction: row;
   justify-content: space-between;
   font-weight: 600;
+`;
+
+export const TotalCapNote = styled.div`
+  margin-top: ${rem(6)};
+  text-align: right;
+  color: rgb(138, 100, 32);
+  font-size: ${rem(14)};
+  font-weight: 500;
 `;
 
 export const SectionDivider = styled.hr`
@@ -175,37 +183,86 @@ export const FinalBannerHeaderLabel = styled.span`
   margin-left: 5px;
 `;
 
-export const FinalLevelGrid = styled.div`
+export const FinalLevelColumn = styled.div`
   width: 50%;
   margin: 10px;
+`;
+
+export const FinalLevelGrid = styled.div`
   display: grid;
-  grid-template-columns: 60% 40%;
+  grid-template-columns: auto 1fr;
+  column-gap: ${rem(24)};
+  border-bottom: 1px solid ${palette.slate20};
 `;
 
 export const FinalLevelCell = styled.div<{
   $value?: boolean;
   $placement?: boolean;
 }>`
-  padding-bottom: 5px;
-  margin-bottom: 5px;
+  display: flex;
+  align-items: center;
+  padding: ${rem(12)} 0;
+  font-size: ${rem(15)};
+  color: ${palette.text.secondary};
+  ${({ $placement }) =>
+    !$placement && `border-bottom: 1px solid ${palette.slate20};`}
   ${({ $value, $placement }) =>
     ($value || $placement) &&
     `color: ${palette.text.primary}; font-weight: 600;`}
-  ${({ $placement }) =>
-    $placement
-      ? "margin-top: 5px;"
-      : `border-bottom: 1px solid ${palette.slate30};`}
   ${({ $value, $placement }) =>
-    $value && $placement && `font-size: ${rem(20)};`}
+    $value &&
+    $placement &&
+    `flex-direction: column; align-items: flex-start; gap: ${rem(8)};`}
+`;
+
+export const PlacementLevel = styled.div`
+  ${typography.Serif24}
+  display: flex;
+  align-items: center;
+`;
+
+export const LevelPill = styled.span<{ $dotColor: string; $bg: string }>`
+  display: inline-flex;
+  align-items: center;
+  gap: ${rem(6)};
+  margin-left: ${rem(10)};
+  padding: ${rem(3)} ${rem(10)};
+  border-radius: ${rem(12)};
+  background: ${({ $bg }) => $bg};
+  color: ${palette.text.primary};
+  font-family: "Public Sans", sans-serif;
+  font-size: ${rem(13)};
+  font-weight: 500;
+  letter-spacing: 0;
+
+  &::before {
+    content: "";
+    width: ${rem(7)};
+    height: ${rem(7)};
+    border-radius: 50%;
+    background: ${({ $dotColor }) => $dotColor};
+  }
 `;
 
 export const LevelChange = styled.div`
-  font-weight: 400;
+  font-weight: 600;
   font-size: ${rem(14)};
 `;
 
-export const UpChevron = styled(Icon)`
-  transform: rotate(180deg);
+export const ReasonsSection = styled.div`
+  padding-top: ${rem(16)};
+  font-size: ${rem(15)};
+  line-height: 1.4;
+  color: ${palette.text.secondary};
+`;
+
+export const ReasonLine = styled.div`
+  margin-bottom: ${rem(8)};
+`;
+
+export const ReasonLabel = styled.span`
+  color: ${palette.text.primary};
+  font-weight: 600;
 `;
 
 export const InlineArrow = styled(Icon)`

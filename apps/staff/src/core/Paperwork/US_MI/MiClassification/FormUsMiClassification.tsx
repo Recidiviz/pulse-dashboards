@@ -24,6 +24,7 @@ import { pluralizeWord } from "~utils";
 import { UsMiInitialClassificationForm } from "../../../../WorkflowsStore/Opportunity/Forms/UsMiInitialClassification2026Form";
 import { UsMiReviewClassificationForm } from "../../../../WorkflowsStore/Opportunity/Forms/UsMiReviewClassification2026Form";
 import { useOpportunityFormContext } from "../../OpportunityFormContext";
+import { usMiScoreCapNote } from "./classificationSummary";
 import { ClassificationQuestion } from "./MultipleChoiceQuestion";
 import { UsMiClassificationOverrides } from "./Screens/OverrideScreen";
 import { UsMiClassificationPreviewScreen } from "./Screens/PreviewScreen";
@@ -39,6 +40,7 @@ import {
   LevelBadge,
   RemainingFields,
   SaveStatus,
+  ScoreCapNote,
   ScoreSection,
   ScoreSupportingText,
   ScoringNote,
@@ -99,6 +101,11 @@ export const FormUsMiClassification = observer(
       setSelectedStage(direction);
       window.scrollTo(0, 0);
     };
+
+    const scoreCapNote = usMiScoreCapNote(
+      derivedData.subscores,
+      derivedData.totalScore,
+    );
 
     let questionNumber = 0;
     return (
@@ -171,6 +178,7 @@ export const FormUsMiClassification = observer(
                     </TotalScore>
                     <ScoreSupportingText>pts</ScoreSupportingText>
                   </div>
+                  {scoreCapNote && <ScoreCapNote>{scoreCapNote}</ScoreCapNote>}
                 </ScoreSection>
                 {remainingFields ? (
                   <FlexColumn>

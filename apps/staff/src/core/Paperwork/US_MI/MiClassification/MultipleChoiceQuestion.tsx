@@ -304,12 +304,12 @@ export const ClassificationQuestion = observer(function ClassificationQuestion({
 
   const status = question.autofilled !== false && "AUTO-FILLED";
 
-  // Only the review form's derived data has noAssaultiveMisconducts, which
-  // comes from its assaultive misconducts question, s2q4.
+  // Only the review form's derived data has levelFourCapApplies, which comes
+  // from its assaultive misconducts question, s2q4, and only for men.
   const showCapWarning =
     questionKey === "s2q4" &&
-    "noAssaultiveMisconducts" in derivedData &&
-    derivedData.noAssaultiveMisconducts;
+    "levelFourCapApplies" in derivedData &&
+    derivedData.levelFourCapApplies;
 
   const required = form.isQuestionUnanswered(
     selectionKey,

@@ -27,6 +27,10 @@ import {
   goodBehaviorPastYearNotes,
   prevLevelFiveNotes,
   programCompletionsList,
+  US_MI_MAX_TOTAL_SCORE,
+  US_MI_MIN_TOTAL_SCORE,
+  US_MI_NO_ASSAULTIVE_MISCONDUCT_CAP_NOTE,
+  US_MI_NO_ASSAULTIVE_MISCONDUCT_MAX_SCORE,
   usMiAgeNotes,
   UsMiAssessmentQuestionNote,
   usMiDepartureReasons,
@@ -119,6 +123,36 @@ export type UsMiClassificationSummary = {
     questions: UsMiSummaryQuestion[];
   }[];
 };
+
+/**
+ * Returns the note explaining why totalScore differs from the sum of
+ * subscores, or undefined when no cap applied. The total is raised to 0, capped
+ * at 60, or, for a man's review form with no assaultive misconducts in the
+ * past 36 months, capped at the top of Level IV. A total that lands on the top
+ * of Level IV below a higher sum can only come from that last cap, so saved
+ * snapshots get the right note without storing which cap applied.
+ */
+export function usMiScoreCapNote(
+  subscores: number[],
+  totalScore: number,
+): string | undefined {
+  const uncappedTotal = Number(
+    subscores.reduce((sum, score) => sum + score, 0).toFixed(2),
+  );
+  if (uncappedTotal < US_MI_MIN_TOTAL_SCORE) {
+    return `Raised to ${US_MI_MIN_TOTAL_SCORE} (minimum)`;
+  }
+  if (
+    uncappedTotal > totalScore &&
+    totalScore === US_MI_NO_ASSAULTIVE_MISCONDUCT_MAX_SCORE
+  ) {
+    return `${US_MI_NO_ASSAULTIVE_MISCONDUCT_CAP_NOTE.title} ${US_MI_NO_ASSAULTIVE_MISCONDUCT_CAP_NOTE.detail}`;
+  }
+  if (uncappedTotal > US_MI_MAX_TOTAL_SCORE) {
+    return `Capped at ${US_MI_MAX_TOTAL_SCORE} (maximum)`;
+  }
+  return undefined;
+}
 
 function numberOrUndefined(value: unknown): number | undefined {
   return typeof value === "number" ? value : undefined;

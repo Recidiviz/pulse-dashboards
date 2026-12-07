@@ -212,7 +212,7 @@ describe("deriveMiReviewClassification assaultive misconduct cap", () => {
     const derived = deriveMiReviewClassification(highScoringAnswers, "MALE");
 
     expect(derived.totalScore).toBe(49.9);
-    expect(derived.noAssaultiveMisconducts).toBe(true);
+    expect(derived.levelFourCapApplies).toBe(true);
   });
 
   it("doesn't cap the score when any interval has an assaultive misconduct", () => {
@@ -222,7 +222,7 @@ describe("deriveMiReviewClassification assaultive misconduct cap", () => {
     );
 
     expect(derived.totalScore).toBe(60);
-    expect(derived.noAssaultiveMisconducts).toBe(false);
+    expect(derived.levelFourCapApplies).toBe(false);
   });
 
   it("leaves a score that is already below the cap unchanged", () => {
@@ -232,6 +232,13 @@ describe("deriveMiReviewClassification assaultive misconduct cap", () => {
     );
 
     expect(derived.totalScore).toBe(15.2);
-    expect(derived.noAssaultiveMisconducts).toBe(true);
+    expect(derived.levelFourCapApplies).toBe(true);
+  });
+
+  it("doesn't cap a woman's score, since women have no Level V", () => {
+    const derived = deriveMiReviewClassification(highScoringAnswers, "FEMALE");
+
+    expect(derived.totalScore).toBeGreaterThan(49.9);
+    expect(derived.levelFourCapApplies).toBe(false);
   });
 });

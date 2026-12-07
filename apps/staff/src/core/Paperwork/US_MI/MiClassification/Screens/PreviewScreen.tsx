@@ -33,6 +33,7 @@ import {
   UsMiClassificationForm,
 } from "../classificationSummary";
 import { FormStages } from "../FormUsMiClassification";
+import { FormFooter } from "../Styles";
 import { ClassificationText, OverrideContainer } from "./OverrideStyle";
 import {
   AfterCompleteHeading,
@@ -130,14 +131,6 @@ export const UsMiClassificationPreviewScreen = observer(
 
     return (
       <OverrideContainer>
-        <Button
-          type="button"
-          kind="secondary"
-          onClick={() => onChangeNavigation("OVERRIDE")}
-          disabled={readOnly}
-        >
-          Back
-        </Button>
         {readOnly && (
           <UsMiClassificationReadOnlyCard
             completedDate={completedDate}
@@ -226,6 +219,16 @@ export const UsMiClassificationPreviewScreen = observer(
           downloading={form.formIsDownloading}
           onDownload={downloadForm}
         />
+        <FormFooter>
+          <Button
+            type="button"
+            kind="secondary"
+            onClick={() => onChangeNavigation("OVERRIDE")}
+            disabled={readOnly}
+          >
+            Back
+          </Button>
+        </FormFooter>
       </OverrideContainer>
     );
   },
