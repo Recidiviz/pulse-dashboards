@@ -3,7 +3,7 @@ from enum import Enum
 from typing import Optional
 
 import structlog
-from sqlalchemy import Column, Index, Text, UniqueConstraint
+from sqlalchemy import Column, DateTime, Index, Text, UniqueConstraint
 from sqlalchemy import Enum as SAEnum
 from sqlmodel import Field
 
@@ -49,7 +49,7 @@ class OutputConfig(BaseModel, table=True):
         sa_column_kwargs={"server_default": "draft"},
     )
     created_by_email: Optional[str] = Field(default=None)
-    activated_at: Optional[datetime] = Field(default=None)
+    activated_at: Optional[datetime] = Field(default=None, sa_type=DateTime)
     activated_by_email: Optional[str] = Field(default=None)
     imported_from_env: Optional[str] = Field(default=None)
     import_hash: Optional[str] = Field(default=None)

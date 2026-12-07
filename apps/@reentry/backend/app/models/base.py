@@ -2,6 +2,7 @@ from datetime import datetime
 from enum import StrEnum
 from uuid import UUID, uuid4
 
+from sqlalchemy import DateTime
 from sqlmodel import Field, SQLModel
 
 
@@ -36,8 +37,8 @@ class BaseModel(SQLModel):
         default_factory=uuid4,
         primary_key=True,
     )
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=datetime.utcnow, sa_type=DateTime)
+    updated_at: datetime = Field(default_factory=datetime.utcnow, sa_type=DateTime)
 
 
 class SQLModelWithValidation(BaseModel):

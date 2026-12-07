@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Optional
 from uuid import UUID
 
-from sqlalchemy import Column, Index
+from sqlalchemy import Column, DateTime, Index
 from sqlmodel import JSON, Field
 
 from .base import BaseModel
@@ -19,4 +19,4 @@ class OutputConfigEvalResult(BaseModel, table=True):
     metrics: Optional[dict] = Field(default=None, sa_column=Column(JSON))
     execution_id: Optional[UUID] = Field(default=None, foreign_key="execution.id")
     created_by_email: Optional[str] = None
-    ran_at: Optional[datetime] = None
+    ran_at: Optional[datetime] = Field(default=None, sa_type=DateTime)

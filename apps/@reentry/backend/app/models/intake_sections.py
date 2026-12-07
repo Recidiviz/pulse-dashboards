@@ -13,7 +13,7 @@ from sqlalchemy.orm import Mapped
 if TYPE_CHECKING:
     pass
 
-from sqlalchemy import Column, ForeignKey, UniqueConstraint
+from sqlalchemy import Column, DateTime, ForeignKey, UniqueConstraint
 from sqlalchemy import Enum as SAEnum
 from sqlmodel import Field, Relationship
 
@@ -58,7 +58,9 @@ class IntakeSectionRevision(BaseModel, table=True):
     content_hash: str = Field(
         ..., nullable=False, description="SHA-256 hash of content"
     )
-    created_at: datetime = Field(default_factory=datetime.utcnow, nullable=False)
+    created_at: datetime = Field(
+        default_factory=datetime.utcnow, nullable=False, sa_type=DateTime
+    )
 
     # Relationship back to intake section
     intake_section: Mapped[Optional["IntakeSection"]] = Relationship(

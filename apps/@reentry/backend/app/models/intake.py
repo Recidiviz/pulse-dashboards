@@ -33,7 +33,7 @@ if TYPE_CHECKING:
     from app.models.recording import RecordingSession
 
 import jwt
-from sqlalchemy import JSON, Column, and_, or_
+from sqlalchemy import JSON, Column, DateTime, and_, or_
 from sqlalchemy import Enum as SAEnum
 from sqlmodel import Field, Relationship, select
 
@@ -104,7 +104,10 @@ class Intake(BaseModel, table=True):
         description="Reference to the assessment configuration used for this intake",
     )
     completed_at: Optional[datetime] = Field(
-        default=None, nullable=True, description="Timestamp when intake was completed"
+        default=None,
+        nullable=True,
+        sa_type=DateTime,
+        description="Timestamp when intake was completed",
     )
 
     # Relationships
@@ -157,7 +160,7 @@ class Intake(BaseModel, table=True):
     # locked_at and locked_reason always reflect the most recent lock event and are
     # never cleared on unlock, preserving a permanent audit record of the last trigger.
     locked: bool = Field(default=False, nullable=False)
-    locked_at: Optional[datetime] = Field(default=None, nullable=True)
+    locked_at: Optional[datetime] = Field(default=None, nullable=True, sa_type=DateTime)
     locked_reason: Optional[str] = Field(default=None, nullable=True)
     # For shareable token authentication
     intake_token: Mapped[Optional["IntakeToken"]] = Relationship(
@@ -553,6 +556,7 @@ class IntakeToken(BaseModel, table=True):
     expires_at: Optional[datetime] = Field(
         default=None,
         nullable=True,
+        sa_type=DateTime,
         description="When the access token expires",
     )
     refresh_token: str = Field(
@@ -563,6 +567,7 @@ class IntakeToken(BaseModel, table=True):
     refresh_expires_at: Optional[datetime] = Field(
         default=None,
         nullable=True,
+        sa_type=DateTime,
         description="When the refresh token expires.",
     )
 

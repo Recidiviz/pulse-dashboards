@@ -173,7 +173,7 @@ class PlanAsset(BaseModel, table=True):
     filename: str
     file_blob: bytes = Field(nullable=False)
     mimetype: str
-    uploaded_at: datetime = Field(default_factory=datetime.utcnow)
+    uploaded_at: datetime = Field(default_factory=datetime.utcnow, sa_type=sa.DateTime)
 
     plan: Mapped[Optional[Plan]] = Relationship(back_populates="assets")
 
@@ -291,7 +291,7 @@ class PlanGeneration(SQLModelWithValidation, table=True):
     resource_to_add_content: Optional[Dict] = Field(
         sa_type=JSON, nullable=True, default=None
     )
-    finished_at: Optional[datetime] = None
+    finished_at: Optional[datetime] = Field(default=None, sa_type=sa.DateTime)
     gen_type: str = Field(default=GenerationType.AUTOMATED)
     resources_associations_map: Optional[Dict] = Field(
         sa_type=JSON, nullable=True, default=None
