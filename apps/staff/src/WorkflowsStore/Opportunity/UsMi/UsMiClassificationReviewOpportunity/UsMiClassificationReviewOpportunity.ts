@@ -44,10 +44,21 @@ export class UsMiClassificationReviewOpportunity extends OpportunityBase<
 
   get eligibilityDate(): Date | undefined {
     if (!this.record) return;
+
+    // TODO(MI-7815): Remove the legacy formats once `recidiviz-data#102592` lands & deploys
     return (
       super.eligibilityDate ??
+      // updated
+      this.record.eligibleCriteria
+        .usMiPastInitialSupervisionClassificationReviewDate?.eligibleDate ??
+      // legacy
       this.record.eligibleCriteria.usMiPastInitialClassificationReviewDate
         ?.eligibleDate ??
+      // updated
+      this.record.eligibleCriteria
+        .usMiSixMonthsPastLastSupervisionClassificationReviewDate
+        ?.eligibleDate ??
+      // legacy
       this.record.eligibleCriteria.usMiSixMonthsPastLastClassificationReviewDate
         ?.eligibleDate
     );

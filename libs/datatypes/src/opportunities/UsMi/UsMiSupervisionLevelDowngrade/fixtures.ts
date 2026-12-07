@@ -36,7 +36,7 @@ export const usMiSupervisionLevelDowngradeFixtures = {
         latestAssessmentDate: "2021-08-20",
         supervisionLevel: "MAXIMUM",
       },
-      usMiNotPastInitialClassificationReviewDate: {
+      usMiNotPastInitialSupervisionClassificationReviewDate: {
         eligibleDate: "2025-01-01",
       },
       usMiNotServingIneligibleOffensesForDowngradeFromSupervisionLevel: null,

@@ -24,6 +24,7 @@ import { opportunitySchemaBase } from "../../utils/opportunitySchemaBase";
 export const usMiClassificationReviewSchemaForSupervisionLevelFormatter = (
   formatter: (raw: string) => string = (s) => s,
 ) => {
+  // TODO(MI-7815): Remove the legacy format once `recidiviz-data#102592` lands & deploys
   const eligibleAndIneligibleCriteria = z
     .object({
       usMiNotAlreadyOnLowestEligibleSupervisionLevel: z
@@ -32,10 +33,18 @@ export const usMiClassificationReviewSchemaForSupervisionLevelFormatter = (
           mediumIsLowestSupervisionLevelAllowed: z.boolean().nullish(),
         })
         .nullable(),
+      // legacy format
       usMiPastInitialClassificationReviewDate: z.object({
         eligibleDate: dateStringSchema,
       }),
       usMiSixMonthsPastLastClassificationReviewDate: z.object({
+        eligibleDate: dateStringSchema,
+      }),
+      // updated format
+      usMiPastInitialSupervisionClassificationReviewDate: z.object({
+        eligibleDate: dateStringSchema,
+      }),
+      usMiSixMonthsPastLastSupervisionClassificationReviewDate: z.object({
         eligibleDate: dateStringSchema,
       }),
     })

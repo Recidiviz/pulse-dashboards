@@ -45,7 +45,7 @@ test("transforms records with eligible and ineligible criteria", () => {
       },
     },
     ineligibleCriteria: {
-      usMiPastInitialClassificationReviewDate: {
+      usMiPastInitialSupervisionClassificationReviewDate: {
         eligibleDate: "2022-12-12",
       },
     },
@@ -75,7 +75,7 @@ test("transform record for initial CR", () => {
         supervisionLevel: "MAXIMUM",
         mediumIsLowestSupervisionLevelAllowed: null,
       },
-      usMiPastInitialClassificationReviewDate: {
+      usMiPastInitialSupervisionClassificationReviewDate: {
         eligibleDate: "2022-12-12",
       },
     },
@@ -113,7 +113,7 @@ test("transform record for six-month CR", () => {
         supervisionLevel: "MAXIMUM",
         mediumIsLowestSupervisionLevelAllowed: null,
       },
-      usMiSixMonthsPastLastClassificationReviewDate: {
+      usMiSixMonthsPastLastSupervisionClassificationReviewDate: {
         eligibleDate: "2019-01-12",
       },
     },
@@ -141,7 +141,7 @@ test("transform record for missing usMiNotAlreadyOnLowestEligibleSupervisionLeve
     externalId: "cr-eligible-3",
     eligibleCriteria: {
       usMiNotAlreadyOnLowestEligibleSupervisionLevel: null,
-      usMiSixMonthsPastLastClassificationReviewDate: {
+      usMiSixMonthsPastLastSupervisionClassificationReviewDate: {
         eligibleDate: "2023-03-14",
       },
     },
@@ -164,10 +164,10 @@ test("expect to fail if both date reasons are set", () => {
         supervisionLevel: "MAXIMUM",
         mediumIsLowestSupervisionLevelAllowed: null,
       },
-      usMiPastInitialClassificationReviewDate: {
+      usMiPastInitialSupervisionClassificationReviewDate: {
         eligibleDate: "2022-12-12",
       },
-      usMiSixMonthsPastLastClassificationReviewDate: {
+      usMiSixMonthsPastLastSupervisionClassificationReviewDate: {
         eligibleDate: "2019-01-12",
       },
     },

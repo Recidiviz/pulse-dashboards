@@ -17,7 +17,7 @@ exports[`schema for fullyEligible1 1`] = `
       "latestAssessmentDate": 2021-08-20T00:00:00.000Z,
       "supervisionLevel": "MAXIMUM",
     },
-    "usMiNotPastInitialClassificationReviewDate": {
+    "usMiNotPastInitialSupervisionClassificationReviewDate": {
       "eligibleDate": 2025-01-01T00:00:00.000Z,
     },
     "usMiNotServingIneligibleOffensesForDowngradeFromSupervisionLevel": null,

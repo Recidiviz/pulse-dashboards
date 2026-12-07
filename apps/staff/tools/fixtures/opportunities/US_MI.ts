@@ -349,14 +349,31 @@ export const mockApiOpportunityConfigurationResponse = {
           tooltip:
             "Classification reviews shall be completed after six months of active supervision […] Subsequent classification reviews shall be scheduled at six-month intervals.",
         },
+        // TODO(MI-7815): Remove the legacy format once `recidiviz-data#102592` lands & deploys
         {
+          // legacy
           key: "usMiPastInitialClassificationReviewDate",
           text: "Recommended classification review date is {{date eligibleDate}}, based on supervision start date and last classification review date",
           tooltip:
             "Classification reviews shall be completed after six months of active supervision […] Subsequent classification reviews shall be scheduled at six-month intervals.",
         },
         {
+          // legacy
           key: "usMiSixMonthsPastLastClassificationReviewDate",
+          text: "Recommended classification review date is {{date eligibleDate}}, based on supervision start date and last classification review date",
+          tooltip:
+            "Classification reviews shall be completed after six months of active supervision […] Subsequent classification reviews shall be scheduled at six-month intervals.",
+        },
+        {
+          // updated
+          key: "usMiPastInitialSupervisionClassificationReviewDate",
+          text: "Recommended classification review date is {{date eligibleDate}}, based on supervision start date and last classification review date",
+          tooltip:
+            "Classification reviews shall be completed after six months of active supervision […] Subsequent classification reviews shall be scheduled at six-month intervals.",
+        },
+        {
+          // updated
+          key: "usMiSixMonthsPastLastSupervisionClassificationReviewDate",
           text: "Recommended classification review date is {{date eligibleDate}}, based on supervision start date and last classification review date",
           tooltip:
             "Classification reviews shall be completed after six months of active supervision […] Subsequent classification reviews shall be scheduled at six-month intervals.",
@@ -380,14 +397,31 @@ export const mockApiOpportunityConfigurationResponse = {
       highlightedCaseCtaCopy: null,
       homepagePosition: 1,
       ineligibleCriteriaCopy: [
+        // TODO(MI-7815): Remove the legacy format once `recidiviz-data#102592` lands & deploys
         {
+          // legacy
           key: "usMiPastInitialClassificationReviewDate",
           text: "Recommended classification review date is {{date eligibleDate}}, based on supervision start date and last classification review date",
           tooltip:
             "Classification reviews shall be completed after six months of active supervision […] Subsequent classification reviews shall be scheduled at six-month intervals.",
         },
         {
+          // legacy
           key: "usMiSixMonthsPastLastClassificationReviewDate",
+          text: "Recommended classification review date is {{date eligibleDate}}, based on supervision start date and last classification review date",
+          tooltip:
+            "Classification reviews shall be completed after six months of active supervision […] Subsequent classification reviews shall be scheduled at six-month intervals.",
+        },
+        {
+          // updated
+          key: "usMiPastInitialSupervisionClassificationReviewDate",
+          text: "Recommended classification review date is {{date eligibleDate}}, based on supervision start date and last classification review date",
+          tooltip:
+            "Classification reviews shall be completed after six months of active supervision […] Subsequent classification reviews shall be scheduled at six-month intervals.",
+        },
+        {
+          // updated
+          key: "usMiSixMonthsPastLastSupervisionClassificationReviewDate",
           text: "Recommended classification review date is {{date eligibleDate}}, based on supervision start date and last classification review date",
           tooltip:
             "Classification reviews shall be completed after six months of active supervision […] Subsequent classification reviews shall be scheduled at six-month intervals.",
@@ -1852,12 +1886,22 @@ export const mockApiOpportunityConfigurationResponse = {
           tooltip:
             "The supervising Agent shall ensure that a Correctional Offender Management Profiling for Alternative Sanctions (COMPAS) has been completed for each offender on their active caseload as outlined in OP 06.01.145 “Administration and Use of COMPAS and TAP.”  Unless mandated by statute or other criteria as directed in this operating procedure, the COMPAS shall be used to determine the initial supervision level of each offender.  Any offender placed on active supervision without a completed COMPAS shall be supervised at a Medium level of supervision until a COMPAS can be completed (unless a higher level of supervision is mandated as outlined in this operating procedure).",
         },
+        // TODO(MI-7815): Remove the legacy format once `recidiviz-data#102592` lands & deploys
         {
+          // legacy
           key: "usMiNotPastInitialClassificationReviewDate",
           text: "Initial classification review date is upcoming",
           tooltip:
             "Classification reviews shall be completed after six months of active supervision.  Unless an offender’s supervision level is mandated by policy or statute, the supervising Agent shall reduce an offender’s supervision level if the offender has satisfactorily completed six continuous months at the current assigned supervision level.",
         },
+        {
+          // updated
+          key: "usMiNotPastInitialSupervisionClassificationReviewDate",
+          text: "Initial classification review date is upcoming",
+          tooltip:
+            "Classification reviews shall be completed after six months of active supervision.  Unless an offender’s supervision level is mandated by policy or statute, the supervising Agent shall reduce an offender’s supervision level if the offender has satisfactorily completed six continuous months at the current assigned supervision level.",
+        },
+
         {
           key: "usMiNotServingIneligibleOffensesForDowngradeFromSupervisionLevel",
           text: "Not serving for an offense ineligible for a lower supervision level",

@@ -31,7 +31,7 @@ export const UsMiClassificationReviewReferralsFixture = fixtureWithIdKey<
         supervisionLevel: "MAXIMUM",
         mediumIsLowestSupervisionLevelAllowed: null,
       },
-      usMiPastInitialClassificationReviewDate: {
+      usMiPastInitialSupervisionClassificationReviewDate: {
         eligibleDate: "2022-12-12",
       },
     },
@@ -55,7 +55,7 @@ export const UsMiClassificationReviewReferralsFixture = fixtureWithIdKey<
     officerId: "OFFICER8",
     eligibleCriteria: {
       usMiNotAlreadyOnLowestEligibleSupervisionLevel: null,
-      usMiSixMonthsPastLastClassificationReviewDate: {
+      usMiSixMonthsPastLastSupervisionClassificationReviewDate: {
         eligibleDate: "2023-02-28",
       },
     },

@@ -33,7 +33,7 @@ export const usMiClassificationReviewFixtures = {
         supervisionLevel: "MAXIMUM",
         mediumIsLowestSupervisionLevelAllowed: null,
       },
-      usMiPastInitialClassificationReviewDate: {
+      usMiPastInitialSupervisionClassificationReviewDate: {
         eligibleDate: "2022-12-12",
       },
     },
@@ -47,7 +47,7 @@ export const usMiClassificationReviewFixtures = {
     externalId: "cr-eligible-2",
     eligibleCriteria: {
       usMiNotAlreadyOnLowestEligibleSupervisionLevel: null,
-      usMiSixMonthsPastLastClassificationReviewDate: {
+      usMiSixMonthsPastLastSupervisionClassificationReviewDate: {
         eligibleDate: "2023-02-28",
       },
     },

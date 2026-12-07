@@ -22,22 +22,33 @@ import { dateStringSchema, toTitleCase } from "../../../utils/zod";
 import { opportunitySchemaBase } from "../../utils/opportunitySchemaBase";
 
 export const usMiSupervisionLevelDowngradeReferralRecordSchemaForSupervisionLevelFormatter =
-  (fmt: (raw: string) => string = (s) => s) =>
-    opportunitySchemaBase.extend({
-      eligibleCriteria: z
-        .object({
-          supervisionLevelHigherThanAssessmentLevel: z.object({
-            latestAssessmentDate: dateStringSchema.nullable(),
-            assessmentLevel: z.string().transform(toTitleCase).nullable(),
-            supervisionLevel: z.string().transform(fmt),
-          }),
-          usMiNotPastInitialClassificationReviewDate: z.object({
-            eligibleDate: dateStringSchema,
-          }),
-        })
-        .passthrough(),
+  (fmt: (raw: string) => string = (s) => s) => {
+    const eligibilityCriteriaBase = z
+      .object({
+        supervisionLevelHigherThanAssessmentLevel: z.object({
+          latestAssessmentDate: dateStringSchema.nullable(),
+          assessmentLevel: z.string().transform(toTitleCase).nullable(),
+          supervisionLevel: z.string().transform(fmt),
+        }),
+      })
+      .passthrough();
+    // TODO(MI-7815): Remove the legacy format once `recidiviz-data#102592` lands & deploys
+    const legacy = eligibilityCriteriaBase.extend({
+      usMiNotPastInitialClassificationReviewDate: z.object({
+        eligibleDate: dateStringSchema,
+      }),
+    });
+    const updated = eligibilityCriteriaBase.extend({
+      usMiNotPastInitialSupervisionClassificationReviewDate: z.object({
+        eligibleDate: dateStringSchema,
+      }),
+    });
+
+    return opportunitySchemaBase.extend({
+      eligibleCriteria: legacy.or(updated),
       metadata: z.object({ eligibleDate: dateStringSchema }),
     });
+  };
 
 export type UsMiSupervisionLevelDowngradeReferralRecord = ParsedRecord<
   ReturnType<
