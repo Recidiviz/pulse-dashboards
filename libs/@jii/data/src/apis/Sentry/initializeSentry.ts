@@ -33,6 +33,7 @@ import {
 import { JiiResidentAppRouter } from "~@jii/trpc-types";
 
 import { proxyHost } from "../../utils/proxy";
+import { scrubEdovoTokenDeep } from "./scrubEdovoToken";
 
 /**
  * Initializes Sentry globally in the browser. Sentry init depends on two environment variables,
@@ -76,8 +77,17 @@ export function initializeSentry(): void {
     }
 
     // returning the event means Sentry will proceed with sending it
-    return event;
+    return scrubEdovoTokenDeep(event);
   };
+
+  // The Edovo landing page URL includes the auth token, and that can be attached to events
+  // even if they are sent from subsequent pages in the same session. Therefore every outbound
+  // event and transaction is scrubbed, because the URL is copied into many places:
+  // request.url, navigation breadcrumbs (which persist for the whole session),
+  // pageload transaction names and spans, and error messages.
+  const beforeSendTransaction: BrowserOptions["beforeSendTransaction"] = (
+    event,
+  ) => scrubEdovoTokenDeep(event);
 
   const reverseProxyHost = proxyHost();
 
@@ -86,6 +96,7 @@ export function initializeSentry(): void {
     environment,
     integrations,
     beforeSend,
+    beforeSendTransaction,
     tracesSampleRate: isOffline ? 0 : 0.1,
     ...(reverseProxyHost
       ? {

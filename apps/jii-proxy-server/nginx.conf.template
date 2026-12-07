@@ -16,12 +16,20 @@ server {
         proxy_pass https://cdn.segment.com/;
         proxy_http_version 1.1;
         proxy_set_header X-Real-IP $remote_addr;
+        # prevents Edovo tokens in landing page URLs from leaking in Referer values;
+        # Segment data should be unaffected
+        proxy_set_header Referer "";
     }
 
     location /segment-api/ {
         proxy_pass https://api.segment.io/;
         proxy_http_version 1.1;
         proxy_set_header X-Real-IP $remote_addr;
+        # prevents Edovo tokens in landing page URLs from leaking in Referer values;
+        # Segment data should be unaffected. 
+        # In practice we suppress Segment events from the Edovo landing page anyway,
+        # so this may be redundant, but it's extra defense
+        proxy_set_header Referer "";
     }
 
     location /firestore/ {
@@ -57,6 +65,11 @@ server {
         proxy_pass https://o432474.ingest.us.sentry.io/api/4507433145139200/envelope/;
         proxy_http_version 1.1;
         proxy_set_header X-Real-IP $remote_addr;
+        # prevents Edovo tokens in landing page URLs from leaking in Referer values;
+        # Sentry event data should be unaffected. 
+        # In practice we only expect Sentry to send the origin anyway,
+        # but this is extra defense
+        proxy_set_header Referer "";
         proxy_ssl_server_name on;
     }
 
