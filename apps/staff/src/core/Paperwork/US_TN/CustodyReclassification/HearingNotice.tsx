@@ -18,12 +18,12 @@
 import { useContext } from "react";
 import styled from "styled-components";
 
-import { UsTnReclassificationReviewForm } from "../../../../WorkflowsStore/Opportunity/Forms/UsTnReclassificationReviewForm";
 import { FormViewerContext } from "../../FormViewer";
 import { useOpportunityFormContext } from "../../OpportunityFormContext";
 import { PrintablePage } from "../../styles";
 import FormInput from "./FormInput";
 import { FormContainer } from "./styles";
+import { UsTnClassificationForm } from "./types";
 
 const Container = styled.div`
   font-family: monospace;
@@ -67,13 +67,8 @@ const SigLine = styled.div`
   margin-bottom: 0.5em;
 `;
 
-const HearingNotice = ({
-  pilotVersion = false,
-}: {
-  pilotVersion?: boolean;
-}) => {
-  const { formData } =
-    useOpportunityFormContext() as UsTnReclassificationReviewForm;
+const HearingNotice = () => {
+  const { formData } = useOpportunityFormContext() as UsTnClassificationForm;
   const formViewerContext = useContext(FormViewerContext);
 
   return (
@@ -93,10 +88,7 @@ const HearingNotice = ({
             at{" "}
             <FormInput name="hearingLocation" placeholder="hearing location" />.
           </Row>
-          <Row>
-            Classification Type:{" "}
-            {pilotVersion ? formData.classificationType : "CL CLASSIFICATION"}
-          </Row>
+          <Row>Classification Type: {formData.classificationType}</Row>
           <SigRow>
             <SigColumn>
               <SigLine>x</SigLine>

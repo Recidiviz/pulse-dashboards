@@ -236,6 +236,17 @@
         "production": {}
       }
     },
+    "delete-retired-opportunity-collections": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "{projectRoot}",
+        "command": "vite-node tools/deleteRetiredOpportunityCollections.ts {args}"
+      },
+      "configurations": {
+        "staging": {},
+        "production": {}
+      }
+    },
     "requires-sops-env:backfill-opportunity-update-state-codes": {
       "executor": "nx:run-commands",
       "options": {

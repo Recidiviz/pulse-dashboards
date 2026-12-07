@@ -15,18 +15,13 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import {
-  UsTnAnnualReclassificationReviewOpportunity,
-  UsTnCustodyLevelDowngradeOpportunity,
-  UsTnInitialClassification2026Opportunity,
-  UsTnInitialClassificationOpportunity,
-  UsTnSharedReclassificationDraftData,
-} from "../../../../WorkflowsStore";
+import type { UsTnSharedReclassificationDraftData } from "../../../../WorkflowsStore";
+import type { UsTnDiagnosticClassification2026Form } from "../../../../WorkflowsStore/Opportunity/Forms/UsTnDiagnosticClassification2026Form";
+import type { UsTnReclassification2026FormV2 } from "../../../../WorkflowsStore/Opportunity/Forms/UsTnReclassification2026FormV2";
 
 export type FormDataType = Partial<UsTnSharedReclassificationDraftData>;
 
-export type UsTnReclassificationOpportunity =
-  | UsTnCustodyLevelDowngradeOpportunity
-  | UsTnAnnualReclassificationReviewOpportunity
-  | UsTnInitialClassificationOpportunity
-  | UsTnInitialClassification2026Opportunity;
+// The forms whose paperwork renders CoverSheet and HearingNotice.
+export type UsTnClassificationForm =
+  | UsTnReclassification2026FormV2
+  | UsTnDiagnosticClassification2026Form;

@@ -65,7 +65,6 @@ import WorkflowsUsCaSupervisionLevelDowngradeForm from "../WorkflowsUsCaSupervis
 import WorkflowsUsCaSupervisionLevelDowngradeForm3043 from "../WorkflowsUsCaSupervisionLevelDowngradeForm3043";
 import WorkflowsUsNeSupervisionDowngradeForm from "../WorkflowsUsNeSupervisionDowngradeForm";
 import WorkflowsUsTnExpirationForm from "../WorkflowsUsTnExpirationForm";
-import WorkflowsUsTnReclassForm from "../WorkflowsUsTnReclassForm";
 import WorkflowsUsTxAnnualReportStatusForm from "../WorkflowsUsTxAnnualReportStatusForm";
 import WorkflowsUsTxEarlyReleaseFromSupervisionForm from "../WorkflowsUsTxEarlyReleaseFromSupervisionForm";
 import { FORM_LAYOUT_CLASS, FORM_SIDEBAR_CLASS } from "./constants";
@@ -123,7 +122,6 @@ const FormComponents = {
   FormEarnedDischarge,
   WorkflowsLSUForm,
   WorkflowsUsTnExpirationForm,
-  WorkflowsUsTnReclassForm,
   FormUsTnDiagnosticClassification2026,
   FormUsTnReclassification2026V2,
   WorkflowsUsCaSupervisionLevelDowngradeForm,

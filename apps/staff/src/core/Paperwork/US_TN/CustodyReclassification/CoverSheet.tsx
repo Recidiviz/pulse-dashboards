@@ -25,8 +25,6 @@ import {
 } from "~datatypes";
 
 import { useFeatureVariants } from "../../../../components/StoreProvider";
-import { UsTnReclassificationReviewForm } from "../../../../WorkflowsStore/Opportunity/Forms/UsTnReclassificationReviewForm";
-import { US_TN_CLASSIFICATION_OPPORTUNITIES } from "../../../CaseloadView/AllCaseloadsTable/utils";
 import DOCXFormTextArea from "../../DOCXFormTextArea";
 import { FormViewerContext } from "../../FormViewer";
 import { useOpportunityFormContext } from "../../OpportunityFormContext";
@@ -35,6 +33,7 @@ import FormDropdown from "./FormDropdown";
 import FormInput from "./FormInput";
 import FormRadioButton from "./FormRadioButton";
 import { FormContainer, Label } from "./styles";
+import { UsTnClassificationForm } from "./types";
 import { CLASSIFICATION_TYPE_BY_OPPORTUNITY } from "./utils";
 
 const CUSTODY_LEVELS = [...US_TN_CUSTODY_LEVELS];
@@ -118,19 +117,10 @@ const Column = styled.div`
 
 const FormTextarea = DOCXFormTextArea<UsTnCoverSheetSharedDraftData>;
 
-function getIsPilotVersion(oppType: OpportunityType): boolean {
-  return US_TN_CLASSIFICATION_OPPORTUNITIES.includes(
-    // @ts-expect-error Yeah, I know opportunity.type might not be in US_TN_CLASSIFICATION_OPPORTUNITIES. That's why I'm checking it
-    oppType,
-  );
-}
-
 const CoverSheet: React.FC = () => {
   const { formData, derivedData, opportunity } =
-    useOpportunityFormContext() as UsTnReclassificationReviewForm;
+    useOpportunityFormContext() as UsTnClassificationForm;
   const formViewerContext = useContext(FormViewerContext);
-
-  const isPilotVersion = getIsPilotVersion(opportunity.type);
 
   return (
     <PrintablePage stretchable>
@@ -154,19 +144,15 @@ const CoverSheet: React.FC = () => {
           <Row>
             <Label>
               Classification Type:
-              {isPilotVersion ? (
-                <FormDropdown
-                  name="classificationType"
-                  menuItems={CLASSIFICATION_TYPES}
-                  style={{
-                    minWidth: "10rem",
-                    paddingLeft: "0.35rem",
-                    textWrap: "wrap",
-                  }}
-                />
-              ) : (
-                " CLASSIFICATION"
-              )}
+              <FormDropdown
+                name="classificationType"
+                menuItems={CLASSIFICATION_TYPES}
+                style={{
+                  minWidth: "10rem",
+                  paddingLeft: "0.35rem",
+                  textWrap: "wrap",
+                }}
+              />
             </Label>
             <Label>
               CAF Date: <FormInput name="date" isDate />
@@ -231,32 +217,28 @@ const CoverSheet: React.FC = () => {
               </Label>
             </Row>
           )}
-          <Row grouped={isPilotVersion}>
+          <Row grouped>
             <Label>Scored CAF Range: {derivedData.totalText}</Label>
             <Label>
               Current Custody Level: <FormInput name="currentCustodyLevel" />
             </Label>
           </Row>
-          {isPilotVersion && (
-            <>
-              <Row grouped>
-                Counselor Recommended Override:
-                <FormDropdown
-                  name="counselorRecommendedOverride"
-                  menuItems={OVERRIDE_TYPES}
-                />
-              </Row>
-              <Row grouped>
-                Counselor Recommended Custody Level:{" "}
-                <FormDropdown
-                  name="counselorRecommendedCustody"
-                  menuItems={CUSTODY_LEVELS}
-                  style={{ minWidth: "4rem" }}
-                />
-              </Row>
-              <br />
-            </>
-          )}
+          <Row grouped>
+            Counselor Recommended Override:
+            <FormDropdown
+              name="counselorRecommendedOverride"
+              menuItems={OVERRIDE_TYPES}
+            />
+          </Row>
+          <Row grouped>
+            Counselor Recommended Custody Level:{" "}
+            <FormDropdown
+              name="counselorRecommendedCustody"
+              menuItems={CUSTODY_LEVELS}
+              style={{ minWidth: "4rem" }}
+            />
+          </Row>
+          <br />
           <Row>Panel&apos;s Majority Recommendation:</Row>
           <Row indented grouped>
             <Label>
@@ -281,29 +263,21 @@ const CoverSheet: React.FC = () => {
           <Row indented grouped>
             <Label>
               Custody Level:{" "}
-              {isPilotVersion ? (
-                <FormDropdown
-                  name="recommendationCustodyLevel"
-                  menuItems={CUSTODY_LEVELS}
-                  style={{ minWidth: "4rem" }}
-                />
-              ) : (
-                <FormInput name="recommendationCustodyLevel" />
-              )}
+              <FormDropdown
+                name="recommendationCustodyLevel"
+                menuItems={CUSTODY_LEVELS}
+                style={{ minWidth: "4rem" }}
+              />
             </Label>
           </Row>
           <Row indented grouped>
             <Label>
               Override Type:
-              {isPilotVersion ? (
-                <FormDropdown
-                  name="recommendationOverrideType"
-                  menuItems={OVERRIDE_TYPES}
-                  style={{ minWidth: "20rem" }}
-                />
-              ) : (
-                <FormInput name="recommendationOverrideType" />
-              )}
+              <FormDropdown
+                name="recommendationOverrideType"
+                menuItems={OVERRIDE_TYPES}
+                style={{ minWidth: "20rem" }}
+              />
             </Label>
           </Row>
           <Row indented grouped>
@@ -413,8 +387,6 @@ const CoverSheet: React.FC = () => {
 
 function HeaderSection({ oppType }: { oppType: OpportunityType }) {
   const { trusteeChecklistRework } = useFeatureVariants();
-
-  if (!getIsPilotVersion(oppType)) return null;
 
   // All four gating questions become criteria 1-3 under the rework.
   const showTrusteeSection =

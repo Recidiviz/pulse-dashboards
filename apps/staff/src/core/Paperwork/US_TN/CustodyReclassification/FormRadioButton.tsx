@@ -19,7 +19,8 @@ import { observer } from "mobx-react-lite";
 import * as React from "react";
 import styled from "styled-components";
 
-import { UsTnReclassificationReviewForm } from "../../../../WorkflowsStore/Opportunity/Forms/UsTnReclassificationReviewForm";
+import { UsTnSharedReclassificationDraftData } from "../../../../WorkflowsStore";
+import { FormBase } from "../../../../WorkflowsStore/Opportunity/Forms/FormBase";
 import { useOpportunityFormContext } from "../../OpportunityFormContext";
 import { FormDataType } from "./types";
 
@@ -41,7 +42,7 @@ const FormRadioButton: React.FC<FormRadioButtonProps> =
     ...props
   }: FormRadioButtonProps) {
     const opportunityForm =
-      useOpportunityFormContext() as UsTnReclassificationReviewForm;
+      useOpportunityFormContext() as FormBase<UsTnSharedReclassificationDraftData>;
 
     const { formData } = opportunityForm;
 

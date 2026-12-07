@@ -2427,7 +2427,7 @@ exports[`schema for 'US_TN' 'RES001' 1`] = `
 {
   "admissionDate": 2019-05-30T00:00:00.000Z,
   "allEligibleOpportunities": [
-    "usTnCustodyLevelDowngrade",
+    "usTnCustodyLevelDowngrade2026PolicyV2",
   ],
   "custodyLevel": "CLOSE",
   "displayId": "dRES001",
@@ -2481,7 +2481,7 @@ exports[`schema for 'US_TN' 'RES002' 1`] = `
 {
   "admissionDate": 2016-11-11T00:00:00.000Z,
   "allEligibleOpportunities": [
-    "usTnCustodyLevelDowngrade",
+    "usTnCustodyLevelDowngrade2026PolicyV2",
   ],
   "custodyLevel": "MEDIUM",
   "displayId": "dRES002",
@@ -2535,8 +2535,8 @@ exports[`schema for 'US_TN' 'RES003' 1`] = `
 {
   "admissionDate": 2018-09-07T00:00:00.000Z,
   "allEligibleOpportunities": [
-    "usTnAnnualReclassification",
-    "usTnInitialClassification",
+    "usTnAnnualReclassification2026PolicyV2",
+    "usTnInitialClassification2026Policy",
   ],
   "custodyLevel": "MEDIUM",
   "displayId": "dRES003",
@@ -2590,8 +2590,8 @@ exports[`schema for 'US_TN' 'RES004' 1`] = `
 {
   "admissionDate": 2019-05-30T00:00:00.000Z,
   "allEligibleOpportunities": [
-    "usTnAnnualReclassification",
-    "usTnInitialClassification",
+    "usTnAnnualReclassification2026PolicyV2",
+    "usTnInitialClassification2026Policy",
   ],
   "custodyLevel": "CLOSE",
   "displayId": "dRES004",

@@ -167,8 +167,8 @@ function renderRoute(path: string) {
 
 describe("WorkflowsRoute opportunity gating", () => {
   const opportunities = {
-    usTnAnnualReclassification: {
-      urlSection: "annualReclassification",
+    usTnInitialClassification2026Policy: {
+      urlSection: "initialClassification2026Policy",
       systemType: "INCARCERATION",
       isEnabled: false,
     },
@@ -189,12 +189,14 @@ describe("WorkflowsRoute opportunity gating", () => {
       opportunities,
     });
 
-    const { getByText } = renderRoute("/workflows/annualReclassification");
+    const { getByText } = renderRoute(
+      "/workflows/initialClassification2026Policy",
+    );
 
     expect(getByText("homepage")).toBeInTheDocument();
     expect(
       workflowsStore.updateSelectedOpportunityType,
-    ).not.toHaveBeenCalledWith("usTnAnnualReclassification");
+    ).not.toHaveBeenCalledWith("usTnInitialClassification2026Policy");
     expect(workflowsStore.updateActiveSystem).not.toHaveBeenCalledWith(
       "INCARCERATION",
     );
@@ -207,7 +209,7 @@ describe("WorkflowsRoute opportunity gating", () => {
     });
 
     const { getByText } = renderRoute(
-      "/workflows/annualReclassification/person123/opportunity456",
+      "/workflows/initialClassification2026Policy/person123/opportunity456",
     );
 
     expect(getByText("homepage")).toBeInTheDocument();

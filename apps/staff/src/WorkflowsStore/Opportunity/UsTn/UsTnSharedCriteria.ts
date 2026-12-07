@@ -17,13 +17,14 @@
 
 import { TrusteeFormSchema, UsTnCoverSheetSharedDraftData } from "~datatypes";
 
-import { AssessmentQuestionNumber } from "../../../core/Paperwork/US_TN/CustodyReclassification/assessmentQuestions";
-
 export {
   formInformationBaseSchema,
   formInformationSchema,
   renameLastAssessmentToLastCaf,
 } from "~datatypes";
+
+// The nine scored CAF questions.
+type AssessmentQuestionNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 
 type DraftDataSelections = {
   [I in AssessmentQuestionNumber as `q${I}Selection`]: number;

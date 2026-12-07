@@ -48,7 +48,6 @@ import { UsNeGoodTimeRestorationConfiguration } from "./UsNe/UsNeGoodTimeRestora
 import { UsOrEarnedDischargeSentenceConfiguration } from "./UsOr/UsOrEarnedDischargeSentenceConfiguration";
 import { UsPaSupervisionConfiguration } from "./UsPa/UsPaSupervisionBaseConfiguration";
 import { UsTn2026ClassificationConfiguration } from "./UsTn/UsTn2026ClassificationConfiguration";
-import { UsTnBaselineClassificationConfiguration } from "./UsTn/UsTnBaselineClassificationConfiguration";
 import { UsTnCompliantReporting2025PolicyConfiguration } from "./UsTn/UsTnCompliantReporting2025PolicyConfiguration";
 import { UsTnCustodyLevelDowngrade2026PolicyConfiguration } from "./UsTn/UsTnCustodyLevelDowngrade2026PolicyConfiguration";
 import { UsTnExpirationConfiguration } from "./UsTn/UsTnExpirationConfiguration";
@@ -134,9 +133,6 @@ const customOpportunityConfigurations: Partial<
   usTnExpiration: UsTnExpirationConfiguration,
   usTnSuspensionOfDirectSupervision:
     UsTnSuspensionofDirectSupervisionConfiguration,
-  usTnAnnualReclassification: UsTnBaselineClassificationConfiguration,
-  usTnCustodyLevelDowngrade: UsTnBaselineClassificationConfiguration,
-  usTnInitialClassification: UsTnBaselineClassificationConfiguration,
   usTnInitialClassification2026Policy: UsTn2026ClassificationConfiguration,
   usTnAnnualReclassification2026PolicyV2: UsTn2026ClassificationConfiguration,
   usTnCustodyLevelDowngrade2026PolicyV2:

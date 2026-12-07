@@ -157,7 +157,6 @@ export type FeatureVariant =
   | "usTnDoNotMarkPendingOnDownload"
   | "usTnExpiration"
   | "usTnExpirationSubmitToTomis"
-  | "usTnInitialClassification"
   | "usTnSuspensionOfDirectSupervision"
   | "usTnTEPENotesForAll"
   | "usTnHideFinesAndFees"
@@ -295,7 +294,6 @@ export const allFeatureVariants: FeatureVariantMapping = {
   operationsDrilldown: {},
   operationsContactsDrilldown: {},
   operationsNumeratorDenominatorIsEnabled: {},
-  usTnInitialClassification: {},
   usTn2026ClassificationPolicyPilot: {},
   usTnRcafV2: {},
   usTnCafSubmissionButton: {},
@@ -424,7 +422,6 @@ export const defaultRecidivizUserFeatureVariantsActive: Partial<FeatureVariantMa
         usTxEnablePoFormSection: { activeTenants: ["US_TX"] },
         usTxEnableSupervisorFormSection: { activeTenants: ["US_TX"] },
         zeroGrantsFlag: { activeTenants: ["US_ID", "US_MI", "US_TN", "US_PA"] },
-        usTnInitialClassification: {},
         usTnTEPENotesForAll: {},
         usMoSarInClientsPage: { activeTenants: ["US_MO"] },
         usMoSearchByUnit: {},

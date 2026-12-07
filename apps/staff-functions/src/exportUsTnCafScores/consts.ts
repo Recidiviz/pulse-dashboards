@@ -18,7 +18,7 @@
 import type { Timestamp } from "firebase/firestore";
 
 import {
-  deriveRcafFormData,
+  deriveRcafFormDataV2,
   TRUSTEE_FORM_QUESTION_ORDER,
   UsTnInitialClassification2026DraftData,
   UsTnReclassification2026DraftData,
@@ -82,7 +82,7 @@ export const allScoredQuestionFields = [
 export type DerivedDataMapping = Record<
   string,
   {
-    sourceField: keyof ReturnType<typeof deriveRcafFormData>;
+    sourceField: keyof ReturnType<typeof deriveRcafFormDataV2>;
     relevantFields: readonly (keyof (UsTnReclassification2026DraftData &
       UsTnInitialClassification2026DraftData))[];
   }

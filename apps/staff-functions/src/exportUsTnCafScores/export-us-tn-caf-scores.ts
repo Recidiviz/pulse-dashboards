@@ -25,12 +25,10 @@ import { Pool } from "pg";
 
 import {
   deriveDcafFormData,
-  deriveRcafFormData,
   deriveRcafFormDataV2,
   OpportunityType,
   parseUsTnFormDate,
   prefillDcafFormData,
-  prefillRcafFormData,
   prefillRcafFormDataV2,
   RawWorkflowsResidentRecord,
   TRUSTEE_FORM_QUESTION_ORDER,
@@ -157,7 +155,6 @@ function processRecord(
 
   // Set flag to use dcaf vs rcaf helpers
   const isDcaf = opportunityType === "usTnInitialClassification2026Policy";
-  const isRcafV2 = opportunityType.includes("V2");
 
   const formUpdateData = updateRecord.data ?? {};
 
@@ -190,8 +187,7 @@ function processRecord(
   // does not get written to postgres but is used in error logging
   // so we don't print out PII
   out.pseudonymizedId = personRecord.pseudonymizedId;
-  // eslint-disable-next-line no-nested-ternary
-  out.ClassificationType = isDcaf ? "DCAF" : isRcafV2 ? "RCAF_V2" : "RCAF";
+  out.ClassificationType = isDcaf ? "DCAF" : "RCAF_V2";
   out.AssessmentDate = assessmentDate.toISOString().split("T")[0];
   out.LastModifiedDate = lastModifiedDate.toISOString();
   out.LastModifiedBy = lastModifiedBy;
@@ -220,17 +216,13 @@ function processRecord(
   }
 
   // transform the record data into the fields stored in the update record
-  // eslint-disable-next-line no-nested-ternary
   const prefilled = isDcaf
     ? // @ts-expect-error We are handling the Dcaf separately from Rcaf via
       // the isDcaf flag, but telling the typesystem that will just be a lot of
       // extra duplicated code
       prefillDcafFormData(parsedBaseRecord.formInformation)
-    : isRcafV2
-      ? // @ts-expect-error ditto
-        prefillRcafFormDataV2(parsedBaseRecord.formInformation)
-      : // @ts-expect-error ditto
-        prefillRcafFormData(parsedBaseRecord.formInformation);
+    : // @ts-expect-error ditto
+      prefillRcafFormDataV2(parsedBaseRecord.formInformation);
 
   const combinedRecord = {
     ...parsedBaseRecord.formInformation,
@@ -245,15 +237,11 @@ function processRecord(
     if (value !== undefined) out[field] = value;
   });
 
-  // eslint-disable-next-line no-nested-ternary
   const derivedData = isDcaf
     ? // @ts-expect-error See note above
       deriveDcafFormData(combinedRecord)
-    : isRcafV2
-      ? // @ts-expect-error See note above
-        deriveRcafFormDataV2(combinedRecord)
-      : // @ts-expect-error See note above
-        deriveRcafFormData(combinedRecord);
+    : // @ts-expect-error See note above
+      deriveRcafFormDataV2(combinedRecord);
 
   out.UpdatedFields = Object.keys(formUpdateData);
 

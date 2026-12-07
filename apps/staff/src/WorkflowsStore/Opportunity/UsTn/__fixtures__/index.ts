@@ -18,8 +18,6 @@
 import { ClientRecord, WorkflowsResidentRecord } from "~datatypes";
 
 import { CombinedUserRecord } from "../../../../FirestoreStore";
-import { UsTnCustodyLevelDowngradeReferralRecordRaw } from "../..";
-import { UsTnAnnualReclassificationReviewReferralRecordRaw } from "../UsTnAnnualReclassificationReviewOpportunity";
 import { UsTnExpirationReferralRecordRaw } from "../UsTnExpirationOpportunity";
 
 export const usTnVerifiedOpportunities = {
@@ -150,129 +148,6 @@ export const UsTnExpirationReferralRecordFixture: UsTnExpirationReferralRecordRa
           noteTitle: "MUST JOURNAL",
           noteBody: "Client must journal at least once a week",
           eventDate: "2022-08-22",
-        },
-      ],
-    },
-    isEligible: true,
-    isAlmostEligible: false,
-  };
-
-export const UsTnCustodyLevelDowngradeEligibleResidentRecord: WorkflowsResidentRecord =
-  {
-    ...residentRecordBase,
-    allEligibleOpportunities: ["usTnCustodyLevelDowngrade"],
-  };
-
-export const UsTnCustodyLevelDowngradeReferralRecordFixture: UsTnCustodyLevelDowngradeReferralRecordRaw =
-  {
-    stateCode: "US_TN",
-    externalId: UsTnCustodyLevelDowngradeEligibleResidentRecord.recordId,
-    eligibleCriteria: {
-      custodyLevelIsNotMax: null,
-      usTnCustodyLevelHigherThanRecommended: {
-        custodyLevel: "MEDIUM",
-        recommendedCustodyLevel: "LOW",
-      },
-      usTnIneligibleForAnnualReclassification: {
-        ineligibleCriteria: ["Some reason"],
-      },
-      usTnLatestCafAssessmentNotOverride: {
-        overrideReason: "Some reason",
-      },
-    },
-    ineligibleCriteria: {},
-    formInformation: {
-      activeRecommendations: [],
-      hasIncompatibles: false,
-      incompatibleArray: [],
-      statusAtHearingSeg: "GEN",
-      currentOffenses: ["ROBBERY-ARMED WITH DEADLY WEAPON"],
-      lastAssessmentDate: "2022-08-22",
-      lastAssessmentTotalScore: "8",
-      q1Score: -3,
-      q2Score: -2,
-      q3Score: -1,
-      q4Score: 0,
-      q5Score: 1,
-      q6Score: 2,
-      q7Score: 3,
-      q8Score: 4,
-      q9Score: 5,
-      q6Notes: [{ eventDate: "2022-08-22", noteBody: "Some note" }],
-      q7Notes: [{ eventDate: "2022-08-22", noteBody: "Some note" }],
-      q8Notes: [
-        {
-          detainerReceivedDate: "2022-08-22",
-          detainerFelonyFlag: "X",
-          detainerMisdemeanorFlag: null,
-        },
-      ],
-    },
-    caseNotes: {},
-    isEligible: true,
-    isAlmostEligible: false,
-  };
-
-export const UsTnAnnualReclassificationEligibleResidentRecord: WorkflowsResidentRecord =
-  {
-    ...residentRecordBase,
-    allEligibleOpportunities: ["usTnAnnualReclassification"],
-  };
-
-export const UsTnAnnualReclassificationReferralRecordFixture01: UsTnAnnualReclassificationReviewReferralRecordRaw =
-  {
-    stateCode: "US_TN",
-    formReclassificationDueDate: "2024-01-01",
-    externalId:
-      UsTnAnnualReclassificationEligibleResidentRecord.personExternalId,
-    eligibleCriteria: {
-      usTnAtLeast12MonthsSinceLatestAssessment: null,
-      custodyLevelIsNotMax: null,
-      usTnCustodyLevelComparedToRecommended: {
-        custodyLevel: "MINIMUM",
-        recommendedCustodyLevel: "MINIMUM",
-      },
-    },
-    ineligibleCriteria: {},
-    caseNotes: {
-      "PRIOR RECORD OFFENSES": [
-        {
-          eventDate: "2022-04-06",
-          noteTitle: "AGGRAVATED ASSAULT",
-        },
-        {
-          eventDate: "2022-06-06",
-          noteTitle: "CRIMINAL IMPERSONATION",
-        },
-      ],
-      "TN, ISC, DIVERSION SENTENCES": [
-        {
-          eventDate: "2022-09-06",
-          noteBody: "Expires: 2028-02-02",
-          noteTitle: "POSS FIREARM W/PRIOR VIOL/DEAD WPN CONV",
-        },
-      ],
-    },
-    formInformation: {
-      currentOffenses: ["ROBBERY-ARMED WITH DEADLY WEAPON"],
-      lastAssessmentDate: "2022-08-22",
-      lastAssessmentTotalScore: "8",
-      q1Score: -3,
-      q2Score: -2,
-      q3Score: -1,
-      q4Score: 0,
-      q5Score: 1,
-      q6Score: 2,
-      q7Score: 3,
-      q8Score: 4,
-      q9Score: 5,
-      q6Notes: [{ eventDate: "2022-08-22", noteBody: "Some note" }],
-      q7Notes: [{ eventDate: "2022-08-22", noteBody: "Some note" }],
-      q8Notes: [
-        {
-          detainerReceivedDate: "2022-08-22",
-          detainerFelonyFlag: "X",
-          detainerMisdemeanorFlag: null,
         },
       ],
     },

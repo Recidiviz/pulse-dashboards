@@ -16,11 +16,8 @@
 // =============================================================================
 
 export * from "./UsTn2026Classification";
-export * from "./UsTnAnnualReclassificationReviewOpportunity";
 export * from "./UsTnCompliantReporting2025PolicyOpportunity";
-export * from "./UsTnCustodyLevelDowngradeOpportunity";
 export * from "./UsTnExpirationOpportunity";
-export * from "./UsTnInitialClassificationOpportunity";
 export * from "./UsTnSharedCriteria";
 export * from "./UsTnSupervisionLevelDowngradeOpportunity";
 export * from "./UsTnSuspensionOfDirectSupervisionOpportunity";

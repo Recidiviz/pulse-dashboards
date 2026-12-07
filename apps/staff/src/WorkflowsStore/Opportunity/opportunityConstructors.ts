@@ -80,14 +80,9 @@ import {
 import { UsOrEarnedDischargeSentenceOpportunity } from "./UsOr/UsOrEarnedDischargeSentenceOpportunity";
 import { UsPaAdminSupervisionOpportunity } from "./UsPa/UsPaAdminSupervisionOpportunity/UsPaAdminSupervisionOpportunity";
 import {
-  UsTnCustodyLevelDowngradeOpportunity,
-  UsTnInitialClassificationOpportunity,
-  UsTnSuspensionOfDirectSupervisionOpportunity,
-} from "./UsTn";
-import {
-  UsTnAnnualReclassificationReviewOpportunity,
   UsTnCompliantReporting2025PolicyOpportunity,
   UsTnInitialClassification2026Opportunity,
+  UsTnSuspensionOfDirectSupervisionOpportunity,
 } from "./UsTn";
 import {
   UsTnAnnualReclassification2026V2Opportunity,
@@ -183,14 +178,11 @@ export const opportunityConstructors = {
     UsPaSpecialCircumstancesSupervisionOpportunity,
 
   // US_TN
-  usTnAnnualReclassification: UsTnAnnualReclassificationReviewOpportunity,
   usTnAnnualReclassification2026PolicyV2:
     UsTnAnnualReclassification2026V2Opportunity,
-  usTnInitialClassification: UsTnInitialClassificationOpportunity,
   usTnInitialClassification2026Policy: UsTnInitialClassification2026Opportunity,
   usTnCompliantReporting2025Policy: UsTnCompliantReporting2025PolicyOpportunity,
   usTnExpiration: UsTnExpirationOpportunity,
-  usTnCustodyLevelDowngrade: UsTnCustodyLevelDowngradeOpportunity,
   usTnCustodyLevelDowngrade2026PolicyV2:
     UsTnCustodyLevelDowngrade2026V2Opportunity,
   usTnSpecialCustodyLevelUpgrade2026PolicyV2:

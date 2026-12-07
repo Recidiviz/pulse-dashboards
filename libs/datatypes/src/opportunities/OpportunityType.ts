@@ -86,11 +86,8 @@ export const constructedOpportunityTypes = [
 
   // US_TN
   "usTnCompliantReporting2025Policy",
-  "usTnCustodyLevelDowngrade",
   "usTnExpiration",
   "supervisionLevelDowngrade",
-  "usTnAnnualReclassification",
-  "usTnInitialClassification",
   "usTnSuspensionOfDirectSupervision",
   "usTnInitialClassification2026Policy",
   "usTnAnnualReclassification2026PolicyV2",

@@ -214,7 +214,7 @@ export const FormUsTnDiagnosticClassification2026 = observer(
               />
             </ClassificationFormPage>
           </PrintablePage>
-          <HearingNotice pilotVersion />
+          <HearingNotice />
         </FormViewer>
         <PostDownloadModal
           isOpen={postDownloadModalIsOpen}

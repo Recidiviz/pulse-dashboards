@@ -145,13 +145,13 @@ describe("the shell", () => {
     // One hit names one type; the full set is known only across the result.
     const shell = personShellFromHit(
       CLIENT_HIT,
-      ["usTnExpiration", "usTnCustodyLevelDowngrade"],
+      ["usTnExpiration", "usTnCustodyLevelDowngrade2026PolicyV2"],
       root,
     );
 
     expect(shell?.record.allEligibleOpportunities).toEqual([
       "usTnExpiration",
-      "usTnCustodyLevelDowngrade",
+      "usTnCustodyLevelDowngrade2026PolicyV2",
     ]);
   });
 });

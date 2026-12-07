@@ -72,7 +72,7 @@ export const usTnResidentCommon = rawUsTnResidentCommon.map((r) =>
 export const rawUsTnResidents: Array<RawWorkflowsResidentRecord> = [
   {
     ...rawUsTnResidentCommon[0],
-    allEligibleOpportunities: ["usTnCustodyLevelDowngrade"],
+    allEligibleOpportunities: ["usTnCustodyLevelDowngrade2026PolicyV2"],
     recordId: "us_tn_res001",
     gender: "MALE",
 
@@ -84,7 +84,7 @@ export const rawUsTnResidents: Array<RawWorkflowsResidentRecord> = [
   },
   {
     ...rawUsTnResidentCommon[1],
-    allEligibleOpportunities: ["usTnCustodyLevelDowngrade"],
+    allEligibleOpportunities: ["usTnCustodyLevelDowngrade2026PolicyV2"],
     recordId: "us_tn_res002",
     gender: "FEMALE",
     facilityUnitId: "BLEDSOE_CC‡UNIT A",
@@ -96,8 +96,8 @@ export const rawUsTnResidents: Array<RawWorkflowsResidentRecord> = [
   {
     ...rawUsTnResidentCommon[2],
     allEligibleOpportunities: [
-      "usTnAnnualReclassification",
-      "usTnInitialClassification",
+      "usTnAnnualReclassification2026PolicyV2",
+      "usTnInitialClassification2026Policy",
     ],
     recordId: "us_tn_res003",
     gender: "MALE",
@@ -110,8 +110,8 @@ export const rawUsTnResidents: Array<RawWorkflowsResidentRecord> = [
   {
     ...rawUsTnResidentCommon[3],
     allEligibleOpportunities: [
-      "usTnAnnualReclassification",
-      "usTnInitialClassification",
+      "usTnAnnualReclassification2026PolicyV2",
+      "usTnInitialClassification2026Policy",
     ],
     recordId: "us_tn_res004",
     gender: "INTERNAL_UNKNOWN",

@@ -81,10 +81,7 @@ export function prefilledCoverSheetData(
       CLASSIFICATION_TYPE_BY_OPPORTUNITY[opportunityType];
   }
 
-  if (
-    opportunityType === "usTnInitialClassification2026Policy" ||
-    opportunityType === "usTnInitialClassification"
-  ) {
+  if (opportunityType === "usTnInitialClassification2026Policy") {
     out.currentCustodyLevel = "NOT YET CLASSIFIED";
   } else {
     out.currentCustodyLevel = resident.displayCustodyLevel;

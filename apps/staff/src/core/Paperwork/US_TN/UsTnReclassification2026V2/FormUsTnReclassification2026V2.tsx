@@ -243,7 +243,7 @@ export const FormUsTnReclassification2026V2 = observer(
             </ClassificationFormPage>
           </PrintablePage>
           <TrusteeChecklist display={includeTrusteeChecklist} />
-          <HearingNotice pilotVersion />
+          <HearingNotice />
         </FormViewer>
         <PostDownloadModal
           isOpen={postDownloadModalIsOpen}
