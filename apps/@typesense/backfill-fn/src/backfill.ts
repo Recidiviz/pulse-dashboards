@@ -66,6 +66,7 @@ import {
   resolvePruneStale,
 } from "./config";
 import { pruneStaleDocs, scanSourceIds } from "./prune";
+import { summarizeRejections } from "./rejections";
 import { instantiateFromSourceCollection, logTag } from "./scope";
 import { createRateLimiter, mapWithConcurrency } from "./throttle";
 import { resolveTransform } from "./transforms";
@@ -190,6 +191,9 @@ async function backfillCollection(
   let imported = 0;
   let failed = 0;
   let pages = 0;
+  // Differs from firestoreIds.size when two source documents compose one id.
+  let scanned = 0;
+  const rejectionCounts = new Map<string, number>();
   let cursor: firestore.QueryDocumentSnapshot | null = null;
   // Every Firestore id seen across all pages — the set of docs that SHOULD exist
   // in Typesense (within scope). Drives the prune pass.
@@ -202,6 +206,7 @@ async function backfillCollection(
     const snapshot = await q.get();
     if (snapshot.empty) break;
     pages += 1;
+    scanned += snapshot.size;
 
     const docs = snapshot.docs.map((d) => {
       const data = d.data() as FirestoreDoc;
@@ -221,7 +226,7 @@ async function backfillCollection(
       );
     });
 
-    const batch = await importBatch(ctx, name, docs, tag);
+    const batch = await importBatch(ctx, name, docs, tag, rejectionCounts);
     imported += batch.imported;
     failed += batch.failed;
 
@@ -243,10 +248,33 @@ async function backfillCollection(
       })
     : 0;
 
+  const distinctIds = firestoreIds.size;
+
   console.info(
-    `${tag} done — pages=${pages} imported=${imported} failed=${failed} deleted=${deleted}`,
+    `${tag} done — pages=${pages} scanned=${scanned} imported=${imported} failed=${failed} deleted=${deleted}`,
   );
-  return { name, pages, imported, failed, deleted };
+
+  // When two source documents compose one id, the second upsert replaces the
+  // first and both report success, so failed stays 0. The caller in index.ts
+  // fails the run when distinctIds is below scanned; the fix is a
+  // docIdOverrides change.
+  if (distinctIds < scanned) {
+    console.error(
+      `${tag} ID COLLISION — scanned=${scanned} but composed only ${distinctIds} distinct id(s); ` +
+        `${scanned - distinctIds} document(s) were overwritten by another with the same id`,
+    );
+  }
+
+  return {
+    name,
+    pages,
+    scanned,
+    distinctIds,
+    imported,
+    failed,
+    rejections: summarizeRejections(rejectionCounts),
+    deleted,
+  };
 }
 
 export async function runBackfill(
@@ -294,12 +322,13 @@ export async function runBackfill(
   );
 
   const totals = results.reduce(
-    (acc, r) => ({
-      imported: acc.imported + r.imported,
-      failed: acc.failed + r.failed,
-      deleted: acc.deleted + r.deleted,
+    (sum, result) => ({
+      scanned: sum.scanned + result.scanned,
+      imported: sum.imported + result.imported,
+      failed: sum.failed + result.failed,
+      deleted: sum.deleted + result.deleted,
     }),
-    { imported: 0, failed: 0, deleted: 0 },
+    { scanned: 0, imported: 0, failed: 0, deleted: 0 },
   );
 
   return { collections: results, totals };

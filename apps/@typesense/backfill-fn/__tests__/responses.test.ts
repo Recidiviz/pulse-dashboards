@@ -46,7 +46,7 @@ describe("parseImportResponse", () => {
     expect(result[0]).toEqual({ success: true });
     expect(result[1]).toEqual({
       success: false,
-      error: "unparseable response line: not json",
+      error: "unparseable response line",
     });
   });
 

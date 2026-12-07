@@ -15,19 +15,22 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-// The per-page steps of a backfill: project a Firestore doc, import a batch,
-// and report a batch that threw.
+// The per-page steps of a backfill: project a Firestore doc and import a batch.
 
 import { composeDocIdFromFields, type FirestoreDoc } from "~@typesense/client";
 
 import { projectFields } from "./projection";
+import { tallyRejection } from "./rejections";
 import { parseImportResponse } from "./responses";
 import type {
+  ImportEntry,
   MergeSet,
   Projection,
   RunContext,
   TypesenseImportError,
 } from "./types";
+
+const UNNAMED_REJECTION = "(no error message)";
 
 export function projectWithMerges(
   data: FirestoreDoc,
@@ -71,108 +74,73 @@ export function projectWithMerges(
   return merged ? { ...projected, ...merged, id } : projected;
 }
 
-export function reportBatchFailure(
-  tag: string,
-  batchSize: number,
-  importErr: TypesenseImportError,
-): void {
-  console.error(
-    `${tag} batch import threw (size=${batchSize}): ${importErr.message}`,
-  );
-  if (importErr.httpStatus) {
-    console.error(`${tag} httpStatus=${importErr.httpStatus}`);
-  }
-  const results = Array.isArray(importErr.importResults)
-    ? importErr.importResults
-    : null;
-  if (!results) return;
-
-  // Counts by distinct error message — usually one or two unique reasons
-  // dominate (a schema-constraint violation hitting every doc the same
-  // way), and we get the answer without dumping 100 per-doc lines.
-  const errorCounts = new Map<string, number>();
-  for (const r of results) {
-    if (r && r.success === false) {
-      const key = r.error ?? "(no error message)";
-      errorCounts.set(key, (errorCounts.get(key) ?? 0) + 1);
-    }
-  }
-  console.error(
-    `${tag} distinct error messages: ${[...errorCounts.entries()]
-      .map(([msg, count]) => `${count}× "${msg}"`)
-      .join("; ")}`,
-  );
-  // First 3 failed entries with their projected docs — for when the
-  // counts alone don't pin it down (multiple distinct errors).
-  const samples = results
-    .filter((r): r is { success: false; error?: string } => r.success === false)
-    .slice(0, 3);
-  for (const r of samples) {
-    console.error(`${tag} sample failure: ${JSON.stringify(r)}`);
-  }
-}
-
-function countRejected(
-  importErr: TypesenseImportError,
-  batchSize: number,
-): { imported: number; failed: number } {
-  // importResults is present only when the request succeeded and Typesense
-  // rejected some documents. It then holds one result per document.
-  if (!Array.isArray(importErr.importResults)) {
-    return { imported: 0, failed: batchSize };
-  }
-  const imported = importErr.importResults.filter((r) => r.success).length;
-  return { imported, failed: batchSize - imported };
-}
-
+/**
+ * Imports one batch and adds each rejected document to rejectionCounts, keyed
+ * by the rejection message.
+ */
 export async function importBatch(
   { client, limiter }: RunContext,
   name: string,
   docs: FirestoreDoc[],
   tag: string,
+  rejectionCounts: Map<string, number>,
 ): Promise<{ imported: number; failed: number }> {
-  let imported = 0;
-  let failed = 0;
-  let startedAt = Date.now();
+  // Gate every import through the shared limiter so the combined request
+  // rate across all concurrent collections doesn't overwhelm the shared
+  // Typesense cluster (which also serves live search). No-op when disabled.
+  await limiter.take();
+  const startedAt = Date.now();
 
+  let entries: ImportEntry[];
   try {
-    // Gate every import through the shared limiter so the combined request
-    // rate across all concurrent collections doesn't overwhelm the shared
-    // Typesense cluster (which also serves live search). No-op when disabled.
-    await limiter.take();
-    startedAt = Date.now();
-
-    // Typesense bulk import returns per-doc results — a 200 on the request as
-    // a whole still has individual `success` booleans per doc.
-    const raw = await client
-      .collections(name)
-      .documents()
-      .import(docs, { action: "upsert" });
-
-    for (const entry of parseImportResponse(raw)) {
-      if (entry.success) {
-        imported += 1;
-      } else {
-        failed += 1;
-        console.warn(
-          `${tag} doc import failed: ${entry.error ?? JSON.stringify(entry)}`,
-        );
-      }
-    }
+    entries = parseImportResponse(
+      await client
+        .collections(name)
+        .documents()
+        .import(docs, { action: "upsert" }),
+    );
   } catch (err) {
-    // The client throws when any document is rejected, not only when all of
-    // them are, and when the request itself fails. reportBatchFailure logs a
-    // summary of the reasons so Cloud Logging shows why, not just that.
+    // The client throws when any document fails, and attaches the result for
+    // every document in the batch, successes included, as importResults.
     const importErr = err as TypesenseImportError;
-    reportBatchFailure(tag, docs.length, importErr);
-    ({ imported, failed } = countRejected(importErr, docs.length));
+    if (!Array.isArray(importErr.importResults)) {
+      const message = importErr.message || UNNAMED_REJECTION;
+      console.error(
+        `${tag} batch import threw (size=${docs.length}` +
+          `${importErr.httpStatus ? `, httpStatus=${importErr.httpStatus}` : ""}): ${message}`,
+      );
+      tallyRejection(rejectionCounts, message, docs.length);
+      return { imported: 0, failed: docs.length };
+    }
+    entries = importErr.importResults;
+  } finally {
+    // The Typesense load balancer's request log records the same request by
+    // its start time, so a slow import can be found there and in the
+    // cluster's logs.
+    console.log(
+      `${tag} import of ${docs.length} doc(s) started ${new Date(startedAt).toISOString()}, took ${Date.now() - startedAt}ms`,
+    );
   }
 
-  // The Typesense load balancer's request log records the same request by its
-  // start time, so a slow import can be found there and in the cluster's logs.
-  console.log(
-    `${tag} import of ${docs.length} doc(s) started ${new Date(startedAt).toISOString()}, took ${Date.now() - startedAt}ms`,
-  );
-
+  // Log messages and counts only. A failed result line carries the rejected
+  // document, which is a person record.
+  const batchRejectionCounts = new Map<string, number>();
+  let imported = 0;
+  for (const entry of entries) {
+    if (entry.success) imported += 1;
+    else tallyRejection(batchRejectionCounts, entry.error ?? UNNAMED_REJECTION);
+  }
+  const failed = entries.length - imported;
+  if (failed > 0) {
+    console.error(
+      `${tag} batch rejected ${failed} of ${entries.length} document(s): ` +
+        [...batchRejectionCounts]
+          .map(([message, count]) => `${count}× "${message}"`)
+          .join("; "),
+    );
+    for (const [message, count] of batchRejectionCounts) {
+      tallyRejection(rejectionCounts, message, count);
+    }
+  }
   return { imported, failed };
 }

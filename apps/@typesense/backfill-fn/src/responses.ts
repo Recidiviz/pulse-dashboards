@@ -42,7 +42,7 @@ export function parseImportResponse(raw: unknown): ImportEntry[] {
       } catch {
         return {
           success: false,
-          error: `unparseable response line: ${line}`,
+          error: "unparseable response line",
         };
       }
     });

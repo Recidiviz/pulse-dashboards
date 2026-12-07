@@ -37,12 +37,22 @@ import * as admin from "firebase-admin";
 
 import { runBackfill } from "./backfill";
 import { parseBackfillRequest } from "./backfillRequestSchema";
-import type { CollectionConfig } from "./types";
+import { REJECTED_DOCUMENTS_EVENT, rejectedFields } from "./rejections";
+import type {
+  BackfillResult,
+  BackfillSummary,
+  CollectionConfig,
+} from "./types";
 
 // Init only once per cold start. The default app reads the configured
 // Firestore database from process.env.FIRESTORE_DATABASE when set;
 // `(default)` is the project's default DB.
 admin.initializeApp();
+
+// The event name on the log entry that backfill writes when two or more
+// documents in a collection compose the same Typesense id. Use it to filter in
+// Logs Explorer.
+export const COLLIDED_IDS_EVENT = "typesense_backfill_collided_ids";
 
 function parseCollectionsJson(): CollectionConfig[] | { error: string } {
   const raw = process.env["COLLECTIONS_JSON"] ?? "[]";
@@ -56,6 +66,78 @@ function parseCollectionsJson(): CollectionConfig[] | { error: string } {
     const message = err instanceof Error ? err.message : String(err);
     return { error: `COLLECTIONS_JSON env var is not valid JSON: ${message}` };
   }
+}
+
+/**
+ * Writes one JSON log line, which Cloud Run parses into jsonPayload so that
+ * Logs Explorer can filter on jsonPayload.event. The line holds field names
+ * and counts only, because a rejected document is a person record.
+ */
+function reportRejectedDocuments(
+  summary: BackfillSummary,
+  stateCode: string | undefined,
+): void {
+  const collections = summary.collections
+    .filter((collection) => collection.failed > 0)
+    .map(({ name, scanned, failed, rejections }) => ({
+      name,
+      scanned,
+      failed,
+      fields: rejectedFields(rejections),
+      reasons: rejections,
+    }));
+
+  console.error(
+    JSON.stringify({
+      severity: "ERROR",
+      event: REJECTED_DOCUMENTS_EVENT,
+      message:
+        `Typesense rejected ${summary.totals.failed} of ${summary.totals.scanned} document(s) in ` +
+        collections
+          .map(({ name, fields }) =>
+            fields.length ? `${name} (field(s): ${fields.join(", ")})` : name,
+          )
+          .join(", "),
+      stateCode: stateCode ?? null,
+      collections,
+      totals: summary.totals,
+    }),
+  );
+}
+
+/**
+ * Writes one JSON log line for the collections whose documents composed fewer
+ * distinct ids than documents scanned. Each lost document is overwritten in
+ * Typesense by another with the same id, and the import reports both as
+ * successes. The line holds counts only, because a composed id contains a
+ * person's external id.
+ */
+function reportCollidedIds(
+  collided: BackfillResult[],
+  stateCode: string | undefined,
+): void {
+  const collections = collided.map(({ name, scanned, distinctIds }) => ({
+    name,
+    scanned,
+    distinctIds,
+    overwritten: scanned - distinctIds,
+  }));
+
+  console.error(
+    JSON.stringify({
+      severity: "ERROR",
+      event: COLLIDED_IDS_EVENT,
+      message:
+        "Documents composed the same Typesense id, so some overwrote others, in " +
+        collections
+          .map(
+            ({ name, overwritten }) => `${name} (${overwritten} overwritten)`,
+          )
+          .join(", "),
+      stateCode: stateCode ?? null,
+      collections,
+    }),
+  );
 }
 
 export async function backfill(req: Request, res: Response): Promise<void> {
@@ -110,13 +192,29 @@ export async function backfill(req: Request, res: Response): Promise<void> {
       `[backfill] complete${stateCode ? ` (state=${stateCode})` : ""}${sourceCollection ? ` (source=${sourceCollection})` : ""} in ${durationMs}ms`,
       result,
     );
-    res.status(200).json({
+
+    const body = {
       durationMs,
       stateCode: stateCode ?? null,
       sourceCollection: sourceCollection ?? null,
       system: system ?? null,
       ...result,
-    });
+    };
+
+    // A run that drops any document fails, so the caller sees the loss. Both
+    // causes keep failing on retry: a schema mismatch until someone fixes the
+    // schema, and a collision until someone fixes docIdOverrides.
+    const collided = result.collections.filter(
+      (collection) => collection.distinctIds < collection.scanned,
+    );
+    if (result.totals.failed > 0 || collided.length > 0) {
+      if (result.totals.failed > 0) reportRejectedDocuments(result, stateCode);
+      if (collided.length > 0) reportCollidedIds(collided, stateCode);
+      res.status(500).json(body);
+      return;
+    }
+
+    res.status(200).json(body);
   } catch (err) {
     const durationMs = Date.now() - startedAt;
     const message = err instanceof Error ? err.message : String(err);

@@ -197,18 +197,38 @@ export type RunContext = {
 // 3. Results and wire shapes
 // ---------------------------------------------------------------------------
 
+/** One distinct rejection message, with how many documents it rejected. */
+export type RejectionReason = {
+  message: string;
+  /** The field Typesense named, absent when the message named none. */
+  field?: string;
+  count: number;
+};
+
 export type BackfillResult = {
   name: string;
   pages: number;
+  // Firestore documents read.
+  scanned: number;
+  // Distinct Typesense ids composed from the scanned documents. Below scanned
+  // when two documents compose one id and the second overwrites the first.
+  distinctIds: number;
   imported: number;
   failed: number;
+  // Highest count first.
+  rejections: RejectionReason[];
   // Stale Typesense docs deleted because their id was absent from Firestore.
   deleted: number;
 };
 
 export type BackfillSummary = {
   collections: BackfillResult[];
-  totals: { imported: number; failed: number; deleted: number };
+  totals: {
+    scanned: number;
+    imported: number;
+    failed: number;
+    deleted: number;
+  };
 };
 
 // Per-doc result line from Typesense's bulk import.

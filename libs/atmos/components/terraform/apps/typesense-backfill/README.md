@@ -209,6 +209,47 @@ Cloud Functions role, because a gen2 function runs on Cloud Run. The stack's
 - `application-data-import-cr`, which the Workflows ETL uses to trigger backfills
 - `dashboard-metrics-*`, staff-server's identity for `POST /api/typesense/backfill`
 
+## Rejected documents
+
+Typesense answers 200 to a bulk import even when it rejects some documents. It
+lists each rejected document in the per-document result lines.
+
+The function answers 500 when Typesense rejects any document, even one of
+thousands. The caller's failure handling then sees the loss. The `staff-server`
+handler passes the 500 to the user who called the endpoint. The ETL's
+data-import job raises a 500 to PagerDuty.
+
+With the 500, the function writes one JSON log entry with
+`event: typesense_backfill_rejected_documents`. The entry names the collections,
+the counts, and the rejected fields. It holds no document id or person data,
+because a rejected document is a person record. To find past entries, use this
+Logs Explorer query:
+
+```
+resource.type="cloud_run_revision"
+resource.labels.service_name="typesense-backfill"
+jsonPayload.event="typesense_backfill_rejected_documents"
+```
+
+## Collided ids
+
+The function also answers 500 when two documents in one collection compose the
+same Typesense id. The second upsert replaces the first, and Typesense reports
+both as successes, so the rejected count stays at 0. A retry fails the same
+way until someone fixes the collection's `docIdOverrides`.
+
+With the 500, the function writes one JSON log entry with
+`event: typesense_backfill_collided_ids`. The entry names each collection that
+collided, with its scanned count, its distinct id count, and the number of
+documents overwritten. It holds no id, because a composed id contains a
+person's external id. To find past entries, use this Logs Explorer query:
+
+```
+resource.type="cloud_run_revision"
+resource.labels.service_name="typesense-backfill"
+jsonPayload.event="typesense_backfill_collided_ids"
+```
+
 ## Stack files
 
 Per-env config lives at `libs/atmos/stacks/typesense/recidiviz-dashboard-<env>.yaml`

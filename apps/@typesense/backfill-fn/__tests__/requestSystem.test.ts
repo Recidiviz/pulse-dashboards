@@ -28,7 +28,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { backfill } from "../src/index";
 
 vi.mock("../src/backfill", () => ({
-  runBackfill: vi.fn(async () => ({ imported: 0, deleted: 0 })),
+  runBackfill: vi.fn(async () => ({
+    collections: [],
+    totals: { scanned: 0, imported: 0, failed: 0, deleted: 0 },
+  })),
 }));
 
 function fakeRes() {
@@ -48,10 +51,16 @@ function fakeRes() {
 
 const original = process.env["COLLECTIONS_JSON"];
 
-beforeEach(() => {
+beforeEach(async () => {
   process.env["COLLECTIONS_JSON"] = JSON.stringify([
     { name: "opportunities", fields: ["externalId"] },
   ]);
+  // restoreAllMocks in afterEach removes the factory implementation.
+  const { runBackfill } = await import("../src/backfill");
+  vi.mocked(runBackfill).mockResolvedValue({
+    collections: [],
+    totals: { scanned: 0, imported: 0, failed: 0, deleted: 0 },
+  });
 });
 
 afterEach(() => {

@@ -82,10 +82,18 @@ describe("importBatch", () => {
       docs.map(() => ({ success: true })),
     );
 
-    const counts = await importBatch(ctx, "residents", makeDocs(4000), "[t]");
+    const rejectionCounts = new Map<string, number>();
+    const counts = await importBatch(
+      ctx,
+      "residents",
+      makeDocs(4000),
+      "[t]",
+      rejectionCounts,
+    );
 
     expect(counts).toEqual({ imported: 4000, failed: 0 });
     expect(take).toHaveBeenCalledTimes(1);
+    expect(rejectionCounts.size).toBe(0);
   });
 
   it("counts only the rejected documents of a partly rejected batch", async () => {
@@ -94,10 +102,20 @@ describe("importBatch", () => {
       throw rejectedDocsError(docs, bad);
     });
 
-    const counts = await importBatch(ctx, "residents", makeDocs(4000), "[t]");
+    const rejectionCounts = new Map<string, number>();
+    const counts = await importBatch(
+      ctx,
+      "residents",
+      makeDocs(4000),
+      "[t]",
+      rejectionCounts,
+    );
 
     expect(counts).toEqual({ imported: 3998, failed: 2 });
     expect(batchSizes).toEqual([4000]);
+    expect([...rejectionCounts]).toEqual([
+      ["field `name` must be a string", 2],
+    ]);
   });
 
   it.each([408, 503, undefined])(
@@ -107,10 +125,20 @@ describe("importBatch", () => {
         throw httpError(httpStatus);
       });
 
-      const counts = await importBatch(ctx, "residents", makeDocs(4000), "[t]");
+      const rejectionCounts = new Map<string, number>();
+      const counts = await importBatch(
+        ctx,
+        "residents",
+        makeDocs(4000),
+        "[t]",
+        rejectionCounts,
+      );
 
       expect(counts).toEqual({ imported: 0, failed: 4000 });
       expect(batchSizes).toEqual([4000]);
+      expect([...rejectionCounts]).toEqual([
+        [`Request failed (${httpStatus})`, 4000],
+      ]);
     },
   );
 });

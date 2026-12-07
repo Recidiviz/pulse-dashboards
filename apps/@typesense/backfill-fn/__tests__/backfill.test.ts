@@ -15,6 +15,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import { Errors } from "typesense";
+
 import { runBackfill } from "../src/backfill";
 
 // ---------------------------------------------------------------------------
@@ -268,9 +270,17 @@ type TypesenseDoc = Record<string, unknown> & { id: string };
 // simulating an ETL write landing mid-backfill: the hook pushes the new doc into
 // both fakes, so the export returns it (as the realtime sync extension would)
 // and the confirming scan then finds it in Firestore.
+// hooks.rejectDoc returns a rejection message for a document, or undefined to
+// accept it. Like typesense-js, the fake throws an ImportError carrying every
+// result line when any document is rejected, and still keeps the accepted
+// documents. hooks.importError makes the import throw with no result lines.
 function makeTypesense(
   existing: Record<string, TypesenseDoc[]>,
-  hooks: { onExport?: () => void } = {},
+  hooks: {
+    onExport?: () => void;
+    rejectDoc?: (doc: Record<string, unknown>) => string | undefined;
+    importError?: Error;
+  } = {},
 ) {
   const importedDocs: Record<string, Array<Record<string, unknown>>> = {};
   const deletedIds: Record<string, string[]> = {};
@@ -280,10 +290,19 @@ function makeTypesense(
     collections: (name) => ({
       documents: (id?: string) => ({
         import: async (docs) => {
-          (importedDocs[name] ??= []).push(
-            ...(docs as Array<Record<string, unknown>>),
+          if (hooks.importError) throw hooks.importError;
+          const results = (docs as Array<Record<string, unknown>>).map(
+            (doc) => {
+              const error = hooks.rejectDoc?.(doc);
+              if (error !== undefined) return { success: false, error };
+              (importedDocs[name] ??= []).push(doc);
+              return { success: true };
+            },
           );
-          return docs.map(() => ({ success: true }));
+          if (results.some((result) => !result.success)) {
+            throw new Errors.ImportError("documents failed", results);
+          }
+          return results;
         },
         export: async (options) => {
           exportOptions.push({ name, filter_by: options?.filter_by });
@@ -376,7 +395,12 @@ describe("runBackfill — state-scoped backfill + prune", () => {
       imported: 2,
       deleted: 1,
     });
-    expect(summary.totals).toEqual({ imported: 2, failed: 0, deleted: 1 });
+    expect(summary.totals).toEqual({
+      scanned: 2,
+      imported: 2,
+      failed: 0,
+      deleted: 1,
+    });
   });
 
   it("refuses to prune when the scoped Firestore scan is empty (safety valve)", async () => {
@@ -398,7 +422,12 @@ describe("runBackfill — state-scoped backfill + prune", () => {
     expect(ts.importedDocs["clients"]).toBeUndefined();
     expect(ts.exportOptions).toEqual([]);
     expect(ts.deletedIds["clients"]).toBeUndefined();
-    expect(summary.totals).toEqual({ imported: 0, failed: 0, deleted: 0 });
+    expect(summary.totals).toEqual({
+      scanned: 0,
+      imported: 0,
+      failed: 0,
+      deleted: 0,
+    });
   });
 
   it("skips the prune entirely when BACKFILL_PRUNE_STALE=false", async () => {
@@ -422,7 +451,12 @@ describe("runBackfill — state-scoped backfill + prune", () => {
     expect(ts.importedDocs["clients"]?.map((d) => d["id"])).toEqual(["a"]);
     expect(ts.exportOptions).toEqual([]); // no export
     expect(ts.deletedIds["clients"]).toBeUndefined(); // no deletes
-    expect(summary.totals).toEqual({ imported: 1, failed: 0, deleted: 0 });
+    expect(summary.totals).toEqual({
+      scanned: 1,
+      imported: 1,
+      failed: 0,
+      deleted: 0,
+    });
   });
 
   it("without a state scope, exports unfiltered and prunes across all states", async () => {
@@ -727,7 +761,12 @@ describe("runBackfill — multi-source targets (constantFields + docIdOverrides)
       "LSU",
       "compliantReporting",
     ]);
-    expect(summary.totals).toEqual({ imported: 2, failed: 0, deleted: 0 });
+    expect(summary.totals).toEqual({
+      scanned: 2,
+      imported: 2,
+      failed: 0,
+      deleted: 0,
+    });
   });
 
   it("prunes only within its own (stateCode, opportunityType) partition", async () => {
@@ -941,7 +980,12 @@ describe("runBackfill — template config + invocation sourceCollection", () => 
         filter_by: "sourceCollection:=US_TN-compliantReportingReferrals",
       },
     ]);
-    expect(summary.totals).toEqual({ imported: 1, failed: 0, deleted: 0 });
+    expect(summary.totals).toEqual({
+      scanned: 1,
+      imported: 1,
+      failed: 0,
+      deleted: 0,
+    });
   });
 
   it("a bare invocation of the template (no sourceCollection) scans the target name and returns zero imports", async () => {
@@ -956,7 +1000,12 @@ describe("runBackfill — template config + invocation sourceCollection", () => 
       undefined,
       undefined,
     );
-    expect(summary.totals).toEqual({ imported: 0, failed: 0, deleted: 0 });
+    expect(summary.totals).toEqual({
+      scanned: 0,
+      imported: 0,
+      failed: 0,
+      deleted: 0,
+    });
   });
 });
 
@@ -2025,5 +2074,299 @@ describe("runBackfill — a subcollection group source", () => {
         },
       ]),
     ).rejects.toThrow(/Unknown transform/);
+  });
+});
+
+describe("runBackfill — documents Typesense rejects", () => {
+  const ENV_KEYS = [
+    "BACKFILL_IMPORT_RATE_PER_SEC",
+    "BACKFILL_PRUNE_STALE",
+    "BACKFILL_BATCH_SIZE",
+  ];
+  const savedEnv: Record<string, string | undefined> = {};
+
+  beforeEach(() => {
+    for (const key of ENV_KEYS) savedEnv[key] = process.env[key];
+    process.env["BACKFILL_IMPORT_RATE_PER_SEC"] = "0";
+    process.env["BACKFILL_PRUNE_STALE"] = "false";
+  });
+
+  afterEach(() => {
+    for (const key of ENV_KEYS) {
+      if (savedEnv[key] === undefined) delete process.env[key];
+      else process.env[key] = savedEnv[key];
+    }
+    firestoreHolder.current = undefined;
+    typesenseHolder.current = undefined;
+  });
+
+  const missingField = (field: string) =>
+    `Field \`${field}\` has been declared in the schema, but is not found in the document.`;
+
+  it("counts a rejection, names its field, and leaves the document out", async () => {
+    firestoreHolder.current = makeFirestore({
+      clients: [
+        { id: "a", data: { stateCode: "US_ID", officerId: "OFF1" } },
+        { id: "b", data: { stateCode: "US_ID" } },
+        { id: "c", data: { stateCode: "US_ID" } },
+      ],
+    });
+    const ts = makeTypesense(
+      { clients: [] },
+      {
+        rejectDoc: (doc) =>
+          doc["officerId"] === undefined
+            ? missingField("officerId")
+            : undefined,
+      },
+    );
+    typesenseHolder.current = ts.client;
+
+    const summary = await runBackfill([
+      { name: "clients", fields: ["stateCode", "officerId"] },
+    ]);
+
+    expect(ts.importedDocs["clients"]?.map((d) => d["id"])).toEqual(["a"]);
+
+    expect(summary.totals).toEqual({
+      scanned: 3,
+      imported: 1,
+      failed: 2,
+      deleted: 0,
+    });
+    expect(summary.collections[0]?.rejections).toEqual([
+      { message: missingField("officerId"), field: "officerId", count: 2 },
+    ]);
+  });
+
+  it("adds the rejections from every page", async () => {
+    process.env["BACKFILL_BATCH_SIZE"] = "1";
+    firestoreHolder.current = makeFirestore({
+      clients: [
+        { id: "a", data: { stateCode: "US_ID" } },
+        { id: "b", data: { stateCode: "US_ID", officerId: "OFF1" } },
+        { id: "c", data: { stateCode: "US_ID" } },
+      ],
+    });
+    typesenseHolder.current = makeTypesense(
+      { clients: [] },
+      {
+        rejectDoc: (doc) =>
+          doc["officerId"] === undefined
+            ? missingField("officerId")
+            : undefined,
+      },
+    ).client;
+
+    const summary = await runBackfill([
+      { name: "clients", fields: ["stateCode", "officerId"] },
+    ]);
+
+    expect(summary.collections[0]).toMatchObject({
+      pages: 3,
+      imported: 1,
+      failed: 2,
+      rejections: [
+        { message: missingField("officerId"), field: "officerId", count: 2 },
+      ],
+    });
+  });
+
+  it("counts the whole batch when the import throws with no result lines", async () => {
+    firestoreHolder.current = makeFirestore({
+      clients: [
+        { id: "a", data: { stateCode: "US_ID" } },
+        { id: "b", data: { stateCode: "US_ID" } },
+      ],
+    });
+    typesenseHolder.current = makeTypesense(
+      { clients: [] },
+      { importError: new Error("connect ECONNREFUSED") },
+    ).client;
+
+    const summary = await runBackfill([
+      { name: "clients", fields: ["stateCode"] },
+    ]);
+
+    expect(summary.collections[0]).toMatchObject({
+      imported: 0,
+      failed: 2,
+      rejections: [{ message: "connect ECONNREFUSED", count: 2 }],
+    });
+  });
+
+  it("keeps each distinct reason separate, highest count first", async () => {
+    firestoreHolder.current = makeFirestore({
+      clients: [
+        { id: "a", data: { stateCode: "US_ID" } },
+        { id: "b", data: { stateCode: "US_ID" } },
+        { id: "c", data: { stateCode: "US_ID", kind: "other" } },
+      ],
+    });
+    typesenseHolder.current = makeTypesense(
+      { clients: [] },
+      {
+        rejectDoc: (doc) =>
+          doc["kind"] === "other"
+            ? missingField("locationId")
+            : missingField("officerId"),
+      },
+    ).client;
+
+    const summary = await runBackfill([
+      { name: "clients", fields: ["stateCode", "kind"] },
+    ]);
+
+    expect(summary.collections[0]?.rejections).toEqual([
+      { message: missingField("officerId"), field: "officerId", count: 2 },
+      { message: missingField("locationId"), field: "locationId", count: 1 },
+    ]);
+  });
+
+  it("keeps each collection's rejections with that collection", async () => {
+    firestoreHolder.current = makeFirestore({
+      clients: [{ id: "a", data: { stateCode: "US_ID" } }],
+      residents: [{ id: "b", data: { stateCode: "US_ID", kind: "resident" } }],
+    });
+    typesenseHolder.current = makeTypesense(
+      { clients: [], residents: [] },
+      {
+        rejectDoc: (doc) =>
+          doc["kind"] === "resident"
+            ? missingField("facilityId")
+            : missingField("officerId"),
+      },
+    ).client;
+
+    const summary = await runBackfill([
+      { name: "clients", fields: ["stateCode"] },
+      { name: "residents", fields: ["stateCode", "kind"] },
+    ]);
+
+    expect(summary.totals.failed).toBe(2);
+    expect(
+      summary.collections.map(({ name, rejections }) => ({ name, rejections })),
+    ).toEqual([
+      {
+        name: "clients",
+        rejections: [
+          { message: missingField("officerId"), field: "officerId", count: 1 },
+        ],
+      },
+      {
+        name: "residents",
+        rejections: [
+          {
+            message: missingField("facilityId"),
+            field: "facilityId",
+            count: 1,
+          },
+        ],
+      },
+    ]);
+  });
+
+  it("still reports the count when the message names no field", async () => {
+    firestoreHolder.current = makeFirestore({
+      clients: [{ id: "a", data: { stateCode: "US_ID" } }],
+    });
+    typesenseHolder.current = makeTypesense(
+      { clients: [] },
+      { rejectDoc: () => "Bad JSON." },
+    ).client;
+
+    const summary = await runBackfill([
+      { name: "clients", fields: ["stateCode"] },
+    ]);
+
+    expect(summary.totals.failed).toBe(1);
+    expect(summary.collections[0]?.rejections).toEqual([
+      { message: "Bad JSON.", count: 1 },
+    ]);
+  });
+
+  it("reports nothing when every document imports", async () => {
+    firestoreHolder.current = makeFirestore({
+      clients: [{ id: "a", data: { stateCode: "US_ID" } }],
+    });
+    typesenseHolder.current = makeTypesense({ clients: [] }).client;
+
+    const summary = await runBackfill([
+      { name: "clients", fields: ["stateCode"] },
+    ]);
+
+    expect(summary.totals.failed).toBe(0);
+    expect(summary.collections[0]?.rejections).toEqual([]);
+  });
+});
+
+describe("runBackfill — scanned against what reached the index", () => {
+  const savedRate = process.env["BACKFILL_IMPORT_RATE_PER_SEC"];
+  const savedPrune = process.env["BACKFILL_PRUNE_STALE"];
+
+  beforeEach(() => {
+    process.env["BACKFILL_IMPORT_RATE_PER_SEC"] = "0";
+    process.env["BACKFILL_PRUNE_STALE"] = "false";
+  });
+
+  afterEach(() => {
+    if (savedRate === undefined)
+      delete process.env["BACKFILL_IMPORT_RATE_PER_SEC"];
+    else process.env["BACKFILL_IMPORT_RATE_PER_SEC"] = savedRate;
+    if (savedPrune === undefined) delete process.env["BACKFILL_PRUNE_STALE"];
+    else process.env["BACKFILL_PRUNE_STALE"] = savedPrune;
+    firestoreHolder.current = undefined;
+    typesenseHolder.current = undefined;
+  });
+
+  it("reports scanned alongside imported on a clean run", async () => {
+    firestoreHolder.current = makeFirestore({
+      clients: [
+        { id: "a", data: { stateCode: "US_ID" } },
+        { id: "b", data: { stateCode: "US_ID" } },
+      ],
+    });
+    typesenseHolder.current = makeTypesense({ clients: [] }).client;
+
+    const summary = await runBackfill([
+      { name: "clients", fields: ["stateCode"] },
+    ]);
+
+    expect(summary.collections[0]).toMatchObject({
+      scanned: 2,
+      distinctIds: 2,
+      imported: 2,
+      failed: 0,
+    });
+  });
+
+  it("shows two documents collapsing onto one id as scanned above distinctIds", async () => {
+    // Both documents compose the id us_id_001, and both imports succeed.
+    firestoreHolder.current = makeFirestore({
+      clients: [
+        { id: "one", data: { stateCode: "US_ID", externalId: "001" } },
+        { id: "two", data: { stateCode: "US_ID", externalId: "001" } },
+      ],
+    });
+    typesenseHolder.current = makeTypesense({ clients: [] }).client;
+
+    const summary = await runBackfill([
+      {
+        name: "clients",
+        fields: ["stateCode", "externalId"],
+        docIdOverrides: {
+          type: "fields",
+          fields: ["stateCode", "externalId"],
+          lowercaseFields: ["stateCode"],
+        },
+      },
+    ]);
+
+    expect(summary.collections[0]).toMatchObject({
+      scanned: 2,
+      distinctIds: 1,
+      imported: 2,
+      failed: 0,
+    });
   });
 });
