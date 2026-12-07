@@ -81,8 +81,12 @@ describe("ScheduledCourtDatesPresenter", () => {
       );
     });
 
+    function dateFor(id: string) {
+      return presenter.scheduledCourtDatesData.dates.find((d) => d.id === id);
+    }
+
     it("shows a past date as waiting for an update", () => {
-      expect(presenter.scheduledCourtDatesData.dates[0]).toEqual({
+      expect(dateFor("CR-000201-26NY")).toEqual({
         id: "CR-000201-26NY",
         date: undefined,
       });
@@ -96,13 +100,44 @@ describe("ScheduledCourtDatesPresenter", () => {
     });
 
     it("shows a court date of today as usual", () => {
-      expect(presenter.scheduledCourtDatesData.dates[1]).toEqual({
+      expect(dateFor("CR-000202-26NY")).toEqual({
         id: "CR-000202-26NY",
         date: new Date(2026, 10, 23),
       });
       expect(presenter.dateIdOverride[1].description).not.toBe(
         presenter.dateIdOverride[0].description,
       );
+    });
+  });
+
+  describe("card order", () => {
+    function docket(docketNumber: string, nextCourtDate: Date | null): Docket {
+      return {
+        docketNumber,
+        nextCourtDate,
+        nextCourtTime: null,
+        nextCourtLocation: null,
+        nextCourtBorough: null,
+      };
+    }
+
+    it("puts the earliest upcoming date first and past or missing dates last", () => {
+      const presenter = new ScheduledCourtDatesPresenter(
+        makeData([
+          docket("CR-000301-26NY", new Date(2026, 10, 20)),
+          docket("CR-000302-26NY", new Date(2026, 11, 15)),
+          docket("CR-000303-26NY", null),
+          docket("CR-000304-26NY", new Date(2026, 11, 1)),
+        ]),
+        t,
+      );
+
+      expect(presenter.scheduledCourtDatesData.dates).toEqual([
+        { id: "CR-000304-26NY", date: new Date(2026, 11, 1) },
+        { id: "CR-000302-26NY", date: new Date(2026, 11, 15) },
+        { id: "CR-000301-26NY", date: undefined },
+        { id: "CR-000303-26NY", date: undefined },
+      ]);
     });
   });
 

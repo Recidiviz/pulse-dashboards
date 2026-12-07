@@ -87,15 +87,24 @@ export class ScheduledCourtDatesPresenter {
     return this.stateSpecificData.preSentenceDockets;
   }
 
+  // SentenceDates renders cards in this order, earliest date first and dockets
+  // without a date last. Sorting happens after past dates become undefined,
+  // since otherwise they would stay first while showing no date.
   get scheduledCourtDatesData(): SentenceDatesData {
     return {
-      dates: this.dockets.map((docket, i) => ({
-        id: docketDateId(docket, i),
-        // Treat past dates like they are missing
-        date: hasPastCourtDate(docket)
-          ? undefined
-          : docket.nextCourtDate ?? undefined,
-      })),
+      dates: this.dockets
+        .map((docket, i) => ({
+          id: docketDateId(docket, i),
+          // Treat past dates like they are missing
+          date: hasPastCourtDate(docket)
+            ? undefined
+            : docket.nextCourtDate ?? undefined,
+        }))
+        .sort((a, b) => {
+          if (!a.date) return b.date ? 1 : 0;
+          if (!b.date) return -1;
+          return a.date.getTime() - b.date.getTime();
+        }),
     };
   }
 
