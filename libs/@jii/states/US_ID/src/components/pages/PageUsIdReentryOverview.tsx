@@ -15,13 +15,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { usePageTitle } from "~@jii/common-ui";
-import { useUsIdTranslations } from "~@jii/translation";
+import { Overview } from "../Reentry/Overview/Overview";
 
-// TODO(REE-231): Replace this placeholder with the Overview content
 export function PageUsIdReentryOverview() {
-  const { t } = useUsIdTranslations();
-  usePageTitle(t(($) => $.reentry.navBar.overview));
-
-  return <div>Hi, I'm the overview page</div>;
+  return <Overview />;
 }

@@ -23,10 +23,8 @@ import { useTrackEvent } from "~@jii/data";
 import { State } from "~@jii/paths";
 import { useUsIdTranslations } from "~@jii/translation";
 
+import { HOUSING_CATEGORY } from "../constants";
 import { Links, Wrapper } from "./ReentryNavBar.styles";
-
-// Idaho has no category picker, so the nav goes straight to housing's list
-const HOUSING_CATEGORY = "housing";
 
 export const ReentryNavBar = () => {
   const trackEvent = useTrackEvent();
@@ -43,6 +41,7 @@ export const ReentryNavBar = () => {
   const resourceExplorerPath =
     State.Resident.UsIdReentry.Resources.CategoryResults.buildPath({
       ...routeParams,
+      // Idaho has no category picker, so the nav goes straight to housing's list
       category: HOUSING_CATEGORY,
     });
 

@@ -4,6 +4,18 @@
       "sectionLabel": "Reentry",
       "overview": "Overview",
       "resourceExplorer": "Resource Explorer"
+    },
+    "overview": {
+      "pageTitle": "Reentry Overview",
+      "greeting": "Hello, {{name}}",
+      "resourceCategories": {
+        "sectionLabel": "Plan your next steps",
+        "housing": {
+          "heading": "Find a place to live",
+          "description": "Transitional houses across Idaho.",
+          "cta": "Browse housing options"
+        }
+      }
     }
   }
 }

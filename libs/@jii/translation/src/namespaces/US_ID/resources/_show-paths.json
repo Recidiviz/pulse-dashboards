@@ -4,6 +4,18 @@
       "sectionLabel": "[US_ID]reentry.navBar.sectionLabel",
       "overview": "[US_ID]reentry.navBar.overview",
       "resourceExplorer": "[US_ID]reentry.navBar.resourceExplorer"
+    },
+    "overview": {
+      "pageTitle": "[US_ID]reentry.overview.pageTitle",
+      "greeting": "[US_ID]reentry.overview.greeting",
+      "resourceCategories": {
+        "sectionLabel": "[US_ID]reentry.overview.resourceCategories.sectionLabel",
+        "housing": {
+          "heading": "[US_ID]reentry.overview.resourceCategories.housing.heading",
+          "description": "[US_ID]reentry.overview.resourceCategories.housing.description",
+          "cta": "[US_ID]reentry.overview.resourceCategories.housing.cta"
+        }
+      }
     }
   }
 }
