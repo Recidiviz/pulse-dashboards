@@ -555,3 +555,89 @@ export const paroleBoardReportsForResidentSchema = z.object({
 export type ParoleBoardReportsForResident = z.infer<
   typeof paroleBoardReportsForResidentSchema
 >;
+
+/**
+ * The snapshot format that submitting a report writes. Bump it when a change
+ * to a section's resolved output would misread snapshots written before the
+ * change, and teach the reader the old version.
+ */
+export const PAROLE_BOARD_REPORT_SNAPSHOT_SCHEMA_VERSION = 1;
+
+/**
+ * The id of a submitted report's manifest document, which sits beside its
+ * section snapshots at paroleBoardReports/{recordId}/reports/{reportId}/
+ * snapshot. The Firestore rules require this document whenever a report is
+ * submitted.
+ */
+export const PAROLE_BOARD_REPORT_SNAPSHOT_MANIFEST_ID = "manifest";
+
+/**
+ * A submitted report's manifest, which lists the sections snapshotted when
+ * the PHI submitted it. A section added to the app after the report was
+ * submitted has no snapshot and isn't listed. The keys are plain strings, so
+ * a reader built before a section existed skips that section rather than
+ * failing to parse the manifest.
+ */
+export const paroleBoardReportSnapshotManifestSchema = z.object({
+  schemaVersion: z.number().int(),
+  sectionKeys: z.array(z.string()),
+});
+export type ParoleBoardReportSnapshotManifest = z.infer<
+  typeof paroleBoardReportSnapshotManifestSchema
+>;
+
+// Firestore reads a Date back as a Timestamp. Resolved sections hold Dates.
+const snapshotDateSchema = firestoreTimestampSchema.transform((timestamp) =>
+  timestamp instanceof Date ? timestamp : timestamp.toDate(),
+);
+
+const resolvedFieldSnapshotSchema = z.object({
+  value: z.unknown(),
+  source: z.enum(["ATLAS", "PHI"]),
+  atlasValue: z.unknown(),
+  editedBy: z.string().nullable(),
+  editedAt: snapshotDateSchema.nullable(),
+});
+
+/**
+ * One section of a submitted report, at snapshot/{sectionKey}. It holds the
+ * section as the case profile resolved it when the PHI submitted the report,
+ * Atlas values included, so a past report never shows later Atlas data. For
+ * example, an Offense Information snapshot where the PHI set Victim and
+ * corrected a sentencing date (other fields abridged):
+ *
+ *   fields: {
+ *     victim: { value: "YES", source: "PHI", atlasValue: null,
+ *               editedBy: "phi@...", editedAt: Timestamp },
+ *   },
+ *   rows: [{
+ *     id: "1001",
+ *     status: "IN_ATLAS",
+ *     label: "Robbery §18-6501, Case # CR25-08-1142",
+ *     fields: {
+ *       sentencingDate: { value: "2025-08-15", source: "PHI",
+ *                         atlasValue: "2025-08-12", ... },
+ *       conviction: { value: "Robbery", source: "ATLAS",
+ *                     atlasValue: "Robbery", editedBy: null,
+ *                     editedAt: null },
+ *     },
+ *   }],
+ *
+ * The schema checks each field's shape but not the type of its value, which
+ * differs by section and field. A section's snapshot is always its
+ * resolver's output, and the rules forbid changing a snapshot once written.
+ */
+export const paroleBoardReportSectionSnapshotSchema = z.object({
+  fields: z.record(z.string(), resolvedFieldSnapshotSchema),
+  rows: z.array(
+    z.object({
+      id: z.string(),
+      status: z.enum(["IN_ATLAS", "NO_LONGER_IN_ATLAS", "ADDED_BY_PHI"]),
+      label: z.string().nullable(),
+      fields: z.record(z.string(), resolvedFieldSnapshotSchema),
+    }),
+  ),
+});
+export type ParoleBoardReportSectionSnapshot = z.infer<
+  typeof paroleBoardReportSectionSnapshotSchema
+>;

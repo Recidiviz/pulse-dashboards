@@ -19,7 +19,9 @@ import { Timestamp } from "firebase/firestore";
 
 import {
   paroleBoardReportSchema,
+  paroleBoardReportSectionSnapshotSchema,
   paroleBoardReportsForResidentSchema,
+  paroleBoardReportSnapshotManifestSchema,
 } from "./reportSchema";
 
 const EDITED_AT = new Date("2026-11-02T15:00:00Z");
@@ -787,6 +789,99 @@ describe("paroleBoardReportsForResidentSchema", () => {
           status: "SUBMITTED",
           hearingDate: "2026-03-24T00:00:00Z",
         },
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe("paroleBoardReportSnapshotManifestSchema", () => {
+  it("parses a manifest, keeping section keys it doesn't know", () => {
+    expect(
+      paroleBoardReportSnapshotManifestSchema.parse({
+        schemaVersion: 1,
+        sectionKeys: ["summary", "victimImpact"],
+      }),
+    ).toEqual({ schemaVersion: 1, sectionKeys: ["summary", "victimImpact"] });
+  });
+
+  it("rejects a manifest with no schema version", () => {
+    expect(
+      paroleBoardReportSnapshotManifestSchema.safeParse({
+        sectionKeys: ["summary"],
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe("paroleBoardReportSectionSnapshotSchema", () => {
+  // An Offense Information snapshot as Firestore reads it back: one field the
+  // PHI set, and one offense whose sentencing date they corrected.
+  const snapshot = {
+    fields: {
+      victim: {
+        value: "YES",
+        source: "PHI",
+        atlasValue: null,
+        editedBy: "phi@us_id.gov",
+        editedAt: Timestamp.fromDate(EDITED_AT),
+      },
+    },
+    rows: [
+      {
+        id: "1001",
+        status: "IN_ATLAS",
+        label: "Robbery §18-6501, Case # CR25-08-1142",
+        fields: {
+          sentencingDate: {
+            value: "2025-08-15",
+            source: "PHI",
+            atlasValue: "2025-08-12",
+            editedBy: "phi@us_id.gov",
+            editedAt: Timestamp.fromDate(EDITED_AT),
+          },
+          conviction: {
+            value: "Robbery",
+            source: "ATLAS",
+            atlasValue: "Robbery",
+            editedBy: null,
+            editedAt: null,
+          },
+        },
+      },
+    ],
+  };
+
+  it("reads each editedAt back as a Date", () => {
+    const parsed = paroleBoardReportSectionSnapshotSchema.parse(snapshot);
+
+    expect(parsed.fields["victim"].editedAt).toEqual(EDITED_AT);
+    expect(parsed.rows[0].fields["sentencingDate"].editedAt).toEqual(EDITED_AT);
+    expect(parsed.rows[0].fields["conviction"].editedAt).toBeNull();
+  });
+
+  it("keeps Atlas values alongside the PHI's", () => {
+    const parsed = paroleBoardReportSectionSnapshotSchema.parse(snapshot);
+
+    expect(parsed.rows[0].fields["sentencingDate"]).toMatchObject({
+      value: "2025-08-15",
+      atlasValue: "2025-08-12",
+    });
+  });
+
+  it("rejects a row with a status the resolver never gives", () => {
+    expect(
+      paroleBoardReportSectionSnapshotSchema.safeParse({
+        ...snapshot,
+        rows: [{ ...snapshot.rows[0], status: "REMOVED" }],
+      }).success,
+    ).toBe(false);
+  });
+
+  it("rejects a field with no source", () => {
+    expect(
+      paroleBoardReportSectionSnapshotSchema.safeParse({
+        fields: { victim: { value: "YES", editedBy: null, editedAt: null } },
+        rows: [],
       }).success,
     ).toBe(false);
   });
