@@ -88,8 +88,6 @@ export * from "./opportunities/UsMi/UsMiMinimumTelephoneReporting/fixtures";
 export * from "./opportunities/UsMi/UsMiMinimumTelephoneReporting/schema";
 export * from "./opportunities/UsMi/UsMiPastFTRD/fixtures";
 export * from "./opportunities/UsMi/UsMiPastFTRD/schema";
-export * from "./opportunities/UsMi/UsMiReclassificationRequest/fixtures";
-export * from "./opportunities/UsMi/UsMiReclassificationRequest/schema";
 export * from "./opportunities/UsMi/UsMiReviewClassification2026Policy/fixtures";
 export * from "./opportunities/UsMi/UsMiReviewClassification2026Policy/ReviewQuestionsSchema";
 export * from "./opportunities/UsMi/UsMiReviewClassification2026Policy/schema";

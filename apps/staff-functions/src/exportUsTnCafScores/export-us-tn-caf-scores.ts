@@ -200,27 +200,21 @@ function processRecord(
     case "usTnInitialClassification2026Policy":
       out.ClassificationFormType = "Initial";
       break;
-    case "usTnAnnualReclassification2026Policy":
     case "usTnAnnualReclassification2026PolicyV2":
       out.ClassificationFormType = "Annual";
       break;
-    case "usTnCustodyLevelDowngrade2026Policy":
     case "usTnCustodyLevelDowngrade2026PolicyV2":
       out.ClassificationFormType = "Downgrade";
       break;
-    case "usTnSpecialCustodyLevelUpgrade2026Policy":
     case "usTnSpecialCustodyLevelUpgrade2026PolicyV2":
       out.ClassificationFormType = "Upgrade";
       break;
-    case "usTnSeriousMisconductUpgrade":
     case "usTnSeriousMisconductUpgradeV2":
       out.ClassificationFormType = "SeriousMisconduct";
       break;
-    case "usTnBiannualOther":
     case "usTnBiannualOtherV2":
       out.ClassificationFormType = "BiannualOther";
       break;
-    case "usTnTrusteeTransfer":
     case "usTnTrusteeTransferV2":
       out.ClassificationFormType = "Transfer";
   }

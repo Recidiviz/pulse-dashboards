@@ -31,7 +31,7 @@ import {
   TrusteeFormSchema,
 } from "~datatypes";
 
-import { UsTnReclassification2026Form } from "../../../../../WorkflowsStore/Opportunity/Forms/UsTnReclassification2026Form";
+import { UsTnReclassification2026FormV2 } from "../../../../../WorkflowsStore/Opportunity/Forms/UsTnReclassification2026FormV2";
 import { useOpportunityFormContext } from "../../../OpportunityFormContext";
 import { Bold } from "./styles";
 import { listCriterionNumbers, ROW_NOTE_COPY } from "./TrusteeCriteriaSection";
@@ -217,7 +217,7 @@ function FalseQuestions({ keys }: { keys: readonly TrusteeCriterionKey[] }) {
 
 export const TrusteeOutcome = observer(function TrusteeOutcome() {
   const opportunityForm =
-    useOpportunityFormContext() as UsTnReclassification2026Form;
+    useOpportunityFormContext() as UsTnReclassification2026FormV2;
 
   const { status, failedHardBars, failedConditionalCriteria } =
     resolveTrusteeOutcome(opportunityForm.formData);
@@ -259,7 +259,7 @@ export const TrusteeOutcome = observer(function TrusteeOutcome() {
 
 export const AnnexOutcome = observer(function AnnexOutcome() {
   const opportunityForm =
-    useOpportunityFormContext() as UsTnReclassification2026Form;
+    useOpportunityFormContext() as UsTnReclassification2026FormV2;
 
   const { formData } = opportunityForm;
   const { status } = resolveAnnexOutcome(formData);

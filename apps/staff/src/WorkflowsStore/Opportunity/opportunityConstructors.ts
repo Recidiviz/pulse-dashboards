@@ -39,10 +39,8 @@ import {
   UsPaSpecialCircumstancesSupervisionOpportunity,
   UsTnBiAnnualOtherReclassificationV2Opportunity,
   UsTnExpirationOpportunity,
-  UsTnSeriousMisconductUpgradeOpportunity,
   UsTnSeriousMisconductUpgradeV2Opportunity,
   UsTnSupervisionLevelDowngradeOpportunity,
-  UsTnTrusteeTransferOpportunity,
   UsTnTrusteeTransferV2Opportunity,
 } from ".";
 import { UsArInstitutionalWorkerStatusOpportunity } from "./UsAr";
@@ -66,7 +64,6 @@ import { UsIdTransferToCRCLikeBedOpportunity } from "./UsId/UsIdTransferToCRCLik
 import { usMiAddInPersonSecurityClassificationCommitteeReviewV2Opportunity } from "./UsMi/UsMiAddInPersonSecurityClassificationCommitteeReviewV2Opportunity";
 import { UsMiCustodyLevelDowngrade2026Opportunity } from "./UsMi/UsMiCustodyLevelDowngrade2026Opportunity";
 import { UsMiInitialClassificationOpportunity } from "./UsMi/UsMiInitialClassification2026Opportunity/UsMiInitialClassificationOpportunity";
-import { usMiReclassificationRequestOpportunity } from "./UsMi/UsMiReclassificationRequestOpportunity";
 import { UsMiReviewClassification2026Opportunity } from "./UsMi/UsMiReviewClassification2026Opportunity";
 import { usMiSecurityClassificationCommitteeReviewV2Opportunity } from "./UsMi/UsMiSecurityClassificationCommitteeReviewV2Opportunity";
 import { UsMiSpecialCustodyLevelUpgrade2026Opportunity } from "./UsMi/UsMiSpecialCustodyLevelUpgrade2026Opportunity";
@@ -88,12 +85,8 @@ import {
   UsTnSuspensionOfDirectSupervisionOpportunity,
 } from "./UsTn";
 import {
-  UsTnAnnualReclassification2026Opportunity,
   UsTnAnnualReclassificationReviewOpportunity,
-  UsTnBiAnnualOtherReclassificationOpportunity,
   UsTnCompliantReporting2025PolicyOpportunity,
-  UsTnCustodyLevelDowngrade2026Opportunity,
-  UsTnCustodyLevelUpgrade2026Opportunity,
   UsTnInitialClassification2026Opportunity,
 } from "./UsTn";
 import {
@@ -145,7 +138,6 @@ export const opportunityConstructors = {
   usMiEarlyDischarge: UsMiEarlyDischargeOpportunity,
   usMiMinimumTelephoneReporting: UsMiMinimumTelephoneReportingOpportunity,
   usMiPastFTRD: UsMiPastFTRDOpportunity,
-  usMiReclassificationRequest: usMiReclassificationRequestOpportunity,
   usMiSecurityClassificationCommitteeReviewV2:
     usMiSecurityClassificationCommitteeReviewV2Opportunity,
   usMiSupervisionLevelDowngrade: UsMiSupervisionLevelDowngradeOpportunity,
@@ -192,8 +184,6 @@ export const opportunityConstructors = {
 
   // US_TN
   usTnAnnualReclassification: UsTnAnnualReclassificationReviewOpportunity,
-  usTnAnnualReclassification2026Policy:
-    UsTnAnnualReclassification2026Opportunity,
   usTnAnnualReclassification2026PolicyV2:
     UsTnAnnualReclassification2026V2Opportunity,
   usTnInitialClassification: UsTnInitialClassificationOpportunity,
@@ -201,19 +191,13 @@ export const opportunityConstructors = {
   usTnCompliantReporting2025Policy: UsTnCompliantReporting2025PolicyOpportunity,
   usTnExpiration: UsTnExpirationOpportunity,
   usTnCustodyLevelDowngrade: UsTnCustodyLevelDowngradeOpportunity,
-  usTnCustodyLevelDowngrade2026Policy: UsTnCustodyLevelDowngrade2026Opportunity,
   usTnCustodyLevelDowngrade2026PolicyV2:
     UsTnCustodyLevelDowngrade2026V2Opportunity,
-  usTnSpecialCustodyLevelUpgrade2026Policy:
-    UsTnCustodyLevelUpgrade2026Opportunity,
   usTnSpecialCustodyLevelUpgrade2026PolicyV2:
     UsTnCustodyLevelUpgrade2026V2Opportunity,
   supervisionLevelDowngrade: UsTnSupervisionLevelDowngradeOpportunity,
   usTnSuspensionOfDirectSupervision:
     UsTnSuspensionOfDirectSupervisionOpportunity,
-  usTnBiannualOther: UsTnBiAnnualOtherReclassificationOpportunity,
-  usTnTrusteeTransfer: UsTnTrusteeTransferOpportunity,
-  usTnSeriousMisconductUpgrade: UsTnSeriousMisconductUpgradeOpportunity,
   usTnBiannualOtherV2: UsTnBiAnnualOtherReclassificationV2Opportunity,
   usTnTrusteeTransferV2: UsTnTrusteeTransferV2Opportunity,
   usTnSeriousMisconductUpgradeV2: UsTnSeriousMisconductUpgradeV2Opportunity,

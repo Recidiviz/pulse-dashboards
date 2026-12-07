@@ -87,7 +87,7 @@ describe("instantiation", () => {
       {
         ...ineligibleClientRecord,
         allIneligibleOpportunities: [
-          "usTnAnnualReclassification2026Policy",
+          "usTnAnnualReclassification2026PolicyV2",
           "usTnInitialClassification2026Policy",
         ],
       },

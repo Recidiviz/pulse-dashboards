@@ -33,7 +33,7 @@ import {
 } from "~datatypes";
 import { palette } from "~design-system";
 
-import { UsTnReclassification2026Form } from "../../../../../WorkflowsStore/Opportunity/Forms/UsTnReclassification2026Form";
+import { UsTnReclassification2026FormV2 } from "../../../../../WorkflowsStore/Opportunity/Forms/UsTnReclassification2026FormV2";
 import { useOpportunityFormContext } from "../../../OpportunityFormContext";
 import { Bold, FormFont } from "./styles";
 
@@ -420,7 +420,7 @@ const CriterionRow = observer(function CriterionRow({
   subQuestionNotRequired: boolean;
 }) {
   const opportunityForm =
-    useOpportunityFormContext() as UsTnReclassification2026Form;
+    useOpportunityFormContext() as UsTnReclassification2026FormV2;
 
   const dataKey = criterion.key;
   const selected = opportunityForm.formData[dataKey] ?? "";
@@ -566,7 +566,7 @@ export const CriteriaSection = observer(function CriteriaSection({
   showHeading?: boolean;
 }) {
   const opportunityForm =
-    useOpportunityFormContext() as UsTnReclassification2026Form;
+    useOpportunityFormContext() as UsTnReclassification2026FormV2;
 
   const { notRequired, subQuestionNotRequired } = resolveTrusteeSkipState(
     opportunityForm.formData,

@@ -41,15 +41,9 @@ export type ClientsResidentsTableColumnId =
 
 export const US_TN_CLASSIFICATION_OPPORTUNITIES = [
   "usTnInitialClassification2026Policy",
-  "usTnAnnualReclassification2026Policy",
-  "usTnCustodyLevelDowngrade2026Policy",
-  "usTnSpecialCustodyLevelUpgrade2026Policy",
   "usTnAnnualReclassification2026PolicyV2",
   "usTnCustodyLevelDowngrade2026PolicyV2",
   "usTnSpecialCustodyLevelUpgrade2026PolicyV2",
-  "usTnTrusteeTransfer",
-  "usTnBiannualOther",
-  "usTnSeriousMisconductUpgrade",
   "usTnTrusteeTransferV2",
   "usTnBiannualOtherV2",
   "usTnSeriousMisconductUpgradeV2",

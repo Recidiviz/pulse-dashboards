@@ -20,18 +20,9 @@ import { OpportunityType } from "~datatypes";
 import { TenantId } from "../../../../../RootStore/types";
 import { PartialRecord } from "../../../../../utils/typeUtils";
 import { IApiOpportunityConfiguration } from "../../interfaces";
-import {
-  usTnBiannualOtherReclassificationConfiguration,
-  usTnBiannualOtherReclassificationV2Configuration,
-} from "./UsTn/raw/UsTnBiannualOtherReclassificationConfiguration";
-import {
-  usTnSeriousMisconductUpgradeConfiguration,
-  usTnSeriousMisconductUpgradeV2Configuration,
-} from "./UsTn/raw/UsTnSeriousMisconductUpgradeConfiguration";
-import {
-  usTnTrusteeTransferConfiguration,
-  usTnTrusteeTransferV2Configuration,
-} from "./UsTn/raw/UsTnTrusteeTransferConfiguration";
+import { usTnBiannualOtherReclassificationV2Configuration } from "./UsTn/raw/UsTnBiannualOtherReclassificationConfiguration";
+import { usTnSeriousMisconductUpgradeV2Configuration } from "./UsTn/raw/UsTnSeriousMisconductUpgradeConfiguration";
+import { usTnTrusteeTransferV2Configuration } from "./UsTn/raw/UsTnTrusteeTransferConfiguration";
 
 type LocalConfigMapping = PartialRecord<
   OpportunityType,
@@ -43,9 +34,6 @@ export const localOpportunityConfigParams: PartialRecord<
   LocalConfigMapping
 > = {
   US_TN: {
-    usTnTrusteeTransfer: usTnTrusteeTransferConfiguration,
-    usTnBiannualOther: usTnBiannualOtherReclassificationConfiguration,
-    usTnSeriousMisconductUpgrade: usTnSeriousMisconductUpgradeConfiguration,
     usTnTrusteeTransferV2: usTnTrusteeTransferV2Configuration,
     usTnBiannualOtherV2: usTnBiannualOtherReclassificationV2Configuration,
     usTnSeriousMisconductUpgradeV2: usTnSeriousMisconductUpgradeV2Configuration,

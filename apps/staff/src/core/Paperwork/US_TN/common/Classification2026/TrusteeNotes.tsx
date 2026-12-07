@@ -26,7 +26,7 @@ import {
   UsTnReclassification2026DraftData,
 } from "~datatypes";
 
-import { UsTnReclassification2026Form } from "../../../../../WorkflowsStore/Opportunity/Forms/UsTnReclassification2026Form";
+import { UsTnReclassification2026FormV2 } from "../../../../../WorkflowsStore/Opportunity/Forms/UsTnReclassification2026FormV2";
 import DOCXFormTextArea from "../../../DOCXFormTextArea";
 import { useOpportunityFormContext } from "../../../OpportunityFormContext";
 import { Bold } from "./styles";
@@ -81,7 +81,7 @@ const DenialList = styled.ul`
 /** Derived and not editable, so the filed form always agrees with the table above it. */
 export const TrusteeDenialReasons = observer(function TrusteeDenialReasons() {
   const opportunityForm =
-    useOpportunityFormContext() as UsTnReclassification2026Form;
+    useOpportunityFormContext() as UsTnReclassification2026FormV2;
 
   const { failedHardBars } = resolveTrusteeOutcome(opportunityForm.formData);
 

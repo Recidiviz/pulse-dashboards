@@ -18,26 +18,15 @@
 import { IApiOpportunityConfiguration } from "../../../../interfaces";
 import { usTnUntrackedEligibilityConfigBase } from "../utils";
 
-export const usTnSeriousMisconductUpgradeConfiguration: IApiOpportunityConfiguration =
-  {
-    ...usTnUntrackedEligibilityConfigBase,
-    displayName:
-      "[2026 Pilot] Special Reclassification: Upgrade for Serious Misconduct",
-    firestoreCollection: "US_TN-custodyLevelDowngrade2026PolicyReferrals",
-    dynamicEligibilityText:
-      "[person|people] have paperwork in progress for an upgrade due to serious misconduct",
-    urlSection: "specialUpgradeMisconduct",
-    // Place at the bottom
-    homepagePosition: 22,
-  };
-
 export const usTnSeriousMisconductUpgradeV2Configuration: IApiOpportunityConfiguration =
   {
-    ...usTnSeriousMisconductUpgradeConfiguration,
+    ...usTnUntrackedEligibilityConfigBase,
     featureVariant: "usTnRcafV2",
     displayName:
       "[2026 Pilot V2] Special Reclassification: Upgrade for Serious Misconduct",
     firestoreCollection: "US_TN-custodyLevelDowngrade2026PolicyV2Referrals",
+    dynamicEligibilityText:
+      "[person|people] have paperwork in progress for an upgrade due to serious misconduct",
     urlSection: "specialUpgradeMisconductV2",
     // Place at the bottom
     homepagePosition: 25,

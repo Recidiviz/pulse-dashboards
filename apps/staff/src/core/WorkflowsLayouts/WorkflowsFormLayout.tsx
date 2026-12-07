@@ -53,7 +53,6 @@ import { FormUsNcCreditReductionReview } from "../Paperwork/US_NC/CreditReductio
 import { FormUsPaAdminSupervision } from "../Paperwork/US_PA/AdminSupervision/FormUsPaAdminSupervision";
 import { WorkflowsFormUsTnSuspensionOfDirectSupervision } from "../Paperwork/US_TN/SuspensionOfDirectSupervision/WorkflowsFormUsTnSuspensionOfDirectSupervision";
 import { FormUsTnDiagnosticClassification2026 } from "../Paperwork/US_TN/UsTnDiagnosticClassification2026/FormUsTnDiagnosticClassification2026";
-import { FormUsTnReclassification2026 } from "../Paperwork/US_TN/UsTnReclassification2026/FormUsTnReclassification2026";
 import { FormUsTnReclassification2026V2 } from "../Paperwork/US_TN/UsTnReclassification2026V2/FormUsTnReclassification2026V2";
 import { navigateBackFromOpportunityForm } from "../utils/workflowsUtils";
 import WorkflowsCompliantReportingForm from "../WorkflowsCompliantReportingForm/WorkflowsCompliantReportingForm";
@@ -126,7 +125,6 @@ const FormComponents = {
   WorkflowsUsTnExpirationForm,
   WorkflowsUsTnReclassForm,
   FormUsTnDiagnosticClassification2026,
-  FormUsTnReclassification2026,
   FormUsTnReclassification2026V2,
   WorkflowsUsCaSupervisionLevelDowngradeForm,
   WorkflowsUsCaSupervisionLevelDowngradeForm3043,

@@ -36,7 +36,7 @@ const GATING_HEADING = /If Offender scored or overridden to LOW/;
 
 function renderCoverSheet({
   reworkEnabled = false,
-  oppType = "usTnAnnualReclassification2026Policy",
+  oppType = "usTnAnnualReclassification2026PolicyV2",
 } = {}) {
   useRootStoreMock.mockReturnValue(new RootStore());
   useFeatureVariantsMock.mockReturnValue(

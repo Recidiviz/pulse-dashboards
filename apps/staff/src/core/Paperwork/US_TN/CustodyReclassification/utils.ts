@@ -33,16 +33,6 @@ export const CLASSIFICATION_TYPE_BY_OPPORTUNITY: PartialRecord<
   string
 > = {
   usTnInitialClassification2026Policy: "Diagnostic Classification",
-  usTnAnnualReclassification2026Policy: "Annual Reclassification",
-  usTnSpecialCustodyLevelUpgrade2026Policy:
-    "Special Reclassification: Upgrade Due to Updated CAF Scoring",
-  usTnSeriousMisconductUpgrade:
-    "Special Reclassification: Upgrade for Serious Misconduct",
-  usTnTrusteeTransfer:
-    "Special Reclassification: Transfer to Trustee or Transition Center",
-  usTnCustodyLevelDowngrade2026Policy: "Special Reclassification: Downgrade",
-  usTnBiannualOther: "Bi-annual/Other",
-
   usTnAnnualReclassification2026PolicyV2: "Annual Reclassification",
   usTnSpecialCustodyLevelUpgrade2026PolicyV2:
     "Special Reclassification: Upgrade Due to Updated CAF Scoring",
@@ -59,13 +49,6 @@ export const CLASSIFICATION_TYPE_SHORTHAND_BY_OPPORTUNITY: PartialRecord<
   string
 > = {
   usTnInitialClassification2026Policy: "DCAF",
-  usTnAnnualReclassification2026Policy: "RCAF",
-  usTnSpecialCustodyLevelUpgrade2026Policy: "SPECIAL INC",
-  usTnSeriousMisconductUpgrade: "MISCONDUCT INC",
-  usTnTrusteeTransfer: "TRUSTEE",
-  usTnCustodyLevelDowngrade2026Policy: "SPECIAL DEC",
-  usTnBiannualOther: "BI-ANNUAL",
-
   usTnAnnualReclassification2026PolicyV2: "RCAF",
   usTnSpecialCustodyLevelUpgrade2026PolicyV2: "SPECIAL INC",
   usTnSeriousMisconductUpgradeV2: "MISCONDUCT INC",

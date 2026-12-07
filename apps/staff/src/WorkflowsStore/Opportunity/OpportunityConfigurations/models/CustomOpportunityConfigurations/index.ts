@@ -137,14 +137,7 @@ const customOpportunityConfigurations: Partial<
   usTnAnnualReclassification: UsTnBaselineClassificationConfiguration,
   usTnCustodyLevelDowngrade: UsTnBaselineClassificationConfiguration,
   usTnInitialClassification: UsTnBaselineClassificationConfiguration,
-  usTnAnnualReclassification2026Policy: UsTn2026ClassificationConfiguration,
-  usTnCustodyLevelDowngrade2026Policy:
-    UsTnCustodyLevelDowngrade2026PolicyConfiguration,
   usTnInitialClassification2026Policy: UsTn2026ClassificationConfiguration,
-  usTnSpecialCustodyLevelUpgrade2026Policy: UsTn2026ClassificationConfiguration,
-  usTnTrusteeTransfer: UsTn2026ClassificationConfiguration,
-  usTnSeriousMisconductUpgrade: UsTn2026ClassificationConfiguration,
-  usTnBiannualOther: UsTn2026ClassificationConfiguration,
   usTnAnnualReclassification2026PolicyV2: UsTn2026ClassificationConfiguration,
   usTnCustodyLevelDowngrade2026PolicyV2:
     UsTnCustodyLevelDowngrade2026PolicyConfiguration,

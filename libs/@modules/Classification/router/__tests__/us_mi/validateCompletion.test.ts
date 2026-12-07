@@ -65,7 +65,7 @@ describe("validateCompletion", () => {
   it.each([
     [
       "an opportunity type from another state",
-      { opportunityType: "usTnAnnualReclassification2026Policy" },
+      { opportunityType: "usTnAnnualReclassification2026PolicyV2" },
       "Unsupported opportunity type",
     ],
     [

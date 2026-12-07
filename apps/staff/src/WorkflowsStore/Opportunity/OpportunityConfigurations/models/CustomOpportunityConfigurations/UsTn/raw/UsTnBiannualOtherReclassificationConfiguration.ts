@@ -18,26 +18,16 @@
 import { IApiOpportunityConfiguration } from "../../../../interfaces";
 import { usTnUntrackedEligibilityConfigBase } from "../utils";
 
-export const usTnBiannualOtherReclassificationConfiguration: IApiOpportunityConfiguration =
-  {
-    ...usTnUntrackedEligibilityConfigBase,
-    displayName: "[2026 Pilot] Bi-Annual/Other",
-    firestoreCollection: "US_TN-custodyLevelDowngrade2026PolicyReferrals",
-    dynamicEligibilityText:
-      "[person|people] have paperwork in progress for a bi-annual or other reclassification",
-    urlSection: "biannual",
-    hideIneligibleStatusPillOnProfile: true,
-    // Place at the bottom
-    homepagePosition: 21,
-  };
-
 export const usTnBiannualOtherReclassificationV2Configuration: IApiOpportunityConfiguration =
   {
-    ...usTnBiannualOtherReclassificationConfiguration,
+    ...usTnUntrackedEligibilityConfigBase,
     featureVariant: "usTnRcafV2",
     displayName: "[2026 Pilot V2] Bi-Annual/Other",
     firestoreCollection: "US_TN-custodyLevelDowngrade2026PolicyV2Referrals",
+    dynamicEligibilityText:
+      "[person|people] have paperwork in progress for a bi-annual or other reclassification",
     urlSection: "biannualV2",
+    hideIneligibleStatusPillOnProfile: true,
     // Place at the bottom
     homepagePosition: 24,
   };

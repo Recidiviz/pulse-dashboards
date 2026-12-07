@@ -29,7 +29,7 @@ import {
 import { useFeatureVariants } from "../../../../../components/StoreProvider";
 import { KeysMatching } from "../../../../../utils/typeUtils";
 import { JusticeInvolvedPerson } from "../../../../../WorkflowsStore";
-import { UsTnReclassification2026Form } from "../../../../../WorkflowsStore/Opportunity/Forms/UsTnReclassification2026Form";
+import { UsTnReclassification2026FormV2 } from "../../../../../WorkflowsStore/Opportunity/Forms/UsTnReclassification2026FormV2";
 import { FileGeneratorArgs } from "../../../DOCXFormGenerator";
 import DOCXFormTextArea from "../../../DOCXFormTextArea";
 import { useOpportunityFormContext } from "../../../OpportunityFormContext";
@@ -50,7 +50,7 @@ import { TrusteeDenialReasons, TrusteeNotesForWarden } from "./TrusteeNotes";
 import { TrusteeEligibility } from "./TrusteeOutcomes";
 import { getTrusteeReworkTemplateContents } from "./trusteeTemplateArgs";
 
-type TrusteeForm = UsTnReclassification2026Form;
+type TrusteeForm = UsTnReclassification2026FormV2;
 
 const CriteriaTable = styled.table`
   border-collapse: collapse;
@@ -319,7 +319,7 @@ const LegacyTrusteeChecklist = observer(function LegacyTrusteeChecklist({
   display: boolean;
 }) {
   const opportunityForm =
-    useOpportunityFormContext() as UsTnReclassification2026Form;
+    useOpportunityFormContext() as UsTnReclassification2026FormV2;
 
   const { trusteeEligible } = opportunityForm.derivedData;
   return (

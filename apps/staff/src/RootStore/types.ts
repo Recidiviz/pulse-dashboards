@@ -164,7 +164,6 @@ export type FeatureVariant =
   | "usTnTomisWritebackPaused"
   | "usTn2026ClassificationPolicyPilot"
   | "usTnRcafV2"
-  | "usTnRcafV1"
   | "usTnCafSubmissionButton"
   | "trusteeChecklistRework"
   | "clientProfileWarmHandoff"
@@ -299,7 +298,6 @@ export const allFeatureVariants: FeatureVariantMapping = {
   usTnInitialClassification: {},
   usTn2026ClassificationPolicyPilot: {},
   usTnRcafV2: {},
-  usTnRcafV1: {},
   usTnCafSubmissionButton: {},
   trusteeChecklistRework: {},
   clientProfileWarmHandoff: {},
@@ -480,7 +478,6 @@ export const defaultRecidivizUserFeatureVariantsActive: Partial<FeatureVariantMa
         },
         // TODO(recidiviz-data/#75828): Remove once we support 2026 versions in demo mode
         usTn2026ClassificationPolicyPilot: isDemoMode() ? undefined : {},
-        usTnRcafV1: undefined,
         usTnRcafV2: isDemoMode() ? undefined : {},
         usTnCafSubmissionButton: undefined,
         // Off for Recidiviz users during build-out — opt in per-user

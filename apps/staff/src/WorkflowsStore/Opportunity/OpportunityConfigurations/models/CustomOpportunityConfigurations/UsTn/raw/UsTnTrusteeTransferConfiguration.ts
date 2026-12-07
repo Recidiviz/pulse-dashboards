@@ -18,25 +18,15 @@
 import { IApiOpportunityConfiguration } from "../../../../interfaces";
 import { usTnUntrackedEligibilityConfigBase } from "../utils";
 
-export const usTnTrusteeTransferConfiguration: IApiOpportunityConfiguration = {
-  ...usTnUntrackedEligibilityConfigBase,
-  displayName:
-    "[2026 Pilot] Special Reclassification: Transfer to Trustee or Transition Center",
-  firestoreCollection: "US_TN-custodyLevelDowngrade2026PolicyReferrals",
-  dynamicEligibilityText:
-    "[person|people] may be eligible to Transfer to Trustee or a Transition Center",
-  urlSection: "trusteeTransfer",
-  // Place at the bottom
-  homepagePosition: 20,
-};
-
 export const usTnTrusteeTransferV2Configuration: IApiOpportunityConfiguration =
   {
-    ...usTnTrusteeTransferConfiguration,
+    ...usTnUntrackedEligibilityConfigBase,
     featureVariant: "usTnRcafV2",
     displayName:
       "[2026 Pilot V2] Special Reclassification: Transfer to Trustee or Transition Center",
     firestoreCollection: "US_TN-custodyLevelDowngrade2026PolicyV2Referrals",
+    dynamicEligibilityText:
+      "[person|people] may be eligible to Transfer to Trustee or a Transition Center",
     urlSection: "trusteeTransferV2",
     // Place at the bottom
     homepagePosition: 23,

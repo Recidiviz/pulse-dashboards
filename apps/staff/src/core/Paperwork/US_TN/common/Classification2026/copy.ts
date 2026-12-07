@@ -45,8 +45,5 @@ export const BLOCKED_DOWNLOAD_MISSING_HEARING_DATE =
 export const BLOCKED_DOWNLOAD_TRUSTEE_INCOMPLETE =
   "Please complete the Trustee Assessment before downloading";
 
-export const BLOCKED_DOWNLOAD_WRONG_VERSION_OLD =
-  "Use RCAF V2 for June reclassifications (dated May 26 or later)";
-
 export const BLOCKED_DOWNLOAD_WRONG_VERSION_NEW =
   "Do not use RCAF V2 for reclassifications prior to June (dated May 25 or earlier)";

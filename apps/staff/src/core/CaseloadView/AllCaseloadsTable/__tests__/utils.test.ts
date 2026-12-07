@@ -51,47 +51,47 @@ describe("utils", () => {
   describe("usTnPrioritizedOpportunity", () => {
     it("returns the opportunity marked as submitted", () => {
       const resident = testResident({
-        usTnAnnualReclassification2026Policy: {
+        usTnAnnualReclassification2026PolicyV2: {
           isSubmitted: true,
           isEligible: true,
         },
-        usTnCustodyLevelDowngrade2026Policy: {
+        usTnCustodyLevelDowngrade2026PolicyV2: {
           isEligible: true,
         },
       });
 
       const res = usTnPrioritizedOpportunity(resident);
-      expect(res?.type).toEqual("usTnAnnualReclassification2026Policy");
+      expect(res?.type).toEqual("usTnAnnualReclassification2026PolicyV2");
     });
 
     it("returns the opportunity marked as submitted even when ineligible", () => {
       const resident = testResident({
-        usTnAnnualReclassification2026Policy: {
+        usTnAnnualReclassification2026PolicyV2: {
           isSubmitted: true,
         },
-        usTnCustodyLevelDowngrade2026Policy: {
+        usTnCustodyLevelDowngrade2026PolicyV2: {
           isEligible: true,
         },
       });
 
       const res = usTnPrioritizedOpportunity(resident);
-      expect(res?.type).toEqual("usTnAnnualReclassification2026Policy");
+      expect(res?.type).toEqual("usTnAnnualReclassification2026PolicyV2");
     });
 
     it("returns the opportunity marked as eligible if none marked as submitted", () => {
       const resident = testResident({
-        usTnCustodyLevelDowngrade2026Policy: {
+        usTnCustodyLevelDowngrade2026PolicyV2: {
           isEligible: true,
         },
       });
 
       const res = usTnPrioritizedOpportunity(resident);
-      expect(res?.type).toEqual("usTnCustodyLevelDowngrade2026Policy");
+      expect(res?.type).toEqual("usTnCustodyLevelDowngrade2026PolicyV2");
     });
 
     it("only considers US_TN_CLASSIFICATION_OPPORTUNITIES", () => {
       const resident = testResident({
-        usTnCustodyLevelDowngrade2026Policy: {
+        usTnCustodyLevelDowngrade2026PolicyV2: {
           isEligible: true,
         },
       });
@@ -106,7 +106,7 @@ describe("utils", () => {
       ];
 
       const res = usTnPrioritizedOpportunity(resident);
-      expect(res?.type).toEqual("usTnCustodyLevelDowngrade2026Policy");
+      expect(res?.type).toEqual("usTnCustodyLevelDowngrade2026PolicyV2");
     });
 
     it("returns undefined if no opportunities are eligible", () => {

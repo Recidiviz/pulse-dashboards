@@ -40,16 +40,6 @@ export type OpportunityUpdateData = {
 };
 
 export const OPP_TYPE_TO_COLLECTION = {
-  usTnTrusteeTransfer: "US_TN-custodyLevelDowngrade2026PolicyReferrals",
-  usTnSeriousMisconductUpgrade:
-    "US_TN-custodyLevelDowngrade2026PolicyReferrals",
-  usTnBiannualOther: "US_TN-custodyLevelDowngrade2026PolicyReferrals",
-  usTnSpecialCustodyLevelUpgrade2026Policy:
-    "US_TN-specialCustodyLevelUpgrade2026PolicyReferrals",
-  usTnAnnualReclassification2026Policy:
-    "US_TN-annualReclassification2026PolicyReferrals",
-  usTnCustodyLevelDowngrade2026Policy:
-    "US_TN-custodyLevelDowngrade2026PolicyReferrals",
   usTnInitialClassification2026Policy:
     "US_TN-initialClassification2026PolicyReferrals",
 
