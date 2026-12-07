@@ -97,6 +97,9 @@ export async function transformAndLoadClientData(
       expirationDate: clientData.expiration_date ?? null,
       lastRiskAssessmentDate: clientData.last_risk_assessment_date ?? null,
       isSexOffenseCase: clientData.is_sex_offense_case ?? null,
+      lastCaseNoteDate: clientData.last_case_note_date ?? null,
+      lastCaseNoteAuthor: clientData.last_case_note_author ?? null,
+      lastCaseNoteText: clientData.last_case_note_text ?? null,
       isActive: true,
       lastImportedAt: importedAt,
     } satisfies ClientCreateInput & BulkUpdateEntry;

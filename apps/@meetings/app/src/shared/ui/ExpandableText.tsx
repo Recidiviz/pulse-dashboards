@@ -26,7 +26,7 @@ const COLLAPSED_LINE_COUNT = 3;
 
 const TRUNCATE_AT_CHARS = 220;
 
-export function SuccessPlannerAnswerText({ value }: { value: string }) {
+export function ExpandableText({ value }: { value: string }) {
   const [isExpanded, setIsExpanded] = useState(false);
   const isTruncatable = value.length > TRUNCATE_AT_CHARS;
 

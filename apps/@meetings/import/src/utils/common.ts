@@ -39,6 +39,7 @@ const PRISMA_COLUMN_NAME_TO_NULL_CAST: Record<string, string> = {
   expirationDate: "date",
   lastRiskAssessmentDate: "date",
   isSexOffenseCase: "boolean",
+  lastCaseNoteDate: "date",
   releaseDate: "date",
   paroleEligibilityDate: "date",
   paroleHearingMonth: "date",

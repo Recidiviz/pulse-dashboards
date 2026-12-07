@@ -124,6 +124,10 @@ model Client {
   lastRiskAssessmentDate DateTime? @db.Date
   isSexOffenseCase       Boolean?
 
+  lastCaseNoteDate   DateTime? @db.Date
+  lastCaseNoteAuthor String?
+  lastCaseNoteText   String?
+
   meetings Meeting[]
 
   caseNoteInsightsSummaries CaseNoteInsightsSummary[]

@@ -209,7 +209,12 @@ export const clientRouter = router({
     .input(z.object({ personId: z.bigint() }))
     .query(async ({ input: { personId }, ctx: { prisma, user } }) => {
       const client = await prisma.client.findUnique({
-        select: querySelect,
+        select: {
+          ...querySelect,
+          lastCaseNoteDate: true,
+          lastCaseNoteAuthor: true,
+          lastCaseNoteText: true,
+        },
         where: { personId },
       });
 

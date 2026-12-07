@@ -290,6 +290,9 @@ describe("import client data", () => {
       expiration_date: "2027-03-15",
       last_risk_assessment_date: "2026-01-02",
       is_sex_offense_case: true,
+      last_case_note_date: "2026-07-02",
+      last_case_note_author: "Officer Casey",
+      last_case_note_text: "Met with client at the office;\0 it's going well.",
     };
 
     dataProviderSingleton.setData(TEST_CLIENTS_FILE_NAME, [
@@ -307,6 +310,9 @@ describe("import client data", () => {
       expirationDate: new Date("2027-03-15"),
       lastRiskAssessmentDate: new Date("2026-01-02"),
       isSexOffenseCase: true,
+      lastCaseNoteDate: new Date("2026-07-02"),
+      lastCaseNoteAuthor: "Officer Casey",
+      lastCaseNoteText: "Met with client at the office; it's going well.",
     };
     expect(
       await testPrismaClient.client.findMany({ orderBy: { personId: "asc" } }),
@@ -324,6 +330,9 @@ describe("import client data", () => {
         expiration_date: null,
         last_risk_assessment_date: null,
         is_sex_offense_case: null,
+        last_case_note_date: null,
+        last_case_note_author: null,
+        last_case_note_text: null,
       },
     ]);
     await importHandler.import(TEST_STATE_CODE, [CLIENTS_FILE_NAME]);
@@ -338,6 +347,9 @@ describe("import client data", () => {
       expirationDate: null,
       lastRiskAssessmentDate: null,
       isSexOffenseCase: null,
+      lastCaseNoteDate: null,
+      lastCaseNoteAuthor: null,
+      lastCaseNoteText: null,
     });
   });
 });

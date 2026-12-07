@@ -38,8 +38,9 @@ import {
 } from "~@meetings/app/entities/success-planner";
 import { useFeatureVariants } from "~@meetings/app/entities/user";
 import { useAnalytics } from "~@meetings/app/shared/analytics";
-import { Person } from "~@meetings/app/shared/api";
+import { Person, trpc } from "~@meetings/app/shared/api";
 import SidebarSvg from "~@meetings/app/shared/assets/icons/sidebar.svg";
+import { ExpandableText } from "~@meetings/app/shared/ui/ExpandableText";
 import { Typography } from "~@meetings/app/shared/ui/Typography";
 
 import { getLatestCompletedMeeting } from "../lib/getLatestCompletedMeeting";
@@ -76,6 +77,25 @@ export function MeetingSidebar({
     showCNI,
   });
 
+  const { data: clientData } = trpc.v1.client.get.useQuery(
+    { personId: person.personId },
+    { enabled: isClient },
+  );
+  const client = isClient ? clientData : undefined;
+  const supervisionOms = agencyConfigs[stateCode]?.labels?.supervisionOms;
+  const lastCaseNoteSubtitle = [
+    client?.lastCaseNoteDate?.toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      timeZone: "UTC",
+    }),
+    client?.lastCaseNoteAuthor && `by ${client.lastCaseNoteAuthor}`,
+    supervisionOms && `from ${supervisionOms}`,
+  ]
+    .filter(Boolean)
+    .join(" ");
+
   const [isPlannerOpen, setIsPlannerOpen] = useState(false);
   const { planner } = useSuccessPlanner(person.pseudonymizedId, isClient);
   const { track } = useAnalytics();
@@ -91,12 +111,14 @@ export function MeetingSidebar({
     details?.meetingActionItems.filter((item) => !item.deleted) ?? [];
 
   const isCaseNoteSummaryVisible = isCaseNoteSummaryEnabled && segments;
+  const isLastCaseNoteVisible = !!client?.lastCaseNoteText;
   const isActionItemsVisible = latestMeeting && actionItems.length > 0;
   const isPlannerVisible = !!planner;
 
   useEffect(() => {
     if (
       !isCaseNoteSummaryVisible &&
+      !isLastCaseNoteVisible &&
       !isActionItemsVisible &&
       !isPlannerVisible
     ) {
@@ -104,6 +126,7 @@ export function MeetingSidebar({
     }
   }, [
     isCaseNoteSummaryVisible,
+    isLastCaseNoteVisible,
     isActionItemsVisible,
     isPlannerVisible,
     setIsCollapsed,
@@ -156,6 +179,21 @@ export function MeetingSidebar({
               />
             </View>
           )}
+
+          {client?.lastCaseNoteText ? (
+            <View className="gap-3 rounded-2xl border border-subtle bg-primary p-4">
+              <View className="gap-0.5">
+                <Typography variant="body-m-medium">Last Case Note</Typography>
+                <Typography
+                  variant="caption-s-regular"
+                  className="!text-secondary"
+                >
+                  {lastCaseNoteSubtitle}
+                </Typography>
+              </View>
+              <ExpandableText value={client.lastCaseNoteText} />
+            </View>
+          ) : null}
 
           {isPlannerVisible && (
             <SuccessPlannerPanelCard

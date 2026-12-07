@@ -108,6 +108,12 @@ export const LabelsSchema = z
     client: z.string().optional(),
     resident: z.string().optional(),
     thirdParty: z.string().optional(),
+    supervisionOms: z
+      .string()
+      .optional()
+      .describe(
+        'Display name of the OMS that supervision case notes come from, e.g. "Docstars"',
+      ),
   })
   .describe(
     "Labels/copy for common terms used in UI. Defaults are set in the base config.",

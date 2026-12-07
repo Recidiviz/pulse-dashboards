@@ -92,6 +92,9 @@ describe("ProductionPipeline", () => {
     expirationDate: null,
     lastRiskAssessmentDate: null,
     isSexOffenseCase: null,
+    lastCaseNoteDate: null,
+    lastCaseNoteAuthor: null,
+    lastCaseNoteText: null,
     lastImportedAt: new Date(0),
   };
 

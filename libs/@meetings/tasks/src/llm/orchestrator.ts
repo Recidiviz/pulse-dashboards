@@ -438,5 +438,18 @@ export class ProductionPipeline {
   private runTraced = traceable(this.runPipeline, {
     name: "meetings-pipeline",
     run_type: "chain",
+    // OMS case notes on the client aren't pipeline inputs; keep them out of traces
+    processInputs: ({ args: [agency, person, ...rest] }) => ({
+      args: [
+        agency,
+        {
+          ...person,
+          lastCaseNoteDate: undefined,
+          lastCaseNoteAuthor: undefined,
+          lastCaseNoteText: undefined,
+        },
+        ...rest,
+      ],
+    }),
   });
 }

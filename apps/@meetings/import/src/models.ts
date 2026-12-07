@@ -57,6 +57,13 @@ export const clientImportSchema = z.object({
   expiration_date: z.coerce.date().nullish(),
   last_risk_assessment_date: z.coerce.date().nullish(),
   is_sex_offense_case: z.boolean().nullish(),
+  last_case_note_date: z.coerce.date().nullish(),
+  last_case_note_author: z.string().nullish(),
+  // Postgres rejects NUL bytes, which would fail the whole import batch
+  last_case_note_text: z
+    .string()
+    .nullish()
+    .transform((s) => s?.replaceAll("\0", "")),
 });
 
 export const residentImportSchema = z.object({

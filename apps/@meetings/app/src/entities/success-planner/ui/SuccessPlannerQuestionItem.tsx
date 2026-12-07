@@ -18,6 +18,7 @@
 import { View } from "react-native";
 
 import { checkInQuestionConfig } from "~@jii/configs";
+import { ExpandableText } from "~@meetings/app/shared/ui/ExpandableText";
 import { Typography } from "~@meetings/app/shared/ui/Typography";
 
 import copy from "../config/successPlannerCopy";
@@ -27,7 +28,6 @@ import {
   SuccessPlannerQuestion,
   SupportSystemContact,
 } from "../model/successPlanner";
-import { SuccessPlannerAnswerText } from "./SuccessPlannerAnswerText";
 import { SuccessPlannerSupportSystemTable } from "./SuccessPlannerSupportSystemTable";
 
 type Props = {
@@ -85,7 +85,7 @@ export function SuccessPlannerQuestionItem({ question, answers }: Props) {
             contacts={value as SupportSystemContact[]}
           />
         ) : (
-          <SuccessPlannerAnswerText
+          <ExpandableText
             value={answerAsString() ?? "Couldn't display the provided answer"}
           />
         ))}

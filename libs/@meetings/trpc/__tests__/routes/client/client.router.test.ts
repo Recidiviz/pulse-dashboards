@@ -854,6 +854,9 @@ describe("client router", () => {
           expirationDate: fakeClients[0].expirationDate,
           lastRiskAssessmentDate: fakeClients[0].lastRiskAssessmentDate,
           isSexOffenseCase: fakeClients[0].isSexOffenseCase,
+          lastCaseNoteDate: fakeClients[0].lastCaseNoteDate,
+          lastCaseNoteAuthor: fakeClients[0].lastCaseNoteAuthor,
+          lastCaseNoteText: fakeClients[0].lastCaseNoteText,
           activeMeetingId: fakeActiveMeeting.id,
           meetingDetails: {
             id: null,
