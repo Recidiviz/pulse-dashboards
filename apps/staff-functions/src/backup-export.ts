@@ -39,6 +39,9 @@ const collectionIds = [
   "formUpdates",
   "taskUpdates",
   "userUpdates",
+  "paroleBoardReports",
+  "reports",
+  "snapshot",
 ];
 
 // CONFIGURATION
