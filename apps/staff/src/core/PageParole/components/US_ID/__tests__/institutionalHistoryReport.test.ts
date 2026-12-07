@@ -17,8 +17,10 @@
 
 import { paroleCasesFixtureByState } from "~datatypes";
 
+import { resolveReportSections } from "../../../../../ParoleStore/report/reportSections";
 import US_ID_CONFIG from "../../../../../tenants/US_ID";
 import { institutionalHistoryReport } from "../institutionalHistoryReport";
+import { usIdReportAtlasData } from "../reportAtlasData";
 
 const CASE = Object.values(paroleCasesFixtureByState.US_ID)[0];
 
@@ -62,9 +64,11 @@ describe("institutionalHistoryReport", () => {
 
     const { programming } = institutionalHistoryReport(
       "EDIT",
+      resolveReportSections(
+        usIdReportAtlasData(CASE, config),
+        presenter.report.sections,
+      ),
       presenter,
-      CASE,
-      config,
     );
     const row = programming.section.rows.find(
       (candidate) => candidate.id === waitlisted.externalId,

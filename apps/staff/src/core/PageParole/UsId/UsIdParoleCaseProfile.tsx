@@ -37,19 +37,11 @@ import {
   ParoleBoardReportPresenter,
   reportRowFor,
 } from "../../../ParoleStore/presenters/ParoleBoardReportPresenter";
-import { resolveCommunityReentryPlan } from "../../../ParoleStore/report/communityReentryPlan";
-import { resolveCriminalHistory } from "../../../ParoleStore/report/criminalHistory";
-import { resolveDescriptionOfCrimes } from "../../../ParoleStore/report/descriptionOfCrimes";
-import { resolveHearingHistory } from "../../../ParoleStore/report/hearingHistory";
-import { resolveOffenseInformation } from "../../../ParoleStore/report/offenseInformation";
-import { resolvePastActions } from "../../../ParoleStore/report/pastActions";
-import { resolvePersonalHistory } from "../../../ParoleStore/report/personalHistory";
 import {
   isFieldMissing,
   isMissingIn,
   MissingRequiredField,
 } from "../../../ParoleStore/report/requiredFields";
-import { resolveSummary } from "../../../ParoleStore/report/summary";
 import ModelHydrator from "../../ModelHydrator";
 import type { ParoleConfig } from "../../models/types";
 import { NAV_BAR_HEIGHT } from "../../NavigationLayout";
@@ -72,6 +64,7 @@ import {
   StickyNavSentinel,
 } from "../components/shared";
 import { institutionalHistoryReport } from "../components/US_ID/institutionalHistoryReport";
+import { usIdReportAtlasData } from "../components/US_ID/reportAtlasData";
 import { UsIdCommunityReentryPlanSection } from "../components/US_ID/UsIdCommunityReentryPlanSection";
 import { UsIdCriminalHistorySection } from "../components/US_ID/UsIdCriminalHistorySection";
 import { UsIdDescriptionOfCrimesSection } from "../components/US_ID/UsIdDescriptionOfCrimesSection";
@@ -81,7 +74,6 @@ import { UsIdOffenseHistorySection } from "../components/US_ID/UsIdOffenseHistor
 import { UsIdParoleSidebar } from "../components/US_ID/UsIdParoleSidebar";
 import { UsIdPastActionsSection } from "../components/US_ID/UsIdPastActionsSection";
 import { UsIdPersonalHistorySection } from "../components/US_ID/UsIdPersonalHistorySection";
-import { usIdMissingRequiredFields } from "../components/US_ID/usIdRequiredFields";
 import { UsIdSignatureCard } from "../components/US_ID/UsIdSignatureCard";
 import { UsIdSummarySection } from "../components/US_ID/UsIdSummarySection";
 import { ParoleCaseProfileLayout } from "../ParoleCaseProfile/ParoleCaseProfileLayout";
@@ -231,12 +223,17 @@ const UsIdParoleCaseProfileContents = observer(
     config,
     presenter,
   }: UsIdParoleCaseProfileProps & { presenter: ParoleBoardReportPresenter }) {
-    const { mode } = presenter;
+    const { mode, sections: resolvedSections } = presenter;
     const [inReviewMode, setInReviewMode] = useState(false);
     const effectiveInReview = inReviewMode && mode === "EDIT";
     const effectiveMode = effectiveInReview ? "READ" : mode;
+    // Undefined while the profile shows only today's read-only sections.
+    const report =
+      effectiveMode && resolvedSections
+        ? { mode: effectiveMode, sections: resolvedSections }
+        : undefined;
     const { usIdParoleBoardReports } = useFeatureVariants();
-    const sections = SECTION_NAV.filter((entry) => mode || !entry.reportOnly);
+    const sections = SECTION_NAV.filter((entry) => report || !entry.reportOnly);
 
     const publishSectionId = "publish-report-section";
 
@@ -273,7 +270,7 @@ const UsIdParoleCaseProfileContents = observer(
     // stays disabled until the PHI fills them in and signs. Publish has no
     // action yet; OBT-56734 connects it.
     const missingFields = effectiveInReview
-      ? usIdMissingRequiredFields(caseDetail, config, presenter.report)
+      ? presenter.missingRequiredFields
       : [];
     const isMissing = (section: MissingRequiredField["section"]) =>
       isMissingIn(missingFields, section);
@@ -289,12 +286,9 @@ const UsIdParoleCaseProfileContents = observer(
             caseDetail={caseDetail}
             showSentencingDate={!!usIdParoleBoardReports}
             report={
-              effectiveMode && {
-                mode: effectiveMode,
-                section: resolveOffenseInformation(
-                  caseDetail.offenseHistory.offenses,
-                  presenter.report?.sections.offenseInformation,
-                ),
+              report && {
+                mode: report.mode,
+                section: report.sections.offenseInformation,
                 onSavePsychologicalEvaluation: (value) =>
                   presenter.setFieldValue(
                     "offenseInformation",
@@ -329,12 +323,10 @@ const UsIdParoleCaseProfileContents = observer(
       },
       {
         anchorId: PAROLE_SECTION_IDS.pastActions,
-        element: effectiveMode ? (
+        element: report ? (
           <UsIdPastActionsSection
-            mode={effectiveMode}
-            pastActions={resolvePastActions(
-              presenter.report?.sections.pastActions,
-            )}
+            mode={report.mode}
+            pastActions={report.sections.pastActions}
             onSave={(rowId, changes) => {
               return presenter.setRowValues(
                 "pastActions",
@@ -351,13 +343,10 @@ const UsIdParoleCaseProfileContents = observer(
       },
       {
         anchorId: PAROLE_SECTION_IDS.descriptionOfCrimes,
-        element: effectiveMode ? (
+        element: report ? (
           <UsIdDescriptionOfCrimesSection
-            mode={effectiveMode}
-            section={resolveDescriptionOfCrimes(
-              caseDetail.offenseHistory.offenses,
-              presenter.report?.sections.descriptionOfCrimes,
-            )}
+            mode={report.mode}
+            section={report.sections.descriptionOfCrimes}
             onSave={(row, field, value) =>
               presenter.setRowValues("descriptionOfCrimes", reportRowFor(row), {
                 [field]: value,
@@ -375,12 +364,11 @@ const UsIdParoleCaseProfileContents = observer(
             caseDetail={caseDetail}
             config={config}
             report={
-              effectiveMode &&
+              report &&
               institutionalHistoryReport(
-                effectiveMode,
+                report.mode,
+                report.sections,
                 presenter,
-                caseDetail,
-                config,
                 missingFields,
               )
             }
@@ -389,12 +377,10 @@ const UsIdParoleCaseProfileContents = observer(
       },
       {
         anchorId: PAROLE_SECTION_IDS.criminalHistory,
-        element: effectiveMode ? (
+        element: report ? (
           <UsIdCriminalHistorySection
-            mode={effectiveMode}
-            history={resolveCriminalHistory(
-              presenter.report?.sections.criminalHistory,
-            )}
+            mode={report.mode}
+            history={report.sections.criminalHistory}
             onSaveText={(field, value) =>
               presenter.setFieldValue("criminalHistory", field, value)
             }
@@ -421,12 +407,10 @@ const UsIdParoleCaseProfileContents = observer(
       },
       {
         anchorId: PAROLE_SECTION_IDS.personalHistory,
-        element: effectiveMode ? (
+        element: report ? (
           <UsIdPersonalHistorySection
-            mode={effectiveMode}
-            history={resolvePersonalHistory(
-              presenter.report?.sections.personalHistory,
-            )}
+            mode={report.mode}
+            history={report.sections.personalHistory}
             onSave={(field, value) =>
               presenter.setFieldValue("personalHistory", field, value)
             }
@@ -452,12 +436,9 @@ const UsIdParoleCaseProfileContents = observer(
           <UsIdHearingHistorySection
             hearingHistory={caseDetail.hearingHistory ?? []}
             report={
-              effectiveMode && {
-                mode: effectiveMode,
-                section: resolveHearingHistory(
-                  caseDetail.hearingHistory ?? [],
-                  presenter.report?.sections.hearingHistory,
-                ),
+              report && {
+                mode: report.mode,
+                section: report.sections.hearingHistory,
                 onSave: (row, changes) =>
                   presenter.setRowValues(
                     "hearingHistory",
@@ -474,12 +455,10 @@ const UsIdParoleCaseProfileContents = observer(
       },
       {
         anchorId: PAROLE_SECTION_IDS.communityReentryPlan,
-        element: effectiveMode ? (
+        element: report ? (
           <UsIdCommunityReentryPlanSection
-            mode={effectiveMode}
-            plan={resolveCommunityReentryPlan(
-              presenter.report?.sections.communityReentryPlan,
-            )}
+            mode={report.mode}
+            plan={report.sections.communityReentryPlan}
             onSave={(field, value) =>
               presenter.setFieldValue("communityReentryPlan", field, value)
             }
@@ -488,10 +467,10 @@ const UsIdParoleCaseProfileContents = observer(
       },
       {
         anchorId: PAROLE_SECTION_IDS.summary,
-        element: effectiveMode ? (
+        element: report ? (
           <UsIdSummarySection
-            mode={effectiveMode}
-            summary={resolveSummary(presenter.report?.sections.summary)}
+            mode={report.mode}
+            summary={report.sections.summary}
             onSaveSummary={(value) =>
               presenter.setFieldValue("summary", "summary", value)
             }
@@ -603,9 +582,14 @@ const UsIdParoleCaseProfileContents = observer(
   },
 );
 
-function usePresenter({ caseDetail }: UsIdParoleCaseProfileProps) {
+function usePresenter({ caseDetail, config }: UsIdParoleCaseProfileProps) {
   const { firestoreStore, userStore } = useRootStore();
-  return new ParoleBoardReportPresenter(firestoreStore, userStore, caseDetail);
+  return new ParoleBoardReportPresenter(
+    firestoreStore,
+    userStore,
+    caseDetail,
+    usIdReportAtlasData(caseDetail, config),
+  );
 }
 
 /**

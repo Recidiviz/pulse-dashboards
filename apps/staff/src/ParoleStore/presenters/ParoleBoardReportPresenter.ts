@@ -45,6 +45,15 @@ import FirestoreStore, {
 } from "../../FirestoreStore";
 import UserStore from "../../RootStore/UserStore";
 import { CollectionDocumentSubscription } from "../../WorkflowsStore/subscriptions";
+import {
+  ReportAtlasData,
+  ResolvedReportSections,
+  resolveReportSections,
+} from "../report/reportSections";
+import {
+  MissingRequiredField,
+  missingRequiredFields,
+} from "../report/requiredFields";
 import { ResolvedRow } from "../report/resolveSection";
 
 /**
@@ -109,10 +118,19 @@ export class ParoleBoardReportPresenter implements Hydratable {
     CollectionDocumentSubscription<ParoleBoardReport>
   >();
 
+  /**
+   * @param firestoreStore - Reads and writes the resident's reports.
+   * @param userStore - The signed-in user, for their feature variants and
+   *   whether they can edit reports.
+   * @param caseDetail - The case the profile shows.
+   * @param reportAtlas - The Atlas data the report's sections resolve from,
+   *   narrowed to what the profile shows.
+   */
   constructor(
     private firestoreStore: FirestoreStore,
     private userStore: UserStore,
     private caseDetail: ParoleCase,
+    private reportAtlas: ReportAtlasData,
   ) {
     // Building a subscription reads nothing. It starts listening once the
     // presenter hydrates or a section reads the report.
@@ -128,12 +146,14 @@ export class ParoleBoardReportPresenter implements Hydratable {
       | "firestoreStore"
       | "userStore"
       | "caseDetail"
+      | "reportAtlas"
       | "reportsForResidentSubscription"
       | "reportSubscriptionsById"
     >(this, {
       firestoreStore: false,
       userStore: false,
       caseDetail: false,
+      reportAtlas: false,
       reportsForResidentSubscription: false,
       reportSubscriptionsById: false,
     });
@@ -202,6 +222,32 @@ export class ParoleBoardReportPresenter implements Hydratable {
     return this.mode === "EDIT"
       ? this.activeReportSubscription?.data
       : undefined;
+  }
+
+  /**
+   * Every report section the profile shows, resolved from the Atlas data and
+   * the report in progress, or undefined when the profile shows no report.
+   * Read mode has no report in progress, so its sections hold Atlas data with
+   * no PHI input.
+   */
+  get sections(): ResolvedReportSections | undefined {
+    if (!this.mode) return undefined;
+    return resolveReportSections(this.reportAtlas, this.report?.sections);
+  }
+
+  /**
+   * The required fields the report in progress is missing, in the order the
+   * report shows them, or none outside edit mode. The review page marks each
+   * one Missing, and Publish Report stays disabled until the list is empty.
+   */
+  get missingRequiredFields(): MissingRequiredField[] {
+    const { sections } = this;
+    if (this.mode !== "EDIT" || !sections) return [];
+    return missingRequiredFields(
+      sections,
+      this.report?.signature,
+      this.reportAtlas.hasTaggableCaseNotes,
+    );
   }
 
   /**

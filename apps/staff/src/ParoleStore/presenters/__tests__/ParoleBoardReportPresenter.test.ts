@@ -29,6 +29,7 @@ import type FirestoreStore from "../../../FirestoreStore";
 import type { ParoleBoardReportRef } from "../../../FirestoreStore";
 import type UserStore from "../../../RootStore/UserStore";
 import { FirestoreSubscription } from "../../../WorkflowsStore/subscriptions/FirestoreSubscription";
+import type { ReportAtlasData } from "../../report/reportSections";
 import {
   ParoleBoardReportPresenter,
   reportRowFor,
@@ -130,11 +131,29 @@ function givenReport(reportId: string, report: ParoleBoardReport): void {
   reportsById[reportId] = new FakeSubscription(report);
 }
 
+// The Atlas data the presenter resolves sections from. The STG affiliation
+// and level of care are set here rather than read from CASE, so the tests can
+// check that the resolved sections carry them.
+const REPORT_ATLAS: ReportAtlasData = {
+  offenses: CASE.offenseHistory.offenses,
+  programs: CASE.docPrograms,
+  disciplinaryReports: CASE.conductHistory,
+  caseNotes: CASE.caseNotes,
+  hasTaggableCaseNotes: true,
+  securityThreatGroup: "Example Group",
+  healthAssessments: {
+    mentalHealthLevelOfCare: "3/M — High",
+    assessments: [],
+  },
+  hearingHistory: CASE.hearingHistory ?? [],
+};
+
 function makePresenter(caseDetail: ParoleCase = CASE) {
   return new ParoleBoardReportPresenter(
     firestoreStore as unknown as FirestoreStore,
     userStore as unknown as UserStore,
     caseDetail,
+    REPORT_ATLAS,
   );
 }
 
@@ -399,6 +418,91 @@ describe("mode", () => {
     await presenter.hydrate();
 
     expect(presenter.mode).toBeUndefined();
+  });
+});
+
+describe("sections", () => {
+  test("resolves each section from the Atlas data and the report in progress", async () => {
+    givenReportsForResident({
+      stateCode: "US_ID",
+      activeReportId: "report_1",
+      latestReport: {
+        reportId: "report_1",
+        status: "IN_PROGRESS",
+        hearingDate: HEARING_DATE,
+      },
+    });
+    givenReport("report_1", {
+      ...makeReport("IN_PROGRESS"),
+      sections: {
+        summary: {
+          fields: {
+            summary: {
+              value: "Resident has completed every recommended program.",
+              updatedBy: "phi@example.com",
+              updatedAt: new Date("2026-11-02T12:00:00Z"),
+            },
+          },
+        },
+      },
+    });
+    const presenter = makePresenter();
+
+    await presenter.hydrate();
+
+    expect(presenter.sections?.summary.fields.summary).toMatchObject({
+      value: "Resident has completed every recommended program.",
+      source: "PHI",
+    });
+    expect(
+      presenter.sections?.securityThreatGroup.fields.affiliations,
+    ).toMatchObject({ value: "Example Group", source: "ATLAS" });
+    expect(
+      presenter.sections?.healthAssessments.fields.mentalHealthLevelOfCare,
+    ).toMatchObject({ value: "3/M — High", source: "ATLAS" });
+  });
+
+  test("resolves Atlas data alone before the PHI's first edit creates the report", async () => {
+    const presenter = makePresenter();
+
+    await presenter.hydrate();
+
+    expect(presenter.sections?.summary.fields.summary).toMatchObject({
+      value: null,
+      source: "ATLAS",
+    });
+    expect(
+      presenter.sections?.securityThreatGroup.fields.affiliations.value,
+    ).toBe("Example Group");
+  });
+
+  test("resolves Atlas data with no PHI input in read mode", async () => {
+    givenReportsForResident({
+      stateCode: "US_ID",
+      activeReportId: null,
+      latestReport: {
+        reportId: "report_1",
+        status: "SUBMITTED",
+        hearingDate: HEARING_DATE,
+      },
+    });
+    const presenter = makePresenter();
+
+    await presenter.hydrate();
+
+    expect(presenter.mode).toBe("READ");
+    expect(presenter.sections?.summary.fields.summary.value).toBeNull();
+    expect(
+      presenter.sections?.securityThreatGroup.fields.affiliations.value,
+    ).toBe("Example Group");
+  });
+
+  test("is undefined when the profile shows no report", async () => {
+    const presenter = makePresenter({ ...CASE, hearingDate: undefined });
+
+    await presenter.hydrate();
+
+    expect(presenter.sections).toBeUndefined();
   });
 });
 

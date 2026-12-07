@@ -23,6 +23,7 @@ import {
 
 import StyledToaster from "../../../../components/StyledToaster";
 import { ParoleBoardReportMode } from "../../../../ParoleStore/presenters/ParoleBoardReportPresenter";
+import { resolveReportSections } from "../../../../ParoleStore/report/reportSections";
 import type { ParoleConfig } from "../../../models/types";
 import {
   ParoleSectionCard,
@@ -31,6 +32,7 @@ import {
 import { useLocalReportPresenter } from "./__fixtures__/localReportPresenter";
 import { institutionalHistoryReport } from "./institutionalHistoryReport";
 import { ReportLongTextField } from "./report/ReportLongTextField";
+import { usIdReportAtlasData } from "./reportAtlasData";
 import { UsIdDisciplinaryReportsSection } from "./UsIdDisciplinaryReportsSection";
 import { UsIdHealthAndAssessmentsSection } from "./UsIdHealthAndAssessmentsSection";
 import { UsIdProgrammingReportSection } from "./UsIdProgrammingReportSection";
@@ -139,9 +141,11 @@ function InstitutionalHistory({
   const presenter = useLocalReportPresenter(startingSections);
   const report = institutionalHistoryReport(
     mode,
+    resolveReportSections(
+      usIdReportAtlasData(caseDetail, CONFIG),
+      presenter.report.sections,
+    ),
     presenter,
-    caseDetail,
-    CONFIG,
   );
 
   return (

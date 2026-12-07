@@ -15,60 +15,38 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { ParoleBoardReport, ParoleCase } from "~datatypes";
-
 import {
   ParoleBoardReportMode,
   ParoleBoardReportPresenter,
   reportRowFor,
 } from "../../../../ParoleStore/presenters/ParoleBoardReportPresenter";
-import {
-  caseNoteReportRow,
-  resolveCaseNotes,
-} from "../../../../ParoleStore/report/caseNotes";
-import {
-  resolveDisciplinaryReports,
-  resolveHealthAssessments,
-  resolveInstitutionalWorkHistory,
-  resolveSecurityThreatGroup,
-} from "../../../../ParoleStore/report/institutionalHistory";
-import {
-  programRevertFields,
-  resolveProgramming,
-} from "../../../../ParoleStore/report/programming";
+import { caseNoteReportRow } from "../../../../ParoleStore/report/caseNotes";
+import { programRevertFields } from "../../../../ParoleStore/report/programming";
+import type { ResolvedReportSections } from "../../../../ParoleStore/report/reportSections";
 import {
   isFieldMissing,
   isMissingIn,
   MissingRequiredField,
 } from "../../../../ParoleStore/report/requiredFields";
-import type { ParoleConfig } from "../../../models/types";
-import { usIdVisibleDisciplinaryReports } from "./UsIdDisciplinaryReportsSection";
-import {
-  usIdAssessmentsOnFile,
-  usIdMentalHealthLevelOfCare,
-} from "./UsIdHealthAndAssessmentsSection";
 import type { UsIdInstitutionalHistoryReport } from "./UsIdInstitutionalHistorySection";
 
 /**
  * Returns the PHI report's Institutional History sections for the case
- * profile's card, each with a callback that saves the PHI's text to the
- * report. The DORs, level of care, and assessments come from the same helpers
- * the subsections use, so the report keeps exactly what the PHI saw.
- *
- * Call it while rendering an observer component, so the component re-renders
- * when the report changes.
+ * profile's card, each with a callback that saves the PHI's input to the
+ * report.
  *
  * @param mode - How the profile shows the report.
- * @param presenter - The report's presenter. The examples pass a stand-in
- *   that keeps the sections in local state.
- * @param caseDetail - The case the profile shows.
- * @param config - Idaho's paroleConfig, for its risk assessment tool set.
+ * @param sections - The report's resolved sections, from
+ *   ParoleBoardReportPresenter.sections.
+ * @param presenter - The report's presenter, for its writers. The examples
+ *   pass a stand-in that keeps the sections in local state.
  * @param missing - The report's missing required fields, which the review
  *   page marks Missing. Empty everywhere else.
  */
 export function institutionalHistoryReport(
   mode: ParoleBoardReportMode,
-  presenter: { report?: Pick<ParoleBoardReport, "sections"> } & Pick<
+  sections: ResolvedReportSections,
+  presenter: Pick<
     ParoleBoardReportPresenter,
     | "setFieldValue"
     | "setRowValues"
@@ -76,17 +54,11 @@ export function institutionalHistoryReport(
     | "removeRow"
     | "deleteRow"
   >,
-  caseDetail: ParoleCase,
-  config: ParoleConfig,
   missing: MissingRequiredField[] = [],
 ): UsIdInstitutionalHistoryReport {
-  const sections = presenter.report?.sections;
-
   return {
     mode,
-    workHistory: resolveInstitutionalWorkHistory(
-      sections?.institutionalWorkHistory,
-    ),
+    workHistory: sections.institutionalWorkHistory,
     onSaveWorkHistory: (value) =>
       presenter.setFieldValue("institutionalWorkHistory", "workHistory", value),
     workHistoryMissing: isFieldMissing(
@@ -95,10 +67,7 @@ export function institutionalHistoryReport(
       "workHistory",
     ),
     programming: {
-      section: resolveProgramming(
-        caseDetail.docPrograms,
-        sections?.programming,
-      ),
+      section: sections.programming,
       onSaveRow: (row, changes) =>
         presenter.setRowValues("programming", reportRowFor(row), changes),
       onRevert: (row, field) =>
@@ -113,10 +82,7 @@ export function institutionalHistoryReport(
       isMissing: isMissingIn(missing, "programming"),
     },
     disciplinaryReports: {
-      section: resolveDisciplinaryReports(
-        usIdVisibleDisciplinaryReports(caseDetail.conductHistory),
-        sections?.disciplinaryReports,
-      ),
+      section: sections.disciplinaryReports,
       onSaveComments: (value) =>
         presenter.setFieldValue(
           "disciplinaryReports",
@@ -130,17 +96,14 @@ export function institutionalHistoryReport(
       ),
     },
     caseNotes: {
-      section: resolveCaseNotes(caseDetail.caseNotes, sections?.caseNotes),
+      section: sections.caseNotes,
       onTag: (note, tag) =>
         presenter.setRowValues("caseNotes", caseNoteReportRow(note), { tag }),
       onUntag: (noteId) => presenter.deleteRow("caseNotes", noteId),
       tagMissing: isFieldMissing(missing, "caseNotes", "tag"),
     },
     securityThreatGroup: {
-      section: resolveSecurityThreatGroup(
-        caseDetail.stg,
-        sections?.securityThreatGroup,
-      ),
+      section: sections.securityThreatGroup,
       onSaveComments: (value) =>
         presenter.setFieldValue(
           "securityThreatGroup",
@@ -149,18 +112,7 @@ export function institutionalHistoryReport(
         ),
     },
     healthAssessments: {
-      section: resolveHealthAssessments(
-        {
-          mentalHealthLevelOfCare: usIdMentalHealthLevelOfCare(
-            caseDetail.riskAndNeedsFactors,
-          ),
-          assessments: usIdAssessmentsOnFile(
-            caseDetail.riskAssessments,
-            config.riskAssessmentConfig?.tools ?? [],
-          ),
-        },
-        sections?.healthAssessments,
-      ),
+      section: sections.healthAssessments,
       onSavePhysicalHealth: (value) =>
         presenter.setFieldValue("healthAssessments", "physicalHealth", value),
       physicalHealthMissing: isFieldMissing(

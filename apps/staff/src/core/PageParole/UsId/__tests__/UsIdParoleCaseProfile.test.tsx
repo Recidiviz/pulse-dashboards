@@ -39,6 +39,8 @@ import {
   identifiedCaseNotes,
 } from "../../../../ParoleStore/report/caseNotes";
 import { programLabel } from "../../../../ParoleStore/report/programming";
+import { resolveReportSections } from "../../../../ParoleStore/report/reportSections";
+import { missingRequiredFields } from "../../../../ParoleStore/report/requiredFields";
 import { RootStore } from "../../../../RootStore";
 import US_ID_CONFIG from "../../../../tenants/US_ID";
 import { PAROLE_SECTION_IDS } from "../../components/shared";
@@ -46,7 +48,7 @@ import {
   AUTOSAVE_FAILED_MESSAGE,
   MISSING_VALUE_TEXT,
 } from "../../components/US_ID/report/constants";
-import { usIdMissingRequiredFields } from "../../components/US_ID/usIdRequiredFields";
+import { usIdReportAtlasData } from "../../components/US_ID/reportAtlasData";
 import { UsIdParoleCaseProfile } from "../UsIdParoleCaseProfile";
 
 vi.mock("../../../../components/StoreProvider");
@@ -590,10 +592,11 @@ describe("UsIdParoleCaseProfile with the PHI report", () => {
 
     // The unsigned report's name and title share one marker, under the
     // Signature heading.
-    const missing = usIdMissingRequiredFields(
-      caseDetail,
-      US_ID_CONFIG.paroleConfig,
+    const atlas = usIdReportAtlasData(caseDetail, US_ID_CONFIG.paroleConfig);
+    const missing = missingRequiredFields(
+      resolveReportSections(atlas, undefined),
       undefined,
+      atlas.hasTaggableCaseNotes,
     );
     const outsideSignature = missing.filter(
       (field) => field.section !== "signature",
