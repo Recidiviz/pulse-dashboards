@@ -87,13 +87,13 @@
       "progressBar": {
         "hoursCompleted": "hours completed",
         "scale": "16 hrs",
-        "title": "Course progress",
+        "title": "Course progress for {{date, datetime(month: 'long')}}",
         "carriedIn_one": "Includes {{count}} hour carried in.",
         "carriedIn_other": "Includes {{count}} hours carried in.",
         "learnMore": "Learn more",
         "overlay": {
           "heading": "How units and carry-over hours work",
-          "body": "**Policy details:**\n\n- If your balance is under 16 hours, it will carry over fully.\n- If your balance is over 16 hours, it will carry over a maximum of 2 hours.\n- 16 hrs = 1 program unit.\n\n[Learn more about the tablet programming policy]({{policyUrl}})"
+          "body": "Your progress bar starts over on {{resetDate, datetime(month: long; day: numeric)}}. It will show any hours carried in.\n\n**Policy details:**\n\n- If your balance is under 16 hours, it will carry over fully.\n- If your balance is over 16 hours, it will carry over a maximum of 2 hours.\n- 16 hrs = 1 program unit.\n\n[Learn more about the tablet programming policy]({{policyUrl}})"
         },
         "banner": {
           "completed": "**You completed the hours required for this month.** These hours count toward 1 program unit.",

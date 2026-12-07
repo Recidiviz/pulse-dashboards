@@ -46,8 +46,12 @@ const ManagedComponent: FC<{ presenter: EdovoProgressCardPresenter }> =
     const { t } = useUsArTranslations();
     const { edovoTotalHours, edovoCarryInHours, edovoIsCreditingMonth } =
       presenter.progress;
-    const { hasCarryInHours, progressWidth, totalHoursExceedsOneCredit } =
-      presenter;
+    const {
+      hasCarryInHours,
+      progressWidth,
+      totalHoursExceedsOneCredit,
+      resetDate,
+    } = presenter;
     const [isOverlayOpen, setIsOverlayOpen] = useState(false);
     const params = useTypedParams(State.Resident.UsArMoreInformation);
     const policyUrl =
@@ -56,7 +60,9 @@ const ManagedComponent: FC<{ presenter: EdovoProgressCardPresenter }> =
     return (
       <>
         <HomepageSectionHeading>
-          {t(($) => $.programs.onMyTablet.progressBar.title)}
+          {t(($) => $.programs.onMyTablet.progressBar.title, {
+            date: new Date(),
+          })}
         </HomepageSectionHeading>
         <Card>
           <ProgressLabel>
@@ -92,6 +98,7 @@ const ManagedComponent: FC<{ presenter: EdovoProgressCardPresenter }> =
               </OverlayHeading>
               <OverlayBody>
                 {t(($) => $.programs.onMyTablet.progressBar.overlay.body, {
+                  resetDate,
                   policyUrl,
                 })}
               </OverlayBody>

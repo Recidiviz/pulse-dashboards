@@ -73,4 +73,9 @@ export class EdovoProgressCardPresenter {
   get totalHoursExceedsOneCredit() {
     return this.progress.edovoTotalHours > HOURS_PER_UNIT;
   }
+  // the date the progress bar resets which is the first of the next month
+  get resetDate() {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  }
 }
