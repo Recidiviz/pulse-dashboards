@@ -352,7 +352,7 @@ export const mockApiOpportunityConfigurationResponse = {
       subcategoryHeadings: [],
       subcategoryOrderings: [],
       subheading:
-        "Supervision clients may be eligible for Annual Report Status if they meet certain criteria. The official policy doc can be found [here](https://www.tdcj.texas.gov/documents/pd/03.02.30_parole_policy.pdf) effective Jul 1, 2025. Review clients who may be eligible below.",
+        "Supervision clients may be eligible for Annual Report Status if they meet certain criteria. The official policy doc can be found [here](https://www.tdcj.texas.gov/documents/pd/03.02.30_parole_policy.pdf) effective Jul 1, 2025. Watch a [video demo](https://intercom.help/recidiviz/en/articles/16876922-tx-ars-ers-approval-process-video-demo-for-parole-officers) of the approval process. Review clients who may be eligible below.",
       submittedTabTitle: null,
       supervisorReviewTabTitle: null,
       supportsIneligible: false,
@@ -744,7 +744,7 @@ export const mockApiOpportunityConfigurationResponse = {
       subcategoryHeadings: [],
       subcategoryOrderings: [],
       subheading:
-        "Supervision clients may be eligible for Early Release from Supervision if they meet certain criteria. The official policy doc can be found [here](https://www.tdcj.texas.gov/documents/pd/03.02.30_parole_policy.pdf) effective Jul 1, 2025. Review clients who may be eligible below.",
+        "Supervision clients may be eligible for Early Release from Supervision if they meet certain criteria. The official policy doc can be found [here](https://www.tdcj.texas.gov/documents/pd/03.02.30_parole_policy.pdf) effective Jul 1, 2025. Watch a [video demo](https://intercom.help/recidiviz/en/articles/16876922-tx-ars-ers-approval-process-video-demo-for-parole-officers) of the approval process. Review clients who may be eligible below.",
       submittedTabTitle: null,
       supervisorReviewTabTitle: null,
       supportsIneligible: false,
