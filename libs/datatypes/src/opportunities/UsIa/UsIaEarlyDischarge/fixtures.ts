@@ -78,6 +78,8 @@ export const usIaEarlyDischargeFixtures = {
           staffTitle: "Probation Officer",
           workUnit: "Case Management",
           officerExternalId: "OFFICER-001",
+          supervisorExternalId: "SUPERVISOR-001",
+          supervisorTitle: "Supervisor II",
         },
       ],
     },

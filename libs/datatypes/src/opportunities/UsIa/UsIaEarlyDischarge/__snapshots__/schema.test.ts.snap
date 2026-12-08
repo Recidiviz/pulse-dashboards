@@ -96,6 +96,8 @@ exports[`schema for fullyEligible 1`] = `
       {
         "officerExternalId": "OFFICER-001",
         "staffTitle": "Probation Officer",
+        "supervisorExternalId": "SUPERVISOR-001",
+        "supervisorTitle": "Supervisor II",
         "workUnit": "Case Management",
       },
     ],

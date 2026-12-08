@@ -134,6 +134,8 @@ export const usIaEarlyDischargeSchema = opportunitySchemaBase
               staffTitle: z.string().nullable().default(""),
               workUnit: z.string().nullable().default(""),
               officerExternalId: z.string(),
+              supervisorExternalId: z.string().nullish(),
+              supervisorTitle: z.string().nullish(),
             }),
           )
           .default([]),
