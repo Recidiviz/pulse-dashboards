@@ -25,6 +25,7 @@ import {
   SubmitButton,
   SubmitButtonText,
 } from "../../FormContainer";
+import { ApproveAndSubmitModal } from "./ApproveAndSubmitModal";
 import { FormChargesStep } from "./FormChargesStep";
 import { FormOrderStep } from "./FormOrderStep";
 import { SubmitForApprovalModal } from "./SubmitForApprovalModal";
@@ -37,6 +38,7 @@ export const FormUsIaEarlyDischargeV2 = observer(
     opportunity: Opportunity;
   }) {
     const [showSubmitModal, setShowSubmitModal] = useState(false);
+    const [showApproveModal, setShowApproveModal] = useState(false);
     const [emptySelectionAction, setEmptySelectionAction] = useState<
       "submit" | "print"
     >();
@@ -85,6 +87,20 @@ export const FormUsIaEarlyDischargeV2 = observer(
         setShowSubmitModal(true);
       }
     };
+    const handleApproveClick = async () => {
+      if (!form) return;
+      setSubmitAttempted(true);
+      await form.flushPendingInputs();
+      const [firstMissingNarrative] =
+        form.jurisdictionsInReviewMissingNarrative;
+      if (firstMissingNarrative) {
+        document
+          .getElementById(narrativeFieldId(firstMissingNarrative))
+          ?.focus();
+      } else {
+        setShowApproveModal(true);
+      }
+    };
     const handlePrintClick = () => {
       if (form?.hasJurisdictionBlocks) window.print();
       else showEmptySelection("print");
@@ -98,6 +114,11 @@ export const FormUsIaEarlyDischargeV2 = observer(
           <SubmitButtonText>Submit for supervisor approval</SubmitButtonText>
         </SubmitButton>
       );
+    const approveButton = form && opportunity.canApproveReport && (
+      <SubmitButton onClick={handleApproveClick}>
+        <SubmitButtonText>Approve and submit to ICON</SubmitButtonText>
+      </SubmitButton>
+    );
 
     return (
       <FormContainer
@@ -107,7 +128,7 @@ export const FormUsIaEarlyDischargeV2 = observer(
         hideDownloadButton
         downloadButtonLabel=""
         onClickDownload={async () => undefined}
-        additionalHeaderButtons={submitButton}
+        additionalHeaderButtons={submitButton || approveButton}
         menuActions={[{ label: "Print", onClick: handlePrintClick }]}
         printable
       >
@@ -117,6 +138,13 @@ export const FormUsIaEarlyDischargeV2 = observer(
           <SubmitForApprovalModal
             isOpen={showSubmitModal}
             onClose={() => setShowSubmitModal(false)}
+            form={form}
+          />
+        )}
+        {form && (
+          <ApproveAndSubmitModal
+            isOpen={showApproveModal}
+            onClose={() => setShowApproveModal(false)}
             form={form}
           />
         )}

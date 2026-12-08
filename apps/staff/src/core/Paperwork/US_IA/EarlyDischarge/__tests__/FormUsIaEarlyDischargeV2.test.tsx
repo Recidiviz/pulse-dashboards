@@ -80,14 +80,22 @@ vi.mock("../SubmitForApprovalModal", () => ({
     isOpen ? <div role="dialog" aria-label="Submit for approval" /> : null,
 }));
 
+vi.mock("../ApproveAndSubmitModal", () => ({
+  ApproveAndSubmitModal: ({ isOpen }: { isOpen: boolean }) =>
+    isOpen ? <div role="dialog" aria-label="Approve and submit" /> : null,
+}));
+
 const SUBMIT = "Submit for supervisor approval";
+const APPROVE = "Approve and submit to ICON";
 
 function renderForm({
   charges = {},
   form = {},
+  canApproveReport = false,
 }: {
   charges?: UsIaEarlyDischargeOpportunityUpdate["charges"];
   form?: Partial<UsIaEarlyDischargeForm>;
+  canApproveReport?: boolean;
 } = {}) {
   const opportunity = Object.assign(
     Object.create(UsIaEarlyDischargeOpportunity.prototype),
@@ -103,6 +111,7 @@ function renderForm({
             return this.selectedChargeCount > 0;
           },
           jurisdictionsMissingNarrative: [],
+          jurisdictionsInReviewMissingNarrative: [],
           selectedChargesByJurisdiction: new Map([
             ["BLACK HAWK", []],
             ["POLK", []],
@@ -114,12 +123,22 @@ function renderForm({
       ),
     },
   ) as UsIaEarlyDischargeOpportunity;
+  // canApproveReport is a getter on the prototype, so assigning it would throw.
+  Object.defineProperty(opportunity, "canApproveReport", {
+    value: canApproveReport,
+  });
   return render(<FormUsIaEarlyDischargeV2 opportunity={opportunity} />);
 }
 
 async function pressSubmit() {
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: SUBMIT }));
+  });
+}
+
+async function pressApprove() {
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: APPROVE }));
   });
 }
 
@@ -270,6 +289,78 @@ describe("FormUsIaEarlyDischargeV2", () => {
     expect(
       screen.queryByRole("button", { name: SUBMIT }),
     ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: APPROVE }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows Approve and submit to ICON when the viewer can approve", () => {
+    renderForm({
+      charges: { C1: { iconSubmissionStatus: "SUPERVISOR_REVIEW" } },
+      canApproveReport: true,
+    });
+
+    expect(screen.getByRole("button", { name: APPROVE })).toBeInTheDocument();
+  });
+
+  it("opens the approval confirmation from the header's Approve button", async () => {
+    renderForm({
+      charges: { C1: { iconSubmissionStatus: "SUPERVISOR_REVIEW" } },
+      canApproveReport: true,
+    });
+
+    await pressApprove();
+
+    expect(
+      screen.getByRole("dialog", { name: "Approve and submit" }),
+    ).toBeInTheDocument();
+  });
+
+  it("tells the order step, instead of opening the approval confirmation, when a narrative in review is empty", async () => {
+    renderForm({
+      charges: { C1: { iconSubmissionStatus: "SUPERVISOR_REVIEW" } },
+      canApproveReport: true,
+      form: { jurisdictionsInReviewMissingNarrative: ["POLK"] },
+    });
+
+    await pressApprove();
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByText("Order step: Submit pressed")).toBeInTheDocument();
+  });
+
+  it("moves focus to the first empty narrative in review, so the supervisor sees which one", async () => {
+    renderForm({
+      charges: { C1: { iconSubmissionStatus: "SUPERVISOR_REVIEW" } },
+      canApproveReport: true,
+      form: { jurisdictionsInReviewMissingNarrative: ["BLACK HAWK", "POLK"] },
+    });
+
+    await pressApprove();
+
+    expect(screen.getByLabelText("BLACK HAWK narrative")).toHaveFocus();
+  });
+
+  it("checks the narratives in review only after saving what was just typed", async () => {
+    let saved = false;
+    renderForm({
+      charges: { C1: { iconSubmissionStatus: "SUPERVISOR_REVIEW" } },
+      canApproveReport: true,
+      form: {
+        flushPendingInputs: vi.fn(async () => {
+          saved = true;
+        }),
+        get jurisdictionsInReviewMissingNarrative() {
+          return saved ? [] : ["POLK"];
+        },
+      },
+    });
+
+    await pressApprove();
+
+    expect(
+      screen.getByRole("dialog", { name: "Approve and submit" }),
+    ).toBeInTheDocument();
   });
 
   it("Submit is hidden when no charge can be sent", () => {
