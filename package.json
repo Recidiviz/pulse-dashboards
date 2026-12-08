@@ -371,7 +371,7 @@
     "@types/ioredis-mock": "^8.2.5",
     "@types/jest": "30.0.0",
     "@types/jest-axe": "^3.5.8",
-    "@types/jsonexport": "^3.0.2",
+    "@types/jsonexport": "^3.0.5",
     "@types/language-tags": "^1.0.4",
     "@types/node": "^20.12.11",
     "@types/pizzip": "^3.0.2",
