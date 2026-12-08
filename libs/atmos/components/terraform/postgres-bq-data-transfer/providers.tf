@@ -4,7 +4,7 @@ terraform {
   required_providers {
     google = {
       source  = "hashicorp/google"
-      version = "< 7.0.0"
+      version = "6.50.0"
       configuration_aliases = [
         google.destination
       ]
@@ -12,7 +12,7 @@ terraform {
 
     random = {
       source  = "hashicorp/random"
-      version = ">= 2.1"
+      version = "3.9.1"
     }
   }
 }

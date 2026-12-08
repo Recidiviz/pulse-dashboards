@@ -3,11 +3,11 @@ terraform {
   required_providers {
     sops = {
       source  = "carlpett/sops"
-      version = "~> 0.5"
+      version = "0.7.2"
     }
     google = {
       source  = "hashicorp/google"
-      version = "< 7.0.0"
+      version = "6.50.0"
     }
   }
 }
