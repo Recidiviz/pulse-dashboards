@@ -198,12 +198,15 @@ describe("recent Board decisions", () => {
 });
 
 describe("caseNoteHeaders", () => {
-  test("lists employment before programs in progress before completed programs", () => {
+  test("lists every case note section in a fixed order", () => {
     const { opp } = createTestUnit();
     expect(opp.caseNoteHeaders).toEqual([
       "Current Employment",
       "Programs in Progress",
       "Completed Programs",
+      "Drug Screens",
+      "Open Violations",
+      "Most Recent Closed Violations",
     ]);
   });
 });

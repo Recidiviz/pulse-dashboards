@@ -108,7 +108,16 @@ export class UsTxRemovalFromElectronicMonitoringOpportunity extends OpportunityB
   }
 
   // TODO(#8429): Add caseNoteHeaders field to the admin panel config
+  // Lists every section the record emits. Any section left off this list
+  // follows the key order of the caseNotes map, which can differ by client.
   get caseNoteHeaders(): string[] {
-    return ["Current Employment", "Programs in Progress", "Completed Programs"];
+    return [
+      "Current Employment",
+      "Programs in Progress",
+      "Completed Programs",
+      "Drug Screens",
+      "Open Violations",
+      "Most Recent Closed Violations",
+    ];
   }
 }
