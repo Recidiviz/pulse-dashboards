@@ -719,7 +719,7 @@
         }
       },
       "list": {
-        "pageTitle": "Resource explorer – Housing",
+        "pageTitle": "Resource Explorer – Housing",
         "subtitle": "Browse housing by type. Use filters to narrow the list.",
         "resultCount_one": "Showing {{count}} resource",
         "resultCount_other": "Showing {{count}} resources",

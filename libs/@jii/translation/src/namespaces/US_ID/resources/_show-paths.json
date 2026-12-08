@@ -16,6 +16,27 @@
           "cta": "[US_ID]reentry.overview.resourceCategories.housing.cta"
         }
       }
+    },
+    "resources": {
+      "list": {
+        "pageTitle": "[US_ID]reentry.resources.list.pageTitle",
+        "subtitle": "[US_ID]reentry.resources.list.subtitle",
+        "resultCount_one": "[US_ID]reentry.resources.list.resultCount_one",
+        "resultCount_other": "[US_ID]reentry.resources.list.resultCount_other",
+        "sectionCount_one": "[US_ID]reentry.resources.list.sectionCount_one",
+        "sectionCount_other": "[US_ID]reentry.resources.list.sectionCount_other",
+        "emptyState": "[US_ID]reentry.resources.list.emptyState",
+        "cityLabel": "[US_ID]reentry.resources.list.cityLabel"
+      },
+      "tags": {
+        "men": "[US_ID]reentry.resources.tags.men",
+        "women": "[US_ID]reentry.resources.tags.women",
+        "coEd": "[US_ID]reentry.resources.tags.coEd",
+        "ridersAccepted": "[US_ID]reentry.resources.tags.ridersAccepted",
+        "sexOffensesAccepted": "[US_ID]reentry.resources.tags.sexOffensesAccepted",
+        "violenceHistoryAccepted": "[US_ID]reentry.resources.tags.violenceHistoryAccepted",
+        "faithBased": "[US_ID]reentry.resources.tags.faithBased"
+      }
     }
   }
 }

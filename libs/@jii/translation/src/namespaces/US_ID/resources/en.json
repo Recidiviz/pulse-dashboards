@@ -16,6 +16,27 @@
           "cta": "Browse housing options"
         }
       }
+    },
+    "resources": {
+      "list": {
+        "pageTitle": "Resource Explorer – Housing",
+        "subtitle": "Browse housing by type.",
+        "resultCount_one": "Showing {{count}} resource",
+        "resultCount_other": "Showing {{count}} resources",
+        "sectionCount_one": "{{count}} resource",
+        "sectionCount_other": "{{count}} resources",
+        "emptyState": "No housing resources found.",
+        "cityLabel": "City: {{city}}"
+      },
+      "tags": {
+        "men": "Men",
+        "women": "Women",
+        "coEd": "Co-ed",
+        "ridersAccepted": "Riders accepted",
+        "sexOffensesAccepted": "Sex offenses accepted",
+        "violenceHistoryAccepted": "Violence history accepted",
+        "faithBased": "Faith-based"
+      }
     }
   }
 }
