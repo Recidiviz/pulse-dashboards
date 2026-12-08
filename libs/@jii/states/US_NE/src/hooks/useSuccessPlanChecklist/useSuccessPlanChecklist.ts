@@ -26,31 +26,14 @@ import { useTypedParams } from "react-router-typesafe-routes/dom";
 
 import { useRootStore } from "~@jii/data";
 import { State } from "~@jii/paths";
-import { JiiResidentAppRouterOutputs } from "~@jii/trpc-types";
 
-type SavedChecklistItems =
-  JiiResidentAppRouterOutputs["state"]["usNe"]["getSuccessPlanCheckedItems"];
-
-// Data from one act of checking or unchecking a Success Plan checklist item
-type SuccessPlanCheck = {
-  focusArea: string;
-  item: string;
-  checked: boolean;
-};
+import {
+  SavedChecklistItems,
+  SuccessPlanCheck,
+  SuccessPlanChecklistState,
+} from "./types";
 
 const MUTATION_QUERY_KEY = "ne-success-plan-checklist";
-
-type ChecklistItemDisplay = {
-  checked: boolean;
-};
-
-// Checklist display information, grouped by focus area;
-// values are themselves maps from checklist item text to display state.
-// Not all checklist items might be included. Other items should display as unchecked.
-type SuccessPlanChecklistState = Record<
-  string,
-  Record<string, ChecklistItemDisplay>
->;
 
 /**
  * Takes:

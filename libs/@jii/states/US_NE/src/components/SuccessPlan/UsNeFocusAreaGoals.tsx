@@ -23,6 +23,8 @@ import { Card, Checkbox, Chip, SlateCopy } from "~@jii/common-ui";
 import { useUsNeTranslations, UsNeTFunction } from "~@jii/translation";
 import { Icon, palette, Sans14, Sans16, Sans18, spacing } from "~design-system";
 
+import { useSuccessPlanChecklist } from "../../hooks/useSuccessPlanChecklist/useSuccessPlanChecklist";
+import { numCheckedItems } from "../../hooks/useSuccessPlanChecklist/utils";
 import { FocusAreas } from "./UsNeFocusAreasSection";
 
 const GOAL_CARD_COLUMN_WIDTH = 42;
@@ -90,20 +92,36 @@ const TargetDateInfo = styled(Sans14)`
   margin-top: ${rem(spacing.sm)};
 `;
 
-type ActionStepProps = {
+// props for both the interactive and non-interactive versions
+type SharedActionStepProps = {
   description: string;
   targetDate: Date | null;
   t: UsNeTFunction;
-  isInteractive: boolean;
 };
 
-export type GoalsProps = Pick<FocusAreas[number], "goal" | "actionSteps">;
+type InteractiveActionStepProps = {
+  isInteractive: true;
+  isChecked: boolean;
+  setChecked: (checked: boolean) => void;
+};
+
+type ActionStepProps = SharedActionStepProps &
+  (
+    | InteractiveActionStepProps
+    | { isInteractive: false; isChecked?: never; setChecked?: never }
+  );
+
+export type GoalsProps = Pick<FocusAreas[number], "goal" | "actionSteps"> & {
+  focusArea: string;
+};
 
 export const UsNeActionStep: FC<ActionStepProps> = ({
   description,
   targetDate,
   t,
   isInteractive,
+  isChecked,
+  setChecked,
 }) => {
   const dateText = targetDate
     ? t(($) => $.successPlan.actionStep.targetDate, { targetDate })
@@ -111,8 +129,15 @@ export const UsNeActionStep: FC<ActionStepProps> = ({
 
   return (
     <StepColumns $columns={isInteractive}>
-      {/* TODO(OBT-54573): Control this input and send to database */}
-      {isInteractive && <StepCheckbox $size={24} />}
+      {isInteractive && (
+        <StepCheckbox
+          $size={24}
+          checked={isChecked}
+          onChange={(e) => {
+            setChecked(e.target.checked);
+          }}
+        />
+      )}
       <div>
         <Sans16>{description}</Sans16>
         <TargetDateInfo>{dateText}</TargetDateInfo>
@@ -124,15 +149,18 @@ export const UsNeActionStep: FC<ActionStepProps> = ({
 /**
  * Interactive display of a person's focus area "goals" section.
  */
-export const UsNeFocusAreaGoals: FC<GoalsProps> = ({ goal, actionSteps }) => {
+export const UsNeFocusAreaGoals: FC<GoalsProps> = ({
+  focusArea,
+  goal,
+  actionSteps,
+}) => {
   const [showGoals, setShowGoals] = useState(true);
+  const { checklistItems, setChecked } = useSuccessPlanChecklist();
   const { t } = useUsNeTranslations();
 
-  // TODO(OBT-54573): Replace with the actual count of checked-off steps
-  const numCompletedSteps = 0;
   const numSteps = actionSteps.length;
   const stepCount = t(($) => $.successPlan.goal.numberStepsDone, {
-    number: numCompletedSteps,
+    number: numCheckedItems(checklistItems, focusArea),
     total: numSteps,
   });
 
@@ -148,6 +176,8 @@ export const UsNeFocusAreaGoals: FC<GoalsProps> = ({ goal, actionSteps }) => {
       </Card>
     );
   }
+
+  const areaChecklistItems = checklistItems[focusArea];
 
   return (
     <GoalCard>
@@ -186,6 +216,16 @@ export const UsNeFocusAreaGoals: FC<GoalsProps> = ({ goal, actionSteps }) => {
                 targetDate={targetDate}
                 t={t}
                 isInteractive={true}
+                isChecked={Boolean(
+                  areaChecklistItems?.[description]?.checked ?? false,
+                )}
+                setChecked={(checked: boolean) => {
+                  setChecked({
+                    focusArea,
+                    item: description,
+                    checked,
+                  });
+                }}
               />
             );
           })}

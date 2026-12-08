@@ -73,6 +73,11 @@ export const UsNeFocusArea: FC<FocusAreaProps> = ({
     },
   );
 
+  // The description should not be null in practice; this is for type safety
+  if (!area.description) {
+    return null;
+  }
+
   return (
     <Card>
       <Eyebrow>
@@ -83,7 +88,7 @@ export const UsNeFocusArea: FC<FocusAreaProps> = ({
       </Eyebrow>
 
       <FocusAreaName>
-        {toTitleCase((area.description ?? "").toLowerCase())}
+        {toTitleCase(area.description.toLowerCase())}
       </FocusAreaName>
 
       <Callout>
@@ -94,7 +99,11 @@ export const UsNeFocusArea: FC<FocusAreaProps> = ({
       {isInteractive ? (
         <>
           <h3>{goalsLabel}</h3>
-          <UsNeFocusAreaGoals goal={area.goal} actionSteps={area.actionSteps} />
+          <UsNeFocusAreaGoals
+            goal={area.goal}
+            actionSteps={area.actionSteps}
+            focusArea={area.description}
+          />
         </>
       ) : (
         <>
@@ -102,6 +111,7 @@ export const UsNeFocusArea: FC<FocusAreaProps> = ({
           <UsNeFocusAreaGoalsDisplay
             goal={area.goal}
             actionSteps={area.actionSteps}
+            focusArea={area.description}
           />
         </>
       )}
