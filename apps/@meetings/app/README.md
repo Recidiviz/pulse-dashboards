@@ -216,13 +216,14 @@ eas update --channel staging --environment preview --message "..."
 
 ### PR previews
 
-PRs that affect the app publish an EAS Update to channel `pr-<number>` and comment
-a QR code on the PR.
+Add the `preview:meetings` label to deploy a web preview and an EAS Update to
+channel `pr-<number>`, with a QR code commented on the PR. Unlabeled PRs get no
+preview, since Firebase caps preview channels.
 
-The update talks to the staging server unless the PR has the `preview:meetings`
-label. That label deploys a preview server for the PR, with its own copy of the
-staging database, and points the update and the web preview at it. Removing the
-label or closing the PR deletes the preview server.
+If the PR also affects `@meetings/server`, the label also deploys a preview
+server with its own copy of the staging database; otherwise previews use
+staging. Removing the label deletes the server and web preview; closing the PR
+deletes everything.
 
 Scan the QR with your phone's camera; the link opens the **Recidiviz Staging**
 app (or open the `recidiviz-staging://pr-preview?channel=pr-<number>` link on

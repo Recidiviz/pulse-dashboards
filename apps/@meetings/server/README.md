@@ -84,7 +84,7 @@ In order to run these tests:
 
 ## Previews
 
-Whenever you create a meetings-related PR, a preview frontend will be deployed to Firebase Hosting. A dedicated preview server and database are not yet created automatically for PRs.
+Add the `preview:meetings` label to deploy previews; see [PR previews](../app/README.md#pr-previews).
 
 ### Debugging Preview Database issues
 
