@@ -21,6 +21,8 @@ import styled, { css } from "styled-components";
 
 import { palette, typography } from "~design-system";
 
+import { statusStyles } from "../../../BadgePill/BadgePill";
+
 export const ClassificationForm = styled(Form)`
   padding: 40px;
   margin-left: 1px;
@@ -212,6 +214,11 @@ export const QuestionStatusBadge = styled.div<{ $status: string }>`
     if ($status === "AUTO-FILLED") {
       return `color: ${palette.pine3};
     background-color: rgba(0, 196, 157, 0.16);`;
+    }
+    // The same blue as the Finalized status pill.
+    if ($status === "EDITED") {
+      return `color: ${statusStyles.BLUE.color};
+    background-color: ${statusStyles.BLUE.backgroundColor};`;
     }
     if ($status === "REQUIRED") {
       return `color: ${palette.signal.important};

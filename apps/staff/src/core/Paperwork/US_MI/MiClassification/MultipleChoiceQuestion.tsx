@@ -302,7 +302,24 @@ export const ClassificationQuestion = observer(function ClassificationQuestion({
     ? derivedData[`${questionKey}PastNotes` as NotesKey]
     : undefined;
 
-  const status = question.autofilled !== false && "AUTO-FILLED";
+  // MULTIPLE questions save one answer per interval row, numbered from 1.
+  const answerKeys =
+    question.type === "MULTIPLE"
+      ? question.subsections
+          .flatMap((s) => s.subsubsections)
+          .map((_, i) => `${questionKey}_${i + 1}Selection`)
+      : [selectionKey];
+  // A question is edited once the user saves an answer that differs from the
+  // pre-filled one. Changing it back to the pre-filled answer undoes this.
+  const edited = answerKeys.some(
+    (key) =>
+      key in form.draftData &&
+      form.draftData[key as keyof typeof form.draftData] !==
+        form.prefilledData[key as keyof typeof form.prefilledData],
+  );
+
+  const status =
+    (edited && "EDITED") || (question.autofilled !== false && "AUTO-FILLED");
 
   // Only the review form's derived data has levelFourCapApplies, which comes
   // from its assaultive misconducts question, s2q4, and only for men.
