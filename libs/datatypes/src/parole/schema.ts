@@ -123,6 +123,9 @@ export const paroleHearingSchema = z.object({
   // The resident's pseudonymized id, used for the case-profile route and the
   // Firestore lookup.
   pseudonymizedId: z.string(),
+  // The resident's residents doc id (us_xx_...), which also keys their PHI
+  // reports.
+  recordId: z.string().optional(),
   // The id shown to the user. For US_CO this is the ADCNUMBER.
   displayId: z.string(),
   individualName: z.string(),

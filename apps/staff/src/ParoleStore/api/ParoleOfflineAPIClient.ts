@@ -38,7 +38,12 @@ export class ParoleOfflineAPIClient implements ParoleAPI {
   // US_CO's carries anonymized records that US_ID's does not (see
   // CO_HEARINGS/CO_ANONYMIZED_CASE_PROFILES in fixture.ts).
   async hearings(): Promise<Array<ParoleHearing>> {
-    return paroleHearingsFixtureByState[this.fixtureStateCode];
+    return paroleHearingsFixtureByState[this.fixtureStateCode].map(
+      (hearing) => ({
+        ...hearing,
+        recordId: this.recordIdFor(hearing.displayId),
+      }),
+    );
   }
 
   async facilities(): Promise<Array<ParoleFacility>> {
@@ -56,12 +61,15 @@ export class ParoleOfflineAPIClient implements ParoleAPI {
   async caseDetail(pseudonymizedId: string): Promise<ParoleCase> {
     const caseDetail = this.casesFixture[pseudonymizedId];
     if (!caseDetail) throw new ParoleCaseNotFoundError();
-    // Keys the resident the way the residents collection keys a record, which
-    // is also how the offline PHI report fixture is keyed.
-    return {
-      ...caseDetail,
-      recordId: `${this.fixtureStateCode.toLowerCase()}_${caseDetail.displayId}`,
-    };
+    return { ...caseDetail, recordId: this.recordIdFor(caseDetail.displayId) };
+  }
+
+  /**
+   * Returns a resident's record id the way the residents collection keys a
+   * record, which is also how the offline PHI report fixture is keyed.
+   */
+  private recordIdFor(displayId: string): string {
+    return `${this.fixtureStateCode.toLowerCase()}_${displayId}`;
   }
 
   // Serves each Parole-enabled tenant its own conduct classification scheme

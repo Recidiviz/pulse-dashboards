@@ -17,25 +17,35 @@
 
 import { action, computed, makeObservable, observable } from "mobx";
 
-import { FilterConfig } from "../core/models/types";
+import {
+  FilterConfig,
+  FilterOption,
+  FilterSection,
+} from "../core/models/types";
 import FilterStoreBase from "../FilterStore/FilterStoreBase";
 
-type ParoleFilterField = "facility" | "hearingType";
+/**
+ * The options each docket filter offers. Facility and Hearing Type list the
+ * values the hearings have. The Status filter shows only when reportStatus is
+ * set, because only users who edit parole board reports see the Status
+ * column.
+ */
+export type ParoleFilterOptions = {
+  facility: Array<string>;
+  hearingType: Array<string>;
+  reportStatus?: Array<FilterOption>;
+};
 
 /**
  * Backs the Parole docket page's WorkflowsFilterDropdown, following the same
  * FilterStoreBase/FilterPresenter contract as UsNcRNAFilterStore -- but with
- * the two static, string-valued fields the docket data has (facility,
+ * the options of the two string-valued fields the docket data has (facility,
  * hearing type) computed dynamically from whatever hearings are currently
- * hydrated, instead of a hardcoded option list.
+ * hydrated, instead of a hardcoded option list. Users who see the Status
+ * column also get a Status filter.
  */
 export class ParoleFilterStore extends FilterStoreBase {
-  constructor(
-    private readonly getFilterValues: () => Record<
-      ParoleFilterField,
-      Array<string>
-    >,
-  ) {
+  constructor(private readonly getFilterOptions: () => ParoleFilterOptions) {
     super();
 
     // makeAutoObservable can't be used on a class with a superclass, so the
@@ -67,23 +77,30 @@ export class ParoleFilterStore extends FilterStoreBase {
   }
 
   get filterConfig(): FilterConfig {
-    const values = this.getFilterValues();
-    return {
-      filters: [
-        {
-          title: "Facility",
-          type: "parole",
-          field: "facility",
-          options: values.facility.map((value) => ({ value })),
-        },
-        {
-          title: "Hearing Type",
-          type: "parole",
-          field: "hearingType",
-          options: values.hearingType.map((value) => ({ value })),
-        },
-      ],
-    };
+    const { facility, hearingType, reportStatus } = this.getFilterOptions();
+    const filters: Array<FilterSection<"parole">> = [
+      {
+        title: "Facility",
+        type: "parole",
+        field: "facility",
+        options: facility.map((value) => ({ value })),
+      },
+      {
+        title: "Hearing Type",
+        type: "parole",
+        field: "hearingType",
+        options: hearingType.map((value) => ({ value })),
+      },
+    ];
+    if (reportStatus) {
+      filters.push({
+        title: "Status",
+        type: "parole",
+        field: "reportStatus",
+        options: reportStatus,
+      });
+    }
+    return { filters };
   }
 
   clearFilters = () => {

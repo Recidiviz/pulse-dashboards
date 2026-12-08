@@ -244,6 +244,13 @@ const US_ID_CONFIG = {
         },
         { header: "Hearing Type", field: "hearingType", sortable: true },
         { header: "Facility", field: "facility", sortable: true },
+        {
+          header: "Status",
+          field: "reportStatus",
+          format: "reportStatus",
+          sortable: true,
+          restrictedToFeatureVariant: "usIdParoleBoardReports",
+        },
       ],
       searchEnabled: true,
       paginationEnabled: true,

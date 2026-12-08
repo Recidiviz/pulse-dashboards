@@ -19,10 +19,14 @@ import {
   collection,
   deleteField,
   doc,
+  documentId,
   FieldPath,
+  getDocs,
+  query,
   runTransaction,
   serverTimestamp,
   updateDoc,
+  where,
   writeBatch,
 } from "firebase/firestore";
 
@@ -720,6 +724,95 @@ describe("FirestoreStore PHI report methods", () => {
         activeReportId: null,
         latestReport: null,
       });
+    });
+  });
+
+  describe("getParoleBoardReportsForResidents", () => {
+    const parentDoc = (recordId: string, data: Record<string, unknown>) => ({
+      id: recordId,
+      data: () => data,
+    });
+
+    beforeEach(() => {
+      vi.mocked(documentId).mockReturnValue(
+        "__name__" as unknown as ReturnType<typeof documentId>,
+      );
+      vi.mocked(where).mockImplementation(((
+        field: string,
+        op: string,
+        value: unknown,
+      ) => ({ field, op, value })) as unknown as typeof where);
+      vi.mocked(query).mockImplementation(((
+        ref: MockRef,
+        ...constraints: unknown[]
+      ) => ({ path: ref.path, constraints })) as unknown as typeof query);
+    });
+
+    test("reads the parent documents by id in batches of 10, keyed by record id", async () => {
+      const recordIds = Array.from({ length: 12 }, (_, i) => `us_id_${i}`);
+      vi.mocked(getDocs)
+        .mockResolvedValueOnce({
+          docs: [
+            parentDoc("us_id_0", {
+              stateCode: "US_ID",
+              activeReportId: "report1",
+              latestReport: {
+                reportId: "report1",
+                status: "IN_PROGRESS",
+                hearingDate: "2026-12-01",
+              },
+            }),
+          ],
+        } as never)
+        .mockResolvedValueOnce({
+          docs: [
+            parentDoc("us_id_11", {
+              stateCode: "US_ID",
+              activeReportId: null,
+              latestReport: null,
+            }),
+          ],
+        } as never);
+
+      const reports = await store.getParoleBoardReportsForResidents(recordIds);
+
+      expect(vi.mocked(query).mock.calls.map(([, filter]) => filter)).toEqual([
+        { field: "__name__", op: "in", value: recordIds.slice(0, 10) },
+        { field: "__name__", op: "in", value: recordIds.slice(10) },
+      ]);
+      expect(vi.mocked(query).mock.calls[0][0]).toEqual({
+        path: "paroleBoardReports",
+      });
+      expect([...reports.keys()]).toEqual(["us_id_0", "us_id_11"]);
+      expect(reports.get("us_id_0")?.latestReport?.status).toBe("IN_PROGRESS");
+      expect(reports.get("us_id_11")?.latestReport).toBeNull();
+    });
+
+    test("skips a parent document that doesn't parse, naming only its fields", async () => {
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {
+        // Keeps the expected parse error out of the test output.
+      });
+      vi.mocked(getDocs).mockResolvedValueOnce({
+        docs: [
+          parentDoc("us_id_0", { stateCode: "US_ID", latestReport: "bad" }),
+        ],
+      } as never);
+
+      const reports = await store.getParoleBoardReportsForResidents([
+        "us_id_0",
+      ]);
+
+      expect(reports.size).toBe(0);
+      expect(errorSpy).toHaveBeenCalledWith(
+        "Failed to parse a PHI reports document at fields [activeReportId, latestReport]",
+      );
+    });
+
+    test("reads nothing for an empty docket", async () => {
+      const reports = await store.getParoleBoardReportsForResidents([]);
+
+      expect(reports.size).toBe(0);
+      expect(getDocs).not.toHaveBeenCalled();
     });
   });
 });

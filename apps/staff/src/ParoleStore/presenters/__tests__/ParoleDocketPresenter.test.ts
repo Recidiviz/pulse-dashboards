@@ -17,9 +17,10 @@
 
 import { addDays, startOfToday } from "date-fns";
 
-import { ParoleHearing } from "~datatypes";
+import { ParoleBoardReportsForResident, ParoleHearing } from "~datatypes";
 
 import { RootStore } from "../../../RootStore";
+import UserStore from "../../../RootStore/UserStore";
 import { formatDateToISO } from "../../../utils";
 import { ParoleOfflineAPIClient } from "../../api/ParoleOfflineAPIClient";
 import { ParoleStore } from "../../ParoleStore";
@@ -328,4 +329,235 @@ describe("ParoleDocketPresenter docket window", () => {
       },
     ]);
   });
+});
+
+describe("ParoleDocketPresenter PHI report statuses", () => {
+  const PUBLISHED_HEARING_DATE = daysOut(2);
+
+  const ID_HEARINGS: Array<ParoleHearing> = [
+    {
+      pseudonymizedId: "1",
+      recordId: "us_id_91",
+      displayId: "91",
+      individualName: "Doe, John",
+      hearingDate: daysOut(1),
+      hearingType: "Regular Hearing",
+      facility: "Facility A",
+    },
+    {
+      pseudonymizedId: "2",
+      recordId: "us_id_92",
+      displayId: "92",
+      individualName: "Doe, Jane",
+      hearingDate: PUBLISHED_HEARING_DATE,
+      hearingType: "Regular Hearing",
+      facility: "Facility A",
+    },
+    {
+      pseudonymizedId: "3",
+      recordId: "us_id_93",
+      displayId: "93",
+      individualName: "Roe, Richard",
+      hearingDate: daysOut(3),
+      hearingType: "Regular Hearing",
+      facility: "Facility B",
+    },
+    {
+      pseudonymizedId: "4",
+      recordId: "us_id_94",
+      displayId: "94",
+      individualName: "Roe, Jane",
+      hearingDate: daysOut(4),
+      hearingType: "Regular Hearing",
+      facility: "Facility B",
+    },
+  ];
+
+  // us_id_91 has a report in progress, us_id_92 one published for the docket
+  // hearing, us_id_93 one published for an earlier hearing, and us_id_94 no
+  // parent document.
+  const REPORTS = new Map<string, ParoleBoardReportsForResident>([
+    [
+      "us_id_91",
+      {
+        stateCode: "US_ID",
+        activeReportId: "report91",
+        latestReport: {
+          reportId: "report91",
+          status: "IN_PROGRESS",
+          hearingDate: daysOut(1),
+        },
+      },
+    ],
+    [
+      "us_id_92",
+      {
+        stateCode: "US_ID",
+        activeReportId: null,
+        latestReport: {
+          reportId: "report92",
+          status: "SUBMITTED",
+          hearingDate: PUBLISHED_HEARING_DATE,
+        },
+      },
+    ],
+    [
+      "us_id_93",
+      {
+        stateCode: "US_ID",
+        activeReportId: null,
+        latestReport: {
+          reportId: "report93",
+          status: "SUBMITTED",
+          hearingDate: "2026-01-05",
+        },
+      },
+    ],
+  ]);
+
+  /**
+   * Builds a US_ID docket presenter over ID_HEARINGS and REPORTS, for a user
+   * who is a PHI with usIdParoleBoardReports on unless told otherwise.
+   */
+  function buildPresenter({ variantOn = true, isPhi = true } = {}) {
+    // MobX makes a UserStore's getters non-configurable, so these stub the
+    // prototype before the store is built.
+    vi.spyOn(
+      UserStore.prototype,
+      "activeFeatureVariants",
+      "get",
+    ).mockReturnValue(variantOn ? { usIdParoleBoardReports: {} } : {});
+    vi.spyOn(
+      UserStore.prototype,
+      "canEditParoleBoardReports",
+      "get",
+    ).mockReturnValue(isPhi);
+    const rootStore = new RootStore();
+    rootStore.tenantStore.currentTenantId = "US_ID";
+    const reportsSpy = vi
+      .spyOn(rootStore.firestoreStore, "getParoleBoardReportsForResidents")
+      .mockResolvedValue(REPORTS);
+    vi.spyOn(ParoleOfflineAPIClient.prototype, "hearings").mockResolvedValue(
+      ID_HEARINGS,
+    );
+    const presenter = new ParoleDocketPresenter(new ParoleStore(rootStore));
+    return { presenter, reportsSpy };
+  }
+
+  const statusesByName = (presenter: ParoleDocketPresenter) =>
+    Object.fromEntries(
+      presenter.filteredHearings.map((row) => [
+        row.individualName,
+        row.reportStatus,
+      ]),
+    );
+
+  test("reads the docket residents' parent documents and gives each row its status", async () => {
+    const { presenter, reportsSpy } = buildPresenter();
+
+    await presenter.hydrate();
+
+    expect(reportsSpy).toHaveBeenCalledWith([
+      "us_id_91",
+      "us_id_92",
+      "us_id_93",
+      "us_id_94",
+    ]);
+    expect(statusesByName(presenter)).toEqual({
+      "Doe, John": "IN_PROGRESS",
+      "Doe, Jane": "PUBLISHED",
+      "Roe, Richard": "NOT_STARTED",
+      "Roe, Jane": "NOT_STARTED",
+    });
+    expect(presenter.docketColumns.map((column) => column.header)).toContain(
+      "Status",
+    );
+  });
+
+  test("offers a Status filter listing every status, and filters rows by it", async () => {
+    const { presenter } = buildPresenter();
+    await presenter.hydrate();
+
+    expect(presenter.filterStore.filterConfig.filters?.at(-1)).toEqual({
+      title: "Status",
+      type: "parole",
+      field: "reportStatus",
+      options: [
+        { value: "NOT_STARTED", label: "Not Yet Started" },
+        { value: "IN_PROGRESS", label: "In Progress" },
+        { value: "PUBLISHED", label: "Published" },
+      ],
+    });
+    expect(
+      presenter.numItems("parole", "reportStatus", { value: "NOT_STARTED" }),
+    ).toBe(2);
+
+    presenter.filterStore.setFilter("reportStatus", { value: "NOT_STARTED" });
+
+    expect(presenter.filteredHearings.map((row) => row.individualName)).toEqual(
+      ["Roe, Richard", "Roe, Jane"],
+    );
+  });
+
+  test("reads statuses again on each visit, so a report published since shows as Published", async () => {
+    const { presenter, reportsSpy } = buildPresenter();
+    await presenter.hydrate();
+    const paroleStore = (presenter as unknown as { paroleStore: ParoleStore })
+      .paroleStore;
+
+    reportsSpy.mockResolvedValue(
+      new Map([
+        [
+          "us_id_91",
+          {
+            stateCode: "US_ID",
+            activeReportId: null,
+            latestReport: {
+              reportId: "report91",
+              status: "SUBMITTED",
+              hearingDate: daysOut(1),
+            },
+          },
+        ],
+      ]),
+    );
+    const nextVisit = new ParoleDocketPresenter(paroleStore);
+    await nextVisit.hydrate();
+
+    expect(reportsSpy).toHaveBeenCalledTimes(2);
+    expect(statusesByName(nextVisit)["Doe, John"]).toBe("PUBLISHED");
+  });
+
+  test("fails to hydrate when the statuses fail to load", async () => {
+    const { presenter, reportsSpy } = buildPresenter();
+    const error = new Error("permission-denied");
+    reportsSpy.mockRejectedValue(error);
+
+    await presenter.hydrate();
+
+    expect(presenter.hydrationState).toEqual({ status: "failed", error });
+  });
+
+  test.each([
+    ["the variant is off", { variantOn: false }],
+    ["the user isn't a PHI", { isPhi: false }],
+  ])(
+    "leaves out the Status column and filter, and reads no reports, when %s",
+    async (_, options) => {
+      const { presenter, reportsSpy } = buildPresenter(options);
+
+      await presenter.hydrate();
+
+      expect(reportsSpy).not.toHaveBeenCalled();
+      expect(
+        presenter.docketColumns.map((column) => column.header),
+      ).not.toContain("Status");
+      expect(
+        presenter.filterStore.filterConfig.filters?.map(
+          (filter) => filter.title,
+        ),
+      ).toEqual(["Facility", "Hearing Type"]);
+      expect(presenter.filteredHearings).toEqual(ID_HEARINGS);
+    },
+  );
 });

@@ -15,14 +15,17 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+
+import { paroleHearingsFixtureByState } from "~datatypes";
 
 import * as StoreProvider from "../../../../components/StoreProvider";
 import useIsMobile from "../../../../hooks/useIsMobile";
 import { ParoleStore } from "../../../../ParoleStore/ParoleStore";
 import { ParoleDocketPresenter } from "../../../../ParoleStore/presenters/ParoleDocketPresenter";
 import { RootStore } from "../../../../RootStore";
+import { formatDateToISO } from "../../../../utils";
 import { ParoleDocketView } from "../ParoleDocketView";
 
 vi.mock("../../../../components/StoreProvider");
@@ -171,4 +174,69 @@ describe("ParoleDocketView hearing count summary", () => {
       expect(screen.queryByText(/upcoming hearings$/)).not.toBeInTheDocument();
     },
   );
+});
+
+describe("ParoleDocketView PHI report status", () => {
+  it("shows each resident's report status as a badge in the Status column", async () => {
+    const rootStore = new RootStore();
+    rootStore.tenantStore.currentTenantId = "US_ID";
+    const paroleStore = new ParoleStore(rootStore);
+    // ParoleDocketPresenter's tests cover who sees the Status column.
+    const columnsSpy = vi
+      .spyOn(ParoleDocketPresenter.prototype, "docketColumns", "get")
+      .mockReturnValue(paroleStore.config.docketConfig.columns);
+    // The soonest hearing sorts onto the first page.
+    const [soonest] = [...paroleHearingsFixtureByState.US_ID]
+      .filter((hearing) => hearing.hearingDate >= formatDateToISO(new Date()))
+      .sort((a, b) => a.hearingDate.localeCompare(b.hearingDate));
+    vi.spyOn(
+      rootStore.firestoreStore,
+      "getParoleBoardReportsForResidents",
+    ).mockResolvedValue(
+      new Map([
+        [
+          `us_id_${soonest.displayId}`,
+          {
+            stateCode: "US_ID",
+            activeReportId: "report1",
+            latestReport: {
+              reportId: "report1",
+              status: "IN_PROGRESS",
+              hearingDate: soonest.hearingDate,
+            },
+          },
+        ],
+      ]),
+    );
+    useRootStoreMock.mockReturnValue({ paroleStore } as never);
+
+    render(
+      <MemoryRouter>
+        <ParoleDocketView />
+      </MemoryRouter>,
+    );
+    await screen.findAllByRole("link");
+
+    const table = within(screen.getByRole("table"));
+    expect(
+      table.getByRole("columnheader", { name: /^Status/ }),
+    ).toBeInTheDocument();
+    expect(table.getByText("In Progress")).toBeInTheDocument();
+    expect(table.getAllByText("Not Yet Started").length).toBeGreaterThan(0);
+    columnsSpy.mockRestore();
+  });
+
+  it("leaves the Status column out for users who don't read statuses", async () => {
+    mockCurrentTenant("US_ID");
+    render(
+      <MemoryRouter>
+        <ParoleDocketView />
+      </MemoryRouter>,
+    );
+    await screen.findAllByRole("link");
+
+    expect(
+      screen.queryByRole("columnheader", { name: /^Status/ }),
+    ).not.toBeInTheDocument();
+  });
 });

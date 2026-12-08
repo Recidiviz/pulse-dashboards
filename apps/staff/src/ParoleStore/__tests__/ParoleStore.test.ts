@@ -33,6 +33,17 @@ import { ParoleStore } from "../ParoleStore";
 
 vi.mock("~client-env-utils");
 
+/**
+ * Returns a state's docket fixture as the offline client serves it, with each
+ * resident keyed the way the residents collection keys a record.
+ */
+function offlineHearings(stateCode: "US_CO" | "US_ID"): Array<ParoleHearing> {
+  return paroleHearingsFixtureByState[stateCode].map((hearing) => ({
+    ...hearing,
+    recordId: `${stateCode.toLowerCase()}_${hearing.displayId}`,
+  }));
+}
+
 describe("ParoleStore", () => {
   describe("config", () => {
     it("returns the current tenant's paroleConfig", () => {
@@ -158,7 +169,7 @@ describe("ParoleStore", () => {
       await paroleStore.populateHearings();
 
       expect(hearingsSpy).toHaveBeenCalledTimes(1);
-      expect(paroleStore.hearings).toEqual(paroleHearingsFixtureByState.US_CO);
+      expect(paroleStore.hearings).toEqual(offlineHearings("US_CO"));
     });
 
     // An empty docket is a real result, not a cache miss. A truthiness check
@@ -255,7 +266,7 @@ describe("ParoleStore", () => {
       await populated;
 
       expect(hearingsSpy).toHaveBeenCalledTimes(2);
-      expect(paroleStore.hearings).toEqual(paroleHearingsFixtureByState.US_ID);
+      expect(paroleStore.hearings).toEqual(offlineHearings("US_ID"));
     });
 
     it("discards a case profile fetch that resolves after a tenant change", async () => {

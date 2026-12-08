@@ -285,6 +285,7 @@ describe("ParoleAPIClient", () => {
       await expect(client.hearings()).resolves.toEqual([
         {
           pseudonymizedId: "anonres999",
+          recordId: "us_co_res999",
           displayId: "dRES999",
           individualName: "Test Resident",
           hearingDate: "2026-11-02",
@@ -384,6 +385,7 @@ describe("ParoleAPIClient", () => {
       await expect(client.hearings()).resolves.toEqual([
         {
           pseudonymizedId: "anonres999",
+          recordId: "us_id_res999",
           displayId: "dRES999",
           individualName: "Resident, Test",
           hearingDate: "2026-05-01",

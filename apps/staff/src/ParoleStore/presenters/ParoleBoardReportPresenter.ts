@@ -59,6 +59,7 @@ import {
   reportSnapshots,
   sectionsFromSnapshots,
 } from "../report/reportSnapshots";
+import { isReportSubmittedForHearing } from "../report/reportStatus";
 import {
   MissingRequiredField,
   missingRequiredFields,
@@ -723,13 +724,14 @@ export class ParoleBoardReportPresenter implements Hydratable {
   /**
    * Whether the resident's latest report is submitted and the docket shows no
    * later hearing. The profile then shows that report, rather than an empty
-   * one for the next hearing.
+   * one for the next hearing. The PHI docket's Status column uses the same
+   * rule.
    */
   private get hasSubmittedReportForHearing(): boolean {
-    const latestReport = this.reportsForResident?.latestReport;
-    if (!latestReport || latestReport.status === "IN_PROGRESS") return false;
-    const hearingDate = this.hearing?.hearingDate;
-    return hearingDate === undefined || hearingDate <= latestReport.hearingDate;
+    return isReportSubmittedForHearing(
+      this.reportsForResident?.latestReport,
+      this.hearing?.hearingDate,
+    );
   }
 
   /**

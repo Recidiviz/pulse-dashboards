@@ -39,6 +39,7 @@ import {
 } from "~shared-pathways";
 
 import { SupervisionTaskUpdate } from "../../FirestoreStore";
+import type { ParoleBoardReportDocketStatus } from "../../ParoleStore/report/reportStatus";
 import { RootStore } from "../../RootStore";
 import {
   FeatureVariant,
@@ -129,14 +130,25 @@ export type TenantConfig<TENANT_ID extends TenantConfigId> = {
 };
 
 /**
- * One column of the Parole docket table: its header, the ParoleHearing field
- * it reads, and how that value is drawn.
+ * One row of the Parole docket table: the hearing, and for a user who sees the
+ * Status column, where the resident's report stands for it.
+ */
+export type ParoleDocketRow = ParoleHearing & {
+  reportStatus?: ParoleBoardReportDocketStatus;
+};
+
+/**
+ * One column of the Parole docket table: its header, the ParoleDocketRow field
+ * it reads, and how that value is drawn. A reportStatus column shows only to
+ * users who edit parole board reports.
  */
 export type ParoleDocketColumn = {
   header: string;
-  field: keyof ParoleHearing;
-  format?: "docId" | "month" | "date";
+  field: keyof ParoleDocketRow;
+  format?: "docId" | "month" | "date" | "reportStatus";
   sortable?: boolean;
+  /** Shows the column only to users with this feature variant on. */
+  restrictedToFeatureVariant?: FeatureVariant;
 };
 
 /** The Parole docket page's per-tenant settings. */

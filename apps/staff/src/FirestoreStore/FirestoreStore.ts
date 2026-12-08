@@ -691,6 +691,46 @@ export default class FirestoreStore {
     );
   }
 
+  /**
+   * Returns these residents' parent PHI report documents, keyed by record id,
+   * for the PHI docket's Status column. A resident with no parent document
+   * has no entry, and neither does one whose document doesn't parse. Only
+   * PHIs and Recidiviz users can read them, and the rules check each id's
+   * state, so every id must be in the user's state.
+   *
+   * @param recordIds - Resident record ids (WorkflowsResidentRecord.recordId).
+   */
+  async getParoleBoardReportsForResidents(
+    recordIds: string[],
+  ): Promise<Map<string, ParoleBoardReportsForResident>> {
+    const batches = await Promise.all(
+      chunk(recordIds, FIRESTORE_IN_QUERY_BATCH_SIZE).map((batch) =>
+        getDocs(
+          query(
+            this.collection({ key: "paroleBoardReports" }),
+            where(documentId(), "in", batch),
+          ),
+        ),
+      ),
+    );
+    return new Map(
+      batches.flatMap((results) =>
+        results.docs.flatMap((result) => {
+          const parsed = paroleBoardReportsForResidentSchema.safeParse(
+            result.data(),
+          );
+          if (!parsed.success) {
+            console.error(
+              `Failed to parse a PHI reports document at fields [${profileParseErrorPaths(parsed.error)}]`,
+            );
+            return [];
+          }
+          return [[result.id, parsed.data] as const];
+        }),
+      ),
+    );
+  }
+
   /** Subscribes to one PHI report. */
   buildParoleBoardReportSubscription(report: ParoleBoardReportRef) {
     return new CollectionDocumentSubscription<ParoleBoardReport>(

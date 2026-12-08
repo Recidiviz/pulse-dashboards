@@ -19,6 +19,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  documentId,
   getDoc,
   getDocs,
   query,
@@ -266,6 +267,39 @@ describe("paroleBoardReports parent doc", () => {
   });
 
   // eslint-disable-next-line vitest/expect-expect
+  test("PHI can read their state's parent docs with a query by document id, as the docket's Status column does", async () => {
+    const db = getIDPhi(testEnv).firestore();
+    await assertSucceeds(
+      getDocs(
+        query(
+          collection(db, REPORTS),
+          where(documentId(), "in", [ID_RECORD, "us_id_456"]),
+        ),
+      ),
+    );
+  });
+
+  // eslint-disable-next-line vitest/expect-expect
+  test("PHI cannot query parent docs that include another state's resident, or query them by state", async () => {
+    const db = getIDPhi(testEnv).firestore();
+    await assertFails(
+      getDocs(
+        query(
+          collection(db, REPORTS),
+          where(documentId(), "in", [ID_RECORD, CO_RECORD]),
+        ),
+      ),
+    );
+    // The rules check each document's id, which a stateCode filter can't
+    // prove.
+    await assertFails(
+      getDocs(
+        query(collection(db, REPORTS), where("stateCode", "==", "US_ID")),
+      ),
+    );
+  });
+
+  // eslint-disable-next-line vitest/expect-expect
   test("PHI cannot read or write the parent doc in another state", async () => {
     const db = getIDPhi(testEnv).firestore();
     await assertFails(getDoc(parentDoc(db, CO_RECORD)));
@@ -285,6 +319,11 @@ describe("paroleBoardReports parent doc", () => {
   test("commissioner cannot read or write the parent doc, which shows whether a report is in progress", async () => {
     const db = getIDCommissioner(testEnv).firestore();
     await assertFails(getDoc(parentDoc(db, ID_RECORD)));
+    await assertFails(
+      getDocs(
+        query(collection(db, REPORTS), where(documentId(), "in", [ID_RECORD])),
+      ),
+    );
     await assertFails(
       updateDoc(parentDoc(db, ID_RECORD), { activeReportId: null }),
     );

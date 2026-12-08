@@ -22,12 +22,17 @@ import { rem } from "polished";
 import { useMemo, useState } from "react";
 import styled from "styled-components";
 
-import { ParoleHearing } from "~datatypes";
+import { palette } from "~design-system";
 
 import { ParoleDocketPresenter } from "../../../ParoleStore/presenters/ParoleDocketPresenter";
+import {
+  PAROLE_BOARD_REPORT_DOCKET_STATUS_LABELS,
+  ParoleBoardReportDocketStatus,
+} from "../../../ParoleStore/report/reportStatus";
 import { formatDocId } from "../../../ParoleStore/utils";
+import { BadgePillStyled, statusStyles } from "../../BadgePill/BadgePill";
 import { CaseloadTable } from "../../CaseloadTable";
-import { ParoleDocketColumn } from "../../models/types";
+import { ParoleDocketColumn, ParoleDocketRow } from "../../models/types";
 import { Pagination } from "../../Pagination/Pagination";
 import { paroleUrl } from "../../views";
 import { WorkflowsFilterDropdown } from "../../WorkflowsFilters/WorkflowsFilterDropdown";
@@ -83,6 +88,50 @@ function renderCellText(value: unknown, leadingInset = false): JSX.Element {
   );
 }
 
+// The report status badge colors from the docket design. In Progress matches
+// Workflows' yellow badge, and Published's green has no palette token.
+const REPORT_STATUS_BADGE_COLORS: Record<
+  ParoleBoardReportDocketStatus,
+  { backgroundColor: string; borderColor: string; color: string }
+> = {
+  NOT_STARTED: {
+    backgroundColor: palette.slate10,
+    borderColor: palette.slate50,
+    color: palette.slate85,
+  },
+  IN_PROGRESS: statusStyles.YELLOW,
+  PUBLISHED: {
+    backgroundColor: "rgb(235, 255, 222)",
+    borderColor: "rgb(0, 117, 64)",
+    color: "rgb(0, 117, 64)",
+  },
+};
+
+/**
+ * Draws where the resident's report stands as a badge, or an empty cell
+ * for a hearing with no status.
+ */
+function renderReportStatus(
+  status: ParoleBoardReportDocketStatus | undefined,
+  leadingInset: boolean,
+): JSX.Element {
+  if (!status) return renderCellText("", leadingInset);
+  const { backgroundColor, borderColor, color } =
+    REPORT_STATUS_BADGE_COLORS[status];
+  return (
+    <CellContent $leadingInset={leadingInset}>
+      <BadgePillStyled
+        filled
+        color={backgroundColor}
+        textColor={color}
+        $borderColor={borderColor}
+      >
+        {PAROLE_BOARD_REPORT_DOCKET_STATUS_LABELS[status]}
+      </BadgePillStyled>
+    </CellContent>
+  );
+}
+
 const formatHearingDate = (
   dateString: string,
   precision: HearingDatePrecision,
@@ -109,19 +158,25 @@ function renderLeadingHeader(header: string) {
 /**
  * Draws one cell's value according to its column's format.
  *
- * @param value - The raw hearing field.
+ * @param value - The raw row field.
  * @param column - The column being drawn.
  * @param isLeading - Whether this is the first column, which is inset.
- * @param hearing - The row's hearing.
+ * @param hearing - The row.
  */
 function renderCell(
   value: unknown,
   column: ParoleDocketColumn,
   isLeading: boolean,
-  hearing: ParoleHearing,
+  hearing: ParoleDocketRow,
 ): JSX.Element {
   if (column.format === "docId") {
     return renderCellText(formatDocId(value as string), isLeading);
+  }
+  if (column.format === "reportStatus") {
+    return renderReportStatus(
+      value as ParoleBoardReportDocketStatus | undefined,
+      isLeading,
+    );
   }
   if (column.format === "month" || column.format === "date") {
     const precision =
@@ -146,7 +201,7 @@ function renderCell(
  */
 function buildColumns(
   columns: ReadonlyArray<ParoleDocketColumn>,
-): Array<ColumnDef<ParoleHearing>> {
+): Array<ColumnDef<ParoleDocketRow>> {
   return columns.map((column, index) => {
     const isLeading = index === 0;
     return {
@@ -162,9 +217,9 @@ function buildColumns(
 }
 
 /**
- * Renders the docket's filter bar (search + facility/hearing-type dropdown)
- * and the hearings table beneath it. Grouped together because the filter bar
- * only exists to narrow what the table displays.
+ * Renders the docket's filter bar (search + facility/hearing-type/status
+ * dropdown) and the hearings table beneath it. Grouped together because the
+ * filter bar only exists to narrow what the table displays.
  */
 export const ParoleDocketTable = observer(function ParoleDocketTable({
   presenter,

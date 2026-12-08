@@ -497,6 +497,7 @@ export class ParoleAPIClient implements ParoleAPI {
 
     return {
       pseudonymizedId: resident.pseudonymizedId,
+      recordId: resident.recordId,
       displayId: resident.displayId,
       individualName: this.nameForResident(resident),
       hearingDate,
