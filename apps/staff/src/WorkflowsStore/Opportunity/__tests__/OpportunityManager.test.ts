@@ -24,14 +24,19 @@ import {
 } from "mobx";
 import { MockInstance } from "vitest";
 
-import { ClientRecord, OpportunityType } from "~datatypes";
+import {
+  ClientRecord,
+  OpportunityType,
+  WorkflowsResidentRecord,
+} from "~datatypes";
 import { isHydrated } from "~hydration-utils";
 
 import { mockOpportunityConfigs } from "../../../core/__tests__/testUtils";
 import FirestoreStore from "../../../FirestoreStore";
 import { RootStore } from "../../../RootStore";
-import { mockIneligibleClient } from "../../__fixtures__";
+import { mockIneligibleClient, mockResidents } from "../../__fixtures__";
 import { Client } from "../../Client";
+import { Resident } from "../../Resident";
 import { JusticeInvolvedPerson } from "../../types";
 import { ineligibleClientRecord } from "../__fixtures__";
 import { OpportunityBase } from "../OpportunityBase";
@@ -49,6 +54,10 @@ let person: JusticeInvolvedPerson;
 const lsuEligibleClient: ClientRecord = {
   ...mockIneligibleClient,
   allEligibleOpportunities: ["LSU"],
+};
+const ineligibleResident: WorkflowsResidentRecord = {
+  ...mockResidents[0],
+  allEligibleOpportunities: [],
 };
 
 beforeEach(() => {
@@ -76,16 +85,16 @@ describe("instantiation", () => {
     rootStore.workflowsRootStore.opportunityConfigurationStore.mockHydrated();
   });
 
-  test("ineligible client", () => {
+  test("ineligible resident", () => {
     setTestEnabledOppTypes(["usTnInitialClassification2026Policy"]);
     vi.spyOn(
       rootStore.userStore,
       "activeFeatureVariants",
       "get",
     ).mockReturnValue({ useRecordForIneligibleOpps: {} });
-    person = new Client(
+    person = new Resident(
       {
-        ...ineligibleClientRecord,
+        ...ineligibleResident,
         allIneligibleOpportunities: [
           "usTnAnnualReclassification2026PolicyV2",
           "usTnInitialClassification2026Policy",
@@ -107,6 +116,9 @@ describe("instantiation", () => {
       )
       .map(([oppType, _]) => oppType);
 
+    expect(supportedIneligibleOpps).toEqual([
+      "usTnInitialClassification2026Policy",
+    ]);
     // @ts-expect-error
     expect(person.opportunityManager.activeOpportunityTypes).toEqual(
       supportedIneligibleOpps,
@@ -114,6 +126,40 @@ describe("instantiation", () => {
     expect(person.opportunityManager.opportunities).toBeEmptyObject();
     // There are opportunities we have not yet hydrated
     expect(isHydrated(person.opportunityManager)).toBeFalse();
+  });
+
+  test("a client is not planned for incarceration opportunities", () => {
+    setTestEnabledOppTypes([
+      "LSU",
+      "usMiAnnualClassificationReview2026Policy",
+      "usTnInitialClassification2026Policy",
+    ]);
+    person = new Client(lsuEligibleClient, rootStore);
+    const loadSpy = vi.spyOn(
+      rootStore.workflowsRootStore.submittedOpportunityUpdatesStore,
+      "load",
+    );
+
+    expect(person.opportunityManager.ineligibleOpportunityTypes).toBeEmpty();
+    expect(person.opportunityManager.incomingOpportunityTypes).toEqual(["LSU"]);
+    // @ts-expect-error - private
+    expect(person.opportunityManager.typesAwaitingSubmittedLookup).toBeEmpty();
+    expect(loadSpy).not.toHaveBeenCalled();
+  });
+
+  test("a resident is not planned for supervision opportunities", () => {
+    setTestEnabledOppTypes(["LSU", "usTnInitialClassification2026Policy"]);
+    person = new Resident(
+      { ...ineligibleResident, allEligibleOpportunities: ["LSU"] },
+      rootStore,
+    );
+
+    expect(person.opportunityManager.ineligibleOpportunityTypes).toEqual([
+      "usTnInitialClassification2026Policy",
+    ]);
+    expect(person.opportunityManager.incomingOpportunityTypes).toEqual([
+      "usTnInitialClassification2026Policy",
+    ]);
   });
 
   describe("LSU eligible client", () => {
@@ -555,9 +601,9 @@ describe("fetchOpportunities", () => {
 
     rootStore.tenantStore.currentTenantId = "US_ID";
     rootStore.workflowsRootStore.opportunityConfigurationStore.mockHydrated();
-    person = new Client(
+    person = new Resident(
       {
-        ...ineligibleClientRecord,
+        ...ineligibleResident,
         allIneligibleOpportunities: ["usTnInitialClassification2026Policy"],
       },
       rootStore,

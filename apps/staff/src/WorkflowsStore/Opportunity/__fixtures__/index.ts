@@ -134,8 +134,6 @@ export const mockUsXxTwoOppConfig: OpportunityConfiguration = {
   ...mockUsXxOppConfig,
   priority: "NORMAL",
   label: "Mock Opportunity Two",
-
-  systemType: "INCARCERATION",
   homepagePosition: 2,
 };
 

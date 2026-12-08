@@ -100,9 +100,18 @@ export class OpportunityManager<PersonType extends JusticeInvolvedPerson>
       .opportunities;
   }
 
+  /**
+   * The enabled opportunity types in the person's own system. Clients are only
+   * ever eligible for supervision opportunities and residents for
+   * incarceration ones, so the manager never loads or plans the other
+   * system's types.
+   */
   private get enabledOpportunityTypes(): OpportunityType[] {
-    return this.rootStore.workflowsRootStore.opportunityConfigurationStore
-      .enabledOpportunityTypes;
+    const system =
+      this.person.personType === "RESIDENT" ? "INCARCERATION" : "SUPERVISION";
+    return this.rootStore.workflowsRootStore.opportunityConfigurationStore.enabledOpportunityTypes.filter(
+      (type) => this.configs[type]?.systemType === system,
+    );
   }
 
   get ineligibleOpportunityTypes(): OpportunityType[] {
