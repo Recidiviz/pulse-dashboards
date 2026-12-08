@@ -16,11 +16,13 @@
 // =============================================================================
 
 import { spacing, typography } from "@recidiviz/design-system";
+import { format } from "date-fns";
 import { rem } from "polished";
 import { Fragment } from "react";
 import styled from "styled-components";
 
 import { ParoleRiskAssessment, ParoleRiskTool } from "~datatypes";
+import { palette } from "~design-system";
 
 import { PaletteKey, statusStyles } from "../../BadgePill/BadgePill";
 import { AssessmentScore } from "./AssessmentScore";
@@ -32,9 +34,9 @@ import {
 } from "./ParoleCaseProfileStyles";
 import {
   getRiskLevelForAssessment,
-  latestAssessmentsByTool,
+  groupAssessmentsByTool,
 } from "./RiskAssessmentSection.utils";
-import { FactRow, formatDate, Hr, SectionStack } from "./shared";
+import { FactRow, formatDate, Hr, parseIsoDate, SectionStack } from "./shared";
 
 // SectionStack's gap already spaces this from the first AssessmentRow, so
 // the title's own margin-bottom would double that spacing here.
@@ -58,12 +60,70 @@ const AssessmentFactRow = styled(FactRow)`
   }
 `;
 
+const ScoreStack = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: ${rem(spacing.xs)};
+  margin-top: 0.5rem;
+`;
+
 const ScoreRow = styled.div`
   display: flex;
   align-items: center;
   gap: ${rem(spacing.md)};
-  margin-top: 0.5rem;
 `;
+
+const ScoreChange = styled.p`
+  ${typography.Sans12}
+  margin: 0;
+  color: ${palette.slate85};
+`;
+
+const ScoreChangeArrow = styled.span<{ $color: string }>`
+  color: ${({ $color }) => $color};
+`;
+
+/**
+ * How the score moved from the tool's previous assessment, such as "↓ from
+ * 38 (HIGH) Jan 2025". A lower score is lower risk on every tool, so a down
+ * arrow is green and an up arrow red.
+ *
+ * @param assessment - The tool's latest assessment.
+ * @param previous - The tool's assessment before that one.
+ */
+function AssessmentScoreChange({
+  assessment,
+  previous,
+}: {
+  assessment: ParoleRiskAssessment;
+  previous: ParoleRiskAssessment;
+}) {
+  const previousRisk = getRiskLevelForAssessment(previous);
+  const from = [
+    `from ${previous.score}`,
+    previousRisk && `(${previousRisk.label})`,
+    format(parseIsoDate(previous.date), "MMM yyyy"),
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  if (assessment.score === previous.score) {
+    return <ScoreChange>No change {from}</ScoreChange>;
+  }
+  const isLower = assessment.score < previous.score;
+  return (
+    <ScoreChange>
+      <ScoreChangeArrow
+        $color={isLower ? palette.pine4 : palette.signal.error}
+        role="img"
+        aria-label={isLower ? "Down" : "Up"}
+      >
+        {isLower ? "↓" : "↑"}
+      </ScoreChangeArrow>{" "}
+      {from}
+    </ScoreChange>
+  );
+}
 
 /**
  * The risk level's colour as plain text. Each badge palette's foreground is
@@ -96,35 +156,38 @@ const NotOnFileList = styled.ul`
  * Sidebar (left column) block on the parole case profile page showing the
  * most recent result per assessment tool this tenant tracks, plus which of
  * those tools have no result on file. US_ID-specific (OBT-45410) -- see
- * ParoleConfig.riskAssessmentConfig, which supplies `tools`. Deliberately
- * omits any change-over-time detail; the main Risk Score Trajectory section
- * (UsCoRiskAssessmentSection) still covers that.
+ * ParoleConfig.riskAssessmentConfig, which supplies `tools`.
+ *
+ * @param showScoreChange - Whether to say under each score how it moved from
+ *   the tool's previous assessment.
  */
 export function AssessmentsSidebarSection({
   riskAssessments,
   tools,
+  showScoreChange = false,
 }: {
   riskAssessments: Array<ParoleRiskAssessment>;
   // Tools this tenant tracks, in display order. A tool with no matching
   // entry in `riskAssessments` still renders, under "Non Applicable/Not on
   // File".
   tools: Array<ParoleRiskTool>;
+  showScoreChange?: boolean;
 }) {
   if (tools.length === 0) return null;
 
-  const latestByTool = new Map(
-    latestAssessmentsByTool(riskAssessments).map((a) => [a.tool, a]),
-  );
-  const onFileAssessments = tools
-    .map((tool) => latestByTool.get(tool))
-    .filter((a): a is ParoleRiskAssessment => a !== undefined);
-  const notOnFileTools = tools.filter((tool) => !latestByTool.has(tool));
+  // Each tool's assessments, oldest first.
+  const historyByTool = groupAssessmentsByTool(riskAssessments);
+  const onFileTools = tools.filter((tool) => historyByTool.has(tool));
+  const notOnFileTools = tools.filter((tool) => !historyByTool.has(tool));
 
   return (
     <SectionStack>
       <AssessmentsTitle>Assessments</AssessmentsTitle>
 
-      {onFileAssessments.map((assessment, index) => {
+      {onFileTools.map((tool, index) => {
+        const history = historyByTool.get(tool) ?? [];
+        const assessment = history[history.length - 1];
+        const previous = history.at(-2);
         const risk = getRiskLevelForAssessment(assessment);
         return (
           <Fragment key={assessment.tool}>
@@ -142,14 +205,22 @@ export function AssessmentsSidebarSection({
                   </ParoleSmallFactValue>
                 </ParoleFactStack>
               </AssessmentFactRow>
-              <ScoreRow>
-                <AssessmentScore assessment={assessment} />
-                {risk && (
-                  <RiskLevel $color={riskTextColor(risk.palette)}>
-                    {risk.label} Risk
-                  </RiskLevel>
+              <ScoreStack>
+                <ScoreRow>
+                  <AssessmentScore assessment={assessment} />
+                  {risk && (
+                    <RiskLevel $color={riskTextColor(risk.palette)}>
+                      {risk.label} Risk
+                    </RiskLevel>
+                  )}
+                </ScoreRow>
+                {showScoreChange && previous && (
+                  <AssessmentScoreChange
+                    assessment={assessment}
+                    previous={previous}
+                  />
                 )}
-              </ScoreRow>
+              </ScoreStack>
             </AssessmentRow>
           </Fragment>
         );

@@ -17,7 +17,7 @@
 
 import { observer } from "mobx-react-lite";
 import { rem } from "polished";
-import { Fragment, ReactNode, useEffect, useState } from "react";
+import { ReactNode, useEffect, useState } from "react";
 import styled, { css } from "styled-components";
 
 import { ParoleCase } from "~datatypes";
@@ -59,7 +59,6 @@ import {
 } from "../components/ParoleCaseProfileStyles";
 import { SectionAnchor } from "../components/SectionAnchor";
 import {
-  FullWidthHr,
   PAROLE_SECTION_IDS,
   scrollToSection,
   StickyNavSentinel,
@@ -194,11 +193,10 @@ const SharedColumnHeaderContent = styled.div<{ $isNavStuck: boolean }>`
 `;
 const SharedColumnBody = styled.div`
   padding: ${rem(spacing.lg)};
-  padding-top: 0px;
 
   display: flex;
   flex-direction: column;
-  gap: ${rem(spacing.md)};
+  gap: ${rem(spacing.xl)};
 `;
 const SharedColumnBodySection = styled.div`
   display: flex;
@@ -579,17 +577,15 @@ const UsIdParoleCaseProfileContents = observer(
                 if (section.element === null) return [];
 
                 return [
-                  <Fragment key={section.anchorId}>
-                    <FullWidthHr />
-                    <SectionAnchor
-                      $additionalBuffer={120}
-                      id={section.anchorId}
-                    >
-                      <SharedColumnBodySection>
-                        {section.element}
-                      </SharedColumnBodySection>
-                    </SectionAnchor>
-                  </Fragment>,
+                  <SectionAnchor
+                    $additionalBuffer={120}
+                    id={section.anchorId}
+                    key={section.anchorId}
+                  >
+                    <SharedColumnBodySection>
+                      {section.element}
+                    </SharedColumnBodySection>
+                  </SectionAnchor>,
                 ];
               })}
             </SharedColumnBody>
@@ -611,8 +607,19 @@ const UsIdParoleCaseProfileContents = observer(
             caseDetail={caseDetail}
             sections={sections}
             navSectionControls={reviewModeControls}
+            navCaption={
+              mode === "EDIT"
+                ? "Exit any time, your progress is auto-saved."
+                : undefined
+            }
           >
-            <UsIdParoleSidebar caseDetail={caseDetail} config={config} />
+            <UsIdParoleSidebar
+              caseDetail={caseDetail}
+              config={config}
+              phiReportsEnabled={!!usIdParoleBoardReports}
+              reportAuthor={presenter.reportAuthor}
+              reportCompletedAt={presenter.publishedAt}
+            />
           </CaseProfileSidebar>
         }
         beforeReport={

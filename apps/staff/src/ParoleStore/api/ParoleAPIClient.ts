@@ -24,6 +24,7 @@ import {
   PAROLE_RISK_TOOL,
   PAROLE_UNKNOWN_DATE,
   PAROLE_UNKNOWN_TEXT,
+  ParoleAlert,
   ParoleAttachment,
   ParoleBoardClientProfileHearing,
   ParoleBoardClientProfileLatestRiskNeedSummary,
@@ -499,7 +500,10 @@ export class ParoleAPIClient implements ParoleAPI {
       displayId: resident.displayId,
       individualName: this.nameForResident(resident),
       hearingDate,
-      hearingDateIsPlaceholder: hearing?.hearingDateIsPlaceholder,
+      hearingDateIsPlaceholder: this.isHearingDatePlaceholder(
+        hearingDate,
+        hearing,
+      ),
       hearingType: hearing?.hearingType ?? UNKNOWN_TEXT,
       facility: this.facilityForResident(resident, profile),
     };
@@ -530,6 +534,25 @@ export class ParoleAPIClient implements ParoleAPI {
           : [],
       )
       .sort((a, b) => a.hearingDate.localeCompare(b.hearingDate))[0];
+  }
+
+  /**
+   * Alerts in effect on the resident today that IDOC wants the board to see,
+   * in the backend's order, read from
+   * `parole_board_client_profile.active_alerts`. An alert without a
+   * description is dropped, since there is nothing to show for it.
+   *
+   * @param profile - The resident's Parole Board client profile, if any.
+   */
+  private alertsForResident(
+    profile: ParoleBoardClientProfileRecord | undefined,
+  ): Array<ParoleAlert> {
+    return (profile?.activeAlerts ?? []).flatMap(
+      ({ alertType, alertDescription }) =>
+        alertDescription
+          ? [{ type: alertType, description: alertDescription }]
+          : [],
+    );
   }
 
   /**
@@ -577,6 +600,25 @@ export class ParoleAPIClient implements ParoleAPI {
   }
 
   /**
+   * Whether the docket hearing date isn't a booked hearing, so pages show only
+   * its month. That's when no hearing is scheduled and the backend fell back
+   * to a hearing due date, as it does for most US_ID residents, or when the
+   * scheduled hearing's own date is a placeholder, as US_CO's can be.
+   * Undefined when there is no docket hearing date.
+   *
+   * @param hearingDate - The docket hearing date.
+   * @param hearing - The resident's soonest scheduled hearing, if any.
+   */
+  private isHearingDatePlaceholder(
+    hearingDate: string | undefined,
+    hearing: ScheduledHearing | undefined,
+  ): boolean | undefined {
+    if (!hearingDate) return undefined;
+    if (hearingDate !== hearing?.hearingDate) return true;
+    return hearing.hearingDateIsPlaceholder;
+  }
+
+  /**
    * The resident's name as the Parole pages show it. US_ID puts the
    * surname first ("Last, First Middle"); other tenants read "First Middle
    * Last". A missing part is dropped along with its separator.
@@ -599,6 +641,7 @@ export class ParoleAPIClient implements ParoleAPI {
     profile: ParoleBoardClientProfileRecord | undefined,
   ): ParoleCase {
     const hearing = this.scheduledHearing(profile);
+    const hearingDate = this.docketHearingDate(resident);
     const dates = this.sourceableDatesForResident(resident, profile);
 
     return {
@@ -611,8 +654,11 @@ export class ParoleAPIClient implements ParoleAPI {
       currentFacility: this.facilityForResident(resident, profile),
       custodyLevel: resident.custodyLevel ?? UNKNOWN_TEXT,
       caseManagerName: profile?.demographics.caseManager ?? UNKNOWN_TEXT,
-      hearingDate: this.docketHearingDate(resident),
-      hearingDateIsPlaceholder: hearing?.hearingDateIsPlaceholder,
+      hearingDate,
+      hearingDateIsPlaceholder: this.isHearingDatePlaceholder(
+        hearingDate,
+        hearing,
+      ),
       hearingType: hearing?.hearingType ?? UNKNOWN_TEXT,
       sentenceStartDate: dates.sentenceStartDate ?? UNKNOWN_DATE,
       paroleEligibilityDate: dates.paroleEligibilityDate ?? UNKNOWN_DATE,
@@ -624,6 +670,7 @@ export class ParoleAPIClient implements ParoleAPI {
       disciplinaryFacilityNotes:
         profile?.disciplinarySummary?.disciplinaryFacilityNotes,
       stg: profile?.securityThreatGroup?.stg,
+      alerts: this.alertsForResident(profile),
       communitySupervisionPlan:
         this.communitySupervisionPlanForResident(profile),
       docPrograms: this.docProgramsForResident(profile),

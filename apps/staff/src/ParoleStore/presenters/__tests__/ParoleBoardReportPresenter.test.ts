@@ -643,6 +643,62 @@ describe("sections of a submitted report", () => {
     expect(vi.mocked(captureException)).toHaveBeenCalledWith(error);
   });
 
+  test("names the PHI who signed a published report as its author", async () => {
+    givenReportsForResident(SUBMITTED_FOR_HEARING);
+    givenReport("report_1", {
+      ...makeReport("SUBMITTED"),
+      signature: {
+        name: "John Doe",
+        title: "PHI",
+        signedBy: "phi@example.com",
+        signedAt: new Date(2026, 11, 4),
+      },
+    });
+    givenSnapshots("report_1", snapshotDocuments(SUBMITTED_SECTIONS));
+    const presenter = makePresenter();
+
+    await presenter.hydrate();
+
+    expect(presenter.reportAuthor).toBe("John Doe");
+  });
+
+  test("names the PHI who signed a report in progress as its author", async () => {
+    givenReportsForResident({
+      stateCode: "US_ID",
+      activeReportId: "report_1",
+      latestReport: null,
+    });
+    givenReport("report_1", {
+      ...makeReport("IN_PROGRESS"),
+      signature: {
+        name: "John Doe",
+        title: "PHI",
+        signedBy: "phi@example.com",
+        signedAt: new Date(2026, 11, 4),
+      },
+    });
+    const presenter = makePresenter();
+
+    await presenter.hydrate();
+
+    expect(presenter.mode).toBe("EDIT");
+    expect(presenter.reportAuthor).toBe("John Doe");
+  });
+
+  test("names no author before the PHI signs", async () => {
+    givenReportsForResident({
+      stateCode: "US_ID",
+      activeReportId: "report_1",
+      latestReport: null,
+    });
+    givenReport("report_1", makeReport("IN_PROGRESS"));
+    const presenter = makePresenter();
+
+    await presenter.hydrate();
+
+    expect(presenter.reportAuthor).toBeUndefined();
+  });
+
   test("has no published date for a report in progress", async () => {
     givenReportsForResident({
       stateCode: "US_ID",

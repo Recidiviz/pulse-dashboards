@@ -28,6 +28,7 @@ import {
 
 import {
   CARAS_COMPONENT_NAMES,
+  ParoleAlert,
   ParoleCarasFactor,
   ParoleCase,
   ParoleCaseNote,
@@ -2553,6 +2554,49 @@ function withHearingHistory(
   };
 }
 
+// Ordered like the backend, by alert type and then newest first. The alert
+// types are illustrative. Keep Separate repeats, as it does for a resident
+// with two keep-separate orders.
+const ANDERSON_ALERTS: Array<ParoleAlert> = [
+  { type: "Education", description: "College Program - Do Not Transfer" },
+  { type: "Restrictions", description: "NCO per Court Order" },
+  { type: "Security", description: "Victim Registered" },
+  { type: "Security", description: "Keep Separate" },
+  { type: "Security", description: "Keep Separate" },
+];
+
+const GENERIC_ID_ALERTS: Array<Array<ParoleAlert>> = [
+  [],
+  [{ type: "Security", description: "Escape Risk" }],
+  [
+    { type: "Special Needs", description: "Deaf/Hearing Impaired" },
+    { type: "Security", description: "Protection Order" },
+  ],
+];
+
+/**
+ * Attaches active alerts to Idaho's cases, cycling through none, one, and
+ * two so the sidebar shows each. Colorado's backend has no alerts.
+ *
+ * @param caseDetail - The case to attach alerts to.
+ * @param index - The case's position in the fixture list.
+ * @param stateCode - The tenant the case is built for.
+ */
+function withAlerts(
+  caseDetail: ParoleCase,
+  index: number,
+  stateCode: ParoleFixtureStateCode,
+): ParoleCase {
+  if (stateCode !== "US_ID" || caseDetail.alerts) return caseDetail;
+  return {
+    ...caseDetail,
+    alerts:
+      caseDetail.pseudonymizedId === "45821"
+        ? ANDERSON_ALERTS
+        : GENERIC_ID_ALERTS[index % GENERIC_ID_ALERTS.length],
+  };
+}
+
 function buildParoleCasesFixture(
   stateCode: ParoleFixtureStateCode,
 ): Record<string, ParoleCase> {
@@ -2573,9 +2617,13 @@ function buildParoleCasesFixture(
 
       return [
         hearing.pseudonymizedId,
-        withHearingHistory(
-          withCaseNotes(
-            withAssessmentLevels(caseDetail, stateCode),
+        withAlerts(
+          withHearingHistory(
+            withCaseNotes(
+              withAssessmentLevels(caseDetail, stateCode),
+              index,
+              stateCode,
+            ),
             index,
             stateCode,
           ),

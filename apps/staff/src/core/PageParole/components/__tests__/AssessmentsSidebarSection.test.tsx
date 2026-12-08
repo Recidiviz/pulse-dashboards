@@ -121,4 +121,60 @@ describe("AssessmentsSidebarSection", () => {
       screen.queryByText("Non Applicable/ Not on File"),
     ).not.toBeInTheDocument();
   });
+
+  describe("with showScoreChange", () => {
+    const renderChange = (riskAssessments: Array<ParoleRiskAssessment>) =>
+      render(
+        <AssessmentsSidebarSection
+          riskAssessments={riskAssessments}
+          tools={["LSIR"]}
+          showScoreChange
+        />,
+      );
+
+    it("shows a lower score as down from the previous assessment", () => {
+      renderChange(RISK_ASSESSMENTS);
+
+      expect(screen.getByRole("img", { name: "Down" })).toHaveTextContent("↓");
+      expect(screen.getByText("from 38 (High) Jan 2025")).toBeInTheDocument();
+    });
+
+    it("shows a higher score as up, leaving out a missing risk level", () => {
+      renderChange([
+        { tool: "LSIR", level: "High", score: 38, date: "2026-05-12" },
+        { tool: "LSIR", score: 14, date: "2025-01-15" },
+      ]);
+
+      expect(screen.getByRole("img", { name: "Up" })).toHaveTextContent("↑");
+      expect(screen.getByText("from 14 Jan 2025")).toBeInTheDocument();
+    });
+
+    it("says when the score didn't change", () => {
+      renderChange([
+        { tool: "LSIR", level: "Low", score: 14, date: "2026-05-12" },
+        { tool: "LSIR", level: "Low", score: 14, date: "2025-01-15" },
+      ]);
+
+      expect(
+        screen.getByText("No change from 14 (Low) Jan 2025"),
+      ).toBeInTheDocument();
+    });
+
+    it("says nothing for a tool with only one assessment", () => {
+      renderChange([RISK_ASSESSMENTS[0]]);
+
+      expect(screen.queryByText(/from/)).not.toBeInTheDocument();
+    });
+  });
+
+  it("says nothing about the previous assessment without showScoreChange", () => {
+    render(
+      <AssessmentsSidebarSection
+        riskAssessments={RISK_ASSESSMENTS}
+        tools={["LSIR"]}
+      />,
+    );
+
+    expect(screen.queryByText(/from 38/)).not.toBeInTheDocument();
+  });
 });

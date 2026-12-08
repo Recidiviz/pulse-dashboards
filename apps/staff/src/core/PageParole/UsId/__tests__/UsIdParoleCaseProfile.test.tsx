@@ -66,6 +66,7 @@ beforeEach(() => {
 
 const CASE = {
   ...Object.values(paroleCasesFixtureByState.US_ID)[0],
+  alerts: [{ type: "Security", description: "Keep Separate" }],
   hearingHistory: [
     {
       hearingDate: "2018-01-15",
@@ -124,6 +125,16 @@ describe("UsIdParoleCaseProfile", () => {
   it("shows no sentencing dates or Case Details with usIdParoleBoardReports off", () => {
     expect(screen.queryByText("Sentencing Date")).not.toBeInTheDocument();
     expect(screen.queryByText("Case Details")).not.toBeInTheDocument();
+  });
+
+  it("says nothing about auto-saving with usIdParoleBoardReports off", () => {
+    expect(screen.queryByText(/auto-saved/)).not.toBeInTheDocument();
+  });
+
+  it("shows no alerts with usIdParoleBoardReports off", () => {
+    expect(
+      screen.queryByRole("list", { name: "Alerts" }),
+    ).not.toBeInTheDocument();
   });
 
   it("shows no Institutional History boxes with usIdParoleBoardReports off", () => {
@@ -289,6 +300,35 @@ describe("UsIdParoleCaseProfile with the PHI report", () => {
       expect(follows(navButtons[i], button)).toBe(true);
       expect(follows(scrolledTo[i], scrolledTo[i + 1])).toBe(true);
     });
+  });
+
+  it("says the PHI's progress is auto-saved under the nav", async () => {
+    render(
+      <MemoryRouter>
+        <UsIdParoleCaseProfile
+          caseDetail={{ ...CASE, recordId: "us_id_000001" }}
+          config={US_ID_CONFIG.paroleConfig}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(
+      await screen.findByText("Exit any time, your progress is auto-saved."),
+    ).toBeInTheDocument();
+  });
+
+  it("lists the resident's alerts in the sidebar", async () => {
+    render(
+      <MemoryRouter>
+        <UsIdParoleCaseProfile
+          caseDetail={{ ...CASE, recordId: "us_id_000001" }}
+          config={US_ID_CONFIG.paroleConfig}
+        />
+      </MemoryRouter>,
+    );
+
+    const alerts = await screen.findByRole("list", { name: "Alerts" });
+    expect(within(alerts).getByText("Keep Separate")).toBeInTheDocument();
   });
 
   it("renders the publish header only after clicking the review button", async () => {
@@ -1170,6 +1210,23 @@ describe("UsIdParoleCaseProfile with a complete, signed report", () => {
     Reflect.deleteProperty(Element.prototype, "scrollIntoView");
   });
 
+  it("names the PHI who signed the report as its author in the sidebar", async () => {
+    render(
+      <MemoryRouter>
+        <UsIdParoleCaseProfile
+          caseDetail={{
+            ...CASE,
+            recordId: "us_id_000001",
+            hearingDate: "2026-12-01",
+          }}
+          config={US_ID_CONFIG.paroleConfig}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText("Report Author")).toBeInTheDocument();
+  });
+
   it("enables Publish Report", async () => {
     const user = userEvent.setup();
     render(
@@ -1347,6 +1404,20 @@ describe("UsIdParoleCaseProfile with a submitted PHI report", () => {
         "This investigation was published on 12/04/2026 and can no longer be edited.",
       ),
     ).toBeInTheDocument();
+  });
+
+  it("says nothing about auto-saving on a published report", async () => {
+    renderSubmittedReport(snapshotDocuments());
+
+    await screen.findByText("Report Completed");
+    expect(screen.queryByText(/auto-saved/)).not.toBeInTheDocument();
+  });
+
+  it("shows the date the report was completed in the sidebar", async () => {
+    renderSubmittedReport(snapshotDocuments());
+
+    expect(await screen.findByText("Report Completed")).toBeInTheDocument();
+    expect(screen.getByText("Dec 4, 2026")).toBeInTheDocument();
   });
 
   it("shows a section the report has no snapshot of as not part of it", async () => {

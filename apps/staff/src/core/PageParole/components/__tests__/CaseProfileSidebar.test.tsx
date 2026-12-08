@@ -102,6 +102,25 @@ describe("CaseProfileSidebar", () => {
     ).toBeNull();
   });
 
+  it("shows the nav caption after the nav", () => {
+    render(
+      <CaseProfileSidebar
+        caseDetail={CASE}
+        sections={NAV_ITEMS}
+        navCaption="Caption text"
+      >
+        <div>{BODY_MARKER}</div>
+      </CaseProfileSidebar>,
+    );
+
+    expect(
+      screen
+        .getByRole("button", { name: "Beta Section" })
+        .compareDocumentPosition(screen.getByText("Caption text")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("does not render the parole return banner by default", () => {
     renderSidebar();
 

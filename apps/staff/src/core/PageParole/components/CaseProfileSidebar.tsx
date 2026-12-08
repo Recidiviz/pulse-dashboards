@@ -85,10 +85,13 @@ const BannerSlot = styled.div`
   overflow: hidden;
 `;
 
-const SectionNavCard = styled(SectionCard)<{ $isNavStuck: boolean }>`
+// Holds the nav card and the caption under it, so the two stick together.
+const StickyNav = styled.div`
   position: sticky;
   top: ${rem(NAV_BAR_HEIGHT + spacing.lg)};
+`;
 
+const SectionNavCard = styled(SectionCard)<{ $isNavStuck: boolean }>`
   ${cardStyles}
 
   ${({ $isNavStuck }) =>
@@ -125,6 +128,16 @@ const SectionNavButton = styled.button`
   }
 `;
 
+// The design has Slate 70, but small text needs Slate 80 to meet the 4.5:1
+// contrast ratio.
+const NavCaption = styled.p`
+  ${typography.Sans12}
+  line-height: 1.5;
+  color: ${palette.slate80};
+  margin: ${rem(18)} 0 0;
+  padding: 0 ${PAROLE_SIDEBAR_PADDING_HORIZONTAL};
+`;
+
 const PaddedFullWidthHr = styled(FullWidthHr)`
   margin-top: ${rem(spacing.sm)};
   margin-bottom: ${rem(spacing.md)};
@@ -141,17 +154,21 @@ export type ParoleSectionNavItem = {
  *
  * @param caseDetail - The case the card describes.
  * @param sections - Nav entries, in the order the sections render in.
+ * @param navSectionControls - Controls at the bottom of the nav card, if any.
+ * @param navCaption - A line of text under the nav card, if any.
  * @param children - Body of the info card.
  */
 export function CaseProfileSidebar({
   caseDetail,
   sections,
   navSectionControls,
+  navCaption,
   children,
 }: {
   caseDetail: ParoleCase;
   sections: ReadonlyArray<ParoleSectionNavItem>;
   navSectionControls?: ReactNode;
+  navCaption?: string;
   children: ReactNode;
 }) {
   const [sentinel, setSentinel] = useState<HTMLDivElement | null>(null);
@@ -193,27 +210,30 @@ export function CaseProfileSidebar({
       </InfoCard>
 
       <StickyNavSentinel ref={setSentinel} />
-      <SectionNavCard $isNavStuck={isNavStuck}>
-        <NavCardBody>
-          <SectionNav>
-            {sections.map((section) => (
-              <SectionNavButton
-                key={section.id}
-                type="button"
-                onClick={() => scrollToSection(section.id)}
-              >
-                {section.label}
-              </SectionNavButton>
-            ))}
-          </SectionNav>
-          {!!navSectionControls && (
-            <>
-              <PaddedFullWidthHr />
-              {navSectionControls}
-            </>
-          )}
-        </NavCardBody>
-      </SectionNavCard>
+      <StickyNav>
+        <SectionNavCard $isNavStuck={isNavStuck}>
+          <NavCardBody>
+            <SectionNav>
+              {sections.map((section) => (
+                <SectionNavButton
+                  key={section.id}
+                  type="button"
+                  onClick={() => scrollToSection(section.id)}
+                >
+                  {section.label}
+                </SectionNavButton>
+              ))}
+            </SectionNav>
+            {!!navSectionControls && (
+              <>
+                <PaddedFullWidthHr />
+                {navSectionControls}
+              </>
+            )}
+          </NavCardBody>
+        </SectionNavCard>
+        {navCaption && <NavCaption>{navCaption}</NavCaption>}
+      </StickyNav>
     </>
   );
 }

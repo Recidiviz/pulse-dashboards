@@ -127,7 +127,8 @@ export const paroleHearingSchema = z.object({
   displayId: z.string(),
   individualName: z.string(),
   hearingDate: z.string(),
-  // True when only the month of `hearingDate` is known.
+  // True when `hearingDate` isn't a booked hearing, such as a US_ID hearing
+  // due date, so pages show only its month.
   hearingDateIsPlaceholder: z.boolean().optional(),
   hearingType: z.string(),
   facility: z.string(),
@@ -353,6 +354,14 @@ export const paroleCaseNoteSchema = z.object({
 export type ParoleCaseNote = z.infer<typeof paroleCaseNoteSchema>;
 
 /** A hearing the Board already held, shown in the case profile's history. */
+export const paroleAlertSchema = z.object({
+  // Atlas's broad group for the alert, such as Security or Medical.
+  type: z.string().optional(),
+  // What the alert flags, such as Keep Separate.
+  description: z.string(),
+});
+export type ParoleAlert = z.infer<typeof paroleAlertSchema>;
+
 export const paroleHearingHistoryEntrySchema = z.object({
   hearingDate: z.string(),
   hearingType: z.string(),
@@ -382,7 +391,8 @@ export const paroleCaseSchema = z.object({
   custodyLevel: z.string(),
   caseManagerName: z.string(),
   hearingDate: z.string().optional(),
-  // True when only the month of `hearingDate` is known.
+  // True when `hearingDate` isn't a booked hearing, such as a US_ID hearing
+  // due date, so pages show only its month.
   hearingDateIsPlaceholder: z.boolean().optional(),
   hearingTime: z.string().optional(),
   hearingType: z.string(),
@@ -399,6 +409,9 @@ export const paroleCaseSchema = z.object({
   communitySupervisionPlan: z.array(paroleCommunitySupervisionPlanEntrySchema),
   disciplinaryFacilityNotes: z.string().optional(),
   stg: z.string().optional(),
+  // Alerts in effect today that IDOC wants the board to see, grouped by type
+  // and newest first within each. Only US_ID has them.
+  alerts: z.array(paroleAlertSchema).optional(),
   docPrograms: z.array(paroleDocProgramSchema),
   edovoPrograms: z.array(paroleEdovoProgramSchema),
   offenseHistory: paroleOffenseHistorySchema,

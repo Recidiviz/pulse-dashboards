@@ -387,6 +387,8 @@ describe("ParoleAPIClient", () => {
           displayId: "dRES999",
           individualName: "Resident, Test",
           hearingDate: "2026-05-01",
+          // No scheduled hearing, so the date is a hearing due date.
+          hearingDateIsPlaceholder: true,
           hearingType: "Not yet available",
           facility: "FACILITY1",
         },
@@ -608,6 +610,7 @@ describe("ParoleAPIClient", () => {
         edovoPrograms: [],
         caseNotes: [],
         hearingHistory: [],
+        alerts: [],
         offenseHistory: {
           offenses: [
             {
@@ -1004,6 +1007,53 @@ describe("ParoleAPIClient", () => {
 
       expect(hearing.hearingDateIsPlaceholder).toBe(true);
       expect(caseDetail.hearingDateIsPlaceholder).toBe(true);
+    });
+
+    it("marks a US_ID hearing due date as a placeholder, on the docket row and the case", async () => {
+      const resident = buildUsIdResident({
+        metadata: {
+          stateCode: "US_ID",
+          crcFacilities: [],
+          docketHearingDate: "2026-11-01",
+        },
+      });
+      // No scheduled hearing, so the docket date is a hearing due date.
+      stubProfile(rootStore, { demographics: {} });
+      vi.spyOn(
+        rootStore.firestoreStore,
+        "getResidentsForState",
+      ).mockResolvedValue([resident]);
+      vi.spyOn(rootStore.firestoreStore, "getResident").mockResolvedValue(
+        resident,
+      );
+
+      const [hearing] = await client.hearings();
+      const caseDetail = await client.caseDetail("RES999");
+
+      expect(hearing.hearingDateIsPlaceholder).toBe(true);
+      expect(caseDetail.hearingDateIsPlaceholder).toBe(true);
+    });
+
+    it("doesn't mark a booked US_ID hearing as a placeholder", async () => {
+      vi.spyOn(rootStore.firestoreStore, "getResident").mockResolvedValue(
+        buildUsIdResident({
+          metadata: {
+            stateCode: "US_ID",
+            crcFacilities: [],
+            docketHearingDate: "2026-11-02",
+          },
+        }),
+      );
+      stubProfile(rootStore, {
+        demographics: {},
+        paroleHearings: [
+          { hearingStatus: "SCHEDULED", hearingDate: "2026-11-02" },
+        ],
+      });
+
+      const result = await client.caseDetail("RES999");
+
+      expect(result.hearingDateIsPlaceholder).toBeFalsy();
     });
 
     it("sources hearingType from the same scheduled hearing as hearingDate", async () => {
@@ -1998,6 +2048,32 @@ describe("ParoleAPIClient", () => {
           hearingDecision: undefined,
           externalId: undefined,
         },
+      ]);
+    });
+
+    it("maps active alerts in the backend's order, dropping one with no description", async () => {
+      vi.spyOn(rootStore.firestoreStore, "getResident").mockResolvedValue(
+        buildUsIdResident({
+          metadata: {
+            stateCode: "US_ID",
+            crcFacilities: [],
+          },
+        }),
+      );
+      stubProfile(rootStore, {
+        demographics: {},
+        activeAlerts: [
+          { alertType: "Security", alertDescription: "Keep Separate" },
+          { alertType: "Security", alertDescription: null },
+          { alertType: null, alertDescription: "Victim Registered" },
+        ],
+      });
+
+      const result = await client.caseDetail("RES999");
+
+      expect(result.alerts).toEqual([
+        { type: "Security", description: "Keep Separate" },
+        { type: undefined, description: "Victim Registered" },
       ]);
     });
 

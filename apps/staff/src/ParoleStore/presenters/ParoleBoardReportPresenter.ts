@@ -368,6 +368,19 @@ export class ParoleBoardReportPresenter implements Hydratable {
   }
 
   /**
+   * The name the PHI signed the report with, for the report the profile shows
+   * in either mode, or undefined until they sign it and while its document
+   * loads.
+   */
+  get reportAuthor(): string | undefined {
+    if (this.mode === "EDIT") return this.report?.signature?.name;
+    const reportId = this.mode === "READ" ? this.submittedReportId : undefined;
+    return reportId
+      ? this.reportSubscription(reportId)?.data?.signature?.name
+      : undefined;
+  }
+
+  /**
    * Whether the resident's PHI report failed to load, including the snapshots
    * of a submitted report. The profile then shows today's read-only sections
    * under a banner saying so.

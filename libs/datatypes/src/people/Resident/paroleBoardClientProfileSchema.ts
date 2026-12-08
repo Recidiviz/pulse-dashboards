@@ -202,6 +202,15 @@ export const paroleBoardClientProfileSecurityThreatGroupSchema = z.object({
   stg: nullishAsUndefined(z.string()),
 });
 
+// One alert IDOC wants the board to see that is in effect on the resident
+// today, such as Keep Separate. US_ID only. The export also carries each
+// alert's dates and notes, which the frontend doesn't read.
+export const paroleBoardClientProfileAlertSchema = z.object({
+  // Atlas's broad group for the alert, such as Security or Medical.
+  alertType: nullishAsUndefined(z.string()),
+  alertDescription: nullishAsUndefined(z.string()),
+});
+
 // One entry per DOC program the resident has participated in. `programStatus`
 // is a raw backend label, not necessarily one of PAROLE_PROGRAM_STATUS's
 // values -- US_ID's already matches (it's the normalized
@@ -326,6 +335,11 @@ export const paroleBoardClientProfileSchema = z.object({
     paroleBoardClientProfileDisciplinarySummarySchema.optional(),
   securityThreatGroup:
     paroleBoardClientProfileSecurityThreatGroupSchema.optional(),
+  // Grouped by alert type, newest first within each.
+  activeAlerts: z
+    .array(paroleBoardClientProfileAlertSchema)
+    .optional()
+    .default([]),
   programs: z
     .array(paroleBoardClientProfileProgramSchema)
     .optional()
