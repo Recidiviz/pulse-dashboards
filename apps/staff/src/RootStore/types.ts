@@ -208,7 +208,6 @@ export type FeatureVariant =
   | "SARBuilder"
   | "SARSignature"
   | "SARManualORAS"
-  | "reactPdfSAR"
   | "SARImportEmploymentRecords"
   | "SARSexualHistory"
   | "PSRBuilder"
@@ -340,7 +339,6 @@ export const allFeatureVariants: FeatureVariantMapping = {
   SARBuilder: {},
   SARSignature: {},
   SARManualORAS: {},
-  reactPdfSAR: {},
   SARImportEmploymentRecords: {},
   SARSexualHistory: {},
   PSRBuilder: {},

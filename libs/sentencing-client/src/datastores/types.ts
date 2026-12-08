@@ -123,7 +123,6 @@ export type FeatureVariant =
   | "SARBuilder"
   | "SARSignature"
   | "SARManualORAS"
-  | "reactPdfSAR"
   | "SARImportEmploymentRecords"
   | "SARSexualHistory"
   | "PSRBuilder"
