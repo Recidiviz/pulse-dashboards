@@ -27,5 +27,6 @@ export const usNeResidentsConfig: ResidentsConfig = {
   },
   enabledResidentFlags: {
     usNeCheckInTool: parseISO("2026-10-15T06:00:00-07:00"),
+    usNeSuccessPlan: parseISO("2026-12-09T11:00:00-06:00"),
   },
 };
