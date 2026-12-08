@@ -66,7 +66,3 @@ export const useSAR = (): SARContextValue => {
   }
   return value;
 };
-
-/** Read just the active feature variants from context. Throws if used outside `SARProvider`. */
-export const useActiveFeatureVariants = (): ActiveFeatureVariants =>
-  useSAR().activeFeatureVariants;

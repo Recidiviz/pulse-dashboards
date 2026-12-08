@@ -23,7 +23,6 @@ import {
   ReportTypeNotice,
   ReportTypeNoticeControls,
 } from "../SARDetails/ReportTypeNotice";
-import { useStore } from "../StoreProvider/StoreProvider";
 import {
   AssessmentTypeKey,
   getAssessmentTypeDisplayName,
@@ -40,6 +39,7 @@ interface ORASHeaderProps {
   children: React.ReactNode;
   onOpenForm: () => void;
   presenter: ReportTypeNoticeControls;
+  disabled: boolean;
 }
 interface OrasAssessmentScoreCardProps {
   assessmentScore: number | null;
@@ -52,6 +52,7 @@ interface OrasAssessmentScoreCardProps {
   hasORASData: boolean;
   onOpenForm: () => void;
   presenter: ReportTypeNoticeControls;
+  disabled: boolean;
 }
 
 const ORASCardWrapper = observer(function ORASCardWrapper({
@@ -60,8 +61,8 @@ const ORASCardWrapper = observer(function ORASCardWrapper({
   children,
   onOpenForm,
   presenter,
+  disabled,
 }: ORASHeaderProps) {
-  const { activeFeatureVariants } = useStore();
   return (
     <Styled.Card>
       <Styled.NoticeWrapper>
@@ -72,11 +73,9 @@ const ORASCardWrapper = observer(function ORASCardWrapper({
         <Styled.ORASUpdatedText>{orasUpdatedText}</Styled.ORASUpdatedText>
       </Styled.CardTitle>
       {children}
-      {activeFeatureVariants["SARManualORAS"] && (
-        <Styled.ORASFormButton onClick={onOpenForm}>
-          {hasORASData ? "Edit ORAS Data" : "Add ORAS Data"}
-        </Styled.ORASFormButton>
-      )}
+      <Styled.ORASFormButton onClick={onOpenForm} disabled={disabled}>
+        {hasORASData ? "Edit ORAS Data" : "Add ORAS Data"}
+      </Styled.ORASFormButton>
     </Styled.Card>
   );
 });
@@ -94,6 +93,7 @@ export const OrasAssessmentScoreCard: React.FC<
   hasORASData,
   onOpenForm,
   presenter,
+  disabled,
 }) => {
   const maxScore =
     assessmentType !== null
@@ -108,6 +108,7 @@ export const OrasAssessmentScoreCard: React.FC<
     hasORASData,
     onOpenForm,
     presenter,
+    disabled,
   };
 
   if (!assessmentDate) {

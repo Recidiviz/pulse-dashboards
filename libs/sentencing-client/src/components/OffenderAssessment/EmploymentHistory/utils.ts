@@ -18,20 +18,16 @@
 import type { EmploymentHistory } from "./constants";
 
 /**
- * Returns the employment records a report shows, most recent first by start
- * date so officer-entered and DOC-imported jobs are interleaved. Records
- * imported from DOC are left out unless showImported, the
- * SARImportEmploymentRecords variant, is on.
+ * Returns a copy of histories sorted most recent first by start date, so
+ * officer-entered and DOC-imported jobs are interleaved. Jobs with no start
+ * date go last.
  */
-export function visibleEmploymentHistories(
+export function sortEmploymentHistories(
   histories: EmploymentHistory[],
-  showImported: boolean,
 ): EmploymentHistory[] {
-  return histories
-    .filter((h) => showImported || !h.importedFromDOC)
-    .sort(
-      (a, b) =>
-        (b.startDate ? new Date(b.startDate).getTime() : 0) -
-        (a.startDate ? new Date(a.startDate).getTime() : 0),
-    );
+  return [...histories].sort(
+    (a, b) =>
+      (b.startDate ? new Date(b.startDate).getTime() : 0) -
+      (a.startDate ? new Date(a.startDate).getTime() : 0),
+  );
 }

@@ -38,9 +38,9 @@ import {
   getDomainsForAssessmentType,
   getScoreWithAgePoint,
   hasOrasAssessment,
+  shouldShowOrasContent,
   shouldShowRiskProfileSummary,
 } from "../components/OffenderAssessment/utils";
-import { ActiveFeatureVariants } from "../datastores/types";
 import {
   calculateAgeAtDate,
   formatAgeAtAssessmentPointNote,
@@ -240,30 +240,22 @@ export class OffenderAssessmentPresenter {
   }
 
   get ORASDomainsAvailable(): boolean {
-    return this.SARData?.ORASDomainsAvailable ?? true;
+    return shouldShowOrasContent(this.SARData?.ORASDomainsAvailable);
   }
 
   /**
    * Whether ORAS domain scores (risk category summary, domain score cards)
-   * should be shown. Behind the SARManualORAS feature variant, staff can mark
-   * ORAS domains as unavailable and provide a reason instead of scores — in
-   * that case the derived risk-category summary has no data to show.
-   *
-   * When the feature variant is off, domains are always considered available
-   * so existing behavior for tenants without manual ORAS entry is unchanged.
+   * should be shown. Staff entering ORAS by hand can mark the domains
+   * unavailable and give a reason instead of scores, and then the
+   * risk-category summary has no data to show.
    */
-  shouldShowRiskProfileSummary(
-    activeFeatureVariants: ActiveFeatureVariants,
-  ): boolean {
-    return shouldShowRiskProfileSummary(
-      {
-        assessmentDate: this.SARData?.assessmentDate,
-        defendantDeclinedToParticipate:
-          this.SARData?.defendantDeclinedToParticipate,
-        ORASDomainsAvailable: this.ORASDomainsAvailable,
-      },
-      activeFeatureVariants,
-    );
+  get shouldShowRiskProfileSummary(): boolean {
+    return shouldShowRiskProfileSummary({
+      assessmentDate: this.SARData?.assessmentDate,
+      defendantDeclinedToParticipate:
+        this.SARData?.defendantDeclinedToParticipate,
+      ORASDomainsAvailable: this.ORASDomainsAvailable,
+    });
   }
 
   async createDrugHistory(data: CreateDrugHistoryInput): Promise<void> {

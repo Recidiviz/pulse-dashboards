@@ -16,7 +16,6 @@
 // =============================================================================
 
 import { Client } from "../../api";
-import { ActiveFeatureVariants } from "../../datastores/types";
 import { formatDisplayDate } from "../../utils/utils";
 import { GenderToDisplayName } from "../CaseDetails/constants";
 import { MutableSARAttributes } from "../CaseDetails/types";
@@ -120,42 +119,25 @@ export function hasOrasAssessment({
 
 /**
  * Whether ORAS domain data (scores, risk levels) should be treated as
- * available. SARManualORAS gates the "no ORAS domains available" flow
- * entirely: with the flag off, domains are always treated as available,
- * matching pre-feature behavior for tenants that haven't opted in.
+ * available. Staff entering ORAS by hand can mark the domains unavailable and
+ * give a reason instead; a SAR with no value counts as available.
  */
 export function shouldShowOrasContent(
   ORASDomainsAvailable: boolean | null | undefined,
-  activeFeatureVariants: ActiveFeatureVariants,
 ): boolean {
-  return (
-    !activeFeatureVariants["SARManualORAS"] || (ORASDomainsAvailable ?? true)
-  );
+  return ORASDomainsAvailable ?? true;
 }
 
 /** Whether the Risk Profile Summary shows: there's an ORAS assessment and
  * its domain data is available. */
-export function shouldShowRiskProfileSummary(
-  sar: {
-    assessmentDate: Date | string | null | undefined;
-    defendantDeclinedToParticipate: boolean | null | undefined;
-    ORASDomainsAvailable: boolean | null | undefined;
-  },
-  activeFeatureVariants: ActiveFeatureVariants,
-): boolean {
+export function shouldShowRiskProfileSummary(sar: {
+  assessmentDate: Date | string | null | undefined;
+  defendantDeclinedToParticipate: boolean | null | undefined;
+  ORASDomainsAvailable: boolean | null | undefined;
+}): boolean {
   return (
-    hasOrasAssessment(sar) &&
-    shouldShowOrasContent(sar.ORASDomainsAvailable, activeFeatureVariants)
+    hasOrasAssessment(sar) && shouldShowOrasContent(sar.ORASDomainsAvailable)
   );
-}
-
-/** Whether the Responsivity domain's Sexual History content (summary +
- * Static-99R note) should render, behind the `SARSexualHistory` variant. */
-export function shouldShowSexualHistoryContent(
-  involvesSexCrime: boolean | null | undefined,
-  activeFeatureVariants: ActiveFeatureVariants,
-): boolean {
-  return !!involvesSexCrime && !!activeFeatureVariants["SARSexualHistory"];
 }
 
 /**

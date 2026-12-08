@@ -252,16 +252,12 @@ export const SentencingAssessmentReport: React.FC<SentencingAssessmentReportProp
                       />
                     </SentencingAssessmentReportSection>
                   )}
-                {/* TODO(OBT-29467): remove spread once import skips manually-updated SARs */}
                 {presenter.shouldShowInReport(SARSection.OFFENDER_ASSESSMENT) &&
                   (declined ||
                     sarData.assessmentType ||
                     !presenter.hasOrasAssessment) && (
                     <ReportOffenderAssessment
-                      sarData={{
-                        ...sarData,
-                        employmentHistories: presenter.employmentHistories,
-                      }}
+                      sarData={sarData}
                       administeredBy={presenter.assessmentAdministeredBy}
                       ageAtAssessment={
                         presenter.offenderAssessment.ageAtAssessment

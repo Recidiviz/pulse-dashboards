@@ -19,6 +19,7 @@ import React from "react";
 
 import { SAR } from "../../api";
 import { formatBooleanDisplay, formatDateRange } from "../../utils/utils";
+import { sortEmploymentHistories } from "../OffenderAssessment/EmploymentHistory/utils";
 import {
   DRUG_HISTORY_COLUMNS,
   formatLastUseDisplay,
@@ -106,7 +107,7 @@ export const ReportEmploymentHistoryTable: React.FC<{
 }> = ({ employmentHistories }) => {
   if (!employmentHistories?.length) return null;
 
-  const rows = employmentHistories.map((h) => [
+  const rows = sortEmploymentHistories(employmentHistories).map((h) => [
     h.employerName,
     formatDateRange(h.startDate, h.endDate),
     formatBooleanDisplay(h.verifiedByReportAuthor),

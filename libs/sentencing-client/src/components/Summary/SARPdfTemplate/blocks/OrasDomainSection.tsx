@@ -21,13 +21,12 @@ import React from "react";
 import { formatBooleanDisplay } from "../../../../utils/utils";
 import { LevelOfEducationLabels } from "../../../constants";
 import type { RiskLevelKey } from "../../../OffenderAssessment/constants";
-import { visibleEmploymentHistories } from "../../../OffenderAssessment/EmploymentHistory/utils";
+import { sortEmploymentHistories } from "../../../OffenderAssessment/EmploymentHistory/utils";
 import {
   buildStatic99RReportText,
   deriveStatic99RRiskCategory,
   DomainConfig,
   hasOrasAssessment,
-  shouldShowSexualHistoryContent,
   STATIC_99R_RISK_CATEGORY_TO_RISK_LEVEL,
 } from "../../../OffenderAssessment/utils";
 import { formattedClientName } from "../derive";
@@ -50,11 +49,8 @@ export const OrasDomainSection: React.FC<{
   domain: DomainConfig;
   style?: PdfStyle;
 }> = ({ domain, style = {} }) => {
-  const { sar, activeFeatureVariants } = useSAR();
-  const employmentHistories = visibleEmploymentHistories(
-    sar.employmentHistories,
-    !!activeFeatureVariants.SARImportEmploymentRecords,
-  );
+  const { sar } = useSAR();
+  const employmentHistories = sortEmploymentHistories(sar.employmentHistories);
   const hasOras = hasOrasAssessment(sar);
 
   const rawLevel = domain.riskLevelField ? sar[domain.riskLevelField] : null;
@@ -141,11 +137,7 @@ export const OrasDomainSection: React.FC<{
           <SubstanceUseTable rows={sar.drugHistories} />
         </View>
       ) : null}
-      {domain.key === "responsivity" &&
-      shouldShowSexualHistoryContent(
-        sar.involvesSexCrime,
-        activeFeatureVariants,
-      ) ? (
+      {domain.key === "responsivity" && sar.involvesSexCrime ? (
         <>
           <SectionHeading title="SEXUAL HISTORY" />
           {sar.sexualHistorySummary ? (

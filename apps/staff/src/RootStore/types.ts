@@ -206,9 +206,6 @@ export type FeatureVariant =
   | "snoozeCompanions"
   | "splitParoleProbationOutcomes"
   | "SARBuilder"
-  | "SARManualORAS"
-  | "SARImportEmploymentRecords"
-  | "SARSexualHistory"
   | "SARActivityLog"
 
   // HOME CONTACT ROUTE PLANNER
@@ -335,9 +332,6 @@ export const allFeatureVariants: FeatureVariantMapping = {
   usIdTransitionalHousingPilot: {},
   crcLikeBeds: {},
   SARBuilder: {},
-  SARManualORAS: {},
-  SARImportEmploymentRecords: {},
-  SARSexualHistory: {},
   SARActivityLog: {},
   splitParoleProbationOutcomes: {},
   supervisorHomepageReviewCard: {},
@@ -500,10 +494,7 @@ export const defaultRecidivizUserFeatureVariantsActive: Partial<FeatureVariantMa
         HCRPPIIEmail: { activeTenants: ["US_ID"] },
         hideDenialRevert: { activeTenants: ["US_AZ"] },
         SARBuilder: { activeTenants: ["US_MO"] },
-        SARManualORAS: { activeTenants: ["US_MO"] },
-        SARImportEmploymentRecords: { activeTenants: ["US_MO"] },
         SARActivityLog: { activeTenants: ["US_MO"] },
-        SARSexualHistory: { activeTenants: ["US_MO"] },
         sentenceProgressV2: { activeTenants: ["US_ND"] },
         hideWorkflowsOpportunities: undefined,
         hideWorkflowsResidentsPage: { activeTenants: ["US_NC"] },

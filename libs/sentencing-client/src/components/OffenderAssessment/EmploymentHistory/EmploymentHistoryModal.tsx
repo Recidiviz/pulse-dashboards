@@ -28,7 +28,6 @@ import {
   SaveButton,
 } from "../../shared/styles/FormButtonStyles";
 import { FormLabel } from "../../shared/styles/FormLabel.styles";
-import { useStore } from "../../StoreProvider/StoreProvider";
 import { dropdownStyles } from "../FormComponents.styles";
 import {
   CreateEmploymentHistoryInput,
@@ -65,7 +64,6 @@ export const EmploymentHistoryModal: React.FC<EmploymentHistoryModalProps> =
     });
     const [isSaving, setIsSaving] = useState(false);
     const [saveError, setSaveError] = useState<string | null>(null);
-    const { activeFeatureVariants } = useStore();
 
     // Initialize form with initial data when in edit mode
     useEffect(() => {
@@ -142,13 +140,11 @@ export const EmploymentHistoryModal: React.FC<EmploymentHistoryModalProps> =
                 ? "Edit Employment History"
                 : "Add Employment History"}
             </Styled.Title>
-            {activeFeatureVariants["SARImportEmploymentRecords"] && (
-              <Banner>
-                Manually entering employment history will overwrite any current
-                or future data synced from MOCIS, but will not edit the data
-                within MOCIS.
-              </Banner>
-            )}
+            <Banner>
+              Manually entering employment history will overwrite any current or
+              future data synced from MOCIS, but will not edit the data within
+              MOCIS.
+            </Banner>
           </Styled.Header>
 
           <Styled.Form>

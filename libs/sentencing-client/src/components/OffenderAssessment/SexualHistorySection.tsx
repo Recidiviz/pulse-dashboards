@@ -23,7 +23,6 @@ import { SARDetailsPresenter } from "../../presenters/SARDetailsPresenter";
 import { STATIC_99R_NOTE_LABEL } from "../constants";
 import { SkippableTextArea } from "../shared/SkippableTextArea/SkippableTextArea";
 import { FormLabel } from "../shared/styles/FormLabel.styles";
-import { useStore } from "../StoreProvider/StoreProvider";
 import { CheckboxRevealSection } from "./CheckboxRevealSection";
 import * as DomainCardStyled from "./DomainCard.styles";
 import { Input } from "./FormComponents.styles";
@@ -42,10 +41,6 @@ interface SexualHistorySectionProps {
  */
 export const SexualHistorySection: React.FC<SexualHistorySectionProps> =
   observer(function SexualHistorySection({ presenter, disabled = false }) {
-    const { activeFeatureVariants } = useStore();
-
-    if (!activeFeatureVariants["SARSexualHistory"]) return null;
-
     const {
       involvesSexCrime,
       sexualHistorySummary,

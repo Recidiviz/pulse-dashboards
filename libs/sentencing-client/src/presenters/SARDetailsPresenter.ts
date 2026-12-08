@@ -57,7 +57,7 @@ import {
 } from "../components/OffenderAssessment/assessmentTypeUtils";
 import { RiskLevelKey } from "../components/OffenderAssessment/constants";
 import { EmploymentHistory } from "../components/OffenderAssessment/EmploymentHistory/constants";
-import { visibleEmploymentHistories } from "../components/OffenderAssessment/EmploymentHistory/utils";
+import { sortEmploymentHistories } from "../components/OffenderAssessment/EmploymentHistory/utils";
 import {
   DomainConfig,
   getDomainsForAssessmentType,
@@ -180,10 +180,7 @@ export class SARDetailsPresenter implements Hydratable {
   offenderAssessment: OffenderAssessmentPresenter;
 
   get employmentHistories(): EmploymentHistory[] {
-    return visibleEmploymentHistories(
-      this.SARData?.employmentHistories ?? [],
-      !!this.sentencingStore.activeFeatureVariants.SARImportEmploymentRecords,
-    );
+    return sortEmploymentHistories(this.SARData?.employmentHistories ?? []);
   }
 
   priorTreatmentHistory: PriorTreatmentHistoryPresenter;

@@ -36,9 +36,9 @@ import { RiskProfileSummary } from "./RiskProfileSummary";
 export const KeyConsiderationsBlock: React.FC<{ style?: PdfStyle }> = ({
   style = {},
 }) => {
-  const { sar, activeFeatureVariants } = useSAR();
+  const { sar } = useSAR();
   if (!shouldShowInSARReport(SARSection.KEY_CONSIDERATIONS, sar)) return null;
-  const showRiskProfile = shouldShowRiskProfile(sar, activeFeatureVariants);
+  const showRiskProfile = shouldShowRiskProfile(sar);
   // The ORAS paragraph and Risk Profile card when they show, otherwise
   // Additional Considerations.
   const firstBlock = showRiskProfile ? (

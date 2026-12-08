@@ -32,7 +32,7 @@ import { KeepWithNext } from "../primitives/KeepWithNext";
 import { Paragraph } from "../primitives/Paragraph";
 import { UnderlinedContinuableSection } from "../primitives/UnderlinedContinuableSection";
 import { UnderlinedHeading } from "../primitives/UnderlinedHeading";
-import { useActiveFeatureVariants, useSAR } from "../SARContext";
+import { useSAR } from "../SARContext";
 import type { PdfStyle } from "../SARPdfTemplate.types";
 import { space } from "../tokens";
 import { OrasDomainSection } from "./OrasDomainSection";
@@ -54,7 +54,6 @@ export const OrasAssessment: React.FC<{ style?: PdfStyle }> = ({
   style = {},
 }) => {
   const { sar } = useSAR();
-  const activeFeatureVariants = useActiveFeatureVariants();
   const declined = sar.defendantDeclinedToParticipate;
   const title = declined
     ? "Offender Risk Assessment"
@@ -92,8 +91,7 @@ export const OrasAssessment: React.FC<{ style?: PdfStyle }> = ({
   const statement =
     declined && sar.defendantStatement ? sar.defendantStatement : null;
   const noOrasReason =
-    !shouldShowOrasContent(sar.ORASDomainsAvailable, activeFeatureVariants) &&
-    sar.noORASDomainReason
+    !shouldShowOrasContent(sar.ORASDomainsAvailable) && sar.noORASDomainReason
       ? sar.noORASDomainReason
       : null;
   // Keeps the heading on the same page as what follows it: the first domain's

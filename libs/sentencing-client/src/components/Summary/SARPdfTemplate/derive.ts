@@ -162,12 +162,8 @@ export const docNumber = (externalId?: string | null): string | null =>
 /** Whether the Risk Profile Summary card and the ORAS paragraph above it
  * render. Unlike the web view, the PDF also needs an assessment type to put in
  * the card's title, as the legacy report did. */
-export const shouldShowRiskProfile = (
-  sar: SAR,
-  activeFeatureVariants: ActiveFeatureVariants,
-): boolean =>
-  !!sar.assessmentType &&
-  shouldShowRiskProfileSummary(sar, activeFeatureVariants);
+export const shouldShowRiskProfile = (sar: SAR): boolean =>
+  !!sar.assessmentType && shouldShowRiskProfileSummary(sar);
 
 /** Reads a domain's risk-level field off the raw SAR, narrowed to a key. */
 const riskLevelOf = (

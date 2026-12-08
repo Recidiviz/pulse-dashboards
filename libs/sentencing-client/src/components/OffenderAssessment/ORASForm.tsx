@@ -65,6 +65,7 @@ interface ORASFormProps {
   onSave: (data: ORASFormData) => Promise<void>;
   initialData?: ORASFormData | null;
   birthDate: Date | null;
+  disabled: boolean;
 }
 
 export const ORASForm: React.FC<ORASFormProps> = ({
@@ -72,6 +73,7 @@ export const ORASForm: React.FC<ORASFormProps> = ({
   onSave,
   initialData,
   birthDate,
+  disabled,
 }) => {
   const [formData, setFormData] = useState<ORASFormData>(
     initialData ?? ORAS_EMPTY_FORM,
@@ -349,7 +351,7 @@ export const ORASForm: React.FC<ORASFormProps> = ({
           </CancelButton>
           <SaveButton
             onClick={handleSave}
-            disabled={!requiredFieldsFilled || isSaving}
+            disabled={disabled || !requiredFieldsFilled || isSaving}
           >
             {isSaving ? "Saving..." : "Continue"}
           </SaveButton>

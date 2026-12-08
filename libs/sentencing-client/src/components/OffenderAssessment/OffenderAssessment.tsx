@@ -21,7 +21,6 @@ import React, { useEffect, useRef } from "react";
 import { SARDetailsPresenter } from "../../presenters/SARDetailsPresenter";
 import { ReportTypeNotice } from "../SARDetails/ReportTypeNotice";
 import { SectionContainer } from "../SARDetails/SARDetails.styles";
-import { useStore } from "../StoreProvider/StoreProvider";
 import { AgeAtAssessmentRow } from "./AgeAtAssessmentRow";
 import { RiskLevelKey } from "./constants";
 import { DomainCard } from "./DomainCard";
@@ -47,7 +46,6 @@ interface OffenderAssessmentProps {
 
 export const OffenderAssessment: React.FC<OffenderAssessmentProps> = observer(
   function OffenderAssessment({ presenter, currentSubsection }) {
-    const { activeFeatureVariants } = useStore();
     // Create refs for scroll-to behavior
     const criminalHistoryRef = useRef<HTMLDivElement>(null);
     const educationRef = useRef<HTMLDivElement>(null);
@@ -204,11 +202,10 @@ export const OffenderAssessment: React.FC<OffenderAssessmentProps> = observer(
               hasORASData={hasORASData}
               onOpenForm={() => setShowORASForm(true)}
               presenter={presenter}
+              disabled={isDisabled}
             />
 
-            {presenter.offenderAssessment.shouldShowRiskProfileSummary(
-              activeFeatureVariants,
-            ) && (
+            {presenter.offenderAssessment.shouldShowRiskProfileSummary && (
               <RiskCategorySummary
                 assessmentType={assessmentType ?? null}
                 domainRiskLevels={domainRiskLevels}
@@ -415,6 +412,7 @@ export const OffenderAssessment: React.FC<OffenderAssessmentProps> = observer(
             }}
             initialData={presenter.orasData}
             birthDate={presenter.SARData?.client?.birthDate ?? null}
+            disabled={isDisabled}
           />
         )}
       </SectionContainer>

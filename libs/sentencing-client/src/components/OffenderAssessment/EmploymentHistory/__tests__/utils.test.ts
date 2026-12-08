@@ -18,7 +18,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { EmploymentHistory } from "../constants";
-import { visibleEmploymentHistories } from "../utils";
+import { sortEmploymentHistories } from "../utils";
 
 const job = (
   employerName: string,
@@ -38,21 +38,15 @@ const histories = [
   job("Hardware Store", "2023-01-15", false),
 ];
 
-describe("visibleEmploymentHistories", () => {
+describe("sortEmploymentHistories", () => {
   it("lists jobs most recent first, with jobs that have no start date last", () => {
     expect(
-      visibleEmploymentHistories(histories, true).map((h) => h.employerName),
+      sortEmploymentHistories(histories).map((h) => h.employerName),
     ).toEqual(["Warehouse", "Hardware Store", "Diner", "No start date"]);
   });
 
-  it("leaves out jobs imported from DOC when showImported is off", () => {
-    expect(
-      visibleEmploymentHistories(histories, false).map((h) => h.employerName),
-    ).toEqual(["Hardware Store", "Diner", "No start date"]);
-  });
-
   it("doesn't reorder the list it's given", () => {
-    visibleEmploymentHistories(histories, true);
+    sortEmploymentHistories(histories);
     expect(histories[0].employerName).toBe("Diner");
   });
 });

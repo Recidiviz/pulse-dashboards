@@ -553,17 +553,7 @@ describe("defendant declined to participate", () => {
       });
     });
 
-    it("filters out importedFromDOC records when variant is off", async () => {
-      await presenter.hydrate();
-      expect(presenter.employmentHistories).toEqual([manualRecord]);
-    });
-
-    it("returns all records including importedFromDOC when variant is on", async () => {
-      // Mutate the mock userStore before any computed access so MobX evaluates
-      // the non-observable activeFeatureVariants with the updated value.
-      sentencingStore.rootStore.userStore.activeFeatureVariants = {
-        SARImportEmploymentRecords: {},
-      };
+    it("returns manual and imported records", async () => {
       await presenter.hydrate();
       expect(presenter.employmentHistories).toEqual([
         manualRecord,
@@ -581,9 +571,6 @@ describe("defendant declined to participate", () => {
         ...manualRecord,
         id: "emp-4",
         startDate: new Date("2024-01-01"),
-      };
-      sentencingStore.rootStore.userStore.activeFeatureVariants = {
-        SARImportEmploymentRecords: {},
       };
       vi.spyOn(sentencingStore.apiClient, "getSARDetails").mockResolvedValue({
         ...SARDetailsFixture[sarId],

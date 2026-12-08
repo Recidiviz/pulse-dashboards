@@ -32,10 +32,8 @@ import {
   getDomainsForAssessmentType,
   ORASDomainKey,
   shouldShowOrasContent,
-  shouldShowSexualHistoryContent,
   STATIC_99R_RISK_CATEGORY_TO_RISK_LEVEL,
 } from "../OffenderAssessment/utils";
-import { useStore } from "../StoreProvider/StoreProvider";
 import { ReportBlock, SplittableFreeText } from "./ReportBlock";
 import { ReportDomainSection } from "./ReportDomainSection";
 import {
@@ -172,7 +170,6 @@ export const ReportOffenderAssessment: React.FC<
   hasOrasAssessment = true,
   isDeclined = false,
 }) => {
-  const { activeFeatureVariants } = useStore();
   const { assessmentType } = sarData;
   const allDomains = getDomainsForAssessmentType(assessmentType);
   const domains =
@@ -192,11 +189,7 @@ export const ReportOffenderAssessment: React.FC<
     ? "Offender Risk Assessment"
     : `Offender Risk Assessment (${getAssessmentTypeShortName(assessmentType)})`;
   const showSexualHistorySection =
-    domains.some((d) => d.key === "responsivity") &&
-    shouldShowSexualHistoryContent(
-      sarData.involvesSexCrime,
-      activeFeatureVariants,
-    );
+    domains.some((d) => d.key === "responsivity") && sarData.involvesSexCrime;
 
   return (
     <Styled.ColumnFlexContainer gap={15}>
@@ -208,10 +201,7 @@ export const ReportOffenderAssessment: React.FC<
         {isDeclined && sarData.defendantStatement && (
           <SplittableFreeText text={sarData.defendantStatement} />
         )}
-        {!shouldShowOrasContent(
-          sarData.ORASDomainsAvailable,
-          activeFeatureVariants,
-        ) &&
+        {!shouldShowOrasContent(sarData.ORASDomainsAvailable) &&
           sarData.noORASDomainReason && (
             <SplittableFreeText text={sarData.noORASDomainReason} />
           )}

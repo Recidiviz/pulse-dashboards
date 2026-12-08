@@ -20,7 +20,6 @@ import React from "react";
 import AreasOfNeedIcon from "../assets/areas-of-need-icon.svg?react";
 import JusticeScaleIcon from "../assets/justice-scale-icon.svg?react";
 import { shouldShowOrasContent } from "../OffenderAssessment/utils";
-import { useStore } from "../StoreProvider/StoreProvider";
 import { ReportBlock, SentencingAssessmentReportSection } from "./ReportBlock";
 import {
   ReportRiskProfileSummaryCard,
@@ -90,11 +89,7 @@ export const ReportKeyConsiderations: React.FC<
   riskProfileCardData,
   ORASDomainsAvailable,
 }) => {
-  const { activeFeatureVariants } = useStore();
-  const showOrasCard = shouldShowOrasContent(
-    ORASDomainsAvailable,
-    activeFeatureVariants,
-  );
+  const showOrasCard = shouldShowOrasContent(ORASDomainsAvailable);
 
   return (
     <SentencingAssessmentReportSection

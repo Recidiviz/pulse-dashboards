@@ -30,8 +30,7 @@ import {
   MethodOfUseLabels,
   SUBSTANCE_USE_CURRENT_USE_COPY,
 } from "../OffenderAssessment/SubstanceUse/constants";
-import { shouldShowSexualHistoryContent } from "../OffenderAssessment/utils";
-import { useStore } from "../StoreProvider/StoreProvider";
+import { shouldShowOrasContent } from "../OffenderAssessment/utils";
 import * as Styled from "./Summary.styles";
 import { SummaryEducationEmploymentDetails } from "./SummaryEducationEmploymentDetails";
 import { SummaryFamilySocialSupportDetails } from "./SummaryFamilySocialSupportDetails";
@@ -44,7 +43,6 @@ interface SummaryOffenderAssessmentProps {
 
 export const SummaryOffenderAssessment: React.FC<SummaryOffenderAssessmentProps> =
   observer(function SummaryOffenderAssessment({ presenter }) {
-    const { activeFeatureVariants } = useStore();
     const sarData = presenter.SARData;
     const {
       domainsWithoutSubstanceUse,
@@ -52,9 +50,7 @@ export const SummaryOffenderAssessment: React.FC<SummaryOffenderAssessmentProps>
       offenderAssessmentDisplay,
     } = presenter.offenderAssessment;
     const showRiskProfileSummary =
-      presenter.offenderAssessment.shouldShowRiskProfileSummary(
-        activeFeatureVariants,
-      );
+      presenter.offenderAssessment.shouldShowRiskProfileSummary;
     if (presenter.defendantDeclinedToParticipate) {
       return (
         <Styled.SectionCard>
@@ -95,14 +91,13 @@ export const SummaryOffenderAssessment: React.FC<SummaryOffenderAssessmentProps>
           <Styled.SectionBody>{offenderAssessmentDisplay}</Styled.SectionBody>
         )}
 
-        {!sarData?.ORASDomainsAvailable &&
-          activeFeatureVariants["SARManualORAS"] && (
-            <Styled.DetailSubsection>
-              <Styled.SectionBody>
-                <SummaryOrMissing summary={sarData?.noORASDomainReason} />
-              </Styled.SectionBody>
-            </Styled.DetailSubsection>
-          )}
+        {!shouldShowOrasContent(sarData?.ORASDomainsAvailable) && (
+          <Styled.DetailSubsection>
+            <Styled.SectionBody>
+              <SummaryOrMissing summary={sarData?.noORASDomainReason} />
+            </Styled.SectionBody>
+          </Styled.DetailSubsection>
+        )}
 
         <Styled.DetailContainer>
           <Styled.DetailSubsection>
@@ -188,11 +183,7 @@ export const SummaryOffenderAssessment: React.FC<SummaryOffenderAssessmentProps>
             const summary =
               presenter.offenderAssessment.getDomainSummary(domain);
             const showSexualHistory =
-              domain.key === "responsivity" &&
-              shouldShowSexualHistoryContent(
-                sarData?.involvesSexCrime,
-                activeFeatureVariants,
-              );
+              domain.key === "responsivity" && sarData?.involvesSexCrime;
 
             // Content shown below this domain's own summary, if any. Whether
             // the summary itself gets a "Summary:" label is derived from
