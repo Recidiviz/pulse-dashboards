@@ -98,6 +98,11 @@ type TypesenseResult = {
     counts: Array<{ value: string; count: number }>;
   }>;
   error?: string;
+  /**
+   * Not a Typesense field. completeActedOnSetResults sets it to the hit count
+   * across every page before it drops repeated ids.
+   */
+  fetchedHits?: number;
 };
 
 const SYSTEMS: OpportunitySystem[] = ["SUPERVISION", "INCARCERATION"];
@@ -512,11 +517,16 @@ export class OpportunitySearchManager implements Hydratable {
     return results.map((result, index) => {
       const extra = extraHits.get(index);
       if (!extra) return result;
+      const fetched = [...(result.hits ?? []), ...extra];
       const byId = new Map<unknown, TypesenseHit>();
-      for (const hit of [...(result.hits ?? []), ...extra]) {
+      for (const hit of fetched) {
         byId.set(hit.document["id"], hit);
       }
-      return { ...result, hits: [...byId.values()] };
+      return {
+        ...result,
+        hits: [...byId.values()],
+        fetchedHits: fetched.length,
+      };
     });
   }
 
@@ -668,9 +678,14 @@ export class OpportunitySearchManager implements Hydratable {
     const hits = result.hits ?? [];
     // Checked HERE rather than after scoping: `found` counts the whole
     // acted-on set, and a missed record stays in the bucket it has left.
+    // The counts tell the two known causes apart. More fetched than unique
+    // means the pages overlapped, so the order changed between page requests.
+    // Fetched equal to unique means found counts more documents than the
+    // pages return.
     if ((result.found ?? 0) > hits.length) {
       throw new Error(
-        `The acted-on set needs pagination: ${result.found} found, ${ACTED_ON_PAGE_SIZE} per page.`,
+        `The acted-on set came back short: ${result.found} found, ` +
+          `${result.fetchedHits ?? hits.length} fetched, ${hits.length} unique.`,
       );
     }
 

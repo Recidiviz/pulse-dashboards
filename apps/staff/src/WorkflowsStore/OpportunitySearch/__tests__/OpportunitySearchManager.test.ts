@@ -388,9 +388,42 @@ describe("search", () => {
 
     await manager.search();
 
-    expect(manager.lastError).toMatch(/acted-on set needs pagination/);
+    expect(manager.lastError).toMatch(/acted-on set came back short/);
     expect(manager.countsByType).toEqual({});
     expect(errors).toHaveBeenCalled();
+  });
+
+  test("reports fetched and unique counts when pages overlap", async () => {
+    // Page 2 repeats a record from page 1, so 254 fetched hold only 253
+    // unique records. The error must show both counts.
+    const root = configuredRootStore();
+    const manager = new OpportunitySearchManager(censusStore(root));
+
+    const denied = (n: number) =>
+      goodTimeHit({
+        id: `us_ne_RES${String(n).padStart(3, "0")}_usNeGoodTimeRestoration`,
+        opportunityUpdates: { denial: { reasons: ["TEST"] } },
+      });
+    const firstPage = Array.from({ length: 250 }, (_, i) => denied(i));
+    const secondPage = [
+      denied(249),
+      ...Array.from({ length: 3 }, (_, i) => denied(250 + i)),
+    ];
+
+    multiSearch
+      .mockResolvedValueOnce({
+        results: [
+          { found: 0, hits: [] },
+          censusResult([{ document: goodTimeHit(), count: 300 }]),
+          actedOnResult(firstPage, 254),
+        ],
+      })
+      .mockResolvedValueOnce({ results: [actedOnResult(secondPage, 254)] });
+
+    await manager.search();
+
+    expect(manager.lastError).toMatch(/254 found, 254 fetched, 253 unique/);
+    expect(manager.countsByType).toEqual({});
   });
 
   test("clears the counts when a search is rejected", async () => {
