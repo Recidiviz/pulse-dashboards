@@ -723,7 +723,7 @@ const MaskPIIToggle = observer(function MaskPIIToggle() {
       preventCloseOnClickEvent
     >
       <MaskPIIToggleControl checked={toggleValue}>
-        {toggleValue ? "Masked PII" : "Unmasked PII"}
+        {"Pseudonymize PII"}
       </MaskPIIToggleControl>
     </MaskPIIMenuItem>
   );

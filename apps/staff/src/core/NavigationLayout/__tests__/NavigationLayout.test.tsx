@@ -132,17 +132,14 @@ describe("the mask PII toggle", () => {
     expect(screen.queryByRole("switch")).not.toBeInTheDocument();
   });
 
-  it.each([
-    { shouldMaskPII: true, label: "Masked PII" },
-    { shouldMaskPII: false, label: "Unmasked PII" },
-  ])(
-    "shows $label when shouldMaskPII is $shouldMaskPII",
-    async ({ shouldMaskPII, label }) => {
+  it.each([{ shouldMaskPII: true }, { shouldMaskPII: false }])(
+    "Checked state correct when shouldMaskPII is $shouldMaskPII",
+    async ({ shouldMaskPII }) => {
       mockShouldMaskPII(shouldMaskPII);
 
       await renderAndOpenProfileMenu();
 
-      const toggle = screen.getByRole("switch", { name: label });
+      const toggle = screen.getByRole("switch", { name: "Pseudonymize PII" });
       expect(toggle).toHaveProperty("checked", shouldMaskPII);
     },
   );
@@ -152,13 +149,12 @@ describe("the mask PII toggle", () => {
 
     await renderAndOpenProfileMenu();
     await userEvent.click(
-      screen.getByRole("menuitem", { name: "Unmasked PII" }),
+      screen.getByRole("menuitem", { name: "Pseudonymize PII" }),
     );
 
-    expect(screen.getByRole("switch", { name: "Masked PII" })).toHaveProperty(
-      "checked",
-      true,
-    );
+    expect(
+      screen.getByRole("switch", { name: "Pseudonymize PII" }),
+    ).toHaveProperty("checked", true);
     await vi.waitFor(() => expect(setShouldMaskPII).toHaveBeenCalledWith(true));
   });
 });
