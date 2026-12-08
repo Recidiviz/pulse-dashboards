@@ -27,7 +27,7 @@ import { FocusAreas } from "./UsNeFocusAreasSection";
 
 const GOAL_CARD_COLUMN_WIDTH = 42;
 
-const GoalCard = styled(Card)`
+export const GoalCard = styled(Card)`
   padding-left: 0;
   padding-right: 0;
 
@@ -44,7 +44,7 @@ const GoalExpander = styled.button`
   justify-self: left;
 `;
 
-const Goal = styled.div<{ $columns: boolean }>`
+export const Goal = styled.div<{ $columns: boolean }>`
   ${({ $columns }) =>
     $columns &&
     css`
@@ -63,7 +63,7 @@ const StepCheckbox = styled(Checkbox)`
   justify-self: left;
 `;
 
-export const Divider = styled.hr`
+export const GoalDivider = styled.hr`
   border: none;
   border-top: 1px solid ${palette.slate30Opaque};
 
@@ -97,11 +97,9 @@ type ActionStepProps = {
   isInteractive: boolean;
 };
 
-type GoalsProps = Pick<FocusAreas[number], "goal" | "actionSteps"> & {
-  isInteractive: boolean;
-};
+export type GoalsProps = Pick<FocusAreas[number], "goal" | "actionSteps">;
 
-const UsNeActionStep: FC<ActionStepProps> = ({
+export const UsNeActionStep: FC<ActionStepProps> = ({
   description,
   targetDate,
   t,
@@ -123,11 +121,10 @@ const UsNeActionStep: FC<ActionStepProps> = ({
   );
 };
 
-export const UsNeFocusAreaGoals: FC<GoalsProps> = ({
-  goal,
-  actionSteps,
-  isInteractive,
-}) => {
+/**
+ * Interactive display of a person's focus area "goals" section.
+ */
+export const UsNeFocusAreaGoals: FC<GoalsProps> = ({ goal, actionSteps }) => {
   const [showGoals, setShowGoals] = useState(true);
   const { t } = useUsNeTranslations();
 
@@ -154,29 +151,29 @@ export const UsNeFocusAreaGoals: FC<GoalsProps> = ({
 
   return (
     <GoalCard>
-      <Goal $columns={isInteractive}>
-        {isInteractive && (
-          <GoalExpander
-            onClick={() => {
-              setShowGoals(!showGoals);
-            }}
-            aria-label={showGoals ? hideLabel : showLabel}
-          >
-            <Icon
-              kind="ChevronDown"
-              size={24}
-              strokeWidth={2}
-              rotate={showGoals ? 0 : 180}
-            />
-          </GoalExpander>
-        )}
+      <Goal $columns={true}>
+        <GoalExpander
+          onClick={() => {
+            setShowGoals(!showGoals);
+          }}
+          aria-label={showGoals ? hideLabel : showLabel}
+        >
+          <Icon
+            kind="ChevronDown"
+            size={24}
+            strokeWidth={2}
+            rotate={showGoals ? 0 : 180}
+          />
+        </GoalExpander>
+
         <Sans18>{goal}</Sans18>
-        {isInteractive && <Chip color={"gray"}>{stepCount}</Chip>}
+
+        <Chip color={"gray"}>{stepCount}</Chip>
       </Goal>
 
       {showGoals && (
         <>
-          <Divider />
+          <GoalDivider />
 
           {actionSteps.map(({ description, targetDate }) => {
             // The description should not be null in practice; this is for type safety
@@ -188,7 +185,7 @@ export const UsNeFocusAreaGoals: FC<GoalsProps> = ({
                 description={description}
                 targetDate={targetDate}
                 t={t}
-                isInteractive={isInteractive}
+                isInteractive={true}
               />
             );
           })}

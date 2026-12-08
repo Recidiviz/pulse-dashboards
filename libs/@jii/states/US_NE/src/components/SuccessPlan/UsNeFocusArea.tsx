@@ -26,6 +26,7 @@ import { useUsNeTranslations } from "~@jii/translation";
 import { palette, Sans14, Sans24, spacing } from "~design-system";
 
 import { UsNeFocusAreaGoals } from "./UsNeFocusAreaGoals";
+import { UsNeFocusAreaGoalsDisplay } from "./UsNeFocusAreaGoalsDisplay";
 import { FocusAreas } from "./UsNeFocusAreasSection";
 
 type FocusAreaProps = {
@@ -90,13 +91,20 @@ export const UsNeFocusArea: FC<FocusAreaProps> = ({
         <FreeTextCopy>{area.benefit}</FreeTextCopy>
       </Callout>
 
-      <h3>{isInteractive ? goalsLabel : exampleGoalsLabel}</h3>
-
-      <UsNeFocusAreaGoals
-        goal={area.goal}
-        actionSteps={area.actionSteps}
-        isInteractive={isInteractive}
-      />
+      {isInteractive ? (
+        <>
+          <h3>{goalsLabel}</h3>
+          <UsNeFocusAreaGoals goal={area.goal} actionSteps={area.actionSteps} />
+        </>
+      ) : (
+        <>
+          <h3>{exampleGoalsLabel}</h3>
+          <UsNeFocusAreaGoalsDisplay
+            goal={area.goal}
+            actionSteps={area.actionSteps}
+          />
+        </>
+      )}
     </Card>
   );
 };
