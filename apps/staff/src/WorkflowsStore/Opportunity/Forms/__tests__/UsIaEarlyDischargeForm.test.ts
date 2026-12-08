@@ -556,6 +556,28 @@ describe("selected charges", () => {
       expect(form.jurisdictionsMissingNarrative).toEqual([]);
     });
   });
+
+  describe("jurisdictionsInReviewMissingNarrative", () => {
+    test("lists only jurisdictions in supervisor review with no narrative", () => {
+      withStatuses({ "CHARGE-001": "SUPERVISOR_REVIEW" });
+      expect(form.jurisdictionsInReviewMissingNarrative).toEqual(["POLK"]);
+    });
+
+    test("leaves out a jurisdiction in review whose narrative is written", () => {
+      withStatuses({
+        "CHARGE-001": "SUPERVISOR_REVIEW",
+        "CHARGE-003": "SUPERVISOR_REVIEW",
+      });
+      setDraft({ "narrative-POLK": "Paid restitution in full." });
+      expect(form.jurisdictionsInReviewMissingNarrative).toEqual(["LINN"]);
+    });
+
+    test("counts a narrative of only spaces and line breaks as missing", () => {
+      withStatuses({ "CHARGE-001": "SUPERVISOR_REVIEW" });
+      setDraft({ "narrative-POLK": "  \n " });
+      expect(form.jurisdictionsInReviewMissingNarrative).toEqual(["POLK"]);
+    });
+  });
 });
 
 describe("sentSubmission", () => {

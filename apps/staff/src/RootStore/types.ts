@@ -104,6 +104,7 @@ export type FeatureVariant =
   | "usCaEnableSMS"
 
   //// Iowa
+  | "usIaEarlyDischargeApproval"
   | "usIaEarlyDischargeCustomizations"
   | "usIaEarlyDischargeForms"
   | "usIaEarlyDischargeV2"
@@ -281,6 +282,7 @@ export const allFeatureVariants: FeatureVariantMapping = {
   usTnTomisWritebackPaused: {},
   reportIncorrectRosters: {},
   snoozeCompanions: {},
+  usIaEarlyDischargeApproval: {},
   usIaEarlyDischargeCustomizations: {},
   usIaEarlyDischargeForms: {},
   usIaEarlyDischargeV2: {},

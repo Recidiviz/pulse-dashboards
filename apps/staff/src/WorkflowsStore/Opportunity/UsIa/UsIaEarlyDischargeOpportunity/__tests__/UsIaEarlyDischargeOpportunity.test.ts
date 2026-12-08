@@ -17,14 +17,17 @@
 
 /* eslint-disable @typescript-eslint/no-non-null-assertion */
 
-import { captureMessage } from "@sentry/react";
+import { captureException, captureMessage } from "@sentry/react";
+import { AxiosError, AxiosResponse } from "axios";
 import { Timestamp } from "firebase/firestore";
 import { configure, getObserverTree } from "mobx";
 import timekeeper from "timekeeper";
+import { Mock } from "vitest";
 
 import { RootStore } from "../../../../../RootStore";
 import UserStore from "../../../../../RootStore/UserStore";
 import { Client } from "../../../../Client";
+import { narrativeKey } from "../../../Forms/UsIaEarlyDischargeForm";
 import { UsIaSupervisionLevelDowngradeOpportunity } from "../../UsIaSupervisionLevelDowngradeOpportunity";
 import {
   usIaEarlyDischargeRecordFixture,
@@ -1007,6 +1010,432 @@ describe("charge statuses", () => {
       ["SENT_BACK", "NEW"],
       {},
     );
+  });
+
+  describe("supervisor review", () => {
+    const IN_REVIEW = {
+      iconSubmissionStatus: "SUPERVISOR_REVIEW",
+    } as const;
+
+    function withRecordCharges(
+      charges: NonNullable<UsIaEarlyDischargeOpportunityUpdate["charges"]>,
+      recordCharges: Array<[string, string]>,
+    ) {
+      withCharges(charges);
+      const baseCharge =
+        usIaEarlyDischargeRecordFixture.formInformation.charges![0];
+      opportunity.record = {
+        ...usIaEarlyDischargeRecordFixture,
+        formInformation: {
+          ...usIaEarlyDischargeRecordFixture.formInformation,
+          charges: recordCharges.map(([chargeExternalId, jurisdiction]) => ({
+            ...baseCharge,
+            chargeExternalId,
+            jurisdiction,
+          })),
+        },
+      } as UsIaEarlyDischargeOpportunity["record"];
+    }
+
+    function asUser({
+      canApprove = true,
+      externalId = "SUPERVISOR1",
+      isImpersonating = false,
+    }: {
+      canApprove?: boolean;
+      externalId?: string;
+      isImpersonating?: boolean;
+    } = {}) {
+      opportunity.rootStore = {
+        isImpersonating,
+        userStore: {
+          externalId,
+          activeFeatureVariants: canApprove
+            ? { usIaEarlyDischargeApproval: {} }
+            : {},
+        },
+        apiStore: { postExternalRequest: vi.fn() },
+      } as unknown as RootStore;
+    }
+
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    describe("chargesInReviewByJurisdiction", () => {
+      it("groups the record's charges in review by jurisdiction", () => {
+        withRecordCharges(
+          {
+            C1: IN_REVIEW,
+            C2: IN_REVIEW,
+            C3: { iconSubmissionStatus: "SUCCESS" },
+          },
+          [
+            ["C1", "POLK"],
+            ["C2", "MONROE"],
+            ["C3", "POLK"],
+            ["C4", "POLK"],
+          ],
+        );
+
+        const inReview = opportunity.chargesInReviewByJurisdiction;
+        expect(
+          [...inReview].map(([jurisdiction, charges]) => [
+            jurisdiction,
+            charges.map((c) => c.chargeExternalId),
+          ]),
+        ).toEqual([
+          ["POLK", ["C1"]],
+          ["MONROE", ["C2"]],
+        ]);
+      });
+    });
+
+    describe("canApproveReport", () => {
+      it("is true for an approver while record charges are in review", () => {
+        withRecordCharges({ C1: IN_REVIEW }, [["C1", "POLK"]]);
+        asUser();
+
+        expect(opportunity.canApproveReport).toBe(true);
+      });
+
+      it("is false without the approver permission", () => {
+        withRecordCharges({ C1: IN_REVIEW }, [["C1", "POLK"]]);
+        asUser({ canApprove: false });
+
+        expect(opportunity.canApproveReport).toBe(false);
+      });
+
+      it("is false when only a charge missing from the record is in review", () => {
+        withRecordCharges({ GONE: IN_REVIEW }, [["C1", "POLK"]]);
+        asUser();
+
+        expect(opportunity.canApproveReport).toBe(false);
+      });
+    });
+
+    describe("userCanApprove", () => {
+      it("is true for a user with the approver permission", () => {
+        asUser();
+
+        expect(opportunity.userCanApprove).toBe(true);
+      });
+
+      it("is false without the approver permission", () => {
+        asUser({ canApprove: false });
+
+        expect(opportunity.userCanApprove).toBe(false);
+      });
+
+      it("is false for a Recidiviz user", () => {
+        asUser({ externalId: "RECIDIVIZ" });
+
+        expect(opportunity.userCanApprove).toBe(false);
+      });
+
+      it("is false when impersonating in production", () => {
+        vi.stubEnv("VITE_DEPLOY_ENV", "production");
+        asUser({ isImpersonating: true });
+
+        expect(opportunity.userCanApprove).toBe(false);
+      });
+
+      it("is true when impersonating outside production", () => {
+        vi.stubEnv("VITE_DEPLOY_ENV", "staging");
+        asUser({ isImpersonating: true });
+
+        expect(opportunity.userCanApprove).toBe(true);
+      });
+
+      it("is false without a supervisor ID", () => {
+        asUser({ externalId: "" });
+
+        expect(opportunity.userCanApprove).toBe(false);
+      });
+    });
+
+    describe("approveAndSubmitToIcon", () => {
+      const PERSON_ID = "P1";
+      const OFFICER_ID = "OFFICER1";
+      const POLK_NARRATIVE = "POLK narrative";
+      const MONROE_NARRATIVE = "MONROE narrative";
+      function withForm(
+        formData: Record<string, string>,
+        officerExternalId?: string,
+      ) {
+        Object.defineProperty(opportunity, "form", {
+          value: {
+            formData,
+            sentSubmission: () => ({
+              officerDetails: { externalId: officerExternalId },
+            }),
+          },
+        });
+      }
+      function withPerson() {
+        Object.defineProperty(opportunity, "person", {
+          value: { externalId: PERSON_ID, stateCode: "US_IA" },
+        });
+      }
+
+      function requestBodyFor(chargeIds: string[], narrative: string) {
+        return {
+          personExternalId: PERSON_ID,
+          officerExternalId: OFFICER_ID,
+          supervisorExternalId: "SUPERVISOR1",
+          chargeIds,
+          narrative,
+        };
+      }
+
+      it("sends one request per jurisdiction in review", async () => {
+        withRecordCharges(
+          {
+            C1: IN_REVIEW,
+            C2: IN_REVIEW,
+            C3: { iconSubmissionStatus: "SUCCESS" },
+          },
+          [
+            ["C1", "POLK"],
+            ["C2", "MONROE"],
+            ["C3", "POLK"],
+            ["C4", "POLK"],
+          ],
+        );
+        asUser();
+        withForm(
+          {
+            [narrativeKey("POLK")]: POLK_NARRATIVE,
+            [narrativeKey("MONROE")]: MONROE_NARRATIVE,
+          },
+          OFFICER_ID,
+        );
+        withPerson();
+
+        const failedJurisdictions: string[] =
+          await opportunity.approveAndSubmitToIcon();
+
+        expect(failedJurisdictions).toBeEmpty();
+
+        const postExternalRequest =
+          opportunity.rootStore.apiStore.postExternalRequest;
+        expect(postExternalRequest).toHaveBeenCalledTimes(2);
+        expect(postExternalRequest).toHaveBeenCalledWith(
+          "US_IA",
+          "submit_early_discharge_form",
+          requestBodyFor(["C1"], POLK_NARRATIVE),
+        );
+        expect(postExternalRequest).toHaveBeenCalledWith(
+          "US_IA",
+          "submit_early_discharge_form",
+          requestBodyFor(["C2"], MONROE_NARRATIVE),
+        );
+      });
+      it("leaves out jurisdictions with no charges in review", async () => {
+        withRecordCharges(
+          {
+            C1: IN_REVIEW,
+            C2: { iconSubmissionStatus: "SUCCESS" },
+          },
+          [
+            ["C1", "POLK"],
+            ["C2", "MONROE"],
+          ],
+        );
+        asUser();
+        withForm(
+          {
+            [narrativeKey("POLK")]: POLK_NARRATIVE,
+            [narrativeKey("MONROE")]: MONROE_NARRATIVE,
+          },
+          OFFICER_ID,
+        );
+        withPerson();
+
+        const failedJurisdictions: string[] =
+          await opportunity.approveAndSubmitToIcon();
+
+        expect(failedJurisdictions).toBeEmpty();
+
+        const postExternalRequest =
+          opportunity.rootStore.apiStore.postExternalRequest;
+        expect(postExternalRequest).toHaveBeenCalledTimes(1);
+        expect(postExternalRequest).toHaveBeenCalledWith(
+          "US_IA",
+          "submit_early_discharge_form",
+          requestBodyFor(["C1"], POLK_NARRATIVE),
+        );
+      });
+      it("continues submitting remaining jurisdictions after a failure", async () => {
+        withRecordCharges(
+          {
+            C1: IN_REVIEW,
+            C2: IN_REVIEW,
+          },
+          [
+            ["C1", "POLK"],
+            ["C2", "MONROE"],
+          ],
+        );
+        asUser();
+        withForm(
+          {
+            [narrativeKey("POLK")]: POLK_NARRATIVE,
+            [narrativeKey("MONROE")]: MONROE_NARRATIVE,
+          },
+          OFFICER_ID,
+        );
+        withPerson();
+
+        const postExternalRequest: Mock = opportunity.rootStore.apiStore
+          .postExternalRequest as Mock;
+        postExternalRequest.mockImplementation(
+          async (
+            _stateCode: string,
+            _methodName: string,
+            requestBody: Record<string, string>,
+          ) => {
+            if (requestBody["narrative"] === POLK_NARRATIVE) throw new Error();
+          },
+        );
+
+        const failedJurisdictions: string[] =
+          await opportunity.approveAndSubmitToIcon();
+
+        expect(failedJurisdictions).toEqual(["POLK"]);
+
+        expect(postExternalRequest).toHaveBeenCalledTimes(2);
+        expect(postExternalRequest).toHaveBeenCalledWith(
+          "US_IA",
+          "submit_early_discharge_form",
+          requestBodyFor(["C1"], POLK_NARRATIVE),
+        );
+        expect(postExternalRequest).toHaveBeenCalledWith(
+          "US_IA",
+          "submit_early_discharge_form",
+          requestBodyFor(["C2"], MONROE_NARRATIVE),
+        );
+      });
+      it("doesn't send a jurisdiction with an empty narrative, and reports it as failed", async () => {
+        withRecordCharges({ C1: IN_REVIEW, C2: IN_REVIEW }, [
+          ["C1", "POLK"],
+          ["C2", "MONROE"],
+        ]);
+        asUser();
+        withForm(
+          {
+            [narrativeKey("POLK")]: "",
+            [narrativeKey("MONROE")]: MONROE_NARRATIVE,
+          },
+          OFFICER_ID,
+        );
+        withPerson();
+
+        const failedJurisdictions = await opportunity.approveAndSubmitToIcon();
+
+        expect(failedJurisdictions).toEqual(["POLK"]);
+        const { postExternalRequest } = opportunity.rootStore.apiStore;
+        expect(postExternalRequest).toHaveBeenCalledTimes(1);
+        expect(postExternalRequest).toHaveBeenCalledWith(
+          "US_IA",
+          "submit_early_discharge_form",
+          requestBodyFor(["C2"], MONROE_NARRATIVE),
+        );
+      });
+
+      it("doesn't send a jurisdiction with no officer ID, and reports it as failed", async () => {
+        withRecordCharges({ C1: IN_REVIEW }, [["C1", "POLK"]]);
+        asUser();
+        withForm({ [narrativeKey("POLK")]: POLK_NARRATIVE });
+        withPerson();
+
+        const failedJurisdictions = await opportunity.approveAndSubmitToIcon();
+
+        expect(failedJurisdictions).toEqual(["POLK"]);
+        expect(
+          opportunity.rootStore.apiStore.postExternalRequest,
+        ).not.toHaveBeenCalled();
+      });
+
+      it("throws without sending when impersonating in production", async () => {
+        vi.stubEnv("VITE_DEPLOY_ENV", "production");
+        withRecordCharges({ C1: IN_REVIEW }, [["C1", "POLK"]]);
+        asUser({ isImpersonating: true });
+        withForm({ [narrativeKey("POLK")]: POLK_NARRATIVE }, OFFICER_ID);
+        withPerson();
+
+        await expect(opportunity.approveAndSubmitToIcon()).rejects.toThrow();
+        expect(
+          opportunity.rootStore.apiStore.postExternalRequest,
+        ).not.toHaveBeenCalled();
+      });
+
+      it("returns no failures when nothing is left in review", async () => {
+        withRecordCharges({ C1: { iconSubmissionStatus: "IN_PROGRESS" } }, [
+          ["C1", "POLK"],
+        ]);
+        asUser();
+        withForm({ [narrativeKey("POLK")]: POLK_NARRATIVE }, OFFICER_ID);
+        withPerson();
+
+        const failedJurisdictions = await opportunity.approveAndSubmitToIcon();
+
+        expect(failedJurisdictions).toBeEmpty();
+        expect(
+          opportunity.rootStore.apiStore.postExternalRequest,
+        ).not.toHaveBeenCalled();
+      });
+
+      it("treats a whitespace-only narrative as empty", async () => {
+        withRecordCharges({ C1: IN_REVIEW }, [["C1", "POLK"]]);
+        asUser();
+        withForm({ [narrativeKey("POLK")]: "   " }, OFFICER_ID);
+        withPerson();
+
+        const failedJurisdictions = await opportunity.approveAndSubmitToIcon();
+
+        expect(failedJurisdictions).toEqual(["POLK"]);
+        expect(
+          opportunity.rootStore.apiStore.postExternalRequest,
+        ).not.toHaveBeenCalled();
+      });
+
+      it("reports each failed jurisdiction to Sentry", async () => {
+        withRecordCharges({ C1: IN_REVIEW }, [["C1", "POLK"]]);
+        asUser();
+        withForm({ [narrativeKey("POLK")]: POLK_NARRATIVE }, OFFICER_ID);
+        withPerson();
+        const error = new Error("offline");
+        vi.mocked(
+          opportunity.rootStore.apiStore.postExternalRequest,
+        ).mockRejectedValue(error);
+
+        await opportunity.approveAndSubmitToIcon();
+
+        expect(captureException).toHaveBeenCalledWith(error, {
+          extra: expect.objectContaining({ jurisdiction: "POLK" }),
+        });
+      });
+
+      it("treats a jurisdiction the backend says was already sent as sent", async () => {
+        withRecordCharges({ C1: IN_REVIEW }, [["C1", "POLK"]]);
+        asUser();
+        withForm({ [narrativeKey("POLK")]: POLK_NARRATIVE }, OFFICER_ID);
+        withPerson();
+        vi.mocked(
+          opportunity.rootStore.apiStore.postExternalRequest,
+        ).mockRejectedValue(
+          new AxiosError("Conflict", "ERR_BAD_REQUEST", undefined, undefined, {
+            status: 409,
+          } as AxiosResponse),
+        );
+
+        const failedJurisdictions = await opportunity.approveAndSubmitToIcon();
+
+        expect(failedJurisdictions).toBeEmpty();
+        expect(captureException).not.toHaveBeenCalled();
+      });
+    });
   });
 });
 

@@ -16,7 +16,8 @@
 // =============================================================================
 
 import { DocumentData } from "@google-cloud/firestore";
-import { captureMessage } from "@sentry/react";
+import { captureException, captureMessage } from "@sentry/react";
+import { isAxiosError } from "axios";
 import { Timestamp } from "firebase/firestore";
 
 import {
@@ -34,7 +35,10 @@ import {
 } from "../../../../FirestoreStore";
 import { UsIaEarlyDischargeActionsMetadata } from "../../../../RootStore/AnalyticsStore/AnalyticsStore";
 import { Client } from "../../../Client";
-import { UsIaEarlyDischargeForm } from "../../Forms/UsIaEarlyDischargeForm";
+import {
+  narrativeKey,
+  UsIaEarlyDischargeForm,
+} from "../../Forms/UsIaEarlyDischargeForm";
 import { OpportunityBase } from "../../OpportunityBase";
 import {
   ActedOnTextAddition,
@@ -718,6 +722,49 @@ export class UsIaEarlyDischargeOpportunity extends OpportunityBase<
     );
   }
 
+  /**
+   * Returns the record's charges that are with the supervisor, grouped by
+   * jurisdiction in record order. Jurisdictions with none in review are left
+   * out.
+   */
+  get chargesInReviewByJurisdiction(): Map<string, UsIaEarlyDischargeCharge[]> {
+    const inReview = new Map<string, UsIaEarlyDischargeCharge[]>();
+    this.chargesByJurisdiction.forEach((charges, jurisdiction) => {
+      const chargesInReview = charges.filter(
+        ({ chargeExternalId }) =>
+          this.chargeStatus(chargeExternalId) === "SUPERVISOR_REVIEW",
+      );
+      if (chargesInReview.length > 0) {
+        inReview.set(jurisdiction, chargesInReview);
+      }
+    });
+    return inReview;
+  }
+
+  /**
+   * Returns whether the current user can approve reports and send them to
+   * ICON. An impersonator in production can't, since the request would reach
+   * ICON under the impersonated supervisor's ID.
+   */
+  get userCanApprove(): boolean {
+    const { userStore, isImpersonating } = this.rootStore;
+    const { externalId } = userStore;
+    return (
+      !!userStore.activeFeatureVariants.usIaEarlyDischargeApproval &&
+      !!externalId &&
+      externalId !== "RECIDIVIZ" &&
+      !(isImpersonating && import.meta.env.VITE_DEPLOY_ENV === "production")
+    );
+  }
+
+  /**
+   * Returns whether the current user can approve and charges are waiting in
+   * review.
+   */
+  get canApproveReport(): boolean {
+    return this.userCanApprove && this.chargesInReviewByJurisdiction.size > 0;
+  }
+
   async submitForSupervisorReview(
     chargeExternalIds: string[],
     officerDetails: UsIaEarlyDischargeOfficerDetails,
@@ -730,6 +777,62 @@ export class UsIaEarlyDischargeOpportunity extends OpportunityBase<
       this,
       sendable,
       officerDetails,
+    );
+  }
+
+  /**
+   * Sends each jurisdiction in review to ICON as its own request and returns
+   * the jurisdictions that didn't send. One failure doesn't stop the rest.
+   */
+  async approveAndSubmitToIcon(): Promise<string[]> {
+    if (!this.userCanApprove) {
+      throw new Error("User can't approve reports.");
+    }
+    const jurisdictions = [...this.chargesInReviewByJurisdiction];
+    const results = await Promise.allSettled(
+      jurisdictions.map(([jurisdiction, charges]) =>
+        this.submitJurisdictionToIcon(jurisdiction, charges),
+      ),
+    );
+
+    const failedJurisdictions: string[] = [];
+    results.forEach((result, i) => {
+      if (result.status === "fulfilled") return;
+      // A 409 means the backend already sent these charges, from another tab
+      // or an earlier retry.
+      if (isAxiosError(result.reason) && result.reason.response?.status === 409)
+        return;
+      const [jurisdiction] = jurisdictions[i];
+      captureException(result.reason, {
+        extra: { jurisdiction, opportunityId: this.sentryTrackingId },
+      });
+      failedJurisdictions.push(jurisdiction);
+    });
+    return failedJurisdictions;
+  }
+
+  private async submitJurisdictionToIcon(
+    jurisdiction: string,
+    charges: UsIaEarlyDischargeCharge[],
+  ): Promise<void> {
+    const narrative = this.form?.formData[narrativeKey(jurisdiction)];
+    const officerExternalId =
+      this.form?.sentSubmission(charges)?.officerDetails.externalId;
+    const supervisorExternalId = this.rootStore.userStore.externalId;
+    if (!narrative?.trim() || !officerExternalId || !supervisorExternalId) {
+      throw new Error("Required fields missing from request.");
+    }
+
+    await this.rootStore.apiStore.postExternalRequest(
+      this.person.stateCode,
+      "submit_early_discharge_form",
+      {
+        personExternalId: this.person.externalId,
+        officerExternalId,
+        supervisorExternalId,
+        chargeIds: charges.map((charge) => charge.chargeExternalId),
+        narrative,
+      },
     );
   }
 

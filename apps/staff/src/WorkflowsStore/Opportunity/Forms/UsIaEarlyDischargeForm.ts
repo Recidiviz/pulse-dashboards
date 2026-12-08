@@ -441,6 +441,16 @@ export class UsIaEarlyDischargeForm extends FormBase<
     );
   }
 
+  /**
+   * Returns the jurisdictions in supervisor review whose narrative is empty
+   * after trimming, in the order the form shows them.
+   */
+  get jurisdictionsInReviewMissingNarrative(): string[] {
+    return [...this.opportunity.chargesInReviewByJurisdiction.keys()].filter(
+      (jurisdiction) => !this.formData[narrativeKey(jurisdiction)]?.trim(),
+    );
+  }
+
   get currentUserIsSupervisingOfficer(): boolean {
     // isDemoMode allows Recidiviz users to demo signature functionality
     return isDemoMode() || !!this.getCurrentUserFromFormRecord();
