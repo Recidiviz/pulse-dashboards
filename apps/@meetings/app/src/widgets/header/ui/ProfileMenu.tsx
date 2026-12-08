@@ -139,6 +139,13 @@ export const ProfileMenu = () => {
                 />
               )}
               <ProfileMenuItem
+                link={{
+                  screen: "MicrophoneTest",
+                  onPress: () => setProfileDropdownOpen(false),
+                }}
+                label="Microphone Test"
+              />
+              <ProfileMenuItem
                 pressable={{
                   onPress: () => navigation.navigate("Onboarding"),
                 }}

@@ -57,6 +57,12 @@ jest.mock("expo-audio", () => ({
   useAudioPlayer: () => ({ play: jest.fn() }),
 }));
 
+jest.mock("../live-transcription/useLiveTranscription", () => ({
+  useLiveTranscription: () => ({
+    transcript: { turns: [], status: "idle" },
+  }),
+}));
+
 jest.mock("@sentry/react-native", () => ({
   logger: {
     info: jest.fn(),

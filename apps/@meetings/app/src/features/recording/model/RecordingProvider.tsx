@@ -29,6 +29,8 @@ import {
   MicErrorType,
 } from "../lib/micError";
 import { useActiveMeetingStore } from "./activeMeetingStore";
+import { LiveTranscript } from "./live-transcription/types";
+import { useLiveTranscription } from "./live-transcription/useLiveTranscription";
 import { RecorderState } from "./recorderStates";
 import { StartRecordingOptions } from "./types";
 import { useLeavePageWarning } from "./useLeavePageWarning";
@@ -59,6 +61,7 @@ type RecordingContextValue = {
   discardRecording: () => Promise<void>;
   durationMs: number;
   durationReached: boolean;
+  transcript: LiveTranscript;
 };
 
 const RecordingContext = createContext<RecordingContextValue | null>(null);
@@ -89,6 +92,7 @@ export function RecordingProvider({ children }: { children: ReactNode }) {
   };
 
   const recorder = useRecorder({ config: { onDurationLimitReached } });
+  const { transcript } = useLiveTranscription(recorder.events);
 
   useLeavePageWarning(recorder.state !== "idle");
   useScreenWakeLock(recorder.state === "recording");
@@ -180,6 +184,7 @@ export function RecordingProvider({ children }: { children: ReactNode }) {
         finalizeRecording,
         discardRecording,
         resumeRecording,
+        transcript,
         durationMs: recorder.durationMs,
         durationReached,
       }}

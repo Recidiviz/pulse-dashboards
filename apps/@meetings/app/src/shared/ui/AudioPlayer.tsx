@@ -48,7 +48,7 @@ const PauseIcon = () => <PauseSvg className="size-4 fill-on-brand" />;
 
 type Props = {
   url: string;
-  onClose: () => void;
+  onClose?: () => void;
   onTrack?: (
     event: AnalyticsEventName,
     metadata?: Record<string, unknown>,
@@ -179,12 +179,14 @@ const AudioPlayer = ({ url, onClose, onTrack }: Props) => {
         <DashSvg className="scale-x-[1.333] self-center" />
       </TouchableOpacity>
 
-      <TouchableOpacity
-        onPress={onClose}
-        className="size-5 items-center justify-center"
-      >
-        <XIcon className="stroke-tertiary" />
-      </TouchableOpacity>
+      {onClose && (
+        <TouchableOpacity
+          onPress={onClose}
+          className="size-5 items-center justify-center"
+        >
+          <XIcon className="stroke-tertiary" />
+        </TouchableOpacity>
+      )}
     </View>
   );
 };

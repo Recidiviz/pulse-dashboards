@@ -149,6 +149,18 @@ describe("DrawerContent", () => {
     });
   });
 
+  it("opens Microphone Test for users who can't select a state", () => {
+    mockUseUserContext.mockReturnValue({
+      ...mockUseUserContext(),
+      isRecidivizUser: false,
+    });
+
+    render(<DrawerContent {...props} />);
+    fireEvent.press(screen.getByText("Microphone Test"));
+
+    expect(props.navigation.navigate).toHaveBeenCalledWith("MicrophoneTest");
+  });
+
   it("renders the log out entry on every platform", () => {
     render(<DrawerContent {...props} />);
 

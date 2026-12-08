@@ -53,6 +53,7 @@ export const linking: LinkingOptions<AppStackParamList> = {
             },
           },
           StateSelection: "settings",
+          MicrophoneTest: "microphone-test",
           AgencyConfig: "admin/agency-config",
           AdminFlaggedMeetings: "admin/flagged-meetings",
           AdminDemoMeetings: "admin/demo-meetings",

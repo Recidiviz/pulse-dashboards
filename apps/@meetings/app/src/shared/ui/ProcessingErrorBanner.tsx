@@ -15,10 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { View } from "react-native";
-import ExclamationCircleIcon from "react-native-heroicons/solid/ExclamationCircleIcon";
-
-import { Typography } from "./Typography";
+import { ErrorBanner } from "./ErrorBanner";
 
 type Props = {
   validationErrorType: string | null;
@@ -27,23 +24,15 @@ type Props = {
 
 const ProcessingErrorBanner = ({ validationErrorType, className }: Props) => {
   return (
-    <View
-      className={`flex-row items-center gap-3 rounded-xl bg-attention-light p-4 ${className ?? ""}`}
-    >
-      <View className="size-7 items-center justify-center rounded-full bg-attention-light-secondary">
-        <ExclamationCircleIcon className="size-5 fill-attention" />
-      </View>
-      <View className="flex-1">
-        <Typography variant="body-s-medium" className="!text-attention">
-          Processing Failed
-        </Typography>
-        <Typography variant="caption-s-regular">
-          {validationErrorType === "Length"
-            ? "Less than 50 words identified, too short to generate results"
-            : "Contact our support team for assistance"}
-        </Typography>
-      </View>
-    </View>
+    <ErrorBanner
+      title="Processing Failed"
+      message={
+        validationErrorType === "Length"
+          ? "Less than 50 words identified, too short to generate results"
+          : "Contact our support team for assistance"
+      }
+      className={className}
+    />
   );
 };
 

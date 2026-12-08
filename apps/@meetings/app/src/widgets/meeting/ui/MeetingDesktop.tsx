@@ -46,6 +46,7 @@ import {
   getInitials,
   humanReadableTitleCase,
 } from "~@meetings/app/shared/lib/format";
+import AudioPlayer from "~@meetings/app/shared/ui/AudioPlayer";
 import { BackLink } from "~@meetings/app/shared/ui/BackLink";
 import { Button } from "~@meetings/app/shared/ui/Button";
 import { FadeContainer } from "~@meetings/app/shared/ui/FadeContainer";
@@ -57,7 +58,6 @@ import { usePrintMeetingDetails } from "../lib/usePrintMeetingDetails";
 import { useScrollTip } from "../model/useScrollTip";
 import { ActionItemsTab } from "./ActionItemsTab";
 import { ApprovalFooter } from "./ApprovalFooter";
-import AudioPlayer from "./AudioPlayer";
 import DraftCaseNoteTab from "./DraftCaseNoteTab";
 import MeetingTabs, { Tab } from "./MeetingTabs";
 import MeetingTranscriptionTab from "./MeetingTranscriptionTab";

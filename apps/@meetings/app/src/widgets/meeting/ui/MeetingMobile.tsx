@@ -71,6 +71,7 @@ import {
   humanReadableTitleCase,
 } from "~@meetings/app/shared/lib/format";
 import { usePlatform } from "~@meetings/app/shared/lib/platform";
+import AudioPlayer from "~@meetings/app/shared/ui/AudioPlayer";
 import { BlockLink } from "~@meetings/app/shared/ui/BlockLink";
 import { Button } from "~@meetings/app/shared/ui/Button";
 import { Typography } from "~@meetings/app/shared/ui/Typography";
@@ -78,7 +79,6 @@ import { Typography } from "~@meetings/app/shared/ui/Typography";
 import { useApprovalFooter } from "../lib/useApprovalFooter";
 import { ActionItemsTab } from "./ActionItemsTab";
 import { ApprovalFooter } from "./ApprovalFooter";
-import AudioPlayer from "./AudioPlayer";
 import DraftCaseNoteTab from "./DraftCaseNoteTab";
 import MeetingTabs, { Tab } from "./MeetingTabs";
 import MeetingTranscriptionTab from "./MeetingTranscriptionTab";

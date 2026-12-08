@@ -66,6 +66,7 @@ export type RootStackParamList = {
   ClientsRoot: NavigatorScreenParams<ClientsStackParamList>;
   ResidentsRoot: NavigatorScreenParams<ResidentsStackParamList>;
   StateSelection: undefined;
+  MicrophoneTest: undefined;
   AgencyConfig: undefined;
   AdminFlaggedMeetings: undefined;
   AdminDemoMeetings: undefined;

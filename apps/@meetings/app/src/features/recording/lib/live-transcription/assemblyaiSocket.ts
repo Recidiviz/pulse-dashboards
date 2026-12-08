@@ -193,6 +193,9 @@ export function openAssemblyAiStream(
           options.onTurns(turns);
         })
         .with({ type: "Termination" }, () => onTerminated())
+        .with({ type: "SpeechStarted" }, () => {
+          // Transcripts arrive in Turn messages, so this event needs no handling.
+        })
         .exhaustive();
     };
 

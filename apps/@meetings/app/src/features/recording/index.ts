@@ -28,6 +28,7 @@ export {
   useAudioRecording,
 } from "./model";
 export * from "./model/types";
+export { TranscriptChat } from "./ui/live-transcription/TranscriptChat";
 export { MeetingControlsMobile } from "./ui/MeetingControlsMobile";
 export { MeetingModal } from "./ui/MeetingModal";
 export { MeetingModalLayout } from "./ui/MeetingModalLayout";

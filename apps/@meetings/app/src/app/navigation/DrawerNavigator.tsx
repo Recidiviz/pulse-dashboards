@@ -34,6 +34,7 @@ import { ClientNewMeetingScreen } from "~@meetings/app/pages/client-new-meeting"
 import { ClientProfileScreen } from "~@meetings/app/pages/client-profile";
 import { ClientsScreen } from "~@meetings/app/pages/clients";
 import { EditCaseNoteScreen } from "~@meetings/app/pages/meeting-case-note-edit";
+import { MicrophoneTestScreen } from "~@meetings/app/pages/microphone-test";
 import { NoAccessScreen } from "~@meetings/app/pages/no-access";
 import { OnboardingScreen } from "~@meetings/app/pages/onboarding";
 import { ResidentMeetingScreen } from "~@meetings/app/pages/resident-meeting";
@@ -132,6 +133,7 @@ export default function DrawerNavigator() {
         <Drawer.Screen name="ResidentsRoot" component={ResidentsStack} />
       )}
       <Drawer.Screen name="StateSelection" component={StateSelectionScreen} />
+      <Drawer.Screen name="MicrophoneTest" component={MicrophoneTestScreen} />
       {/* Web only: AgencyConfigScreen renders a Monaco editor, which is DOM-based
           and throws an Invariant Violation on native. */}
       {isRecidivizUser && isWeb && !isImpersonating && (

@@ -44,11 +44,18 @@ export const streamingTurnEventSchema = z.object({
   turn_is_formatted: z.boolean(),
 });
 
+const speechStartedSchema = z.object({
+  type: z.literal("SpeechStarted"),
+  timestamp: z.number(),
+  confidence: z.number(),
+});
+
 export type StreamingTurnEvent = z.infer<typeof streamingTurnEventSchema>;
 
 export const assemblyAiMessageSchema = z.union([
   z.object({ type: z.literal("Begin") }),
   z.object({ type: z.literal("Termination") }),
+  speechStartedSchema,
   streamingTurnEventSchema,
   z.object({ error: z.string() }),
 ]);

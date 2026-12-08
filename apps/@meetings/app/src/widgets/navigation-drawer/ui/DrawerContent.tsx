@@ -137,6 +137,10 @@ export const DrawerContent = (props: DrawerContentComponentProps) => {
             />
           </>
         )}
+        <MobileMenuTextItem
+          title="Microphone Test"
+          onPress={() => navigation.navigate("MicrophoneTest")}
+        />
         {/* Web only: the admin screens are not registered on native. They are
             also hidden while impersonating, since admin actions always run as
             the Recidiviz user. */}
