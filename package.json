@@ -468,7 +468,7 @@
     "tailwindcss-scoped-preflight": "^3.5.3",
     "testcontainers": "^11.6.0",
     "ts-jest": "^29.4.0",
-    "ts-node": "^10.9.1",
+    "ts-node": "^10.9.2",
     "tsconfig-paths-webpack-plugin": "^4.2.0",
     "tsx": "^4.22.4",
     "typescript": "npm:@typescript/typescript6@^6.0.0",
