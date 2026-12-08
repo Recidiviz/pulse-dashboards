@@ -26,7 +26,6 @@ node_modules/
 .pnp
 .pnp.js
 .config
-.yarn
 
 # Code coverage directory
 coverage/
@@ -117,7 +116,9 @@ out
 # Expo
 node_modules/
 .expo/
-.yarn/
+.yarn/*
+# Dependency patches made with yarn patch, which package.json points to.
+!.yarn/patches/
 dist/
 npm-debug.*
 *.jks

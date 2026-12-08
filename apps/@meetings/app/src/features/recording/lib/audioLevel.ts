@@ -15,8 +15,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-// Web measures loudness as linear RMS amplitude while native (expo-audio)
-// reports dBFS metering. To make both platforms emit the same 0–1 audio level
+// Web measures loudness as linear RMS amplitude while native (audio-studio)
+// reports dBFS. To make both platforms emit the same 0–1 audio level
 // for the same loudness, we convert everything to dBFS and normalize against a
 // shared range.
 

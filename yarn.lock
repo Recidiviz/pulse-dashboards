@@ -11317,7 +11317,7 @@ __metadata:
     "@sentry/browser": "npm:10.75.2"
     "@sentry/react-native": "npm:~8.28.0"
     "@shopify/flash-list": "npm:^2.3.1"
-    "@siteed/audio-studio": "npm:3.2.1"
+    "@siteed/audio-studio": "patch:@siteed/audio-studio@npm%3A3.2.1#~/.yarn/patches/@siteed-audio-studio-npm-3.2.1-f58450ee67.patch"
     babel-preset-expo: "npm:~58.0.0"
     clsx: "npm:^2.1.1"
     date-fns: "npm:^4.1.0"
@@ -20008,6 +20008,18 @@ __metadata:
     react: "*"
     react-native: "*"
   checksum: 10c0/623b6e5cded3c66239aa9c5d932e6de49dbe96bbf68244e061d97dac49ec8eab0cfcac164b4e9c61aed98e0efed86ce2c89183d21ce1ace8b5f9204c1e4d5be6
+  languageName: node
+  linkType: hard
+
+"@siteed/audio-studio@patch:@siteed/audio-studio@npm%3A3.2.1#~/.yarn/patches/@siteed-audio-studio-npm-3.2.1-f58450ee67.patch":
+  version: 3.2.1
+  resolution: "@siteed/audio-studio@patch:@siteed/audio-studio@npm%3A3.2.1#~/.yarn/patches/@siteed-audio-studio-npm-3.2.1-f58450ee67.patch::version=3.2.1&hash=3ce3f2"
+  peerDependencies:
+    "@expo/config-plugins": ">=7.0.0"
+    expo: ">=52.0.0"
+    react: "*"
+    react-native: "*"
+  checksum: 10c0/2eea53b3f30084497ca122268683eee8e8482dbbc05253e6a064ac314a9193b92fe64b8a0307c93e17c8924485e03afd4c2017ee0aeaed34a142e6bc634523c8
   languageName: node
   linkType: hard
 

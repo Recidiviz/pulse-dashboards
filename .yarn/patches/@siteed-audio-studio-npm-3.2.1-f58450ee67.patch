@@ -1,0 +1,37 @@
+diff --git a/ios/RecordingSettings.swift b/ios/RecordingSettings.swift
+index e4544b97839f1c9c08626759e2b3984fca3b0a24..9c466648d327b6aebd7c910189125f026c5ac295 100644
+--- a/ios/RecordingSettings.swift
++++ b/ios/RecordingSettings.swift
+@@ -148,7 +148,7 @@ struct RecordingSettings {
+                 outputSettings.compressed.enabled = compressedDict["enabled"] as? Bool ?? false
+                 let format = (compressedDict["format"] as? String)?.lowercased() ?? "aac"
+                 outputSettings.compressed.format = format
+-                outputSettings.compressed.bitrate = compressedDict["bitrate"] as? Int ?? 128000
++                outputSettings.compressed.bitrate = (compressedDict["bitrate"] as? NSNumber)?.intValue ?? 128000
+ 
+                 // Validate compression settings if enabled
+                 if outputSettings.compressed.enabled {
+@@ -176,10 +176,10 @@ struct RecordingSettings {
+         settings.output = outputSettings
+ 
+         // Parse core settings
+-        settings.numberOfChannels = dict["channels"] as? Int ?? 1
+-        settings.bitDepth = dict["bitDepth"] as? Int ?? 16
+-        settings.interval = dict["interval"] as? Int
+-        settings.intervalAnalysis = dict["intervalAnalysis"] as? Int
++        settings.numberOfChannels = (dict["channels"] as? NSNumber)?.intValue ?? 1
++        settings.bitDepth = (dict["bitDepth"] as? NSNumber)?.intValue ?? 16
++        settings.interval = (dict["interval"] as? NSNumber)?.intValue
++        settings.intervalAnalysis = (dict["intervalAnalysis"] as? NSNumber)?.intValue
+         if let maxDurationNumber = dict["maxDurationMs"] as? NSNumber {
+             settings.maxDurationMs = maxDurationNumber.int64Value
+         }
+@@ -192,7 +192,7 @@ struct RecordingSettings {
+         settings.featureOptions = dict["features"] as? [String: Bool]
+ 
+         // Update segmentDurationMs parsing
+-        settings.segmentDurationMs = dict["segmentDurationMs"] as? Int ?? 100
++        settings.segmentDurationMs = (dict["segmentDurationMs"] as? NSNumber)?.intValue ?? 100
+ 
+         // Parse iOS-specific config
+         if let iosDict = dict["ios"] as? [String: Any],

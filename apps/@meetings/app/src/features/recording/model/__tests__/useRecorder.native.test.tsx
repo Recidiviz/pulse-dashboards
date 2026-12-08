@@ -130,6 +130,33 @@ describe("useRecorder (native)", () => {
       });
     });
 
+    it("streams raw audio only for live-transcription recordings", async () => {
+      const { result } = renderHook(() => useRecorder());
+
+      await act(() => result.current.start());
+      expect(startConfig().onAudioStream).toBeUndefined();
+
+      mockRecorder.startRecording.mockClear();
+      await act(() => result.current.start({ liveTranscription: true }));
+      expect(startConfig().onAudioStream).toBeDefined();
+    });
+
+    it("hands listeners each streamed chunk as decoded PCM", async () => {
+      const { result } = renderHook(() => useRecorder());
+      const onPcmAudio = jest.fn();
+      result.current.events.subscribe({ onPcmAudio });
+      await act(() => result.current.start({ liveTranscription: true }));
+
+      await act(async () => {
+        await startConfig().onAudioStream?.({
+          data: "AAH/gA==",
+        } as Parameters<NonNullable<RecordingConfig["onAudioStream"]>>[0]);
+      });
+
+      const pcm: ArrayBuffer = onPcmAudio.mock.calls[0][0];
+      expect(Array.from(new Uint8Array(pcm))).toEqual([0x00, 0x01, 0xff, 0x80]);
+    });
+
     it("keeps recording in the background only when it's allowed", async () => {
       jest.replaceProperty(Platform, "OS", "android");
       jest.mocked(configureAudioMode).mockResolvedValue({

@@ -100,6 +100,17 @@ describe("createRecorderEvents", () => {
     expect(listener.onPause).toHaveBeenCalledTimes(1);
     expect(listener.onResume).toHaveBeenCalledTimes(1);
   });
+
+  it("calls onPcmAudio with each chunk of audio", () => {
+    const events = createRecorderEvents();
+    const onPcmAudio = jest.fn();
+    events.subscribe({ onPcmAudio });
+    const pcm = new ArrayBuffer(4);
+
+    events.emitPcmAudio(pcm);
+
+    expect(onPcmAudio).toHaveBeenCalledWith(pcm);
+  });
 });
 
 describe("useRecorderListener", () => {

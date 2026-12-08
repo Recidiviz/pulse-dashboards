@@ -45,7 +45,7 @@
     "@sentry/browser": "10.75.2",
     "@sentry/react-native": "~8.28.0",
     "@shopify/flash-list": "^2.3.1",
-    "@siteed/audio-studio": "3.2.1",
+    "@siteed/audio-studio": "patch:@siteed/audio-studio@npm%3A3.2.1#~/.yarn/patches/@siteed-audio-studio-npm-3.2.1-f58450ee67.patch",
     "babel-preset-expo": "~58.0.0",
     "clsx": "^2.1.1",
     "date-fns": "^4.1.0",

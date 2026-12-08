@@ -27,7 +27,12 @@ import { Alert, Linking, Platform } from "react-native";
 
 import { useSnackbar } from "~@meetings/app/shared/ui/Snackbar";
 
-import { AUDIO_LEVEL_INTERVAL_MS, MAX_RECORDING_MS } from "../config";
+import {
+  AUDIO_LEVEL_INTERVAL_MS,
+  MAX_RECORDING_MS,
+  PCM_STREAM_INTERVAL_MS,
+  RECORDING_SAMPLE_RATE,
+} from "../config";
 import { dbToAudioLevel } from "../lib/audioLevel";
 import { configureAudioMode } from "../lib/audioMode";
 import { RecorderState } from "./recorderStates";
@@ -40,7 +45,7 @@ import { createRecorderEvents } from "./useRecorderListener";
 
 // Reference: https://deeeed.github.io/audiolab/docs/api-reference/recording-config/
 const RECORDING_CONFIG: RecordingConfig = {
-  sampleRate: 44100,
+  sampleRate: RECORDING_SAMPLE_RATE,
   channels: 1,
   encoding: "pcm_16bit",
   // Disabling primary means we don't save the massive .wav file, only the
@@ -63,6 +68,24 @@ const RECORDING_CONFIG: RecordingConfig = {
   keepFullAnalysis: false,
   maxDurationMs: MAX_RECORDING_MS,
 };
+
+/**
+ * Turns a chunk of audio-studio's streamed audio back into raw PCM bytes.
+ *
+ * Audio-studio sends each chunk of recorded audio across as a base64
+ * string. Listeners such as live transcription need the bytes themselves,
+ * so this decodes the string back into them.
+ */
+function decodePcmChunk(base64: string): ArrayBuffer {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+
+  return bytes.buffer;
+}
 
 export function useRecorder({
   config,
@@ -131,6 +154,16 @@ export function useRecorder({
           pause();
           config?.onDurationLimitReached();
         },
+        ...(options.liveTranscription && {
+          interval: PCM_STREAM_INTERVAL_MS,
+          onAudioStream: async ({ data }) => {
+            // Always a base64 string on native. The type also allows the
+            // Float32Array audio-studio passes on web.
+            if (typeof data === "string") {
+              events.emitPcmAudio(decodePcmChunk(data));
+            }
+          },
+        }),
       });
     } catch (err) {
       await discard().catch((discardErr) => {

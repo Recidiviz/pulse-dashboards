@@ -10,12 +10,19 @@
 # .github/workflows/build.yml.
 set -euo pipefail
 
+# With no Yarn patches the glob expands to nothing, so the hash is the same as
+# before patches were included. The C locale keeps the glob's order, and so
+# the hash, the same on every machine.
+shopt -s nullglob
+export LC_ALL=C
+
 INPUTS=(
   .nvmrc
   package.json
   apps/@meetings/app/package.json
   yarn.lock
   .yarnrc.yml
+  .yarn/patches/*.patch
   .github/runner_images/node-deps/templates/node-deps.pkr.hcl
   .github/runner_images/node-deps/scripts/provision.sh
   .github/runner_images/node-deps/scripts/user_data.sh

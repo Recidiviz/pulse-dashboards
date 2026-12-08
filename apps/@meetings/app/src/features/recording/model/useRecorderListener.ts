@@ -33,6 +33,7 @@ export type RecorderListener = {
     packet: EncodedPacket,
     meta: EncodedAudioChunkMetadata | undefined,
   ) => void;
+  onPcmAudio?: (pcm: ArrayBuffer) => void;
   onPause?: () => void;
   onResume?: () => void;
   onFinalize?: () => void;
@@ -51,6 +52,7 @@ export type RecorderEventEmitter = RecorderEvents & {
     packet: EncodedPacket,
     meta: EncodedAudioChunkMetadata | undefined,
   ) => void;
+  emitPcmAudio: (pcm: ArrayBuffer) => void;
   emitPause: () => void;
   emitResume: () => void;
   emitFinalize: () => void;
@@ -108,6 +110,12 @@ export function createRecorderEvents(): RecorderEventEmitter {
     }
   }
 
+  function emitPcmAudio(pcm: ArrayBuffer) {
+    for (const listener of listeners) {
+      callListener("onPcmAudio", () => listener.onPcmAudio?.(pcm));
+    }
+  }
+
   function emitPause() {
     for (const listener of listeners) {
       callListener("onPause", () => listener.onPause?.());
@@ -136,6 +144,7 @@ export function createRecorderEvents(): RecorderEventEmitter {
     subscribe,
     emitStart,
     emitEncodedPacket,
+    emitPcmAudio,
     emitPause,
     emitResume,
     emitFinalize,
