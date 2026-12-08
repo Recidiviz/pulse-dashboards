@@ -23,12 +23,11 @@ import { IneligibleRecordsInOpportunityManager } from "../../../interfaces/Oppor
 import { ApiOpportunityConfiguration } from "../../ApiOpportunityConfigurationImpl";
 
 export class UsTxRemovalFromElectronicMonitoringConfiguration extends ApiOpportunityConfiguration {
-  // Recent Board decisions leave the officer nothing to do, so only the
-  // eligibility tabs count toward the caseload badge
+  // Only clients who are eligible now count toward the headline, so "N clients
+  // may be eligible" matches the Ready for Review tab. Almost Eligible clients
+  // and recent Board decisions still appear on their own tabs.
   countFromTabCounts = (counts: PartialRecord<OpportunityTab, number>) =>
-    (counts["Ready for Review"] ?? 0) +
-    (counts["Eligible Now"] ?? 0) +
-    (counts["Almost Eligible"] ?? 0);
+    (counts["Ready for Review"] ?? 0) + (counts["Eligible Now"] ?? 0);
 
   // Clients with a recent Board decision can have isEligible and
   // isAlmostEligible both false, including approved clients already off EM
