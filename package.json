@@ -498,7 +498,12 @@
     "moment": ">=2.31.0 <3.0.0",
     "dompurify@3.2.7": ">=3.4.16 <4.0.0",
     "mysql2@3.15.3": ">=3.23.1 <4.0.0",
-    "react-pdf/pdfjs-dist": "6.4.299"
+    "react-pdf/pdfjs-dist": "6.4.299",
+    "cross-spawn@^7.0.0": "7.1.0",
+    "cross-spawn@^7.0.3": "7.1.0",
+    "cross-spawn@^7.0.6": "7.1.0",
+    "cross-spawn@^6.0.0": "6.0.7",
+    "cross-spawn@^4.0.2": "6.0.7"
   },
   "scripts": {
     "postinstall": "husky",
