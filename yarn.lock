@@ -27037,12 +27037,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"assemblyai@npm:^4.35.0":
-  version: 4.35.0
-  resolution: "assemblyai@npm:4.35.0"
+"assemblyai@npm:4.41.5":
+  version: 4.41.5
+  resolution: "assemblyai@npm:4.41.5"
   dependencies:
     ws: "npm:^8.18.0"
-  checksum: 10c0/c44c9c0f99202f97c46824983e8f43cfe331a52b5e3d9d66172bb15c9464cee67e423acaac1229c01aca865862a161c2da22d6e4f6529d2163fbab3b3b0c8df5
+  checksum: 10c0/ff2fecd0b858e49d4e908e251debbf7f7973c39b83d36f38c94424533c62617055f72c65ece227717d18d18c7ef151f6a146cb72d9b439a36c8912c039040ec5
   languageName: node
   linkType: hard
 
@@ -54340,7 +54340,7 @@ __metadata:
     "@wdio/spec-reporter": "npm:^7.3.0"
     age-encryption: "npm:^0.3.0"
     argparse: "npm:^2.0.1"
-    assemblyai: "npm:^4.35.0"
+    assemblyai: "npm:4.41.5"
     assert-never: "npm:^1.2.1"
     auth0: "npm:^5.14.0"
     axios: "npm:^1.21.1"

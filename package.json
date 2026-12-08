@@ -99,7 +99,7 @@
     "@types/react-virtualized-auto-sizer": "^1.0.1",
     "@types/react-window": "^1.8.5",
     "@visx/text": "^3.3.0",
-    "assemblyai": "^4.35.0",
+    "assemblyai": "4.41.5",
     "assert-never": "^1.2.1",
     "axios": "^1.21.1",
     "axios-mock-adapter": "^2.1.0",

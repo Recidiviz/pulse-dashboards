@@ -118,6 +118,17 @@ vi.mock("firebase-admin", () => ({
   },
 }));
 
+// Used by ~@meetings/trpc/routes/mic-check for live transcription.
+export const mockCreateStreamingToken = vi
+  .fn()
+  .mockResolvedValue("fake-streaming-token");
+
+vi.mock("assemblyai", () => ({
+  AssemblyAI: vi.fn().mockImplementation(() => ({
+    streaming: { createTemporaryToken: mockCreateStreamingToken },
+  })),
+}));
+
 export async function initFastifyAndSetUser(
   user?: Auth0User,
   options?: {

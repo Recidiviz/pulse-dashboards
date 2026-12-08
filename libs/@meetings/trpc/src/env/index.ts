@@ -18,6 +18,7 @@
 import { z } from "zod";
 
 const envSchema = z.object({
+  ASSEMBLYAI_API_KEY: z.string().min(1, "ASSEMBLYAI_API_KEY is required"),
   AUDIO_RECORDINGS_BUCKET_NAME: z
     .string()
     .min(1, "AUDIO_RECORDINGS_BUCKET_NAME is required"),

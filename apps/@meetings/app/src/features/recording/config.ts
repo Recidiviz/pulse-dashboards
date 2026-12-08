@@ -20,3 +20,18 @@ export const MAX_RECORDING_SEC = MAX_RECORDING_MIN * 60;
 export const MAX_RECORDING_MS = MAX_RECORDING_SEC * 1000;
 export const AUDIO_LEVEL_INTERVAL_MS = 50;
 export const FINALIZE_TIMEOUT_MS = 30 * 1000;
+
+// Live transcription
+
+// AssemblyAI's AAC streaming example uses this model.
+export const STREAMING_SPEECH_MODEL = "universal-3-6-pro";
+// How long to wait for AssemblyAI to flush the last turn after we ask it to
+// end the session.
+export const STREAMING_TERMINATE_TIMEOUT_MS = 3000;
+// How long to wait for AssemblyAI to begin a session before showing live
+// transcription as unavailable.
+export const STREAMING_CONNECT_TIMEOUT_MS = 10_000;
+
+// Older turns scroll out of the chat window anyway, so there's no need to
+// keep an unbounded list.
+export const MAX_TURNS = 50;

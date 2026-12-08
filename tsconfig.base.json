@@ -226,7 +226,8 @@
       "~@idaho-th/trpc-types": ["./libs/@idaho-th/trpc-types/src/index.ts"],
       "~@idaho-th/trpc/*": ["./libs/@idaho-th/trpc/src/*"],
       "~observability": ["./libs/common/observability/src/index.ts"],
-      "~observability/*": ["./libs/common/observability/src/*"]
+      "~observability/*": ["./libs/common/observability/src/*"],
+      "~websocket-close-codes": ["./libs/websocket-close-codes/src/index.ts"]
     },
     "resolveJsonModule": true,
     "rootDir": ".",

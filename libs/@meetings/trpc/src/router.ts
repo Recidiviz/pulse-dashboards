@@ -24,6 +24,7 @@ import { firebaseAuthRouter } from "~@meetings/trpc/routes/firebaseAuth/firebase
 import { impersonationRouter } from "~@meetings/trpc/routes/impersonation/impersonation.router";
 import { meetingRouter } from "~@meetings/trpc/routes/meeting/meeting.router";
 import { metadataRouter } from "~@meetings/trpc/routes/metadata/metadata.router";
+import { micCheckRouter } from "~@meetings/trpc/routes/mic-check/mic-check.router";
 import { residentRouter } from "~@meetings/trpc/routes/resident/resident.router";
 import { userRouter } from "~@meetings/trpc/routes/user/user.router";
 
@@ -34,6 +35,7 @@ const v1Router = router({
   flaggedMeetings: flaggedMeetingsRouter,
   meeting: meetingRouter,
   metadata: metadataRouter,
+  micCheck: micCheckRouter,
   resident: residentRouter,
   impersonation: impersonationRouter,
   user: userRouter,
