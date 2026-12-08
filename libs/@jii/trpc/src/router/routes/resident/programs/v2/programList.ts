@@ -75,15 +75,22 @@ export const programList = firebaseAuthedResidentProcedure
             programsList,
             programTranslations,
             input.language,
-          ).map(({ translations, ...program }) => ({
-            ...program,
-            translations: {
-              ...translations,
-              eligibilityRequirements: splitEligibilityRequirements(
-                translations.eligibilityRequirements,
+          )
+            .map(({ translations, ...program }) => ({
+              ...program,
+              translations: {
+                ...translations,
+                eligibilityRequirements: splitEligibilityRequirements(
+                  translations.eligibilityRequirements,
+                ),
+              },
+            }))
+            .sort((a, b) =>
+              a.translations.title.localeCompare(
+                b.translations.title,
+                input.language,
               ),
-            },
-          })),
+            ),
         ),
       prisma.programCategory
         .findMany({
@@ -103,6 +110,11 @@ export const programList = firebaseAuthedResidentProcedure
             categoriesList,
             programCategoryTranslations,
             input.language,
+          ).sort((a, b) =>
+            a.translations.name.localeCompare(
+              b.translations.name,
+              input.language,
+            ),
           ),
         ),
       prisma.programFacility
@@ -123,6 +135,11 @@ export const programList = firebaseAuthedResidentProcedure
             facilitiesList,
             programFacilityTranslations,
             input.language,
+          ).sort((a, b) =>
+            a.translations.name.localeCompare(
+              b.translations.name,
+              input.language,
+            ),
           ),
         ),
     ]);

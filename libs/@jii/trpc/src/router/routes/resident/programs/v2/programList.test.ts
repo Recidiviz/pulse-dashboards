@@ -376,4 +376,193 @@ describe("programList", () => {
       southFacility.id,
     ]);
   });
+
+  describe("sorting", () => {
+    // names are chosen so that English and Spanish sort in different orders
+    async function seedSortableCatalog() {
+      await seedCatalog();
+      await testPrismaClient.programCategory.create({
+        data: {
+          id: "category-wellness",
+          translations: [
+            { lang: "en", name: "Wellness" },
+            { lang: "es", name: "Bienestar" },
+          ],
+        },
+      });
+      await testPrismaClient.programCategory.update({
+        where: { id: employmentCategory.id },
+        data: {
+          translations: [
+            ...employmentCategory.translations,
+            { lang: "es", name: "Empleo" },
+          ],
+        },
+      });
+      await testPrismaClient.programFacility.create({
+        data: {
+          id: "facility-east",
+          translations: [
+            { lang: "en", name: "East Unit" },
+            { lang: "es", name: "Unidad Este" },
+          ],
+        },
+      });
+      await testPrismaClient.program.createMany({
+        data: [
+          {
+            id: "program-woodworking",
+            categoryId: employmentCategory.id,
+            translations: [
+              {
+                lang: "en",
+                title: "Woodworking",
+                description: "Build things",
+              },
+              {
+                lang: "es",
+                title: "Carpintería",
+                description: "Construye cosas",
+              },
+            ],
+          },
+          {
+            id: "program-anger-management",
+            categoryId: "category-wellness",
+            translations: [
+              {
+                lang: "en",
+                title: "Anger management",
+                description: "Manage anger",
+              },
+              {
+                lang: "es",
+                title: "Manejo de la ira",
+                description: "Maneja la ira",
+              },
+            ],
+          },
+        ],
+      });
+    }
+
+    test.each([
+      [
+        "en",
+        ["program-anger-management", gedProgram.id, "program-woodworking"],
+      ],
+      [
+        "es",
+        ["program-woodworking", "program-anger-management", gedProgram.id],
+      ],
+    ] as const)(
+      "sorts programs by their title in %s",
+      async (language, expectedIds) => {
+        await seedSortableCatalog();
+
+        const result = await caller.programList({
+          pseudonymizedId: testPseudonymizedId,
+          language,
+        });
+
+        expect(result.programs.map((p) => p.id)).toEqual(expectedIds);
+      },
+    );
+
+    test.each([
+      [
+        "en",
+        [educationCategory.id, employmentCategory.id, "category-wellness"],
+      ],
+      [
+        "es",
+        ["category-wellness", educationCategory.id, employmentCategory.id],
+      ],
+    ] as const)(
+      "sorts categories by their name in %s",
+      async (language, expectedIds) => {
+        await seedSortableCatalog();
+
+        const result = await caller.programList({
+          pseudonymizedId: testPseudonymizedId,
+          language,
+        });
+
+        expect(result.categories.map((c) => c.id)).toEqual(expectedIds);
+      },
+    );
+
+    test.each([
+      ["en", ["facility-east", northFacility.id, southFacility.id]],
+      // southFacility has no Spanish name, so it sorts by its English fallback
+      ["es", [southFacility.id, "facility-east", northFacility.id]],
+    ] as const)(
+      "sorts facilities by their name in %s",
+      async (language, expectedIds) => {
+        await seedSortableCatalog();
+
+        const result = await caller.programList({
+          pseudonymizedId: testPseudonymizedId,
+          language,
+        });
+
+        expect(result.facilities.map((f) => f.id)).toEqual(expectedIds);
+      },
+    );
+
+    test.each([
+      // a plain code-unit comparison would put lowercase titles after
+      // uppercase ones, and accented capitals after every unaccented one
+      ["en", ["program-lowercase", "program-accented", gedProgram.id]],
+      ["es", ["program-lowercase", "program-accented", gedProgram.id]],
+    ] as const)(
+      "ignores case and accents when sorting in %s",
+      async (language, expectedIds) => {
+        await seedCatalog();
+        await testPrismaClient.program.createMany({
+          data: [
+            {
+              id: "program-lowercase",
+              categoryId: educationCategory.id,
+              translations: [
+                {
+                  lang: "en",
+                  title: "art class",
+                  description: "Make art",
+                },
+                {
+                  lang: "es",
+                  title: "clase de arte",
+                  description: "Haz arte",
+                },
+              ],
+            },
+            {
+              id: "program-accented",
+              categoryId: educationCategory.id,
+              translations: [
+                {
+                  lang: "en",
+                  title: "Ethics",
+                  description: "Study ethics",
+                },
+                {
+                  lang: "es",
+                  title: "Ética",
+                  description: "Estudia ética",
+                },
+              ],
+            },
+          ],
+        });
+
+        const result = await caller.programList({
+          pseudonymizedId: testPseudonymizedId,
+          language,
+        });
+
+        expect(result.programs.map((p) => p.id)).toEqual(expectedIds);
+      },
+    );
+  });
 });

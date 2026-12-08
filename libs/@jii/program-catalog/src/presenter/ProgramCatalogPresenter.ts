@@ -84,6 +84,7 @@ export class ProgramCatalogPresenter implements Hydratable {
       });
       const { programs, facilities } = programDataV2Adapter(catalog);
       runInAction(() => {
+        // we expect that the backend has sorted these both by name
         this.programs = programs;
         this.v2Facilities = facilities;
       });
@@ -131,12 +132,13 @@ export class ProgramCatalogPresenter implements Hydratable {
 
   get categories(): string[] {
     if (!this.programs) return [];
+    // TODO(JII2-187): backend returns sorted categories list
     return sortBy(uniq(this.programs.map((p) => p.category)));
   }
 
   get facilities(): string[] {
     if (this.config.v2Data) {
-      return sortBy(this.v2Facilities ?? []);
+      return this.v2Facilities ?? [];
     }
 
     if (!this.programs) return [];

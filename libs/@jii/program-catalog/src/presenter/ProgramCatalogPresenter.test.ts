@@ -215,15 +215,14 @@ describe("ProgramCatalogPresenter", () => {
       expect(presenter.facilities).toEqual(["North Unit", "South Unit"]);
     });
 
-    it("lists every facility from programList with v2Data, sorted, including ones no program links to", async () => {
+    it("lists every facility from programList with v2Data, including ones no program links to", async () => {
       mockProgramListQuery.mockResolvedValue({
         categories: [
           { id: "category-education", translations: { name: "Education" } },
         ],
-        // deliberately out of order
         facilities: [
-          { id: "facility-south", translations: { name: "South Unit" } },
           { id: "facility-north", translations: { name: "North Unit" } },
+          { id: "facility-south", translations: { name: "South Unit" } },
         ],
         programs: [
           {
@@ -393,6 +392,168 @@ describe("ProgramCatalogPresenter", () => {
 
       expect(presenter.hasActiveFilters).toBe(false);
       expect(presenter.filteredProgramCount).toBe(3);
+    });
+
+    describe("sort order", () => {
+      // programs arrive sorted by title; their categories, facilities, stars
+      // and credits are interleaved so filtering can't preserve order by accident
+      const sortedPrograms = [
+        mockProgram({
+          programId: "anger-management",
+          title: "Anger management",
+          category: "Wellness",
+          facilitiesOffered: ["North Unit"],
+          isStarred: true,
+        }),
+        mockProgram({
+          programId: "barbering",
+          title: "Barbering",
+          category: "Vocational",
+          facilitiesOffered: ["South Unit"],
+          numberOfDaysThatCanBeEarned: 30,
+        }),
+        mockProgram({
+          programId: "cooking",
+          title: "Cooking",
+          category: "Vocational",
+          facilitiesOffered: [],
+          availableAtAllFacilities: true,
+          isStarred: true,
+        }),
+        mockProgram({
+          programId: "drafting",
+          title: "Drafting",
+          category: "Vocational",
+          facilitiesOffered: ["North Unit"],
+          numberOfDaysThatCanBeEarned: 30,
+        }),
+        mockProgram({
+          programId: "ethics",
+          title: "Ethics",
+          category: "Education",
+          facilitiesOffered: ["South Unit"],
+          isStarred: true,
+          numberOfDaysThatCanBeEarned: 30,
+        }),
+        mockProgram({
+          programId: "ged-prep",
+          title: "GED prep",
+          category: "Education",
+          facilitiesOffered: ["North Unit"],
+        }),
+      ];
+      const allTitles = sortedPrograms.map((p) => p.title);
+
+      const titles = (programs: Program[]) => programs.map((p) => p.title);
+
+      // each step builds on the ones before it, so filters are added and
+      // removed in sequence
+      const filterSteps: Array<{
+        step: string;
+        apply: (presenter: ProgramCatalogPresenter) => void;
+        expected: string[];
+      }> = [
+        { step: "no filters", apply: () => undefined, expected: allTitles },
+        {
+          step: "add facility",
+          apply: (p) => p.setSelectedFacility("North Unit"),
+          expected: ["Anger management", "Cooking", "Drafting", "GED prep"],
+        },
+        {
+          step: "add starred",
+          apply: (p) => p.setShowOnlyStarred(true),
+          expected: ["Anger management", "Cooking"],
+        },
+        {
+          step: "remove facility",
+          apply: (p) => p.setSelectedFacility(undefined),
+          expected: ["Anger management", "Cooking", "Ethics"],
+        },
+        {
+          step: "remove starred",
+          apply: (p) => p.setShowOnlyStarred(false),
+          expected: allTitles,
+        },
+        {
+          step: "add category",
+          apply: (p) => p.setSelectedCategory("Vocational"),
+          expected: ["Barbering", "Cooking", "Drafting"],
+        },
+        {
+          step: "add earn credits",
+          apply: (p) => p.setShowOnlyEarnCredits(true),
+          expected: ["Barbering", "Drafting"],
+        },
+        {
+          step: "add another facility",
+          apply: (p) => p.setSelectedFacility("South Unit"),
+          expected: ["Barbering"],
+        },
+        {
+          step: "remove category",
+          apply: (p) => p.setSelectedCategory(undefined),
+          expected: ["Barbering", "Ethics"],
+        },
+        {
+          step: "remove earn credits",
+          apply: (p) => p.setShowOnlyEarnCredits(false),
+          expected: ["Barbering", "Cooking", "Ethics"],
+        },
+        {
+          step: "clear all filters",
+          apply: (p) => p.clearAllFilters(),
+          expected: allTitles,
+        },
+      ];
+
+      it.each(
+        filterSteps.map(({ step, expected }, index) => ({
+          step,
+          expected,
+          index,
+        })),
+      )(
+        "keeps programs sorted by title after step $index: $step",
+        async ({ expected, index }) => {
+          const presenter = await hydratedPresenter(sortedPrograms);
+
+          filterSteps
+            .slice(0, index + 1)
+            .forEach(({ apply }) => apply(presenter));
+
+          expect(titles(presenter.filteredPrograms)).toEqual(expected);
+        },
+      );
+
+      it("keeps programs sorted by title within each category group", async () => {
+        const presenter = await hydratedPresenter(sortedPrograms);
+        const grouped = () =>
+          presenter.filteredProgramsByCategory.map(({ category, programs }) => [
+            category,
+            titles(programs),
+          ]);
+
+        expect(grouped()).toEqual([
+          ["Education", ["Ethics", "GED prep"]],
+          ["Vocational", ["Barbering", "Cooking", "Drafting"]],
+          ["Wellness", ["Anger management"]],
+        ]);
+
+        presenter.setSelectedFacility("South Unit");
+
+        expect(grouped()).toEqual([
+          ["Education", ["Ethics"]],
+          ["Vocational", ["Barbering", "Cooking"]],
+        ]);
+
+        presenter.setSelectedFacility(undefined);
+
+        expect(grouped()).toEqual([
+          ["Education", ["Ethics", "GED prep"]],
+          ["Vocational", ["Barbering", "Cooking", "Drafting"]],
+          ["Wellness", ["Anger management"]],
+        ]);
+      });
     });
   });
 
