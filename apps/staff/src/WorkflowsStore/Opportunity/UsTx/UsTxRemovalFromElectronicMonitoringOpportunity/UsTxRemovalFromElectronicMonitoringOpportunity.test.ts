@@ -185,6 +185,16 @@ describe("recent Board decisions", () => {
     const { opp } = createTestUnit();
     expect(opp.latestTransitionDate).toBeUndefined();
   });
+
+  test.each(decisionCases)("%s locks status changes", (decision) => {
+    const { opp } = createDecisionUnit(decision);
+    expect(opp.statusChangesLocked).toBe(true);
+  });
+
+  test("status changes are unlocked without a decision", () => {
+    const { opp } = createTestUnit();
+    expect(opp.statusChangesLocked).toBe(false);
+  });
 });
 
 describe("caseNoteHeaders", () => {

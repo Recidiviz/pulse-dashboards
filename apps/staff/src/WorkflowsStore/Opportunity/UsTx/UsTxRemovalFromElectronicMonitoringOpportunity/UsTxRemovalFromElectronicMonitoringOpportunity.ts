@@ -73,6 +73,12 @@ export class UsTxRemovalFromElectronicMonitoringOpportunity extends OpportunityB
     return this.recentBoardDecisionDate;
   }
 
+  // Once the Board has decided, the officer has no status left to update, so
+  // clients in Recent Board Decisions get no status menu or Revert Changes link.
+  get statusChangesLocked(): boolean {
+    return !!this.recentBoardDecision;
+  }
+
   get customStatusPalette(): StatusPalette | undefined {
     if (!this.recentBoardDecision) return undefined;
     return BOARD_DECISION_STATUS_PALETTES[this.recentBoardDecision];
