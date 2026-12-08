@@ -16,6 +16,7 @@
 // =============================================================================
 
 import { RecorderState } from "./recorderStates";
+import type { RecorderEvents } from "./useRecorderListener";
 
 export type MicStatus = "speaking" | "silent" | "error";
 
@@ -26,7 +27,7 @@ export type AudioRecorderProps = {
 };
 
 export type AudioRecorder = {
-  start: () => Promise<void>;
+  start: (options?: StartRecordingOptions) => Promise<void>;
   stop: () => Promise<void>;
   getUrl: () => string | null;
   discard: () => Promise<void>;
@@ -35,4 +36,10 @@ export type AudioRecorder = {
   state: RecorderState;
   audioLevel: number;
   durationMs: number;
+  // The same object for the life of the recorder.
+  events: RecorderEvents;
+};
+
+export type StartRecordingOptions = {
+  liveTranscription?: boolean;
 };

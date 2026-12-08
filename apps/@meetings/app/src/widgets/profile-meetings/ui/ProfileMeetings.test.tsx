@@ -171,7 +171,7 @@ describe("ProfileMeetings", () => {
     jest.clearAllMocks();
     capturedOnSuccess = undefined;
     mockMeetingTypes = [];
-    mockTryStartRecording.mockResolvedValue(true);
+    mockTryStartRecording.mockResolvedValue(null);
     mockDiscardMeeting.mockResolvedValue(undefined);
   });
 
@@ -240,7 +240,7 @@ describe("ProfileMeetings", () => {
 
   describe("when the recording fails to start", () => {
     beforeEach(() => {
-      mockTryStartRecording.mockResolvedValue(false);
+      mockTryStartRecording.mockResolvedValue("permission-denied");
     });
 
     it("discards the meeting without opening it", async () => {

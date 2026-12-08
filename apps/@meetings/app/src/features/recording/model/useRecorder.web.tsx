@@ -34,7 +34,12 @@ import {
 } from "../config";
 import { rmsToAudioLevel } from "../lib/audioLevel";
 import { RecorderState } from "./recorderStates";
-import { AudioRecorder, AudioRecorderProps } from "./types";
+import {
+  AudioRecorder,
+  AudioRecorderProps,
+  StartRecordingOptions,
+} from "./types";
+import { createRecorderEvents } from "./useRecorderListener";
 
 // Reads internal mediabunny fields for diagnostics when the finalize step hangs.
 // TODO(MM-695): Remove once these logs identify the hanging step.
@@ -58,7 +63,9 @@ function finalizeDiagnostics(source: MediaStreamAudioTrackSource | null) {
   };
 }
 
-export function useRecorder(props: AudioRecorderProps = {}): AudioRecorder {
+export function useRecorder({
+  config,
+}: AudioRecorderProps = {}): AudioRecorder {
   const outputRef = useRef<Output<Mp4OutputFormat, BufferTarget> | null>(null);
   const targetRef = useRef<BufferTarget | null>(null);
   const micStreamRef = useRef<MediaStream | null>(null);
@@ -73,6 +80,7 @@ export function useRecorder(props: AudioRecorderProps = {}): AudioRecorder {
 
   const [recorderState, setRecorderState] = useState<RecorderState>("idle");
   const [audioLevel, setAudioLevel] = useState(0);
+  const [events] = useState(createRecorderEvents);
 
   const grabMic = (): Promise<MediaStream> => {
     return navigator.mediaDevices.getUserMedia({
@@ -125,7 +133,7 @@ export function useRecorder(props: AudioRecorderProps = {}): AudioRecorder {
 
       if (recordedSec >= MAX_RECORDING_SEC) {
         pause();
-        props.config?.onDurationLimitReached();
+        config?.onDurationLimitReached();
       }
     }, 500);
   };
@@ -149,7 +157,7 @@ export function useRecorder(props: AudioRecorderProps = {}): AudioRecorder {
     setAudioLevel(0);
   };
 
-  const _openMicAndStartOutput = async () => {
+  const _openMicAndStartOutput = async (options: StartRecordingOptions) => {
     const stream = await grabMic();
     micStreamRef.current = stream;
 
@@ -167,6 +175,8 @@ export function useRecorder(props: AudioRecorderProps = {}): AudioRecorder {
     });
     outputRef.current = output;
 
+    events.emitStart(options);
+
     // Here, we're doing some Mediabunny shenanigans to take our stream (the user's mic)
     // and create a Mediabunny AudioSource to use to write to that buffer. All the writing
     // happens in stop()
@@ -174,9 +184,10 @@ export function useRecorder(props: AudioRecorderProps = {}): AudioRecorder {
     const audioSource = new MediaStreamAudioTrackSource(audioTrack, {
       codec: "aac",
       quality: new Quality({ bitrate: 128_000 }),
-      // during packet encoding is our only hook into recording duration
-      onEncodedPacket: (packet) => {
+      onEncodedPacket: (packet, meta) => {
+        // during packet encoding is our only hook into recording duration
         recordedSecondsRef.current = packet.timestamp + packet.duration;
+        events.emitEncodedPacket(packet, meta);
       },
     });
     output.addAudioTrack(audioSource);
@@ -188,7 +199,7 @@ export function useRecorder(props: AudioRecorderProps = {}): AudioRecorder {
     await output.start();
   };
 
-  const start = async (): Promise<void> => {
+  const start = async (options: StartRecordingOptions = {}): Promise<void> => {
     // Some browsers (Firefox) can't encode AAC, so we can leverage
     // Mediabunny's own AAC encoder
     if (!(await canEncodeAudio("aac"))) {
@@ -199,7 +210,7 @@ export function useRecorder(props: AudioRecorderProps = {}): AudioRecorder {
     recordedSecondsRef.current = 0;
 
     try {
-      await _openMicAndStartOutput();
+      await _openMicAndStartOutput(options);
     } catch (err) {
       // Release the mic and level monitor if we failed partway through. Log but
       // swallow any discard error so the original start error still propagates.
@@ -218,11 +229,17 @@ export function useRecorder(props: AudioRecorderProps = {}): AudioRecorder {
     _cleanup();
     releaseMic();
     if (!output || output.state !== "started") {
+      events.emitFinalize();
       setRecorderState("idle");
       return;
     }
 
-    await finalizeWithDiagnostics(output);
+    try {
+      await finalizeWithDiagnostics(output);
+    } finally {
+      // After finalize, so listeners have seen every packet the encoder flushed.
+      events.emitFinalize();
+    }
 
     setRecorderState("idle");
   };
@@ -282,6 +299,7 @@ export function useRecorder(props: AudioRecorderProps = {}): AudioRecorder {
 
     setRecorderState("recording");
     audioSource.resume();
+    events.emitResume();
   };
 
   const pause = () => {
@@ -293,6 +311,7 @@ export function useRecorder(props: AudioRecorderProps = {}): AudioRecorder {
 
     setRecorderState("paused");
     audioSource.pause();
+    events.emitPause();
   };
 
   const discard = async () => {
@@ -300,6 +319,7 @@ export function useRecorder(props: AudioRecorderProps = {}): AudioRecorder {
     if (output && output.state === "started") {
       await output.cancel();
     }
+    events.emitDiscard();
     _cleanup();
     releaseMic();
     setRecorderState("idle");
@@ -316,6 +336,7 @@ export function useRecorder(props: AudioRecorderProps = {}): AudioRecorder {
     pause,
     state: recorderState,
     audioLevel,
+    events,
     durationMs: Math.ceil(durationSec * 1000),
   };
 }

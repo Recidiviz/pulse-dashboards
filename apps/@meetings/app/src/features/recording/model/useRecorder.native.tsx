@@ -31,7 +31,12 @@ import { AUDIO_LEVEL_INTERVAL_MS, MAX_RECORDING_MS } from "../config";
 import { dbToAudioLevel } from "../lib/audioLevel";
 import { configureAudioMode } from "../lib/audioMode";
 import { RecorderState } from "./recorderStates";
-import { AudioRecorder, AudioRecorderProps } from "./types";
+import {
+  AudioRecorder,
+  AudioRecorderProps,
+  StartRecordingOptions,
+} from "./types";
+import { createRecorderEvents } from "./useRecorderListener";
 
 // Reference: https://deeeed.github.io/audiolab/docs/api-reference/recording-config/
 const RECORDING_CONFIG: RecordingConfig = {
@@ -59,13 +64,16 @@ const RECORDING_CONFIG: RecordingConfig = {
   maxDurationMs: MAX_RECORDING_MS,
 };
 
-export function useRecorder(props: AudioRecorderProps = {}): AudioRecorder {
+export function useRecorder({
+  config,
+}: AudioRecorderProps = {}): AudioRecorder {
   const recorder = useAudioRecorder();
   const [audioLevel, setAudioLevel] = useState(0);
   const recordingUriRef = useRef<string | null>(null);
   const allowsBackgroundRecordingRef = useRef(false);
   const hasWarnedBackgroundRef = useRef(false);
   const { showSnackbar } = useSnackbar();
+  const [events] = useState(createRecorderEvents);
 
   // The native recorder keeps isRecording true while paused, so isPaused has
   // to be checked first.
@@ -80,45 +88,56 @@ export function useRecorder(props: AudioRecorderProps = {}): AudioRecorder {
     recorder.pauseRecording().catch((error) => {
       Sentry.logger.warn("recording.pause.failed", { error: String(error) });
     });
+    events.emitPause();
   };
 
   const resume = () => {
     recorder.resumeRecording().catch((error) => {
       Sentry.logger.warn("recording.resume.failed", { error: String(error) });
     });
+    events.emitResume();
   };
 
-  const start = async (): Promise<void> => {
+  const start = async (options: StartRecordingOptions = {}): Promise<void> => {
     await handleRecordingPermissions();
     recordingUriRef.current = null;
 
-    await recorder.startRecording({
-      ...RECORDING_CONFIG,
-      // AKA Record in background:
-      keepAwake: allowsBackgroundRecordingRef.current,
-      // Android must show a notification while recording in the background.
-      // Without this, the library's service shows one with no text.
-      showNotification:
-        Platform.OS === "android" && allowsBackgroundRecordingRef.current,
-      notification: {
-        title: "Recording your meeting",
-        text: "Return to the app to pause or finish.",
-        // We disable notification-level actions so react can handle
-        // state properly during meeting state changes
-        android: { showPauseResumeActions: false },
-      },
-      onAudioAnalysis: async ({ dataPoints }) => {
-        const latest = dataPoints[dataPoints.length - 1];
+    try {
+      events.emitStart(options);
 
-        if (latest) {
-          setAudioLevel(dbToAudioLevel(latest.dB));
-        }
-      },
-      onMaxDurationReached: () => {
-        pause();
-        props.config?.onDurationLimitReached();
-      },
-    });
+      await recorder.startRecording({
+        ...RECORDING_CONFIG,
+        // AKA Record in background:
+        keepAwake: allowsBackgroundRecordingRef.current,
+        // Android must show a notification while recording in the background.
+        // Without this, the library's service shows one with no text.
+        showNotification:
+          Platform.OS === "android" && allowsBackgroundRecordingRef.current,
+        notification: {
+          title: "Recording your meeting",
+          text: "Return to the app to pause or finish.",
+          // We disable notification-level actions so react can handle
+          // state properly during meeting state changes
+          android: { showPauseResumeActions: false },
+        },
+        onAudioAnalysis: async ({ dataPoints }) => {
+          const latest = dataPoints[dataPoints.length - 1];
+
+          if (latest) {
+            setAudioLevel(dbToAudioLevel(latest.dB));
+          }
+        },
+        onMaxDurationReached: () => {
+          pause();
+          config?.onDurationLimitReached();
+        },
+      });
+    } catch (err) {
+      await discard().catch((discardErr) => {
+        Sentry.captureException(discardErr);
+      });
+      throw err;
+    }
   };
 
   const handleRecordingPermissions = async (): Promise<void> => {
@@ -160,6 +179,7 @@ export function useRecorder(props: AudioRecorderProps = {}): AudioRecorder {
     // which is why we have this ref.
     recordingUriRef.current =
       recording.compression?.compressedFileUri ?? recording.fileUri;
+    events.emitFinalize();
   };
 
   const getUrl = (): string | null => {
@@ -167,8 +187,14 @@ export function useRecorder(props: AudioRecorderProps = {}): AudioRecorder {
   };
 
   const discard = async () => {
+    events.emitDiscard();
+
+    // Stops directly instead of through stop(), so listeners see only the
+    // discard and not a finalize too.
     if (state !== "idle") {
-      await stop();
+      const recording = await recorder.stopRecording();
+      recordingUriRef.current =
+        recording.compression?.compressedFileUri ?? recording.fileUri;
     }
 
     const uri = recordingUriRef.current;
@@ -188,6 +214,7 @@ export function useRecorder(props: AudioRecorderProps = {}): AudioRecorder {
     resume,
     state,
     audioLevel: state === "recording" ? audioLevel : 0,
+    events,
     durationMs: recorder.durationMs,
   };
 }

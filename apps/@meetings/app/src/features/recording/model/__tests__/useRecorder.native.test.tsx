@@ -300,6 +300,18 @@ describe("useRecorder (native)", () => {
     expect(mockRecorder.resumeRecording).toHaveBeenCalledTimes(1);
   });
 
+  it("tells listeners when the recording pauses and resumes", () => {
+    const { result } = renderHook(() => useRecorder());
+    const listener = { onPause: jest.fn(), onResume: jest.fn() };
+    result.current.events.subscribe(listener);
+
+    act(() => result.current.pause());
+    expect(listener.onPause).toHaveBeenCalledTimes(1);
+
+    act(() => result.current.resume());
+    expect(listener.onResume).toHaveBeenCalledTimes(1);
+  });
+
   it("logs instead of throwing when the recorder refuses to pause", async () => {
     mockRecorder.pauseRecording.mockRejectedValue(
       new Error("Recording is either not active or already paused"),

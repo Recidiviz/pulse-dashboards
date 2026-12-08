@@ -23,9 +23,14 @@ import pingSound from "~@meetings/app/shared/assets/sounds/ping.wav";
 import { useSnackbar } from "~@meetings/app/shared/ui/Snackbar";
 
 import { MAX_RECORDING_MIN } from "../config";
-import { getMicErrorType, MIC_ERROR_MESSAGES } from "../lib/micError";
+import {
+  getMicErrorType,
+  MIC_ERROR_MESSAGES,
+  MicErrorType,
+} from "../lib/micError";
 import { useActiveMeetingStore } from "./activeMeetingStore";
 import { RecorderState } from "./recorderStates";
+import { StartRecordingOptions } from "./types";
 import { useLeavePageWarning } from "./useLeavePageWarning";
 import { useRecorder } from "./useRecorder";
 import {
@@ -45,7 +50,9 @@ type PauseResumeOptions = { source?: RecordingControlsSource };
 type RecordingContextValue = {
   state: RecorderState;
   audioLevel: number;
-  tryStartRecording: () => Promise<boolean>;
+  tryStartRecording: (
+    options?: StartRecordingOptions,
+  ) => Promise<MicErrorType | null>;
   pauseRecording: (options?: PauseResumeOptions) => void;
   resumeRecording: (options?: PauseResumeOptions) => void;
   finalizeRecording: () => Promise<string>;
@@ -86,14 +93,16 @@ export function RecordingProvider({ children }: { children: ReactNode }) {
   useLeavePageWarning(recorder.state !== "idle");
   useScreenWakeLock(recorder.state === "recording");
 
-  // Returns whether the recorder actually started.
-  const tryStartRecording = async (): Promise<boolean> => {
+  // Returns why the recorder failed to start, or null if it started.
+  const tryStartRecording = async (
+    options?: StartRecordingOptions,
+  ): Promise<MicErrorType | null> => {
     try {
       setDurationReached(false);
-      await recorder.start();
+      await recorder.start(options);
       markActivity();
       Sentry.logger.info("recording.start");
-      return true;
+      return null;
     } catch (err) {
       const micError = getMicErrorType(err);
       const { title, message } = MIC_ERROR_MESSAGES[micError];
@@ -103,7 +112,7 @@ export function RecordingProvider({ children }: { children: ReactNode }) {
         micError,
       });
       Sentry.captureException(err);
-      return false;
+      return micError;
     }
   };
 

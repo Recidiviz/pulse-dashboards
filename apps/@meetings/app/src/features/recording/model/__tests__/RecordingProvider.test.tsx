@@ -19,6 +19,7 @@ import * as Sentry from "@sentry/react-native";
 import { act, renderHook } from "@testing-library/react-native";
 import React from "react";
 
+import { MicErrorType } from "../../lib/micError";
 import { RecordingProvider, useAudioRecording } from "../RecordingProvider";
 
 const mockStart = jest.fn().mockResolvedValue(undefined);
@@ -98,32 +99,32 @@ describe("RecordingProvider", () => {
   });
 
   describe("tryStartRecording", () => {
-    it("calls recorder.start, logs to Sentry, and returns true", async () => {
+    it("calls recorder.start, logs to Sentry, and returns no error", async () => {
       const { result } = renderHook(() => useAudioRecording(), { wrapper });
 
-      let started: boolean | undefined;
+      let micError: MicErrorType | null | undefined;
       await act(async () => {
-        started = await result.current.tryStartRecording();
+        micError = await result.current.tryStartRecording();
       });
 
       expect(mockStart).toHaveBeenCalled();
       expect(Sentry.logger.info).toHaveBeenCalledWith("recording.start");
-      expect(started).toBe(true);
+      expect(micError).toBeNull();
     });
 
-    it("returns false when recorder.start fails", async () => {
+    it("returns the mic error when recorder.start fails", async () => {
       mockStart.mockRejectedValueOnce(
         new DOMException("Permission dismissed", "NotAllowedError"),
       );
 
       const { result } = renderHook(() => useAudioRecording(), { wrapper });
 
-      let started: boolean | undefined;
+      let micError: MicErrorType | null | undefined;
       await act(async () => {
-        started = await result.current.tryStartRecording();
+        micError = await result.current.tryStartRecording();
       });
 
-      expect(started).toBe(false);
+      expect(micError).toBe("permission-denied");
       // Each recorder cleans up its own failed start. A discard here would
       // delete the previous recording's file on native.
       expect(mockDiscard).not.toHaveBeenCalled();

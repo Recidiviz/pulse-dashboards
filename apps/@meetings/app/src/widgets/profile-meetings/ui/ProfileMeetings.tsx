@@ -183,8 +183,8 @@ export const ProfileMeetings = ({
       //
       // TODO(MM-768): Consider only creating meetings once the audio uploads rather
       // than discarding a meeting where the recorder did not succesfully start.
-      const started = await tryStartRecording();
-      if (!started) {
+      const micError = await tryStartRecording();
+      if (micError) {
         try {
           await discardMeeting.mutateAsync({
             meetingId,

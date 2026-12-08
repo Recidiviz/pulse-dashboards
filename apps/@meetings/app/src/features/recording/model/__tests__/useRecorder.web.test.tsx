@@ -218,6 +218,18 @@ describe("useRecorder (web)", () => {
     expect(result.current.durationMs).toBe(2000);
   });
 
+  it("tells listeners when the recording pauses and resumes", async () => {
+    const { result } = await renderStartedRecorder();
+    const listener = { onPause: jest.fn(), onResume: jest.fn() };
+    result.current.events.subscribe(listener);
+
+    act(() => result.current.pause());
+    expect(listener.onPause).toHaveBeenCalledTimes(1);
+
+    act(() => result.current.resume());
+    expect(listener.onResume).toHaveBeenCalledTimes(1);
+  });
+
   it("pause and resume are no-ops before start", () => {
     const { result } = renderHook(() => useRecorder());
 
