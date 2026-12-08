@@ -39,9 +39,9 @@ import { Typography } from "~@meetings/app/shared/ui/Typography";
 
 import { useCaseNoteSummaryFeedback } from "../model/useCaseNoteSummaryFeedback";
 import {
-  CaseNoteSummaryFeedbackButtons,
-  CaseNoteSummaryFeedbackForm,
-} from "./CaseNoteSummaryFeedbackButtons";
+  CaseNoteSummaryFeedbackButton,
+  CaseNoteSummaryFeedbackModal,
+} from "./CaseNoteSummaryFeedback";
 
 type Props = {
   person: Person;
@@ -77,13 +77,13 @@ export function ClientCaseNoteSummary({ person }: Props) {
           lastUpdatedAt={lastUpdatedAt}
         />
         <CaseNoteSummarySheet
-          visible={isSheetOpen && !feedback.isMessageFormVisible}
+          visible={isSheetOpen && !feedback.isModalVisible}
           onClose={() => setIsSheetOpen(false)}
           segments={segments}
           lastUpdatedAt={lastUpdatedAt}
-          footer={<CaseNoteSummaryFeedbackButtons feedback={feedback} />}
+          footer={<CaseNoteSummaryFeedbackButton feedback={feedback} />}
         />
-        <CaseNoteSummaryFeedbackForm feedback={feedback} />
+        <CaseNoteSummaryFeedbackModal feedback={feedback} />
       </View>
     );
   }
@@ -95,14 +95,10 @@ export function ClientCaseNoteSummary({ person }: Props) {
           <Typography variant="body-m-medium">Client Context</Typography>
           <CaseNoteSummaryAiGeneratedLabel lastUpdatedAt={lastUpdatedAt} />
         </View>
-        <View className="flex-row gap-3">
-          <View className="flex-1">
-            <CaseNoteSummaryWithTooltips segments={segments} person={person} />
-          </View>
-          <CaseNoteSummaryFeedbackButtons feedback={feedback} />
-        </View>
+        <CaseNoteSummaryWithTooltips segments={segments} person={person} />
+        <CaseNoteSummaryFeedbackButton feedback={feedback} />
       </View>
-      <CaseNoteSummaryFeedbackForm feedback={feedback} />
+      <CaseNoteSummaryFeedbackModal feedback={feedback} />
     </View>
   );
 }

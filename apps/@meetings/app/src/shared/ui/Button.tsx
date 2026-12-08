@@ -35,7 +35,7 @@ type ButtonVariant =
   | "destructive"
   | "ghost";
 
-type ButtonSize = "sm" | "md" | "lg";
+export type ButtonSize = "sm" | "md" | "lg";
 
 type ButtonIconProps = {
   icon: ComponentType<SvgProps>;

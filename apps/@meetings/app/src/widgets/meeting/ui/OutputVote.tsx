@@ -15,12 +15,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import clsx from "clsx";
 import { useEffect, useState } from "react";
 import { Platform, View } from "react-native";
-import OutlineThumbDownIcon from "react-native-heroicons/outline/ThumbDownIcon";
-import OutlineThumbUpIcon from "react-native-heroicons/outline/ThumbUpIcon";
-import { SvgProps } from "react-native-svg";
 
 import { MeetingDetails } from "~@meetings/app/entities/meeting";
 import { useAnalytics } from "~@meetings/app/shared/analytics";
@@ -30,6 +26,7 @@ import { FadeContainer } from "~@meetings/app/shared/ui/FadeContainer";
 import { FeedbackMessageModal } from "~@meetings/app/shared/ui/FeedbackMessageModal";
 import { useSnackbar } from "~@meetings/app/shared/ui/Snackbar";
 import { Typography } from "~@meetings/app/shared/ui/Typography";
+import { VoteButton } from "~@meetings/app/shared/ui/VoteButton";
 import type { OutputVoteTab, OutputVoteValue } from "~@meetings/trpc-types";
 
 import { Tab } from "./MeetingTabs";
@@ -48,49 +45,6 @@ const TAB_TO_OUTPUT_VOTE_TAB = {
   [Tab.ActionItems]: "ACTION_ITEMS",
   [Tab.StaffFeedback]: "STAFF_FEEDBACK",
 } as const satisfies Record<OutputVoteSupportedTab, OutputVoteTab>;
-
-const ThumbUpIcon = ({ className }: SvgProps) => (
-  <OutlineThumbUpIcon className={clsx("size-5 !fill-none", className)} />
-);
-const ThumbDownIcon = ({ className }: SvgProps) => (
-  <OutlineThumbDownIcon className={clsx("size-5 !fill-none", className)} />
-);
-
-const VOTE_BUTTONS = {
-  UP: {
-    Icon: ThumbUpIcon,
-    selectedClassName: "!bg-brand-light",
-    selectedIconClassName: "!stroke-brand",
-  },
-  DOWN: {
-    Icon: ThumbDownIcon,
-    selectedClassName: "!bg-attention-light-secondary",
-    selectedIconClassName: "!stroke-attention",
-  },
-} as const satisfies Record<OutputVoteValue, unknown>;
-
-type VoteButtonProps = {
-  vote: OutputVoteValue;
-  isSelected: boolean;
-  onPress: () => void;
-};
-
-const VoteButton = ({ vote, isSelected, onPress }: VoteButtonProps) => {
-  const { Icon, selectedClassName, selectedIconClassName } = VOTE_BUTTONS[vote];
-
-  return (
-    <Button
-      variant="secondary"
-      shape="circle"
-      className={isSelected ? selectedClassName : undefined}
-      icon={{
-        icon: Icon,
-        className: isSelected ? selectedIconClassName : undefined,
-      }}
-      onPress={onPress}
-    />
-  );
-};
 
 type OutputVoteProps = {
   meetingDetails: MeetingDetails;
