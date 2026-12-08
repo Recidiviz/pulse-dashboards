@@ -47,8 +47,6 @@ const validInput: z.input<typeof usTnResidentMetadataSchema> = {
   ],
   iscSentences: [],
   diversionSentences: [],
-  phoneNumber: "6155551234",
-  address: "123 Main St, Nashville, TN 37201",
 };
 
 describe("usTnResidentMetadataSchema warm-handoff fields", () => {
@@ -67,8 +65,6 @@ describe("usTnResidentMetadataSchema warm-handoff fields", () => {
     expect(parsed.tnSentences?.[0].isViolent).toBe(true);
     expect(parsed.iscSentences).toEqual([]);
     expect(parsed.diversionSentences).toEqual([]);
-    expect(parsed.phoneNumber).toBe("6155551234");
-    expect(parsed.address).toBe("123 Main St, Nashville, TN 37201");
   });
 
   test("parses when all 7 warm-handoff fields are absent (backward compat)", () => {
@@ -145,7 +141,6 @@ describe("usTnResidentMetadataSchema integration with workflowsResidentRecordSch
         "HIGH",
       );
       expect(record.metadata.tnSentences).toHaveLength(1);
-      expect(record.metadata.phoneNumber).toBe("6155551234");
     }
   });
 });

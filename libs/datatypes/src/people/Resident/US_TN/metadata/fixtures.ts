@@ -47,6 +47,4 @@ export const rawUsTnResidentMetadata = {
   ],
   iscSentences: [],
   diversionSentences: [],
-  phoneNumber: "6155551234",
-  address: "123 Main St, Nashville, TN 37201",
 };

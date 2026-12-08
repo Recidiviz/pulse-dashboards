@@ -57,8 +57,6 @@ export const usTnResidentMetadataSchema = usTnResidentCommonSchema.extend({
   tnSentences: z.array(usTnSentenceSchema).nullable().optional(),
   iscSentences: z.array(usTnSentenceSchema).nullable().optional(),
   diversionSentences: z.array(usTnSentenceSchema).nullable().optional(),
-  phoneNumber: z.string().nullable().optional(),
-  address: z.string().nullable().optional(),
 });
 
 export type UsTnResidentMetadata = z.output<typeof usTnResidentMetadataSchema>;
