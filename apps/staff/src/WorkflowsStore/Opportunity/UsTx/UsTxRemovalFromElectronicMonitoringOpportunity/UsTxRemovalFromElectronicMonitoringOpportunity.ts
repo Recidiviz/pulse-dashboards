@@ -51,6 +51,8 @@ export class UsTxRemovalFromElectronicMonitoringOpportunity extends OpportunityB
   Client,
   UsTxRemovalFromElectronicMonitoringRecord["output"]
 > {
+  readonly hideUnknownCaseNoteDates = true;
+
   constructor(client: Client, record: DocumentData) {
     super(
       client,
