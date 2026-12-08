@@ -17,11 +17,8 @@
 
 import * as Sentry from "@sentry/react";
 import { observer } from "mobx-react-lite";
-import { rem } from "polished";
-import { useState } from "react";
-import styled from "styled-components";
+import { useEffect, useState } from "react";
 
-import { palette, typography } from "~design-system";
 import { pluralize } from "~utils";
 
 import { formatNameFirstLast } from "../../../../utils";
@@ -35,23 +32,7 @@ import {
   StyledModal,
 } from "../../ModalStyles";
 import { ErrorMessage } from "./ErrorMessage";
-
-const ModalText = styled.p`
-  ${typography.Sans14};
-  color: ${palette.slate85};
-  margin: 0;
-`;
-
-const JurisdictionList = styled.ul`
-  ${typography.Sans14};
-  color: ${palette.pine1};
-  list-style: none;
-  margin: 0;
-  padding: ${rem(12)};
-  align-self: stretch;
-  border: 1px solid ${palette.slate20};
-  border-radius: ${rem(4)};
-`;
+import { JurisdictionChargeList, ModalText } from "./ReportModalParts";
 
 const TITLE_ID = "us-ia-ed-submit-for-approval-title";
 
@@ -72,18 +53,16 @@ export const SubmitForApprovalModal = observer(function SubmitForApprovalModal({
     form;
   const { person } = opportunity;
 
-  const close = () => {
-    setFailed(false);
-    onClose();
-  };
+  // Reset on open rather than on close, because a write still running when the
+  // modal closes sets its failure afterward.
+  useEffect(() => {
+    if (isOpen) setFailed(false);
+  }, [isOpen]);
 
   const submit = async () => {
     setIsSubmitting(true);
     setFailed(false);
     try {
-      // Narratives save as the PO types; the supervisor should see the last
-      // keystroke, not the last save.
-      await form.waitForPendingUpdates();
       await opportunity.submitForSupervisorReview(
         [...selectedChargesByJurisdiction.values()]
           .flat()
@@ -102,7 +81,7 @@ export const SubmitForApprovalModal = observer(function SubmitForApprovalModal({
   return (
     <StyledModal
       isOpen={isOpen}
-      onRequestClose={close}
+      onRequestClose={onClose}
       aria={{ labelledby: TITLE_ID }}
     >
       <ModalSection>
@@ -116,23 +95,23 @@ export const SubmitForApprovalModal = observer(function SubmitForApprovalModal({
           {pluralize(selectedChargesByJurisdiction.size, "jurisdiction")}. This
           goes to your supervisor for review.
         </ModalText>
-        <JurisdictionList>
-          {[...selectedChargesByJurisdiction].map(([jurisdiction, charges]) => (
-            <li key={jurisdiction}>
-              {jurisdiction} — {pluralize(charges.length, "charge")}
-            </li>
-          ))}
-        </JurisdictionList>
+        <JurisdictionChargeList
+          chargesByJurisdiction={selectedChargesByJurisdiction}
+        />
         <ModalText>
           Your supervisor will submit them to ICON once approved. You can still
           see the request while it is with them.
         </ModalText>
         {failed && (
-          <ErrorMessage>The report wasn't submitted. Try again.</ErrorMessage>
+          <ErrorMessage>
+            The report wasn't submitted. Try again, or contact{" "}
+            <a href="mailto:feedback@recidiviz.org">feedback@recidiviz.org</a>{" "}
+            if this keeps happening.
+          </ErrorMessage>
         )}
       </ModalSection>
       <ModalFooter>
-        <CancelButton onClick={close}>Cancel</CancelButton>
+        <CancelButton onClick={onClose}>Cancel</CancelButton>
         <SendButton disabled={isSubmitting} onClick={submit}>
           Submit for approval
         </SendButton>

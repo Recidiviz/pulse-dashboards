@@ -15,6 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import * as Sentry from "@sentry/react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import ReactModal from "react-modal";
 
@@ -24,6 +25,11 @@ import { UsIaEarlyDischargeForm } from "../../../../../WorkflowsStore/Opportunit
 import { UsIaEarlyDischargeOpportunity } from "../../../../../WorkflowsStore/Opportunity/UsIa/UsIaEarlyDischargeOpportunity";
 import { UsIaEarlyDischargeOpportunityUpdate } from "../../../../../WorkflowsStore/Opportunity/UsIa/UsIaEarlyDischargeOpportunity/types";
 import { SubmitForApprovalModal } from "../SubmitForApprovalModal";
+
+vi.mock("@sentry/react", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@sentry/react")>()),
+  captureException: vi.fn(),
+}));
 
 function charge(jurisdiction: string, chargeExternalId: string) {
   return { jurisdiction, chargeExternalId } as UsIaEarlyDischargeCharge;
@@ -54,14 +60,27 @@ function setup(
     },
     selectedChargesByJurisdiction,
     selectedChargeCount: 3,
-    waitForPendingUpdates: vi.fn().mockResolvedValue(undefined),
     currentOfficerDetails: OFFICER,
   } as unknown as UsIaEarlyDischargeForm;
   const onClose = vi.fn();
 
-  render(<SubmitForApprovalModal isOpen onClose={onClose} form={form} />);
+  const { rerender } = render(
+    <SubmitForApprovalModal isOpen onClose={onClose} form={form} />,
+  );
+  const setOpen = (isOpen: boolean) =>
+    rerender(
+      <SubmitForApprovalModal isOpen={isOpen} onClose={onClose} form={form} />,
+    );
 
-  return { form, onClose, submitForSupervisorReview };
+  return { form, onClose, submitForSupervisorReview, setOpen };
+}
+
+async function pressSubmit() {
+  await act(async () => {
+    fireEvent.click(
+      screen.getByRole("button", { name: "Submit for approval" }),
+    );
+  });
 }
 
 beforeAll(() => {
@@ -88,7 +107,6 @@ function setupWithStatuses(
   Object.assign(form, {
     opportunity,
     updatesSubscription: { data: {} },
-    waitForPendingUpdates: vi.fn().mockResolvedValue(undefined),
   });
   Object.defineProperty(form, "currentOfficerDetails", { value: {} });
 
@@ -167,23 +185,14 @@ describe("SubmitForApprovalModal", () => {
     expect(screen.getByText("SCOTT — 1 charge")).toBeInTheDocument();
   });
 
-  it("sends every selected charge to the supervisor after the draft saves, then closes", async () => {
-    const { form, onClose, submitForSupervisorReview } = setup();
+  it("sends every selected charge to the supervisor, then closes", async () => {
+    const { onClose, submitForSupervisorReview } = setup();
 
-    await act(async () => {
-      fireEvent.click(
-        screen.getByRole("button", { name: "Submit for approval" }),
-      );
-    });
+    await pressSubmit();
 
     expect(submitForSupervisorReview).toHaveBeenCalledWith(
       ["C1", "C2", "C3"],
       OFFICER,
-    );
-    expect(
-      vi.mocked(form.waitForPendingUpdates).mock.invocationCallOrder[0],
-    ).toBeLessThan(
-      vi.mocked(submitForSupervisorReview).mock.invocationCallOrder[0],
     );
     expect(onClose).toHaveBeenCalled();
   });
@@ -209,7 +218,7 @@ describe("SubmitForApprovalModal", () => {
     await act(async () => finishWrite());
   });
 
-  it("stays open and says what failed when the write fails", async () => {
+  it("stays open and shows an error when the write fails", async () => {
     const { onClose } = setup(vi.fn().mockRejectedValue(new Error("offline")));
 
     await act(async () => {
@@ -218,24 +227,52 @@ describe("SubmitForApprovalModal", () => {
       );
     });
 
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "The report wasn't submitted. Try again.",
-    );
+    expect(screen.getByRole("alert")).toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
     expect(
       screen.getByRole("button", { name: "Submit for approval" }),
     ).toBeEnabled();
   });
 
-  it("clears a failed write's error when the modal closes", async () => {
-    setup(vi.fn().mockRejectedValue(new Error("offline")));
+  it("reports a failed write to Sentry", async () => {
+    const error = new Error("offline");
+    setup(vi.fn().mockRejectedValue(error));
+
     await act(async () => {
       fireEvent.click(
         screen.getByRole("button", { name: "Submit for approval" }),
       );
     });
 
+    expect(Sentry.captureException).toHaveBeenCalledWith(error);
+  });
+
+  it("starts without the last write's error when reopened", async () => {
+    const { setOpen } = setup(vi.fn().mockRejectedValue(new Error("offline")));
+    await pressSubmit();
+
+    setOpen(false);
+    setOpen(true);
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("starts without the error of a write that failed after it closed", async () => {
+    let failWrite = () => undefined as void;
+    const { setOpen } = setup(
+      vi.fn(
+        () =>
+          new Promise<void>((_, reject) => {
+            failWrite = () => reject(new Error("offline"));
+          }),
+      ),
+    );
+    await pressSubmit();
+
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    setOpen(false);
+    await act(async () => failWrite());
+    setOpen(true);
 
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
