@@ -36,6 +36,7 @@ type ResidentFlag =
   | "usIdReentry"
   | "usNeCheckInTool"
   | "usNycSentenceDatesV1"
+  | "usNycProgramAttendance"
   | "usTnMaintenanceBanner"
   | "usTnMaintenanceDowntime"
   | "usNeSuccessPlan";

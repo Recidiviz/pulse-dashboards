@@ -18,20 +18,31 @@
 import { Route, Routes } from "react-router-dom";
 
 import { NotFound } from "~@jii/common-ui";
-import { ResourceExplorer } from "~@jii/paths";
+import { useSingleResidentContext } from "~@jii/data";
+import { ProgramAttendance, ResourceExplorer } from "~@jii/paths";
 
 import { PageUsNycCRELanding } from "../pages/PageUsNycCRELanding/PageUsNycCRELanding";
 import { PageUsNycHome } from "../pages/PageUsNycHome/PageUsNycHome";
+import { PageUsNycProgramAttendance } from "../pages/PageUsNycProgramAttendance/PageUsNycProgramAttendance";
 import { PageUsNycResourceDetail } from "../pages/PageUsNycResourceDetail/PageUsNycResourceDetail";
 import { PageUsNycResourceList } from "../pages/PageUsNycResourceList/PageUsNycResourceList";
 import { UsNycResourcesLayout } from "./UsNycResourcesLayout";
 
 export function UsNycRouter() {
+  const { residentFlags } = useSingleResidentContext();
+
   return (
     <Routes>
       <Route index element={<PageUsNycHome />} />
+      {residentFlags.usNycProgramAttendance && (
+        <Route
+          path={ProgramAttendance.path}
+          element={<PageUsNycProgramAttendance />}
+        />
+      )}
       <Route path={ResourceExplorer.path} element={<UsNycResourcesLayout />}>
         <Route index element={<PageUsNycCRELanding />} />
+
         <Route
           path={ResourceExplorer.CategoryResults.path}
           element={<PageUsNycResourceList />}

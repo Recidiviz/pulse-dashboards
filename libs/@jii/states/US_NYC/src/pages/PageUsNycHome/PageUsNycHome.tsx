@@ -37,6 +37,7 @@ import { withPresenterManager } from "~hydration-utils";
 import connectionsCoverSrc from "../../components/Banner/assets/connections-cover-cropped.png";
 import { CaseInfo } from "../../components/CaseInfo/CaseInfoCard";
 import { PersonalInfo } from "../../components/PersonalInfo/PersonalInfo";
+import programAttendanceImageSrc from "../../components/ProgramAttendance/assets/program-attendance-card.svg";
 import { ScheduledCourtDates } from "../../components/ScheduledCourtDates/ScheduledCourtDates";
 import { SectionWrapper } from "../../components/SectionWrapper/SectionWrapper";
 import { SentenceInfo } from "../../components/SentenceInfo/SentenceInfo";
@@ -49,6 +50,11 @@ import {
 
 const COPY = {
   title: "Learn more about your case",
+  programAttendanceHeading: "Program attendance",
+  trackAttendanceTitle: "Track your attendance",
+  programAttendanceDescription:
+    "See the programs and classes you've attended and how many sessions you've completed",
+  programAttendanceAction: "View program attendance",
   communityResourceTitle: "Find community resources",
   reentryTitle: "Preparing for reentry",
   reentryDescription:
@@ -94,6 +100,23 @@ const ManagedComponent: React.FC<{ presenter: UsNycHomePresenter }> = observer(
             </>
           )}
           <PersonalInfo />
+          {presenter.shouldShowUsNycProgramAttendance && (
+            <SpacedDiv $gap={24}>
+              <HomepageSectionHeading>
+                {COPY.programAttendanceHeading}
+              </HomepageSectionHeading>
+              <CallToActionCard
+                linkTo={State.Resident.ProgramAttendance.buildPath(
+                  residentUrlParams,
+                )}
+                heading={COPY.trackAttendanceTitle}
+                description={COPY.programAttendanceDescription}
+                linkText={COPY.programAttendanceAction}
+                illustrationSrc={programAttendanceImageSrc}
+                illustrationBackground={palette.pine1}
+              />
+            </SpacedDiv>
+          )}
           <SpacedDiv $gap={24}>
             <HomepageSectionHeading>
               {COPY.communityResourceTitle}
@@ -122,10 +145,14 @@ const ManagedComponent: React.FC<{ presenter: UsNycHomePresenter }> = observer(
 
 function usePresenter() {
   const {
-    residentFlags: { usNycSentenceDatesV1 },
+    residentFlags: { usNycSentenceDatesV1, usNycProgramAttendance },
   } = useSingleResidentContext();
   const stateSpecificData = useResidentMetadata("US_NYC");
-  return new UsNycHomePresenter(!!usNycSentenceDatesV1, stateSpecificData);
+  return new UsNycHomePresenter(
+    !!usNycSentenceDatesV1,
+    !!usNycProgramAttendance,
+    stateSpecificData,
+  );
 }
 
 export const PageUsNycHome = withPresenterManager({

@@ -57,13 +57,14 @@ describe("UsNycHomePresenter", () => {
 
   describe("shouldShowNoDatesBanner", () => {
     it("is true with no dockets and no sentence dates", () => {
-      const presenter = new UsNycHomePresenter(true, makeData());
+      const presenter = new UsNycHomePresenter(true, false, makeData());
       expect(presenter.shouldShowNoDatesBanner).toBe(true);
     });
 
     it("is false with a docket", () => {
       const presenter = new UsNycHomePresenter(
         true,
+        false,
         makeData({ preSentenceDockets: [docket] }),
       );
       expect(presenter.shouldShowNoDatesBanner).toBe(false);
@@ -72,6 +73,7 @@ describe("UsNycHomePresenter", () => {
     it("is false with a docket that has no court date", () => {
       const presenter = new UsNycHomePresenter(
         true,
+        false,
         makeData({
           preSentenceDockets: [{ ...docket, nextCourtDate: null }],
         }),
@@ -82,6 +84,7 @@ describe("UsNycHomePresenter", () => {
     it("is false with a docket whose court date has passed", () => {
       const presenter = new UsNycHomePresenter(
         true,
+        false,
         makeData({
           preSentenceDockets: [
             { ...docket, nextCourtDate: new Date(2026, 10, 1) },
@@ -94,6 +97,7 @@ describe("UsNycHomePresenter", () => {
     it("is false with only a sentenced date", () => {
       const presenter = new UsNycHomePresenter(
         true,
+        false,
         makeData({ sentencedDate: new Date(2026, 0, 15) }),
       );
       expect(presenter.shouldShowNoDatesBanner).toBe(false);
@@ -102,6 +106,7 @@ describe("UsNycHomePresenter", () => {
     it("is false with only a projected discharge date", () => {
       const presenter = new UsNycHomePresenter(
         true,
+        false,
         makeData({ projectedDischargeDate: new Date(2027, 5, 1) }),
       );
       expect(presenter.shouldShowNoDatesBanner).toBe(false);

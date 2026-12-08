@@ -59,6 +59,7 @@ enum ResidentFlagId {
     usMaReentry
     usIdReentry
     usNycSentenceDatesV1
+    usNycProgramAttendance
     usTnMaintenanceBanner
     usTnMaintenanceDowntime
     programCatalogV2

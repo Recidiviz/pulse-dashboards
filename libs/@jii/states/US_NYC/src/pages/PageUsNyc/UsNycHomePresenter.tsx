@@ -25,6 +25,7 @@ import { hasSentenceInfoDates } from "../../components/SentenceInfo/SentenceInfo
 export class UsNycHomePresenter {
   constructor(
     private readonly usNycSentenceDatesV1: boolean,
+    private readonly usNycProgramAttendance: boolean,
     private readonly stateSpecificData: UsNycResidentJiiData,
   ) {
     makeAutoObservable(this, undefined, { autoBind: true });
@@ -32,6 +33,10 @@ export class UsNycHomePresenter {
 
   get shouldShowusNycSentenceDatesV1(): boolean {
     return this.usNycSentenceDatesV1;
+  }
+
+  get shouldShowUsNycProgramAttendance(): boolean {
+    return this.usNycProgramAttendance;
   }
 
   get shouldShowNoDatesBanner(): boolean {

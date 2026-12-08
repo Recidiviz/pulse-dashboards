@@ -211,6 +211,8 @@ export const UsCoMoreInformation = route(
   },
 );
 
+export const ProgramAttendance = route("program-attendance");
+
 export const State = route(":stateSlug", types(ReturnToPathFragment), {
   Resident: route(
     ":personPseudoId",
@@ -231,6 +233,7 @@ export const State = route(":stateSlug", types(ReturnToPathFragment), {
       UsNeMoreInformation,
       UsNeReentryChecklist,
       UsNeSuccessPlan,
+      ProgramAttendance,
       ResourceExplorer,
       UsTnMoreInformation,
     },
