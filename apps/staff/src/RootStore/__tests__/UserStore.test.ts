@@ -1353,6 +1353,64 @@ describe("parole Public Calendar route-based access (US_CO)", () => {
       expect(store.userAllowedNavigation?.parole).toBeUndefined();
     });
   });
+
+  describe("usCoParolePublicCalendar feature variant for a Recidiviz user in production", () => {
+    // The Recidiviz defaults read VITE_DEPLOY_ENV when the module loads, so
+    // each case stubs the env and imports fresh copies of the store and the
+    // Auth0 mock it uses.
+    async function authorizeRecidivizUserInProduction(currentTenantId: string) {
+      vi.stubEnv("VITE_DEPLOY_ENV", "production");
+      vi.resetModules();
+      const auth0 = await import("@auth0/auth0-spa-js");
+      (auth0.createAuth0Client as Mock).mockResolvedValue({
+        getUser: mockGetUser,
+        handleRedirectCallback: mockHandleRedirectCallback,
+        isAuthenticated: mockIsAuthenticated,
+        loginWithRedirect: mockLoginWithRedirect,
+        getTokenSilently: mockGetTokenSilently,
+      });
+      const { default: ProductionUserStore } = await import("../UserStore");
+      const { default: usCoConfig } = await import("../../tenants/US_CO");
+
+      mockIsAuthenticated.mockResolvedValue(true);
+      mockGetUser.mockResolvedValue({
+        email_verified: true,
+        [metadataField]: { stateCode: "RECIDIVIZ" },
+      });
+      const store = new ProductionUserStore({
+        authSettings: testAuthSettings,
+        rootStore: {
+          currentTenantId,
+          firestoreStore: { authenticate: vi.fn() },
+          tenantStore: {
+            tenantFeatureVariants:
+              currentTenantId === "US_CO" ? usCoConfig.featureVariants : {},
+          },
+        } as unknown as typeof RootStore,
+      });
+      await store.authorize(mockHandleUrl);
+      return store;
+    }
+
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    test("is on when they view US_CO", async () => {
+      const store = await authorizeRecidivizUserInProduction("US_CO");
+
+      expect(store.activeFeatureVariants.usCoParolePublicCalendar).toEqual({});
+      expect(store.userAllowedNavigation?.parole).toContain("publicCalendar");
+    });
+
+    test("is off when they view another state", async () => {
+      const store = await authorizeRecidivizUserInProduction("US_ID");
+
+      expect(
+        store.activeFeatureVariants.usCoParolePublicCalendar,
+      ).toBeUndefined();
+    });
+  });
 });
 
 test("does not identify authorized users without ID hash", async () => {

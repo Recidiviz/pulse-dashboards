@@ -33,8 +33,10 @@ const US_CO_CONFIG = {
   },
   // Turns the usCoParolePublicCalendar feature variant on for US_CO in every
   // deploy except production (staging, demo and local dev), so users there with
-  // the publicCalendar route permission can test it. Production stays dark
-  // until launch. TODO(CO-811): Remove the variant and this field at launch.
+  // the publicCalendar route permission can test it. In production, state users
+  // do not get it until launch; Recidiviz users get it from
+  // defaultRecidivizUserFeatureVariantsActive. TODO(CO-811): Remove the variant
+  // and this field at launch.
   featureVariants:
     import.meta.env.VITE_DEPLOY_ENV !== "production"
       ? { usCoParolePublicCalendar: {} }

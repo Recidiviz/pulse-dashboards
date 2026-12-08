@@ -650,9 +650,9 @@ export default class UserStore {
    * or, if subpageName is not provided, to the route /pageName
    */
   getRoutePermission(route: string, subpage?: string): boolean {
-    // Recidiviz users get every route, so until launch this variant keeps the
-    // unfinished Public Calendar hidden from them too. TODO(CO-811): Remove at
-    // launch.
+    // Recidiviz users get every route, so this variant is the only thing that
+    // hides the Public Calendar from them. Their defaults turn it on, limited
+    // to US_CO in production. TODO(CO-811): Remove at launch.
     if (
       route === "parole" &&
       subpage === "publicCalendar" &&

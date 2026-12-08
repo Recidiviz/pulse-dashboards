@@ -445,6 +445,10 @@ export const defaultRecidivizUserFeatureVariantsActive: Partial<FeatureVariantMa
         workflowsSearchAllCaseloads: { activeTenants: ["US_NE"] },
         showMaskPIIToggle: undefined,
         usTxArsErsV2OpportunityId: {},
+        // On for Recidiviz users viewing US_CO in production, so they can use
+        // the Public Calendar there before launch. State users in production
+        // do not get it until launch. TODO(CO-811): Remove at launch.
+        usCoParolePublicCalendar: { activeTenants: ["US_CO"] },
       }
     : {
         ...allFeatureVariants,
