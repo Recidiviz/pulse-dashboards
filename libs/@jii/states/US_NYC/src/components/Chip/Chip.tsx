@@ -33,6 +33,7 @@ type LabelChipProps = {
   inverted?: boolean;
 };
 
+// TODO(REE-233): Replace with separate chip components in the shared Resource Explorer module
 export type ChipProps = InteractiveChipProps | LabelChipProps;
 
 export const Chip: FC<ChipProps> = ({

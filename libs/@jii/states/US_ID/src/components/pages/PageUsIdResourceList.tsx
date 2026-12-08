@@ -15,13 +15,13 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { usePageTitle } from "~@jii/common-ui";
-import { useUsIdTranslations } from "~@jii/translation";
+import { ResourceList } from "../Reentry/Resources/ResourceList/ResourceList";
+import { SuspenseQueryBoundary } from "../Reentry/SuspenseQueryBoundary";
 
-// TODO(REE-225): Replace this placeholder with the house list
 export function PageUsIdResourceList() {
-  const { t } = useUsIdTranslations();
-  usePageTitle(t(($) => $.reentry.navBar.resourceExplorer));
-
-  return <div>Hi, I'm the resource list page</div>;
+  return (
+    <SuspenseQueryBoundary>
+      <ResourceList />
+    </SuspenseQueryBoundary>
+  );
 }

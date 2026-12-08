@@ -43,6 +43,7 @@ type LabelChipProps = {
   onRemove?: undefined;
 };
 
+// TODO(REE-233): Replace with separate chip components in the shared Resource Explorer module
 export type ChipProps =
   | InteractiveChipProps
   | RemovableChipProps

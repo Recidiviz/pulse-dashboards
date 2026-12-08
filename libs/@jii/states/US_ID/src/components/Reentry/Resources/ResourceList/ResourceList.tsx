@@ -1,0 +1,101 @@
+// Recidiviz - a data platform for criminal justice reform
+// Copyright (C) 2026 Recidiviz, Inc.
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+// =============================================================================
+
+import { useLocation } from "react-router-dom";
+import { useTypedParams } from "react-router-typesafe-routes/dom";
+
+import { usePageTitle } from "~@jii/common-ui";
+import { State } from "~@jii/paths";
+import { useUsIdTranslations } from "~@jii/translation";
+
+import { useResources } from "../../../../hooks/useResources";
+import {
+  AccordionList,
+  EmptyState,
+  Heading,
+  PageHeader,
+  PageSubtitle,
+  ResourceCount,
+  Wrapper,
+} from "./ResourceList.styles";
+import { SubcategorySection } from "./SubcategorySection";
+
+export const ResourceList = () => {
+  const { t } = useUsIdTranslations();
+  usePageTitle(t(($) => $.reentry.resources.list.pageTitle));
+
+  const { resourcesBySubcategory, resourceCount } = useResources();
+  const { category, ...residentParams } = useTypedParams(
+    State.Resident.UsIdReentry.Resources.CategoryResults,
+  );
+  const location = useLocation();
+
+  const categoryResultsPath =
+    State.Resident.UsIdReentry.Resources.CategoryResults.buildPath({
+      ...residentParams,
+      category,
+    });
+  const listUrlWithFilters = encodeURIComponent(
+    `${categoryResultsPath}${location.search}`,
+  );
+
+  const getDetailPath = (resourceId: number) => {
+    const path =
+      State.Resident.UsIdReentry.Resources.CategoryResults.Detail.buildPath({
+        ...residentParams,
+        category,
+        resourceId,
+      });
+    return `${path}?backTarget=${listUrlWithFilters}`;
+  };
+
+  return (
+    <Wrapper>
+      <PageHeader>
+        <Heading>{t(($) => $.reentry.resources.list.pageTitle)}</Heading>
+        <PageSubtitle>
+          {t(($) => $.reentry.resources.list.subtitle)}
+        </PageSubtitle>
+      </PageHeader>
+
+      {resourcesBySubcategory.length === 0 ? (
+        <EmptyState>{t(($) => $.reentry.resources.list.emptyState)}</EmptyState>
+      ) : (
+        <div>
+          <ResourceCount>
+            {t(($) => $.reentry.resources.list.resultCount, {
+              count: resourceCount,
+            })}
+          </ResourceCount>
+          <AccordionList>
+            {resourcesBySubcategory.map(
+              ([subcategory, subcategoryResources]) => (
+                <SubcategorySection
+                  key={subcategory}
+                  category={category}
+                  subcategory={subcategory}
+                  resources={subcategoryResources}
+                  getDetailPath={getDetailPath}
+                />
+              ),
+            )}
+          </AccordionList>
+        </div>
+      )}
+    </Wrapper>
+  );
+};
