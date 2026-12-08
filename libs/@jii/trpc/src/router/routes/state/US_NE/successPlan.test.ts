@@ -27,49 +27,50 @@ beforeEach(() => {
 });
 
 describe("getSuccessPlanCheckedItems", () => {
-  it("returns an empty object if there are no checks", async () => {
+  it("returns an empty array if there are no checks", async () => {
     await expect(
       caller.usNe.getSuccessPlanCheckedItems({
         pseudonymizedId: testPseudonymizedId,
       }),
-    ).resolves.toBeEmptyObject();
+    ).resolves.toBeEmpty();
   });
 
-  it("returns checks grouped by focus area", async () => {
+  it("returns both checked and unchecked values", async () => {
+    const data = [
+      {
+        pseudonymizedId: testPseudonymizedId,
+        focusArea: "TEST_AREA",
+        item: "Test 1",
+        checked: true,
+      },
+      {
+        pseudonymizedId: testPseudonymizedId,
+        focusArea: "TEST_AREA",
+        item: "Test 2",
+        checked: false,
+      },
+      {
+        pseudonymizedId: testPseudonymizedId,
+        focusArea: "OTHER_AREA",
+        item: "Other 1",
+        checked: true,
+      },
+    ];
     await testPrismaClient.usNeSuccessPlanChecklistItemState.createMany({
-      data: [
-        {
-          pseudonymizedId: testPseudonymizedId,
-          focusArea: "TEST_AREA",
-          item: "Test 1",
-          checked: true,
-        },
-        {
-          pseudonymizedId: testPseudonymizedId,
-          focusArea: "TEST_AREA",
-          item: "Test 2",
-          checked: true,
-        },
-        {
-          pseudonymizedId: testPseudonymizedId,
-          focusArea: "OTHER_AREA",
-          item: "Other 1",
-          checked: true,
-        },
-      ],
+      data,
     });
 
+    const expected = data.map(({ focusArea, item, checked }) => {
+      return { focusArea, item, checked };
+    });
     await expect(
       caller.usNe.getSuccessPlanCheckedItems({
         pseudonymizedId: testPseudonymizedId,
       }),
-    ).resolves.toMatchObject({
-      TEST_AREA: ["Test 1", "Test 2"],
-      OTHER_AREA: ["Other 1"],
-    });
+    ).resolves.toEqual(expected);
   });
 
-  it("ignores unchecked items and items from other people", async () => {
+  it("ignores items from other people", async () => {
     await testPrismaClient.usNeSuccessPlanChecklistItemState.createMany({
       data: [
         {
@@ -79,7 +80,7 @@ describe("getSuccessPlanCheckedItems", () => {
           checked: false,
         },
         {
-          pseudonymizedId: testPseudonymizedId,
+          pseudonymizedId: "some-other-id",
           focusArea: "OTHER_AREA",
           item: "Other 1",
           checked: false,
@@ -90,12 +91,6 @@ describe("getSuccessPlanCheckedItems", () => {
           item: "Test 1",
           checked: true,
         },
-        {
-          pseudonymizedId: "some-other-id",
-          focusArea: "TEST_AREA",
-          item: "Test 2",
-          checked: true,
-        },
       ],
     });
 
@@ -103,11 +98,11 @@ describe("getSuccessPlanCheckedItems", () => {
       caller.usNe.getSuccessPlanCheckedItems({
         pseudonymizedId: testPseudonymizedId,
       }),
-    ).resolves.toBeEmptyObject();
+    ).resolves.toHaveLength(1);
   });
 });
 
-describe("updateSuccessPlanChecklistItems", () => {
+describe("updateSuccessPlanChecklistItem", () => {
   const testItem = {
     pseudonymizedId: testPseudonymizedId,
     focusArea: "TEST_AREA",
@@ -115,7 +110,7 @@ describe("updateSuccessPlanChecklistItems", () => {
   };
 
   it("inserts if item doesn't exist", async () => {
-    await caller.usNe.updateSuccessPlanChecklistItems({
+    await caller.usNe.updateSuccessPlanChecklistItem({
       ...testItem,
       checked: true,
     });
@@ -135,12 +130,12 @@ describe("updateSuccessPlanChecklistItems", () => {
   });
 
   it("updates item with newest value", async () => {
-    await caller.usNe.updateSuccessPlanChecklistItems({
+    await caller.usNe.updateSuccessPlanChecklistItem({
       ...testItem,
       checked: true,
     });
 
-    await caller.usNe.updateSuccessPlanChecklistItems({
+    await caller.usNe.updateSuccessPlanChecklistItem({
       ...testItem,
       checked: false,
     });
@@ -160,18 +155,18 @@ describe("updateSuccessPlanChecklistItems", () => {
   });
 
   it("treats items as unique on focus area + item name", async () => {
-    await caller.usNe.updateSuccessPlanChecklistItems({
+    await caller.usNe.updateSuccessPlanChecklistItem({
       ...testItem,
       checked: true,
     });
 
-    await caller.usNe.updateSuccessPlanChecklistItems({
+    await caller.usNe.updateSuccessPlanChecklistItem({
       ...testItem,
       focusArea: "OTHER_AREA",
       checked: true,
     });
 
-    await caller.usNe.updateSuccessPlanChecklistItems({
+    await caller.usNe.updateSuccessPlanChecklistItem({
       ...testItem,
       item: "Test 2",
       checked: true,

@@ -23,7 +23,7 @@ import {
 } from "./reentryChecklist";
 import {
   getSuccessPlanCheckedItems,
-  updateSuccessPlanChecklistItems,
+  updateSuccessPlanChecklistItem,
 } from "./successPlan";
 
 export const usNeRouter = router({
@@ -32,5 +32,5 @@ export const usNeRouter = router({
   getCheckIn,
   updateCheckIn,
   getSuccessPlanCheckedItems,
-  updateSuccessPlanChecklistItems,
+  updateSuccessPlanChecklistItem,
 });

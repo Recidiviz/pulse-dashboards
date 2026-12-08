@@ -15,15 +15,14 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { groupBy, mapValues } from "lodash-es";
 import { z } from "zod";
 
 import { residentRestrictedMiddleware } from "../../../../middleware/residentRestrictedMiddleware";
 import { nebraskaProcedure } from "./nebraskaProcedure";
 
 /**
- * Return the checklist items that this resident has checked, as an object whose keys
- * are focus areas and values are items checked under that focus area.
+ * Return the checklist items that this resident has edited,
+ * as an array with no particular order guarantee.
  */
 export const getSuccessPlanCheckedItems = nebraskaProcedure
   .input(z.object({ pseudonymizedId: z.string() }))
@@ -33,25 +32,22 @@ export const getSuccessPlanCheckedItems = nebraskaProcedure
       await ctx.prisma.usNeSuccessPlanChecklistItemState.findMany({
         where: {
           pseudonymizedId: input.pseudonymizedId,
-          checked: true,
         },
         select: {
           focusArea: true,
           item: true,
+          checked: true,
         },
       });
 
-    return mapValues(
-      groupBy(checklistItems, (row) => row.focusArea),
-      (items) => items.map(({ item }) => item),
-    );
+    return checklistItems;
   });
 
 /**
  * Updates the `checked` state of a Success Plan checklist item for this
  * resident.
  */
-export const updateSuccessPlanChecklistItems = nebraskaProcedure
+export const updateSuccessPlanChecklistItem = nebraskaProcedure
   .input(
     z.object({
       pseudonymizedId: z.string(),
