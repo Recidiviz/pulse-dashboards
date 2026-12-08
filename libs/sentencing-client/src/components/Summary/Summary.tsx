@@ -396,12 +396,10 @@ export const Summary: React.FC<SummaryProps> = observer(function Summary({
             <InsightsSummaryPanel presenter={presenter} />
           )}
 
-        {activeFeatureVariants["SARSignature"] && (
-          <ESignatureSection
-            presenter={presenter.signatures}
-            isReportComplete={isReadyForDownload}
-          />
-        )}
+        <ESignatureSection
+          presenter={presenter.signatures}
+          isReportComplete={isReadyForDownload}
+        />
       </Styled.SummaryWrapper>
     </Styled.SummaryReportWrapper>
   );

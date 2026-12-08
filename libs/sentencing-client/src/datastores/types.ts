@@ -121,7 +121,6 @@ export type FeatureVariant =
   | "editCountyFields"
   | "mandatoryMinimum"
   | "SARBuilder"
-  | "SARSignature"
   | "SARManualORAS"
   | "SARImportEmploymentRecords"
   | "SARSexualHistory"

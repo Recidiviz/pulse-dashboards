@@ -34,14 +34,14 @@ describe("lazy downloadSARPdf", () => {
 
     await downloadSARPdf(
       sar,
-      { SARSignature: {} },
+      { SARBuilder: {} },
       insightResponse,
       "Custom name",
     );
 
     expect(renderAndDownload).toHaveBeenCalledWith(
       sar,
-      { SARSignature: {} },
+      { SARBuilder: {} },
       insightResponse,
       "Custom name",
     );

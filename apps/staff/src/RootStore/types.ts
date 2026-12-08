@@ -206,7 +206,6 @@ export type FeatureVariant =
   | "snoozeCompanions"
   | "splitParoleProbationOutcomes"
   | "SARBuilder"
-  | "SARSignature"
   | "SARManualORAS"
   | "SARImportEmploymentRecords"
   | "SARSexualHistory"
@@ -337,7 +336,6 @@ export const allFeatureVariants: FeatureVariantMapping = {
   usIdTransitionalHousingPilot: {},
   crcLikeBeds: {},
   SARBuilder: {},
-  SARSignature: {},
   SARManualORAS: {},
   SARImportEmploymentRecords: {},
   SARSexualHistory: {},
@@ -500,7 +498,6 @@ export const defaultRecidivizUserFeatureVariantsActive: Partial<FeatureVariantMa
         HCRPPIIEmail: { activeTenants: ["US_ID"] },
         hideDenialRevert: { activeTenants: ["US_AZ"] },
         SARBuilder: { activeTenants: ["US_MO"] },
-        SARSignature: { activeTenants: ["US_MO"] },
         SARManualORAS: { activeTenants: ["US_MO"] },
         SARImportEmploymentRecords: { activeTenants: ["US_MO"] },
         PSRBuilder: { activeTenants: ["US_MO"] },
