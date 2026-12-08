@@ -37,18 +37,13 @@ const ManagedComponent = observer(function SARStaffDashboard({
     sarTableData,
     geoConfig,
     isSupervisor,
-    activeFeatureVariants,
     trackSARDashboardPageViewed,
     trackIndividualCaseClicked,
     trackRecommendationStatusFilterChanged,
     trackDashboardSortOrderChanged,
   } = presenter;
   const [initialPageLoad, setInitialPageLoad] = useState(true);
-  const columns = useMemo(
-    () =>
-      buildSARColumns(isSupervisor, Boolean(activeFeatureVariants.PSRBuilder)),
-    [isSupervisor, activeFeatureVariants.PSRBuilder],
-  );
+  const columns = useMemo(() => buildSARColumns(isSupervisor), [isSupervisor]);
 
   if (!staffPseudoId || !sarTableData) return null;
 

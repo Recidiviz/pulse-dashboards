@@ -34,7 +34,6 @@ export interface ReportTypeNoticeControls {
   reportType: SARDetailsPresenter["reportType"];
   isVictimImpactOnly: SARDetailsPresenter["isVictimImpactOnly"];
   startReportTypeChange: SARDetailsPresenter["startReportTypeChange"];
-  isPSRBuilderActive: SARDetailsPresenter["isPSRBuilderActive"];
   isLocked: SARDetailsPresenter["isLocked"];
 }
 
@@ -59,7 +58,7 @@ function getReportTypeCopy(
  */
 export const ReportTypeNotice: React.FC<ReportTypeNoticeProps> = observer(
   function ReportTypeNotice({ presenter }) {
-    if (!presenter.isPSRBuilderActive || presenter.isLocked) return null;
+    if (presenter.isLocked) return null;
 
     const copy = getReportTypeCopy(
       presenter.reportType,

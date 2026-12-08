@@ -1577,7 +1577,6 @@ describe("feature variants", () => {
 
     expect(store.activeFeatureVariants).toMatchInlineSnapshot(`
       {
-        "PSRBuilder": {},
         "SARActivityLog": {},
         "SARBuilder": {},
         "SARImportEmploymentRecords": {},
@@ -1679,7 +1678,6 @@ describe("feature variants", () => {
     expect(store.activeFeatureVariants).toMatchInlineSnapshot(`
       {
         "EXTRA_FV": {},
-        "PSRBuilder": {},
         "SARActivityLog": {},
         "SARBuilder": {},
         "SARImportEmploymentRecords": {},
@@ -1780,7 +1778,6 @@ describe("feature variants", () => {
 
     expect(store.activeFeatureVariants).toMatchInlineSnapshot(`
       {
-        "PSRBuilder": {},
         "SARActivityLog": {},
         "SARBuilder": {},
         "SARImportEmploymentRecords": {},

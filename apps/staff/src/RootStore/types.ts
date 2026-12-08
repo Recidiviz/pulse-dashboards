@@ -209,7 +209,6 @@ export type FeatureVariant =
   | "SARManualORAS"
   | "SARImportEmploymentRecords"
   | "SARSexualHistory"
-  | "PSRBuilder"
   | "SARActivityLog"
 
   // HOME CONTACT ROUTE PLANNER
@@ -339,7 +338,6 @@ export const allFeatureVariants: FeatureVariantMapping = {
   SARManualORAS: {},
   SARImportEmploymentRecords: {},
   SARSexualHistory: {},
-  PSRBuilder: {},
   SARActivityLog: {},
   splitParoleProbationOutcomes: {},
   supervisorHomepageReviewCard: {},
@@ -504,7 +502,6 @@ export const defaultRecidivizUserFeatureVariantsActive: Partial<FeatureVariantMa
         SARBuilder: { activeTenants: ["US_MO"] },
         SARManualORAS: { activeTenants: ["US_MO"] },
         SARImportEmploymentRecords: { activeTenants: ["US_MO"] },
-        PSRBuilder: { activeTenants: ["US_MO"] },
         SARActivityLog: { activeTenants: ["US_MO"] },
         SARSexualHistory: { activeTenants: ["US_MO"] },
         sentenceProgressV2: { activeTenants: ["US_ND"] },

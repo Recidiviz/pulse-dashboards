@@ -196,27 +196,8 @@ test("getStaffInfo should not fetch SARs if user lacks sarAccess permission", as
   expect(result.sentencingAssessmentReports).toEqual([]);
 });
 
-test("getStaffInfo filters out PSR reports when PSRBuilder is off", async () => {
+test("getStaffInfo includes PSR reports", async () => {
   sentencingStore.rootStore.userStore.routes.push(["sar", true]);
-  mockTRPCClient.sar.getSARsForStaff.query.mockResolvedValueOnce([
-    { id: "sar-1", reportType: "SAR" },
-    { id: "psr-1", reportType: "PSR" },
-  ]);
-
-  const result = await apiClient.getStaffInfo();
-
-  expect(result.sentencingAssessmentReports).toEqual([
-    { id: "sar-1", reportType: "SAR" },
-  ]);
-
-  sentencingStore.rootStore.userStore.routes.pop();
-});
-
-test("getStaffInfo includes PSR reports when PSRBuilder is active", async () => {
-  sentencingStore.rootStore.userStore.routes.push(["sar", true]);
-  sentencingStore.rootStore.userStore.activeFeatureVariants = {
-    PSRBuilder: {},
-  };
   const sars = [
     { id: "sar-1", reportType: "SAR" },
     { id: "psr-1", reportType: "PSR" },
@@ -228,28 +209,9 @@ test("getStaffInfo includes PSR reports when PSRBuilder is active", async () => 
   expect(result.sentencingAssessmentReports).toEqual(sars);
 
   sentencingStore.rootStore.userStore.routes.pop();
-  sentencingStore.rootStore.userStore.activeFeatureVariants = {};
 });
 
-test("getSARsByClient filters out PSR reports when PSRBuilder is off", async () => {
-  const sars = [
-    { id: "sar-1", reportType: "SAR" },
-    { id: "psr-1", reportType: "PSR" },
-  ];
-  mockTRPCClient.sar.getSARsByClient.query.mockResolvedValueOnce(sars);
-
-  const result = await apiClient.getSARsByClient("client-ext-1");
-
-  expect(result).toEqual([{ id: "sar-1", reportType: "SAR" }]);
-  expect(mockTRPCClient.sar.getSARsByClient.query).toHaveBeenCalledWith({
-    clientExternalId: "client-ext-1",
-  });
-});
-
-test("getSARsByClient includes PSR reports when PSRBuilder is active", async () => {
-  sentencingStore.rootStore.userStore.activeFeatureVariants = {
-    PSRBuilder: {},
-  };
+test("getSARsByClient includes PSR reports", async () => {
   const sars = [
     { id: "sar-1", reportType: "SAR" },
     { id: "psr-1", reportType: "PSR" },
@@ -259,8 +221,9 @@ test("getSARsByClient includes PSR reports when PSRBuilder is active", async () 
   const result = await apiClient.getSARsByClient("client-ext-1");
 
   expect(result).toEqual(sars);
-
-  sentencingStore.rootStore.userStore.activeFeatureVariants = {};
+  expect(mockTRPCClient.sar.getSARsByClient.query).toHaveBeenCalledWith({
+    clientExternalId: "client-ext-1",
+  });
 });
 
 test("setIsFirstLogin calls the updateStaff endpoint with the correct arguments", async () => {

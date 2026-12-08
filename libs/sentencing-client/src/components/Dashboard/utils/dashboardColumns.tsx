@@ -163,10 +163,8 @@ export const ASSIGNED_TO_COLUMN: ColumnDef<CaseListTableCase> = {
   },
 };
 
-// SAR-only column. Add it to dashboards via buildSARColumns, not directly,
-// so the PSRBuilder feature-variant gating is respected. PSI cases have
-// their own separate "Report Type" column (see PSI_DASHBOARD_COLUMNS below)
-// — this one is never wired to StaffCase data, so rows here are always
+// SAR-only column. PSI cases have their own separate "Report Type" column
+// (see PSI_DASHBOARD_COLUMNS below) — this one is never wired to StaffCase data, so rows here are always
 // StaffSAR despite the shared CaseListTableCase column type.
 export const REPORT_TYPE_COLUMN: ColumnDef<CaseListTableCase> = {
   header: "Report Type",
@@ -248,10 +246,6 @@ export function buildSupervisorColumns(
 
 export function buildSARColumns(
   isSupervisor: boolean,
-  isPSRBuilderActive: boolean,
 ): ColumnDef<CaseListTableCase>[] {
-  const columns = buildSupervisorColumns(SAR_DASHBOARD_COLUMNS, isSupervisor);
-  return isPSRBuilderActive
-    ? columns
-    : columns.filter((column) => column !== REPORT_TYPE_COLUMN);
+  return buildSupervisorColumns(SAR_DASHBOARD_COLUMNS, isSupervisor);
 }

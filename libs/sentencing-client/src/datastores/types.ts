@@ -124,7 +124,6 @@ export type FeatureVariant =
   | "SARManualORAS"
   | "SARImportEmploymentRecords"
   | "SARSexualHistory"
-  | "PSRBuilder"
   | "SARActivityLog";
 
 export type FeatureVariantValue = {

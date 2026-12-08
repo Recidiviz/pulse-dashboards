@@ -386,10 +386,6 @@ export class SARDetailsPresenter implements Hydratable {
     return this.SARData?.reportType;
   }
 
-  get isPSRBuilderActive(): boolean {
-    return Boolean(this.sentencingStore.activeFeatureVariants.PSRBuilder);
-  }
-
   /**
    * True while the officer is revisiting an already-saved report type
    * selection (via the "Change" link), as opposed to never having chosen
@@ -407,9 +403,7 @@ export class SARDetailsPresenter implements Hydratable {
   get showReportTypeCard(): boolean {
     if (this.isLocked) return false;
     return (
-      (this.reportType === "PSR" &&
-        this.isVictimImpactOnly === null &&
-        this.isPSRBuilderActive) ||
+      (this.reportType === "PSR" && this.isVictimImpactOnly === null) ||
       this.isChangingReportType
     );
   }

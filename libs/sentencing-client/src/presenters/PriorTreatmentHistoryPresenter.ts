@@ -56,10 +56,6 @@ export class PriorTreatmentHistoryPresenter {
     return this.sarDetailsPresenter.reportType;
   }
 
-  get isPSRBuilderActive(): SARDetailsPresenter["isPSRBuilderActive"] {
-    return this.sarDetailsPresenter.isPSRBuilderActive;
-  }
-
   get isLocked(): SARDetailsPresenter["isLocked"] {
     return this.sarDetailsPresenter.isLocked;
   }

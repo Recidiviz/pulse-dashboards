@@ -146,10 +146,7 @@ export class APIClient {
 
     return {
       ...staffData,
-      sentencingAssessmentReports: this.sentencingStore.activeFeatureVariants
-        .PSRBuilder
-        ? sentencingAssessmentReports
-        : sentencingAssessmentReports.filter((sar) => sar.reportType === "SAR"),
+      sentencingAssessmentReports,
     };
   }
 
@@ -226,13 +223,9 @@ export class APIClient {
     if (!this.trpcClient)
       return Promise.reject({ message: "No tRPC client initialized" });
 
-    const sars = await this.trpcClient.sar.getSARsByClient.query({
+    return await this.trpcClient.sar.getSARsByClient.query({
       clientExternalId,
     });
-
-    return this.sentencingStore.activeFeatureVariants.PSRBuilder
-      ? sars
-      : sars.filter((sar) => sar.reportType === "SAR");
   }
 
   async updateCaseDetails(caseId: string, attributes: FormAttributes) {
