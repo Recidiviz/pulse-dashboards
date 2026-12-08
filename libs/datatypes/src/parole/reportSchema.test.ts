@@ -53,7 +53,7 @@ describe("paroleBoardReportSchema", () => {
     const report = paroleBoardReportSchema.parse(
       withOffenseInformation({
         fields: {
-          psychologicalEvaluation: phiEdit("NONE"),
+          psychologicalEvaluation: phiEdit("NO"),
           victim: phiEdit("YES"),
         },
         rows: {
@@ -123,13 +123,25 @@ describe("paroleBoardReportSchema", () => {
   });
 
   it.each([
-    ["Psychological Evaluation", { psychologicalEvaluation: phiEdit("YES") }],
+    ["Psychological Evaluation", { psychologicalEvaluation: phiEdit("MAYBE") }],
     ["Victim", { victim: phiEdit("MAYBE") }],
   ])("rejects a %s value outside its options", (_label, fields) => {
     expect(
       paroleBoardReportSchema.safeParse(withOffenseInformation({ fields }))
         .success,
     ).toBe(false);
+  });
+
+  it("reads the old NONE Psychological Evaluation as a cleared field", () => {
+    const report = paroleBoardReportSchema.parse(
+      withOffenseInformation({
+        fields: { psychologicalEvaluation: phiEdit("NONE") },
+      }),
+    );
+
+    expect(
+      report.sections.offenseInformation?.fields?.psychologicalEvaluation,
+    ).toEqual({ ...phiEdit("NONE"), value: null });
   });
 
   it("rejects a hearing date that is not YYYY-MM-DD", () => {

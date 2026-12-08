@@ -66,7 +66,7 @@ export function completeReport(
     sections: {
       offenseInformation: {
         fields: {
-          psychologicalEvaluation: edit("NONE"),
+          psychologicalEvaluation: edit("NO"),
           victim: edit("NO"),
         },
         rows: Object.fromEntries(

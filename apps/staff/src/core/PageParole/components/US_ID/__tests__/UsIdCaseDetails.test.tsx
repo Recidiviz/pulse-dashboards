@@ -15,7 +15,13 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 
 import { OffenseInformationInput } from "~datatypes";
 
@@ -64,16 +70,18 @@ describe("UsIdCaseDetails", () => {
     ).toBeInTheDocument();
   });
 
-  it("saves the psychological evaluation the PHI picks", async () => {
+  it("offers Yes and No for Psychological Evaluation and saves the PHI's pick", async () => {
     const { onSavePsychologicalEvaluation, onSaveVictim } = renderCaseDetails();
 
     fireEvent.click(
       screen.getByRole("button", { name: "Psychological Evaluation: Select" }),
     );
-    fireEvent.click(screen.getByText("None"));
+    const menu = screen.getByRole("menu", { name: "Psychological Evaluation" });
+    expect(within(menu).getByText("No")).toBeInTheDocument();
+    fireEvent.click(within(menu).getByText("Yes"));
 
     await waitFor(() =>
-      expect(onSavePsychologicalEvaluation).toHaveBeenCalledWith("NONE"),
+      expect(onSavePsychologicalEvaluation).toHaveBeenCalledWith("YES"),
     );
     expect(onSaveVictim).not.toHaveBeenCalled();
   });
@@ -82,8 +90,9 @@ describe("UsIdCaseDetails", () => {
     const { onSaveVictim } = renderCaseDetails();
 
     fireEvent.click(screen.getByRole("button", { name: "Victim: Select" }));
-    expect(screen.getByText("Yes")).toBeInTheDocument();
-    fireEvent.click(screen.getByText("No"));
+    const menu = screen.getByRole("menu", { name: "Victim" });
+    expect(within(menu).getByText("Yes")).toBeInTheDocument();
+    fireEvent.click(within(menu).getByText("No"));
 
     await waitFor(() => expect(onSaveVictim).toHaveBeenCalledWith("NO"));
   });
@@ -92,14 +101,14 @@ describe("UsIdCaseDetails", () => {
     renderCaseDetails({
       input: {
         fields: {
-          psychologicalEvaluation: phiEdit("NONE" as const),
+          psychologicalEvaluation: phiEdit("NO" as const),
           victim: phiEdit("YES" as const),
         },
       },
     });
 
     expect(
-      screen.getByRole("button", { name: "Psychological Evaluation: None" }),
+      screen.getByRole("button", { name: "Psychological Evaluation: No" }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Victim: Yes" }),

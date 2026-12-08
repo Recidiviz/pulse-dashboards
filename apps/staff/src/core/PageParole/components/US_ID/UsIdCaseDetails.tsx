@@ -33,10 +33,12 @@ import {
 } from "../ParoleCaseProfileStyles";
 import { ReportDropdown, ReportDropdownOption } from "./report/ReportDropdown";
 
-// Product will add more evaluation options later.
 const PSYCHOLOGICAL_EVALUATION_OPTIONS: Array<
   ReportDropdownOption<ParoleReportPsychologicalEvaluation>
-> = [{ value: "NONE", label: "None" }];
+> = [
+  { value: "YES", label: "Yes" },
+  { value: "NO", label: "No" },
+];
 
 const VICTIM_OPTIONS: Array<ReportDropdownOption<ParoleReportVictim>> = [
   { value: "YES", label: "Yes" },

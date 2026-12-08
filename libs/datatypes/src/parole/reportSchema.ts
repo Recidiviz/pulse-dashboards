@@ -110,11 +110,18 @@ export function reportSectionInputSchema<
   });
 }
 
-// Psychological Evaluation has a single option for now; product will add more.
-export const PAROLE_REPORT_PSYCHOLOGICAL_EVALUATION = z.enum(["NONE"]);
+export const PAROLE_REPORT_PSYCHOLOGICAL_EVALUATION = z.enum(["YES", "NO"]);
 export type ParoleReportPsychologicalEvaluation = z.infer<
   typeof PAROLE_REPORT_PSYCHOLOGICAL_EVALUATION
 >;
+
+// Reports saved before Psychological Evaluation offered Yes and No can hold
+// its old placeholder, NONE. It reads as null, the value of a cleared field, so
+// the report still loads and the PHI picks an answer again.
+const storedPsychologicalEvaluationSchema =
+  PAROLE_REPORT_PSYCHOLOGICAL_EVALUATION.or(
+    z.literal("NONE").transform(() => null),
+  );
 
 export const PAROLE_REPORT_VICTIM = z.enum(["YES", "NO"]);
 export type ParoleReportVictim = z.infer<typeof PAROLE_REPORT_VICTIM>;
@@ -128,7 +135,7 @@ export type ParoleReportVictim = z.infer<typeof PAROLE_REPORT_VICTIM>;
 export const offenseInformationInputSchema = reportSectionInputSchema(
   {
     psychologicalEvaluation: phiValueSchema(
-      PAROLE_REPORT_PSYCHOLOGICAL_EVALUATION,
+      storedPsychologicalEvaluationSchema,
     ).optional(),
     victim: phiValueSchema(PAROLE_REPORT_VICTIM).optional(),
   },

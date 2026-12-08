@@ -163,7 +163,7 @@ export const paroleBoardReportsFixture = {
       offenseInformation: {
         fields: {
           psychologicalEvaluation: {
-            value: "NONE",
+            value: "NO",
             updatedBy: PHI_EMAIL,
             updatedAt: EDITED_AT,
           },

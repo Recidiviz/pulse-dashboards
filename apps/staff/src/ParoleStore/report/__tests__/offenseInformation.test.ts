@@ -275,12 +275,12 @@ describe("resolveOffenseInformation", () => {
   it("shows the PHI's Case Details answers", () => {
     const { fields } = resolveOffenseInformation([ROBBERY], {
       fields: {
-        psychologicalEvaluation: phiEdit("NONE"),
+        psychologicalEvaluation: phiEdit("YES"),
         victim: phiEdit("NO"),
       },
     });
 
-    expect(fields.psychologicalEvaluation.value).toBe("NONE");
+    expect(fields.psychologicalEvaluation.value).toBe("YES");
     expect(fields.victim).toEqual({
       value: "NO",
       source: "PHI",

@@ -130,7 +130,7 @@ function completeSections(): RequiredFieldSections {
   return {
     offenseInformation: resolveOffenseInformation([ROBBERY], {
       fields: {
-        psychologicalEvaluation: phiEdit("NONE"),
+        psychologicalEvaluation: phiEdit("NO"),
         victim: phiEdit("NO"),
       },
     }),
@@ -289,7 +289,7 @@ describe("missingRequiredFields", () => {
       const sections = sectionsWith({
         offenseInformation: resolveOffenseInformation([ROBBERY], {
           fields: {
-            psychologicalEvaluation: phiEdit("NONE"),
+            psychologicalEvaluation: phiEdit("NO"),
             victim: phiEdit("YES"),
           },
           rows: {
@@ -316,7 +316,7 @@ describe("missingRequiredFields", () => {
           [{ ...ROBBERY, sentencingDate: undefined }],
           {
             fields: {
-              psychologicalEvaluation: phiEdit("NONE"),
+              psychologicalEvaluation: phiEdit("NO"),
               victim: phiEdit("NO"),
             },
             rows: {

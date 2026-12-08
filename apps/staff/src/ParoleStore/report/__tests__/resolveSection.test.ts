@@ -37,7 +37,7 @@ type AtlasOffense = {
 };
 type AtlasOffenseInformation = { offenses: AtlasOffense[] };
 type CaseDetailsFields = {
-  psychologicalEvaluation: "NONE";
+  psychologicalEvaluation: "YES" | "NO";
   victim: "YES" | "NO";
 };
 type OffenseFields = { sentencingDate: string; fullTermDate: string };
@@ -234,12 +234,12 @@ describe("resolveSection", () => {
     it("shows the Psychological Evaluation and Victim the PHI set", () => {
       const { fields } = resolve([robbery], {
         fields: {
-          psychologicalEvaluation: phiEdit("NONE"),
+          psychologicalEvaluation: phiEdit("YES"),
           victim: phiEdit("YES"),
         },
       });
 
-      expect(fields.psychologicalEvaluation.value).toBe("NONE");
+      expect(fields.psychologicalEvaluation.value).toBe("YES");
       expect(fields.victim.value).toBe("YES");
       expect(fields.victim.source).toBe("PHI");
     });
