@@ -61,7 +61,7 @@ describe("activeMeetingStore", () => {
   });
 
   describe("openMeeting", () => {
-    it("sets meeting state and tags Sentry", () => {
+    it("sets meeting state", () => {
       useActiveMeetingStore.getState().openMeeting({
         meetingId: "m-1",
         person: mockPerson,
@@ -75,8 +75,6 @@ describe("activeMeetingStore", () => {
       expect(state.personType).toBe("client");
       expect(state.meetingType).toBe("Assessment");
       expect(state.meetingTypeCategory).toBe("supervision");
-      expect(Sentry.setTag).toHaveBeenCalledWith("meetingId", "m-1");
-      expect(Sentry.setAttribute).toHaveBeenCalledWith("meetingId", "m-1");
     });
   });
 

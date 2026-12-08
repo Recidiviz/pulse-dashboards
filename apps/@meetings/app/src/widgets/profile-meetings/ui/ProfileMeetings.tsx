@@ -16,6 +16,7 @@
 // =============================================================================
 
 import { StackActions, useIsFocused } from "@react-navigation/native";
+import * as Sentry from "@sentry/react-native";
 import { format } from "date-fns";
 import React, {
   ReactNode,
@@ -183,8 +184,12 @@ export const ProfileMeetings = ({
       //
       // TODO(MM-768): Consider only creating meetings once the audio uploads rather
       // than discarding a meeting where the recorder did not succesfully start.
+      Sentry.setTag("meetingId", meetingId);
+      Sentry.setAttribute("meetingId", meetingId);
       const micError = await tryStartRecording();
       if (micError) {
+        Sentry.setTag("meetingId", null);
+        Sentry.getIsolationScope().removeAttribute("meetingId");
         try {
           await discardMeeting.mutateAsync({
             meetingId,
