@@ -16,6 +16,7 @@
 // =============================================================================
 
 import { rem } from "polished";
+import { ReactNode } from "react";
 import styled from "styled-components";
 
 import { formatIsoDate } from "~@time-calculation/common";
@@ -98,9 +99,50 @@ const Statute = styled.span`
 const Source = styled.div`
   ${typography.Sans12}
 
+  align-items: center;
   color: ${palette.slate80};
+  display: flex;
   font-weight: 400;
+  gap: ${rem(6)};
+
+  svg {
+    flex-shrink: 0;
+  }
 `;
+
+/** The database icon marking dates that come from OSM. */
+function OsmIcon() {
+  return (
+    <svg
+      aria-hidden
+      width="14"
+      height="14"
+      viewBox="0 0 14 14"
+      fill="none"
+      stroke={palette.slate85}
+      strokeWidth="1.3125"
+    >
+      <path d="M11.375 3.5C11.375 4.4665 9.41625 5.25 7 5.25C4.58375 5.25 2.625 4.4665 2.625 3.5C2.625 2.5335 4.58375 1.75 7 1.75C9.41625 1.75 11.375 2.5335 11.375 3.5Z" />
+      <path d="M2.625 3.5V10.5C2.625 11.4625 4.55 12.25 7 12.25C9.45 12.25 11.375 11.4625 11.375 10.5V3.5M2.625 7C2.625 7.9625 4.55 8.75 7 8.75C9.45 8.75 11.375 7.9625 11.375 7" />
+    </svg>
+  );
+}
+
+/** The square-and-circle icon marking dates that Recidiviz calculates. */
+function RecidivizIcon() {
+  return (
+    <svg
+      aria-hidden
+      width="14"
+      height="14"
+      viewBox="0 0 14 14"
+      fill={palette.slate85}
+    >
+      <path d="M8.75 5.25H0.875V13.125H8.75V5.25Z" />
+      <path d="M10.5 6.5625C12.1914 6.5625 13.5625 5.19137 13.5625 3.5C13.5625 1.80863 12.1914 0.4375 10.5 0.4375C8.80863 0.4375 7.4375 1.80863 7.4375 3.5C7.4375 5.19137 8.80863 6.5625 10.5 6.5625Z" />
+    </svg>
+  );
+}
 
 const RowLabel = styled.th`
   color: ${palette.slate80};
@@ -141,10 +183,12 @@ function RegimeHeader({
   name,
   statute,
   source,
+  icon,
 }: {
   name: string;
   statute: string;
   source: string;
+  icon: ReactNode;
 }) {
   return (
     <th scope="col">
@@ -152,7 +196,10 @@ function RegimeHeader({
         {name}
         <Statute>{statute}</Statute>
       </RegimeName>
-      <Source>{source}</Source>
+      <Source>
+        {icon}
+        {source}
+      </Source>
     </th>
   );
 }
@@ -194,12 +241,14 @@ export function ReleaseDatesCard({
                 name="Current law"
                 statute="NRS 209.4465"
                 source="From OSM"
+                icon={<OsmIcon />}
               />
             )}
             <RegimeHeader
               name="SB 413"
               statute="NRS 209.4467"
               source="Calculated by Recidiviz"
+              icon={<RecidivizIcon />}
             />
           </tr>
         </thead>
