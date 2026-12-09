@@ -20,15 +20,21 @@ import { describe, expect, test } from "vitest";
 import { type AgencyConfig, AgencyConfigSchema } from "~@meetings/config";
 import { assignModels } from "~@meetings/tasks/llm/modelAssignment";
 
+// The schema allows only one model currently, so `BASELINE_MODEL` is set to a fake model here to
+// contrast with the treatment model.
+const BASELINE_MODEL = "baseline-model" as AgencyConfig["models"]["drafting"];
+
 const agencyWith = (
   modelExperiment: AgencyConfig["modelExperiment"],
-): AgencyConfig =>
-  AgencyConfigSchema.parse({
+): AgencyConfig => ({
+  ...AgencyConfigSchema.parse({
     name: "Test Agency",
     stateCode: "US_XX",
     labels: {},
     modelExperiment,
-  });
+  }),
+  models: { extraction: BASELINE_MODEL, drafting: BASELINE_MODEL },
+});
 
 const lunaExperiment = (treatmentPercent: number) => ({
   id: "luna-rollout",
@@ -64,7 +70,7 @@ describe("assignModels", () => {
     expect(treated).toMatchObject({
       agency: {
         models: {
-          extraction: "gpt-5-mini",
+          extraction: BASELINE_MODEL,
           drafting: "gpt-6-luna",
         },
       },

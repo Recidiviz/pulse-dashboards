@@ -113,8 +113,8 @@ describe("buildWriterUserVariables", () => {
     llmajTriageMinGrade: "BAD",
     labelStudioAlwaysReviewPartial: true,
     models: {
-      extraction: "gpt-5-mini",
-      drafting: "gpt-5-mini",
+      extraction: "gpt-6-luna",
+      drafting: "gpt-6-luna",
     },
     modelExperiment: null,
   };

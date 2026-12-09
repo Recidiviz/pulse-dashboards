@@ -496,7 +496,7 @@ model NotetakingAgentExecution {
   agentType     NotetakingAgentType
   attemptNumber Int                 @default(1)
 
-  // Model version the provider reports serving (e.g. "gpt-5-mini-2025-08-07"), else the requested
+  // Model version the provider reports serving (e.g. "gpt-6-luna"), else the requested
   // model; null if the provider never responded
   model        String?
   inputTokens  Int?

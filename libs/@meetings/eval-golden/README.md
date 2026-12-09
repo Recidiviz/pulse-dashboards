@@ -66,7 +66,7 @@ required; they never count as false positives or false negatives.
 ## Running
 
 The regression suite hits **real** OpenAI/LangSmith APIs (extraction is
-`gpt-5-mini`, the judge is `gpt-4.1`), so it costs roughly $1-2 per full run
+`gpt-6-luna`, the judge is `gpt-4.1`), so it costs roughly $1-2 per full run
 and is slow. It is only wired to the `regression` target, never `nx test`.
 
 ```bash

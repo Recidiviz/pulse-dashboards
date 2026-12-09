@@ -92,14 +92,14 @@ describe("LLM metrics", () => {
       const { span, attributes } = createSpanStub();
 
       recordGenAiResponse(span, {
-        responseModel: "gpt-5-mini-2025-08-07",
+        responseModel: "gpt-6-luna-reported-snapshot",
         responseId: "chatcmpl-123",
         requestId: "req-abc",
         finishReason: "stop",
       });
 
       expect(attributes()).toEqual({
-        "gen_ai.response.model": "gpt-5-mini-2025-08-07",
+        "gen_ai.response.model": "gpt-6-luna-reported-snapshot",
         "gen_ai.response.id": "chatcmpl-123",
         "meetings.llm.request_id": "req-abc",
         "gen_ai.response.finish_reasons": ["stop"],

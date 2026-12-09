@@ -51,7 +51,7 @@ const completionWith = (
     id: "test-completion",
     object: "chat.completion",
     created: Date.now(),
-    model: "gpt-5-mini-2025-08-07",
+    model: "gpt-6-luna-reported-snapshot",
     choices: [
       {
         index: 0,
@@ -162,7 +162,7 @@ describe("OpenAI Client", () => {
       const onCall = vi.fn();
       const result = await completeChatWithZodSchema({
         client: mockOpenAI,
-        model: "gpt-5-mini",
+        model: "gpt-6-luna",
         messages,
         schema,
         onCall,
@@ -177,7 +177,7 @@ describe("OpenAI Client", () => {
       });
       expect(mockOpenAI.chat.completions.create).toHaveBeenCalledWith(
         expect.objectContaining({
-          model: "gpt-5-mini",
+          model: "gpt-6-luna",
           messages,
         }),
       );
@@ -207,7 +207,7 @@ describe("OpenAI Client", () => {
 
       await completeChatWithZodSchema({
         client: mockOpenAI,
-        model: "gpt-5-mini",
+        model: "gpt-6-luna",
         messages: [{ role: "user", content: "Test" }],
         schema,
       });
@@ -271,7 +271,7 @@ describe("OpenAI Client", () => {
 
       await completeChatWithZodSchema({
         client: mockOpenAI,
-        model: "gpt-5-mini",
+        model: "gpt-6-luna",
         messages: [{ role: "user", content: "Test" }],
         schema: ExtractionOutputSchema,
       });
@@ -305,7 +305,7 @@ describe("OpenAI Client", () => {
       await expect(
         completeChatWithZodSchema({
           client: mockOpenAI,
-          model: "gpt-5-mini",
+          model: "gpt-6-luna",
           messages: [{ role: "user", content: "Test" }],
           schema,
         }),
@@ -337,7 +337,7 @@ describe("OpenAI Client", () => {
       await expect(
         completeChatWithZodSchema({
           client: mockOpenAI,
-          model: "gpt-5-mini",
+          model: "gpt-6-luna",
           messages: [{ role: "user", content: "Test" }],
           schema,
         }),
@@ -381,7 +381,7 @@ describe("OpenAI Client", () => {
 
       const result = await completeChatWithZodSchema({
         client: mockOpenAI,
-        model: "gpt-5-mini",
+        model: "gpt-6-luna",
         messages: [
           { role: "system", content: "Extract from transcript" },
           { role: "user", content: "Transcript text here" },
@@ -417,7 +417,7 @@ describe("OpenAI Client", () => {
       await expect(
         completeChatWithZodSchema({
           client: mockOpenAI,
-          model: "gpt-5-mini",
+          model: "gpt-6-luna",
           messages: [{ role: "user", content: "Test" }],
           schema,
           onCall,
@@ -441,18 +441,18 @@ describe("OpenAI Client", () => {
         client: mockOpenAI,
         messages: [{ role: "user", content: "Test" }],
         schema,
-        model: "gpt-5-mini",
+        model: "gpt-6-luna",
         caller: "extraction",
       });
 
       expect(startSpan).toHaveBeenCalledWith(
         expect.objectContaining({
           op: "gen_ai.chat",
-          name: "chat gpt-5-mini",
+          name: "chat gpt-6-luna",
           attributes: expect.objectContaining({
             "gen_ai.provider.name": "openai",
             "gen_ai.operation.name": "chat",
-            "gen_ai.request.model": "gpt-5-mini",
+            "gen_ai.request.model": "gpt-6-luna",
             "meetings.llm.caller": "extraction",
           }),
         }),
@@ -469,7 +469,7 @@ describe("OpenAI Client", () => {
         client: mockOpenAI,
         messages: [{ role: "user", content: "Test" }],
         schema,
-        model: "gpt-5-mini",
+        model: "gpt-6-luna",
       });
 
       expect(startSpan).toHaveBeenCalledWith(
@@ -520,7 +520,7 @@ describe("OpenAI Client", () => {
         client: mockOpenAI,
         messages: [{ role: "user", content: "Test" }],
         schema,
-        model: "gpt-5-mini",
+        model: "gpt-6-luna",
         caller: "drafting",
       });
 
@@ -530,7 +530,7 @@ describe("OpenAI Client", () => {
         "gen_ai.usage.total_tokens": 5000,
         "gen_ai.usage.output_tokens.reasoning": 512,
         "gen_ai.usage.input_tokens.cached": 3000,
-        "gen_ai.response.model": "gpt-5-mini-2025-08-07",
+        "gen_ai.response.model": "gpt-6-luna-reported-snapshot",
       });
     });
 
@@ -543,7 +543,7 @@ describe("OpenAI Client", () => {
         client: mockOpenAI,
         messages: [{ role: "user", content: "Test" }],
         schema,
-        model: "gpt-5-mini",
+        model: "gpt-6-luna",
       });
 
       expect(Object.keys(spanAttributes())).not.toContain(
@@ -568,7 +568,7 @@ describe("OpenAI Client", () => {
           client: mockOpenAI,
           messages: [{ role: "user", content: "Test" }],
           schema,
-          model: "gpt-5-mini",
+          model: "gpt-6-luna",
         }),
       ).rejects.toThrow("No response from OpenAI");
 
@@ -588,7 +588,7 @@ describe("OpenAI Client", () => {
           client: mockOpenAI,
           messages: [{ role: "user", content: "Test" }],
           schema,
-          model: "gpt-5-mini",
+          model: "gpt-6-luna",
         }),
       ).rejects.toThrow();
 
@@ -611,7 +611,7 @@ describe("OpenAI Client", () => {
           client: mockOpenAI,
           messages: [{ role: "user", content: "Test" }],
           schema,
-          model: "gpt-5-mini",
+          model: "gpt-6-luna",
         }),
       ).rejects.toThrow();
 
@@ -629,7 +629,7 @@ describe("OpenAI Client", () => {
         client: mockOpenAI,
         messages: [{ role: "user", content: prompt }],
         schema,
-        model: "gpt-5-mini",
+        model: "gpt-6-luna",
         caller: "drafting",
       });
 

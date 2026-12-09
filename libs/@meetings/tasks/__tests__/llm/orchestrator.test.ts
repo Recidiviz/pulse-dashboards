@@ -130,8 +130,8 @@ describe("ProductionPipeline", () => {
     llmajTriageMinGrade: "BAD",
     labelStudioAlwaysReviewPartial: true,
     models: {
-      extraction: "gpt-5-mini",
-      drafting: "gpt-5-mini",
+      extraction: "gpt-6-luna",
+      drafting: "gpt-6-luna",
     },
     modelExperiment: null,
   };
@@ -730,7 +730,7 @@ describe("ProductionPipeline", () => {
       };
 
       const extractionCall = {
-        model: "gpt-5-mini-2025-08-07",
+        model: "gpt-6-luna-reported-snapshot",
         inputTokens: 1200,
         outputTokens: 300,
         latencyMs: 4500,
@@ -806,7 +806,7 @@ describe("ProductionPipeline", () => {
         staffFeedback: EMPTY_STAFF_FEEDBACK,
       };
       const draftingCall = {
-        model: "gpt-5-mini-2025-08-07",
+        model: "gpt-6-luna-reported-snapshot",
         inputTokens: 2800,
         outputTokens: 2000,
         latencyMs: 15000,

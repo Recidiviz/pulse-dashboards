@@ -121,11 +121,11 @@ export const LabelsSchema = z
 
 // The OpenAI models the extraction and drafting steps can call. Verification always runs on the
 // Gemini client's default model.
-const OpenAIModelSchema = z.enum(["gpt-5-mini", "gpt-6-luna"]);
+const OpenAIModelSchema = z.enum(["gpt-6-luna"]);
 
 const ModelsSchema = z.object({
-  extraction: OpenAIModelSchema.default("gpt-5-mini"),
-  drafting: OpenAIModelSchema.default("gpt-5-mini"),
+  extraction: OpenAIModelSchema.default("gpt-6-luna"),
+  drafting: OpenAIModelSchema.default("gpt-6-luna"),
 });
 
 export const StepModelsSchema = ModelsSchema.partial()
