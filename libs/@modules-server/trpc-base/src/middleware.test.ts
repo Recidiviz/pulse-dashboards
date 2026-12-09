@@ -82,6 +82,15 @@ const testRouter = router({
       featureVariants: [],
     })
     .query(({ ctx }) => ctx.user),
+  sentryModuleErrorProcedure: baseProcedure
+    .meta({
+      moduleName: "SentryModuleName",
+      enabledTenants: ["RECIDIVIZ"],
+      featureVariants: [],
+    })
+    .query(() => {
+      throw new Error("SOME ERROR");
+    }),
 });
 
 const tnUser: AuthUser = {
@@ -141,7 +150,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  await Sentry.flush();
+  await Sentry.flush(500);
   testkit.reset();
 });
 
@@ -189,6 +198,42 @@ describe("addSentryProcedureMetricsMiddleware", () => {
     expect(metric.name).toEqual("procedure_called");
     expect(metric.type).toEqual("counter");
     expect(metric.value).toEqual(1);
+    expect(metric.attributes["procedure"]).toEqual("sentryModuleProcedure");
+    expect(metric.attributes["module"]).toEqual("SentryModuleName");
+  });
+
+  it("sets the module tag on errors", async () => {
+    await expect(
+      async () =>
+        await callerForUser(
+          recidivizUser,
+          "US_OZ",
+        ).sentryModuleErrorProcedure(),
+    ).rejects.toThrowError();
+
+    await Sentry.flush();
+
+    const [report] = await testkit.waitForReports(1);
+    expect(report.error?.message).toEqual("SOME ERROR");
+    expect(report.tags["module"]).toEqual("SentryModuleName");
+  });
+
+  it("logs the latency of the call", async () => {
+    const start = 1748342;
+    const end = start + 77;
+
+    vi.spyOn(Date, "now").mockReturnValueOnce(start).mockReturnValueOnce(end);
+
+    await expect(
+      callerForUser(recidivizUser, "US_OZ").sentryModuleProcedure(),
+    ).resolves.toEqual(recidivizUser);
+
+    await Sentry.flush();
+
+    const [, metric] = await testkit.waitForMetrics(2);
+    expect(metric.name).toEqual("latency");
+    expect(metric.type).toEqual("distribution");
+    expect(metric.value).toEqual(77);
     expect(metric.attributes["procedure"]).toEqual("sentryModuleProcedure");
     expect(metric.attributes["module"]).toEqual("SentryModuleName");
   });

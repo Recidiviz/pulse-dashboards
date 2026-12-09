@@ -26,12 +26,20 @@ export const addSentryProcedureMetricsMiddleware = t.middleware((opts) => {
 
   if (meta !== undefined) {
     Sentry.setAttribute("module", meta.moduleName);
+    Sentry.setTag("module", meta.moduleName);
   }
 
   Sentry.setAttribute("procedure", opts.path);
   Sentry.metrics.count("procedure_called", 1);
 
-  return next();
+  const start = Date.now();
+
+  const result = next();
+
+  const latencyMs = Date.now() - start;
+  Sentry.metrics.distribution("latency", latencyMs, { unit: "millisecond" });
+
+  return result;
 });
 
 export const enforceAuth0Middleware = t.middleware(async (opts) => {
