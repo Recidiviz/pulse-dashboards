@@ -69,6 +69,7 @@ function createTestUnit(
     externalId,
     userFullName: options.userFullName,
     userFullNameFromAdminPanel: options.userFullNameFromAdminPanel ?? "",
+    getShouldMaskPII: () => false,
   } as unknown as UserStore;
 
   const person = new Client(usIaEdAndSldEligibleClientRecord, rootStore);

@@ -58,6 +58,9 @@ const baseRootStoreMock = {
   tenantStore: {
     workflowsMethodologyUrl: "METHODOLOGY_URL",
   },
+  userStore: {
+    getShouldMaskPII: () => false,
+  },
 };
 const baseWorkflowsStoreMock = {
   caseloadLoaded: () => false,

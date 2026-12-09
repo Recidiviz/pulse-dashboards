@@ -230,6 +230,14 @@ describe("opportunities", () => {
       });
       expect(testPerson.displayPreferredName).toEqual("Real Person");
     });
+    test("does not subscribe to person updates when masking PII", () => {
+      vi.spyOn(rootStore.userStore, "getShouldMaskPII").mockReturnValue(true);
+      createTestUnit();
+
+      expect(testPerson.personUpdatesSubscription).toBeUndefined();
+      expect(testPerson.preferredName).toBeUndefined();
+      expect(testPerson.displayPreferredName).toEqual("Real Person");
+    });
   });
 
   describe("successfully", () => {

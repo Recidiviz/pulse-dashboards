@@ -107,12 +107,16 @@ export abstract class JusticeInvolvedPersonBase<
     });
 
     if (!options.slim) {
-      this.personUpdatesSubscription =
-        new CollectionDocumentSubscription<PersonUpdateRecord>(
-          this.rootStore.firestoreStore,
-          { key: "clientUpdatesV2" },
-          record.recordId,
-        );
+      // PersonUpdateRecord has no pseudonymized copy so it should be disabled
+      // when PII is masked.
+      if (!rootStore.userStore.getShouldMaskPII()) {
+        this.personUpdatesSubscription =
+          new CollectionDocumentSubscription<PersonUpdateRecord>(
+            this.rootStore.firestoreStore,
+            { key: "clientUpdatesV2" },
+            record.recordId,
+          );
+      }
 
       this.supervisionTasks = taskFactory
         ? taskFactory(this as unknown as PersonClassForRecord<RecordType>)

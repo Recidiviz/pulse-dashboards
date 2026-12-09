@@ -38,7 +38,11 @@ const useRootStoreMock = useRootStore as Mock;
 const useFeatureVariantsMock = useFeatureVariants as Mock;
 
 const baseRootStoreMock = {
-  userStore: { userSurname: "Smith", userFullName: "Firstname Smith" },
+  userStore: {
+    userSurname: "Smith",
+    userFullName: "Firstname Smith",
+    getShouldMaskPII: () => false,
+  },
   tenantStore: {
     DOCName: "DOC",
     getDisplayIdCopy: () => "DOC ID",
