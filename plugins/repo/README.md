@@ -386,7 +386,7 @@ A CLI tool for managing contractor access to SOPS-encrypted environment files us
 
 The contractor management system allows you to securely share environment files with external contractors without granting them access to your GCP KMS keys. It uses:
 
-- **age encryption**: Generates individual `age` keypairs for each contractor
+- **age encryption**: Generates an individual post-quantum `age` keypair for each contractor
 - **SOPS encryption**: Maintains dual encryption with both GCP KMS and contractor age keys. Allows for transparent contractor-env editing
 - **Project-scoped access**: Control which `nx` project secrets a contractor can access
 - **Automatic rotation**: Re-encrypts all files when removing contractor access
@@ -395,11 +395,26 @@ The contractor management system allows you to securely share environment files 
 nx run repo:manage-contractor-sops
 ```
 
+### Requirements
+
+Contractor keys are post-quantum age keys (`age1pq1...` public keys, `AGE-SECRET-KEY-PQ-1...` private keys). They need:
+
+- **SOPS 3.12.0 or later**, for staff and contractors alike. Older versions cannot encrypt to or decrypt with a post-quantum key. The CLI checks this on startup.
+- **age 1.3.0 or later**, only if you use the `age` CLI directly. SOPS has age built in.
+
+To confirm a machine's tools work end to end, run the check script. It uses throwaway keys in a temp directory and touches nothing in the repo:
+
+```bash
+plugins/repo/src/scripts/verify-sops-pq.sh
+```
+
+Post-quantum public keys are about 2,000 characters each, which makes the `age:` lines in `.sops.yaml` very long. The CLI maintains those lines; avoid editing them by hand.
+
 ### Commands
 
 #### Onboard a contractor
 
-Onboarding a contractor will generate an `age` keypair that they can use to access contractor env files.
+Onboarding a contractor will generate a post-quantum `age` keypair that they can use to access contractor env files.
 
 You will be prompted to select which nx projects they should have access to.
 
@@ -440,9 +455,27 @@ This command will remove contractor access from **ALL** projects. It performs th
 
 Removes contractor access:
 
-1. Removes age key from creation rules `.sops.yaml`
-2. Re-encrypts all contractor env files without the contractor's public key as a recipient
+1. Removes the contractor's age key from every creation rule in `.sops.yaml`
+2. Re-encrypts every file encrypted to the contractor, with a new data key and without the contractor's public key as a recipient. This includes the Terraform secrets under `libs/atmos` that list contractor keys.
 3. Removes contractor from the `contractor-keys.enc.yaml` database
+
+#### Rotate contractors' keys
+
+This command replaces the key of each selected contractor with a new post-quantum key. Use it to move a contractor onto a post-quantum key, or to replace a key that may have been exposed. For each selected contractor it:
+
+1. Generates a new post-quantum keypair and marks the old key as retired in `contractor-keys.enc.yaml`
+2. Swaps the old public key for the new one in every creation rule in `.sops.yaml`
+3. Re-encrypts every file that was encrypted to the old key, with a new data key
+4. Writes a `ROTATION-INSTRUCTIONS.md` file in the `.contractor-keys` directory, containing a onetimesecret.com link to the new private key. Send it over a secure channel and delete it, as with onboarding instructions.
+
+When rotating:
+
+- **Commit with `[skip validation contractor_env]` in the message.** Rotation changes `*.contractor.enc.yaml` files without their regular counterparts, which the `validate-contractor-env-sync` CI check otherwise rejects.
+- **Rotate long-lived secret values too.** The old key can still decrypt every earlier version of these files in git history, so re-encrypting protects only values that change afterwards.
+
+#### Delete retired keys
+
+A rotation keeps each old key on file as retired, so that nothing encrypted before the rotation becomes unreadable if the contractor has trouble with the new key. Once the contractor confirms the new key works, run this command to delete the retired key. It refuses while any file in the repository is still encrypted to it.
 
 #### Environment risk detection
 
@@ -454,10 +487,11 @@ The tool warns when creating contractor files from sensitive environments:
 
 ### Key Features
 
-- **Automatic keypair management**: Age keys generated and stored in encrypted `contractor-keys.enc.yaml`
+- **Automatic keypair management**: Post-quantum age keys generated and stored in encrypted `contractor-keys.enc.yaml`
 - **Project-specific rules**: Each `nx` project gets its own SOPS rule in `.sops.yaml`
 - **Dual encryption**: Files encrypted with both GCP KMS (for team) and age (for contractors)
-- **Zero-trust offboarding**: Re-encrypting files ensures contractor can no longer decrypt them. However, they will still be able to decrypt any previously shared data.
+- **Zero-trust offboarding**: Re-encrypting files with a new data key ensures contractor can no longer decrypt them. However, they will still be able to decrypt any previously shared data.
+- **Key rotation**: Replace a contractor's key and re-encrypt their files in one step
 - **Dry-run mode**: Test operations with `--dry-run` flag
 
 ### Encryption model
