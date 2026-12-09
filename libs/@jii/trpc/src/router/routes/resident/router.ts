@@ -15,6 +15,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import { captureException } from "@sentry/node";
+
 import { residentRestrictedMiddleware } from "../../../middleware/residentRestrictedMiddleware";
 import { firebaseAuthedResidentProcedure } from "../../../procedures/firebaseAuthedResidentProcedure";
 import { router } from "../../../procedures/init";
@@ -26,7 +28,7 @@ import {
   setStarredProgramInputSchema,
 } from "./programs/schema";
 import { programList } from "./programs/v2/programList";
-import { programStar } from "./programs/v2/programStar";
+import { programStar, upsertProgramStar } from "./programs/v2/programStar";
 import { getResident } from "./residents/getResident";
 import { getResidentsInFacility } from "./residents/getResidentsInFacility";
 import { resourcesRouter } from "./resources/router";
@@ -83,6 +85,30 @@ export const residentRouter = router({
         await ctx.prisma.starredProgram.deleteMany({
           where: { pseudonymizedId, programId, title },
         });
+      }
+
+      // double-writing to the new model
+      if (ctx.stateCode === "US_AR") {
+        try {
+          // use title to find program ID, because old AR data has no IDs
+          const v2Program = await ctx.prisma.program.findFirstOrThrow({
+            where: {
+              translations: { path: ["0", "title"], equals: title },
+              deleted: false,
+            },
+            select: { id: true },
+          });
+
+          await upsertProgramStar({
+            prisma: ctx.prisma,
+            pseudonymizedId,
+            isStarred,
+            programId: v2Program.id,
+          });
+        } catch (e) {
+          // don't fail the request. old model is still the source of truth
+          captureException(e);
+        }
       }
 
       return { success: true };

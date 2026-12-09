@@ -17,8 +17,45 @@
 
 import { z } from "zod";
 
+import { PrismaClient } from "~@jii/prisma";
+
 import { residentRestrictedMiddleware } from "../../../../../middleware/residentRestrictedMiddleware";
 import { firebaseAuthedResidentProcedure } from "../../../../../procedures/firebaseAuthedResidentProcedure";
+
+// factored out so the old endpoint can double-write to the new model
+export async function upsertProgramStar({
+  prisma,
+  pseudonymizedId,
+  programId,
+  isStarred,
+}: {
+  prisma: PrismaClient;
+  pseudonymizedId: string;
+  programId: string;
+  isStarred: boolean;
+}) {
+  return await prisma.programStar.upsert({
+    where: {
+      residentAndProgram: {
+        pseudonymizedId,
+        programId,
+      },
+    },
+    update: {
+      starred: isStarred,
+    },
+    create: {
+      pseudonymizedId,
+      programId,
+      starred: isStarred,
+    },
+    select: {
+      pseudonymizedId: true,
+      programId: true,
+      starred: true,
+    },
+  });
+}
 
 export const programStar = firebaseAuthedResidentProcedure
   .input(
@@ -29,28 +66,6 @@ export const programStar = firebaseAuthedResidentProcedure
     }),
   )
   .use(residentRestrictedMiddleware)
-  .mutation(
-    async ({ ctx, input: { pseudonymizedId, programId, isStarred } }) => {
-      return ctx.prisma.programStar.upsert({
-        where: {
-          residentAndProgram: {
-            pseudonymizedId,
-            programId,
-          },
-        },
-        update: {
-          starred: isStarred,
-        },
-        create: {
-          pseudonymizedId,
-          programId,
-          starred: isStarred,
-        },
-        select: {
-          pseudonymizedId: true,
-          programId: true,
-          starred: true,
-        },
-      });
-    },
-  );
+  .mutation(async ({ ctx: { prisma }, input }) => {
+    return await upsertProgramStar({ prisma, ...input });
+  });
