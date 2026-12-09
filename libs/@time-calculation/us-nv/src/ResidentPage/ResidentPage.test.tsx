@@ -16,6 +16,7 @@
 // =============================================================================
 
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
 import { useUsNvApiClient } from "../client";
@@ -99,6 +100,25 @@ describe("ResidentPage", () => {
     expect(screen.getByRole("link", { name: "Back" })).toHaveAttribute(
       "href",
       "/timeCalculation",
+    );
+  });
+
+  it("lets a keyboard user reach the Back link and see it has focus", async () => {
+    renderResident(residentDetailFixture);
+    await screen.findByRole("heading", { name: "Janice Smith" });
+
+    const backLink = screen.getByRole("link", { name: "Back" });
+    await userEvent.tab();
+
+    expect(backLink).toHaveFocus();
+    // The staff app's global stylesheet removes the default focus outline
+    // from links, so the link must draw its own.
+    expect(backLink).toHaveStyleRule(
+      "outline",
+      expect.stringMatching(/^2px solid /),
+      {
+        modifier: ":focus-visible",
+      },
     );
   });
 

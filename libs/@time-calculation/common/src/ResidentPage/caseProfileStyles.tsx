@@ -65,6 +65,13 @@ export const BackLink = styled(Link)`
     color: ${palette.pine2};
   }
 
+  /* The staff app's global stylesheet removes the default focus outline from
+     links, so without this a keyboard user can't see the link has focus. */
+  &:focus-visible {
+    outline: 2px solid ${palette.signal.links};
+    outline-offset: 2px;
+  }
+
   & i {
     font-size: 1rem;
     margin-right: ${rem(spacing.md)};
