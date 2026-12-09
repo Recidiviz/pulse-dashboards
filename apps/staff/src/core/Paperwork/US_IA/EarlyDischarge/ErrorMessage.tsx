@@ -63,7 +63,8 @@ export function ErrorMessage({
         color={palette.signal.error}
         aria-hidden
       />
-      {children}
+      {/* One flex item, so text around a link wraps as one sentence */}
+      <span>{children}</span>
     </ErrorRow>
   );
 }
