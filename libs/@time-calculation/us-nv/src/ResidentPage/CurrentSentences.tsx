@@ -101,10 +101,22 @@ function groupSentences(
   return groups;
 }
 
+/**
+ * Returns how many sentences a section lists: one for each aggregate or
+ * unaggregated sentence, plus one for each enhancement. An enhancement counts
+ * in its parent's section, where its card appears, whatever its own status.
+ */
 function sentenceCount(groups: SentenceGroup[]): number {
-  return groups
-    .flatMap((group) => group.sentences)
-    .reduce((count, sentence) => count + 1 + sentence.enhancements.length, 0);
+  return groups.reduce(
+    (count, group) =>
+      count +
+      1 +
+      group.sentences.reduce(
+        (enhancements, sentence) => enhancements + sentence.enhancements.length,
+        0,
+      ),
+    0,
+  );
 }
 
 function Group({ group }: { group: SentenceGroup }) {

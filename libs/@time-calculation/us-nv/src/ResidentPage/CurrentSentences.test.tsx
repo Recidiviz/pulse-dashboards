@@ -80,17 +80,41 @@ function termsOf(sentenceCard: HTMLElement) {
 }
 
 describe("CurrentSentences", () => {
-  it("groups sentences by status, counting each section's sentences", () => {
+  it("groups sentences by status, counting an aggregate as one sentence", () => {
     render(<CurrentSentences sentences={sentences} aggregates={aggregates} />);
 
     expect(
       screen.getByRole("heading", { level: 3, name: "Current sentences" }),
     ).toBeInTheDocument();
-    expect(sectionHeading("Active 2 sentences")).toBeInTheDocument();
+    expect(sectionHeading("Active 1 sentence")).toBeInTheDocument();
     expect(sectionHeading("Discharged 1 sentence")).toBeInTheDocument();
     expect(
       screen.getByText("Possession of a controlled substance"),
     ).toBeInTheDocument();
+  });
+
+  it("counts each enhancement of an aggregate's sentences as its own sentence", () => {
+    const [enhancement] = enhancedSentences[0].enhancements;
+    render(
+      <CurrentSentences
+        sentences={[
+          {
+            ...sentences[0],
+            enhancements: [
+              {
+                ...enhancement,
+                sequenceNumber: 4,
+                consecutiveToSequenceNumbers: [1],
+              },
+            ],
+          },
+          ...sentences.slice(1),
+        ]}
+        aggregates={aggregates}
+      />,
+    );
+
+    expect(sectionHeading("Active 2 sentences")).toBeInTheDocument();
   });
 
   it("puts a sentence with an unknown status in its own section", () => {
@@ -361,7 +385,7 @@ describe("CurrentSentences", () => {
       />,
     );
 
-    expect(sectionHeading("Pending 2 sentences")).toBeInTheDocument();
+    expect(sectionHeading("Pending 1 sentence")).toBeInTheDocument();
     expect(
       within(
         screen.getByRole("article", { name: "Sentences 1 + 2" }),
@@ -377,7 +401,7 @@ describe("CurrentSentences", () => {
       />,
     );
 
-    expect(sectionHeading("Overturned 2 sentences")).toBeInTheDocument();
+    expect(sectionHeading("Overturned 1 sentence")).toBeInTheDocument();
     expect(
       within(
         screen.getByRole("article", { name: "Sentences 1 + 2" }),
