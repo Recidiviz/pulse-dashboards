@@ -70,9 +70,14 @@ module "server" {
           cpu    = "1000m"
           memory = "2Gi"
         }
+        cpu_idle = var.server_cpu_idle
       }
     }
   ]
+
+  template_scaling = {
+    min_instance_count = var.server_min_instance_count
+  }
 
   volumes = [{
     name = "cloudsql"

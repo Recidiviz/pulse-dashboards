@@ -29,6 +29,12 @@ components:
         artifact_registry_project_id: '{{ (atmos.Component "apps/product-modules" "recidiviz-dashboard-staging--product-modules").vars.project_id }}'
         deploy_environment: production
         server_url: modules.recidiviz.org
+        # Keep one warm instance, so users don't wait for a new one to start.
+        # This change prevents re-loading the time calculation residents JSON
+        # into memory every time an instance spins back up, which can lead to
+        # ~25 seconds of latency on cold queries.
+        server_min_instance_count: 1
+        server_cpu_idle: false
         waf_id: !terraform.state apps/shared-infra recidiviz-dashboard-production--shared-infra shared_waf_id
         private_network: projects/recidiviz-dashboard-production/global/networks/default
         classification_export_destinations:

@@ -36,6 +36,18 @@ variable "server_name" {
   default     = "product-modules-server"
 }
 
+variable "server_min_instance_count" {
+  type        = number
+  description = "How many server instances Cloud Run keeps running. At 0 the server scales to zero after a quiet stretch. If the server needs to do any heavy work on the first request, this can lead to high latency."
+  default     = 0
+}
+
+variable "server_cpu_idle" {
+  type        = bool
+  description = "Whether Cloud Run allocates the server's CPU only while it handles requests. When false, CPU stays allocated between requests and each instance is billed for its whole lifetime."
+  default     = true
+}
+
 variable "artifact_registry_repo" {
   type        = string
   description = "Artifact Registry repository to use for product modules"
