@@ -267,16 +267,19 @@ module "gcs_bucket" {
     }
   }]
   set_admin_roles = true
-  # The ETL data comes from the calc DAG, so the data platform project service account
-  # also needs to have access to the bucket.
+  # The ETL data comes from the calc DAG, whose export pods run as the data platform
+  # project's Compute Engine default service account on the Composer cluster and as
+  # its airflow-workloads service account on the airflow-workloads cluster.
   bucket_admins = {
     jii-etl-data : join(",", [
       "serviceAccount:${var.project_number}-compute@developer.gserviceaccount.com",
-      "serviceAccount:${var.data_platform_project_number}-compute@developer.gserviceaccount.com"
+      "serviceAccount:${var.data_platform_project_number}-compute@developer.gserviceaccount.com",
+      "serviceAccount:airflow-workloads@${var.data_platform_project_id}.iam.gserviceaccount.com"
     ])
     jii-etl-data-archive : join(",", [
       "serviceAccount:${var.project_number}-compute@developer.gserviceaccount.com",
-      "serviceAccount:${var.data_platform_project_number}-compute@developer.gserviceaccount.com"
+      "serviceAccount:${var.data_platform_project_number}-compute@developer.gserviceaccount.com",
+      "serviceAccount:airflow-workloads@${var.data_platform_project_id}.iam.gserviceaccount.com"
     ])
   }
 

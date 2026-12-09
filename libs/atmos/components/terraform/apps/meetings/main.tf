@@ -212,7 +212,7 @@ module "audio_gcs_bucket" {
   # the next apply.
   set_viewer_roles = true
   bucket_viewers = {
-    (local.audio_bucket_name) = "serviceAccount:${var.data_platform_project_number}-compute@developer.gserviceaccount.com,serviceAccount:${local.label_studio_cloudrun_service_account},serviceAccount:${google_project_service_identity.aiplatform.email}"
+    (local.audio_bucket_name) = "serviceAccount:${var.data_platform_project_number}-compute@developer.gserviceaccount.com,serviceAccount:airflow-workloads@${var.data_platform_project_id}.iam.gserviceaccount.com,serviceAccount:${local.label_studio_cloudrun_service_account},serviceAccount:${google_project_service_identity.aiplatform.email}"
   }
 
   cors = [{
@@ -249,7 +249,7 @@ module "gcs_bucket" {
   }]
   set_admin_roles = true
   bucket_admins = {
-    (local.etl_bucket_name) = "serviceAccount:${var.project_number}-compute@developer.gserviceaccount.com,serviceAccount:${var.data_platform_project_number}-compute@developer.gserviceaccount.com"
+    (local.etl_bucket_name) = "serviceAccount:${var.project_number}-compute@developer.gserviceaccount.com,serviceAccount:${var.data_platform_project_number}-compute@developer.gserviceaccount.com,serviceAccount:airflow-workloads@${var.data_platform_project_id}.iam.gserviceaccount.com"
   }
 
   set_viewer_roles = true

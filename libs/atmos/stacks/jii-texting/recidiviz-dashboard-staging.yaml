@@ -5,6 +5,7 @@ settings:
     project_id: recidiviz-dashboard-staging
     project_number: 626425930051
     data_platform_project_number: 984160736970
+    data_platform_project_id: recidiviz-staging
 
     registry_repo_name: jii-texting
     product: jii-texting
@@ -38,11 +39,12 @@ components:
               num_newer_versions: 3
         set_admin_roles: true
         bucket_admins:
-          jii-texting-etl-data: "serviceAccount:{{ .settings.context.data_platform_project_number }}-compute@developer.gserviceaccount.com,serviceAccount:{{ .settings.context.project_number }}-compute@developer.gserviceaccount.com"
+          jii-texting-etl-data: "serviceAccount:{{ .settings.context.data_platform_project_number }}-compute@developer.gserviceaccount.com,serviceAccount:airflow-workloads@{{ .settings.context.data_platform_project_id }}.iam.gserviceaccount.com,serviceAccount:{{ .settings.context.project_number }}-compute@developer.gserviceaccount.com"
           jii-texting-etl-data-archive: "serviceAccount:{{ .settings.context.project_number }}-compute@developer.gserviceaccount.com"
         set_viewer_roles: true
         viewers:
           - "serviceAccount:{{ .settings.context.data_platform_project_number }}-compute@developer.gserviceaccount.com"
+          - "serviceAccount:airflow-workloads@{{ .settings.context.data_platform_project_id }}.iam.gserviceaccount.com"
       metadata:
         component: vendor/cloud-storage-bucket
 
@@ -62,6 +64,7 @@ components:
       vars:
         project_number: "{{ .settings.context.project_number }}"
         data_platform_project_number: "{{ .settings.context.data_platform_project_number }}"
+        data_platform_project_id: "{{ .settings.context.data_platform_project_id }}"
         location: "{{ .settings.context.location }}"
         artifact_registry_repo: "{{ .settings.context.location }}-docker.pkg.dev/{{ .settings.context.project_id }}/{{ .settings.context.registry_repo_name }}"
         # The 'name' output uses the name of the first bucket, so ensure that the ETL bucket is the first one in the list

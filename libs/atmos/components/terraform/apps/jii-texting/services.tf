@@ -104,6 +104,14 @@ resource "google_project_iam_member" "airflow_pubsub_publisher" {
   member  = "serviceAccount:${var.data_platform_project_number}-compute@developer.gserviceaccount.com"
 }
 
+# Airflow entrypoint pods on the data platform's airflow-workloads cluster publish as
+# this account instead of the Compute Engine default service account.
+resource "google_project_iam_member" "airflow_workloads_pubsub_publisher" {
+  project = var.project_id
+  role    = "roles/pubsub.publisher"
+  member  = "serviceAccount:airflow-workloads@${var.data_platform_project_id}.iam.gserviceaccount.com"
+}
+
 # Grant Workflow Invoker role to Google Workflows service account to allow it to execute Workflows
 resource "google_project_iam_member" "workflow_executor" {
   project = var.project_id

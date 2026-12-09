@@ -5,6 +5,7 @@ settings:
     project_id: recidiviz-dashboard-production
     project_number: 13012629248
     data_platform_project_number: 688733534196
+    data_platform_project_id: recidiviz-123
     product: jii-texting
     registry_repo_name: jii-texting
 
@@ -37,11 +38,12 @@ components:
               num_newer_versions: 3
         set_admin_roles: true
         bucket_admins:
-          jii-texting-etl-data: "serviceAccount:{{ .settings.context.data_platform_project_number }}-compute@developer.gserviceaccount.com,serviceAccount:{{ .settings.context.project_number }}-compute@developer.gserviceaccount.com"
+          jii-texting-etl-data: "serviceAccount:{{ .settings.context.data_platform_project_number }}-compute@developer.gserviceaccount.com,serviceAccount:airflow-workloads@{{ .settings.context.data_platform_project_id }}.iam.gserviceaccount.com,serviceAccount:{{ .settings.context.project_number }}-compute@developer.gserviceaccount.com"
           jii-texting-etl-data-archive: "serviceAccount:{{ .settings.context.project_number }}-compute@developer.gserviceaccount.com"
         set_viewer_roles: true
         viewers:
           - "serviceAccount:{{ .settings.context.data_platform_project_number }}-compute@developer.gserviceaccount.com"
+          - "serviceAccount:airflow-workloads@{{ .settings.context.data_platform_project_id }}.iam.gserviceaccount.com"
       metadata:
         component: vendor/cloud-storage-bucket
 
@@ -67,6 +69,7 @@ components:
         # The 'names_list' output uses the same order as the list of names, so ensure that the archive bucket is second
         archive_bucket_name: !terraform.state gcs-buckets {{ .stack }} names_list[1]
         data_platform_project_number: "{{ .settings.context.data_platform_project_number }}"
+        data_platform_project_id: "{{ .settings.context.data_platform_project_id }}"
         processor_job_env_secret_id: env_prod_jii_texting_processor_job
         environment: production
 

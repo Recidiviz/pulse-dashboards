@@ -5,6 +5,7 @@ settings:
     project_id: recidiviz-dashboard-staging
     project_number: 626425930051
     data_platform_project_number: 984160736970
+    data_platform_project_id: recidiviz-staging
     product: jii-texting-demo
     registry_repo_name: jii-texting
 
@@ -22,6 +23,7 @@ components:
         server_service_account_id: jii-texting-demo
         project_number: "{{ .settings.context.project_number }}"
         data_platform_project_number: "{{ .settings.context.data_platform_project_number }}"
+        data_platform_project_id: "{{ .settings.context.data_platform_project_id }}"
         location: "{{ .settings.context.location }}"
         artifact_registry_repo: "{{ .settings.context.location }}-docker.pkg.dev/{{ .settings.context.project_id }}/{{ .settings.context.registry_repo_name }}"
         sql_instance_name: jii-texting-demo

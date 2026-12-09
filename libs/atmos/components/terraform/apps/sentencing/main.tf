@@ -193,7 +193,8 @@ module "gcs_bucket" {
   bucket_admins = {
     (local.etl_bucket_name) = join(",", [
       "serviceAccount:${var.project_number}-compute@developer.gserviceaccount.com",
-      "serviceAccount:${var.data_platform_project_number}-compute@developer.gserviceaccount.com"
+      "serviceAccount:${var.data_platform_project_number}-compute@developer.gserviceaccount.com",
+      "serviceAccount:airflow-workloads@${var.data_platform_project_id}.iam.gserviceaccount.com"
     ])
   }
 
@@ -201,7 +202,8 @@ module "gcs_bucket" {
   bucket_viewers = {
     (local.archive_bucket_name) = join(",", [
       "serviceAccount:cloud-build-ci-cd@${var.data_platform_project_id}.iam.gserviceaccount.com",
-      "serviceAccount:${var.data_platform_project_number}-compute@developer.gserviceaccount.com"
+      "serviceAccount:${var.data_platform_project_number}-compute@developer.gserviceaccount.com",
+      "serviceAccount:airflow-workloads@${var.data_platform_project_id}.iam.gserviceaccount.com"
     ])
   }
 }

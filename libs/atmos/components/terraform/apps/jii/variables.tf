@@ -13,6 +13,11 @@ variable "data_platform_project_number" {
   description = "The automatically generated identifier for the corresponding data platform GCP project (recidiviz-staging or recidiviz-123), used in service account emails"
 }
 
+variable "data_platform_project_id" {
+  type        = string
+  description = "The id of the corresponding data platform GCP project (recidiviz-staging or recidiviz-123), used in service account emails"
+}
+
 variable "sql_instance_name" {
   type        = string
   description = "The name of the SQL instance"
