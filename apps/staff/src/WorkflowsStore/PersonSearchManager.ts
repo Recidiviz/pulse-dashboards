@@ -17,7 +17,13 @@
 
 import * as Sentry from "@sentry/react";
 import { debounce } from "lodash";
-import { makeAutoObservable, observable, reaction, runInAction } from "mobx";
+import {
+  comparer,
+  makeAutoObservable,
+  observable,
+  reaction,
+  runInAction,
+} from "mobx";
 
 import {
   createScopedTypesenseClient,
@@ -25,6 +31,7 @@ import {
 } from "~@typesense/client";
 import { SystemId } from "~datatypes";
 
+import { scopedKeyMintBody } from "./scopedKeyMintBody";
 import { SearchStore } from "./SearchStore";
 import { PersonSearchResult, PlannedPersonSearch } from "./types";
 import { TypesenseSearchResult } from "./types";
@@ -62,9 +69,8 @@ export class PersonSearchManager {
     this.typesenseClient = createScopedTypesenseClient({
       mintEndpoint: () =>
         `${import.meta.env.VITE_API_URL}/api/${this.workflowsStore.rootStore.currentTenantId}/workflows/person-scoped-key`,
-      getMintRequestBody: () => ({
-        system: this.searchSystem,
-      }),
+      getMintRequestBody: () =>
+        scopedKeyMintBody(this.workflowsStore.rootStore, this.searchSystem),
       getAuthHeader: async () => {
         const getToken = this.workflowsStore.rootStore.userStore.getToken;
         if (!getToken) return null;
@@ -91,11 +97,17 @@ export class PersonSearchManager {
     );
 
     reaction(
-      () => this.workflowsStore.rootStore.currentTenantId,
+      () => [
+        this.workflowsStore.rootStore.currentTenantId,
+        // The key is minted for this user, so starting an impersonation
+        // session must mint a new one.
+        this.workflowsStore.rootStore.userStore.userEmail,
+      ],
       () => {
         this.typesenseClient.reset();
         this.resultsCache.clear();
       },
+      { equals: comparer.shallow },
     );
   }
 

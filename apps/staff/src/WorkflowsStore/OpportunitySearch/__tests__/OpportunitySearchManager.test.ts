@@ -15,6 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import { observable, runInAction } from "mobx";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { usNeGoodTimeRestorationFixtures } from "~datatypes";
@@ -720,5 +721,35 @@ describe("hydration state", () => {
     await manager.search();
 
     expect(manager.hydrationState).toEqual({ status: "hydrated" });
+  });
+});
+
+describe("scoped key reset", () => {
+  beforeEach(() => {
+    multiSearch.mockReset();
+    multiSearch.mockResolvedValue({ results: [] });
+    reset.mockReset();
+  });
+
+  test("re-mints the key and searches again when an impersonation session starts in the same tenant", () => {
+    const rootStore = observable({
+      currentTenantId: "US_MI",
+      userStore: {
+        getToken: undefined,
+        userEmail: "recidiviz.synthetic@example.com",
+      },
+    });
+    // The constructor only registers the reaction, so the first search here
+    // comes from the user change.
+    new OpportunitySearchManager(
+      makeSearchStore({ rootStore: rootStore as unknown as RootStore }),
+    );
+
+    runInAction(() => {
+      rootStore.userStore.userEmail = "officer.synthetic@example.com";
+    });
+
+    expect(reset).toHaveBeenCalledTimes(1);
+    expect(multiSearch).toHaveBeenCalledTimes(1);
   });
 });

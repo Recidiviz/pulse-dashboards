@@ -40,6 +40,7 @@ import type { Hydratable, HydrationState } from "~hydration-utils";
 
 import type { RootStore } from "../../RootStore";
 import { countsTowardTotal } from "../Opportunity/utils/generateHeadersUtils";
+import { scopedKeyMintBody } from "../scopedKeyMintBody";
 import type { SearchStore } from "../SearchStore";
 import type { WorkflowsStore } from "../WorkflowsStore";
 import {
@@ -170,9 +171,11 @@ export class OpportunitySearchManager implements Hydratable {
     this.typesenseClient = createScopedTypesenseClient({
       mintEndpoint: () =>
         `${import.meta.env.VITE_API_URL}/api/${this.workflowsStore.rootStore.currentTenantId}/workflows/person-scoped-key`,
-      getMintRequestBody: () => ({
-        system: this.workflowsStore.activeSystem,
-      }),
+      getMintRequestBody: () =>
+        scopedKeyMintBody(
+          this.workflowsStore.rootStore,
+          this.workflowsStore.activeSystem,
+        ),
       getAuthHeader: async () => {
         const getToken = this.workflowsStore.rootStore.userStore.getToken;
         if (!getToken) return null;
@@ -200,6 +203,9 @@ export class OpportunitySearchManager implements Hydratable {
       () => [
         this.workflowsStore.activeSystem,
         this.workflowsStore.rootStore.currentTenantId,
+        // The key is minted for this user, so starting an impersonation
+        // session must mint a new one.
+        this.workflowsStore.rootStore.userStore.userEmail,
         // A primitive: `selectedSearch` is derived, so a recomputation
         // yields an identical-but-new object that reads as a change.
         this.searchStore.isSearchingAllCaseloads

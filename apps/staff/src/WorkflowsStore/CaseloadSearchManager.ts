@@ -39,6 +39,7 @@ import {
 } from "../core/models/types";
 import { Location } from "./Location";
 import { Officer } from "./Officer";
+import { scopedKeyMintBody } from "./scopedKeyMintBody";
 import { SearchStore } from "./SearchStore";
 import {
   PlannedTypesenseSearch,
@@ -99,15 +100,11 @@ export class CaseloadSearchManager {
     this.typesenseClient = createScopedTypesenseClient({
       mintEndpoint: () =>
         `${import.meta.env.VITE_API_URL}/api/${this.workflowsStore.rootStore.currentTenantId}/workflows/caseload-scoped-key`,
-      getMintRequestBody: () => {
-        const { rootStore } = this.workflowsStore;
-        return {
-          system: this.workflowsStore.activeSystem,
-          ...(rootStore.isImpersonating
-            ? { impersonatedEmail: rootStore.userStore.userEmail }
-            : {}),
-        };
-      },
+      getMintRequestBody: () =>
+        scopedKeyMintBody(
+          this.workflowsStore.rootStore,
+          this.workflowsStore.activeSystem,
+        ),
       getAuthHeader: async () => {
         const getToken = this.workflowsStore.rootStore.userStore.getToken;
         if (!getToken) return null;
@@ -161,6 +158,9 @@ export class CaseloadSearchManager {
       () => [
         this.workflowsStore.activeSystem,
         this.workflowsStore.rootStore.currentTenantId,
+        // The key is minted for this user, so starting an impersonation
+        // session must mint a new one.
+        this.workflowsStore.rootStore.userStore.userEmail,
       ],
       ([activeSystem, tenantId]) => {
         this.typesenseClient.reset();

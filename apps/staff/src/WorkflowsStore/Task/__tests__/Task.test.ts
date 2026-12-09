@@ -162,11 +162,9 @@ describe("Task", () => {
     });
 
     test("updateSupervisionTask with update", () => {
-      vi.spyOn(rootStore.userStore, "user", "get").mockReturnValue({
-        info: {
-          email: "test@email.gov",
-        },
-      });
+      vi.spyOn(rootStore.userStore, "userEmail", "get").mockReturnValue(
+        "test@email.gov",
+      );
       vi.spyOn(FirestoreStore.prototype, "updateSupervisionTask");
       const trackSpy = vi.spyOn(rootStore.analyticsStore, "trackTaskSnoozed");
 
@@ -187,11 +185,9 @@ describe("Task", () => {
     });
 
     test("updateSupervisionTask with update and snoozeReason", () => {
-      vi.spyOn(rootStore.userStore, "user", "get").mockReturnValue({
-        info: {
-          email: "test@email.gov",
-        },
-      });
+      vi.spyOn(rootStore.userStore, "userEmail", "get").mockReturnValue(
+        "test@email.gov",
+      );
       vi.spyOn(FirestoreStore.prototype, "updateSupervisionTask");
       const trackSpy = vi.spyOn(rootStore.analyticsStore, "trackTaskSnoozed");
 
@@ -213,11 +209,9 @@ describe("Task", () => {
     });
 
     test("updateSupervisionTask trims surrounding whitespace from snoozeReason", () => {
-      vi.spyOn(rootStore.userStore, "user", "get").mockReturnValue({
-        info: {
-          email: "test@email.gov",
-        },
-      });
+      vi.spyOn(rootStore.userStore, "userEmail", "get").mockReturnValue(
+        "test@email.gov",
+      );
       vi.spyOn(FirestoreStore.prototype, "updateSupervisionTask");
 
       task.updateSupervisionTask(30, "  spaced reason  ");
@@ -241,11 +235,9 @@ describe("Task", () => {
     ])(
       "updateSupervisionTask omits snoozeReason when reason is %s",
       (_label, reason) => {
-        vi.spyOn(rootStore.userStore, "user", "get").mockReturnValue({
-          info: {
-            email: "test@email.gov",
-          },
-        });
+        vi.spyOn(rootStore.userStore, "userEmail", "get").mockReturnValue(
+          "test@email.gov",
+        );
         vi.spyOn(FirestoreStore.prototype, "updateSupervisionTask");
         const trackSpy = vi.spyOn(rootStore.analyticsStore, "trackTaskSnoozed");
 
@@ -267,11 +259,9 @@ describe("Task", () => {
     );
 
     test("updateSupervisionTask undoing update", () => {
-      vi.spyOn(rootStore.userStore, "user", "get").mockReturnValue({
-        info: {
-          email: "test@email.gov",
-        },
-      });
+      vi.spyOn(rootStore.userStore, "userEmail", "get").mockReturnValue(
+        "test@email.gov",
+      );
       vi.spyOn(FirestoreStore.prototype, "updateSupervisionTask");
 
       task.updateSupervisionTask(undefined);
@@ -284,11 +274,9 @@ describe("Task", () => {
     });
 
     test("updateSupervisionTask ignores reason when undoing", () => {
-      vi.spyOn(rootStore.userStore, "user", "get").mockReturnValue({
-        info: {
-          email: "test@email.gov",
-        },
-      });
+      vi.spyOn(rootStore.userStore, "userEmail", "get").mockReturnValue(
+        "test@email.gov",
+      );
       vi.spyOn(FirestoreStore.prototype, "updateSupervisionTask");
 
       task.updateSupervisionTask(undefined, "ignored reason");
@@ -379,9 +367,9 @@ describe("Task", () => {
     });
 
     test("updateSupervisionTask writes FOREVER as snoozeForDays", () => {
-      vi.spyOn(rootStore.userStore, "user", "get").mockReturnValue({
-        info: { email: "test@email.gov" },
-      });
+      vi.spyOn(rootStore.userStore, "userEmail", "get").mockReturnValue(
+        "test@email.gov",
+      );
       vi.spyOn(FirestoreStore.prototype, "updateSupervisionTask");
       const trackSpy = vi.spyOn(rootStore.analyticsStore, "trackTaskSnoozed");
 
@@ -405,9 +393,9 @@ describe("Task", () => {
     });
 
     test("updateSupervisionTask writes FOREVER with a snoozeReason", () => {
-      vi.spyOn(rootStore.userStore, "user", "get").mockReturnValue({
-        info: { email: "test@email.gov" },
-      });
+      vi.spyOn(rootStore.userStore, "userEmail", "get").mockReturnValue(
+        "test@email.gov",
+      );
       vi.spyOn(FirestoreStore.prototype, "updateSupervisionTask");
       const trackSpy = vi.spyOn(rootStore.analyticsStore, "trackTaskSnoozed");
 
@@ -432,9 +420,9 @@ describe("Task", () => {
     });
 
     test("updateSupervisionTask(undefined) clears a FOREVER snooze via deleteField", () => {
-      vi.spyOn(rootStore.userStore, "user", "get").mockReturnValue({
-        info: { email: "test@email.gov" },
-      });
+      vi.spyOn(rootStore.userStore, "userEmail", "get").mockReturnValue(
+        "test@email.gov",
+      );
       vi.spyOn(FirestoreStore.prototype, "updateSupervisionTask");
 
       task.updateSupervisionTask(undefined);

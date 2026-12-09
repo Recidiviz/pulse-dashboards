@@ -39,6 +39,7 @@ beforeEach(() => {
       currentTenantId: "US_ND",
       userStore: {
         getToken: vi.fn(),
+        userEmail: "recidiviz.synthetic@example.com",
       },
       firestoreStore: {
         updateSelectedSearchIds: vi.fn(),
@@ -542,6 +543,17 @@ describe("search", () => {
 
     expect(manager.results[0]).not.toBe(firstResult);
     expect(manager.results[0]).toEqual(firstResult);
+  });
+});
+
+describe("scoped key reset", () => {
+  test("re-mints the key when an impersonation session starts in the same tenant", () => {
+    const reset = vi.spyOn(manager.typesenseClient, "reset");
+
+    workflowsStore.rootStore.userStore.userEmail =
+      "officer.synthetic@example.com";
+
+    expect(reset).toHaveBeenCalledTimes(1);
   });
 });
 
