@@ -172,8 +172,8 @@ export function SentenceTerms({
   sentence: Sentence | Enhancement;
 }) {
   const rows: Array<[string, string]> = [
-    ["Min. term", formatTerm(sentence.minTerm)],
-    ["Max. term", formatTerm(sentence.maxTerm)],
+    ["Min. term", formatTerm(sentence.minTerm, sentence.sentenceType)],
+    ["Max. term", formatTerm(sentence.maxTerm, sentence.sentenceType)],
     ["Begin date", formatIsoDate(sentence.beginDate)],
     ["Jail credit", formatDays(sentence.jailCreditDays)],
   ];

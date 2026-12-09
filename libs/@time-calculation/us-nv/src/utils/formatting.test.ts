@@ -101,7 +101,25 @@ describe("formatTerm", () => {
     [{ years: 0, months: 0, days: 45 }, "45 days"],
     [{ years: 0, months: 0, days: 0 }, "0 days"],
   ])("prints %j as %s", (term, expected) => {
-    expect(formatTerm(term)).toBe(expected);
+    expect(formatTerm(term, "OTHER")).toBe(expected);
+  });
+
+  const emptyTerm = { years: 0, months: 0, days: 0 };
+
+  it.each([
+    ["LIFE", "Life"],
+    ["LWO", "Life/No Parole"],
+    ["DEATH", "Death"],
+    ["OTHER", "0 days"],
+    [null, "0 days"],
+  ] as const)("prints a %s sentence's empty term as %s", (type, expected) => {
+    expect(formatTerm(emptyTerm, type)).toBe(expected);
+  });
+
+  it("prints a LIFE sentence's min term as the term", () => {
+    expect(formatTerm({ years: 10, months: 0, days: 0 }, "LIFE")).toBe(
+      "10 yrs",
+    );
   });
 });
 

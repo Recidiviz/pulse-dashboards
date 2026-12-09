@@ -40,3 +40,4 @@ export type UsNvAggregate = UsNvResidentDetail["aggregates"][number];
 export type UsNvEnhancement = UsNvSentence["enhancements"][number];
 export type UsNvSentenceStatus = UsNvSentence["status"];
 export type UsNvTerm = UsNvSentence["minTerm"];
+export type UsNvSentenceType = NonNullable<UsNvSentence["sentenceType"]>;

@@ -22,6 +22,7 @@ import { pluralize } from "~utils";
 import type {
   UsNvResidentSummary,
   UsNvSentenceStatus,
+  UsNvSentenceType,
   UsNvTerm,
 } from "../types";
 
@@ -102,14 +103,37 @@ export function describeDateDifference(
   };
 }
 
-/** Returns a sentence term in the short form NDOC staff use, such as "1 yr 6 mo". */
-export function formatTerm({ years, months, days }: UsNvTerm): string {
+/**
+ * What the page shows in place of each sentence type's empty term, or null
+ * when an empty term shows as "0 days".
+ */
+const EMPTY_TERM_LABELS: Record<UsNvSentenceType, string | null> = {
+  LIFE: "Life",
+  LWO: "Life/No Parole",
+  DEATH: "Death",
+  OTHER: null,
+};
+
+/**
+ * Returns a sentence term in the short form NDOC staff use, such as
+ * "1 yr 6 mo", or the sentence's type, such as "Life", in place of a LIFE,
+ * LWO, or DEATH sentence's empty term.
+ *
+ * @param term The term as the court ordered it.
+ * @param sentenceType The sentence's type, or null when the sentence data has
+ *   none.
+ */
+export function formatTerm(
+  { years, months, days }: UsNvTerm,
+  sentenceType: UsNvSentenceType | null,
+): string {
   const parts = [
     years ? `${years} ${years === 1 ? "yr" : "yrs"}` : "",
     months ? `${months} mo` : "",
     days ? pluralize(days, "day") : "",
   ].filter(Boolean);
-  return parts.length ? parts.join(" ") : "0 days";
+  if (parts.length) return parts.join(" ");
+  return (sentenceType && EMPTY_TERM_LABELS[sentenceType]) ?? "0 days";
 }
 
 /**

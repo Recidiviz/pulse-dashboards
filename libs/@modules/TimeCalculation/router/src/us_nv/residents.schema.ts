@@ -142,6 +142,14 @@ const sentenceStatusSchema = z.enum([
   "UNKNOWN",
 ]);
 
+/**
+ * The sentence's type, as the sentence calculator records it. OTHER is any
+ * sentence with an end date. A LIFE sentence has no max term, and an LWO (life
+ * without parole) or DEATH sentence has neither a min nor a max term, so their
+ * empty terms are all zeros.
+ */
+const sentenceTypeSchema = z.enum(["LIFE", "LWO", "DEATH", "OTHER"]);
+
 const baseSentenceSchema = z.object({
   sequenceNumber: z.number().int().positive(),
   /** Null while the offense's description isn't in the sentence data. */
@@ -157,6 +165,8 @@ const baseSentenceSchema = z.object({
   caseNumber: z.string().nullable(),
   minTerm: termSchema,
   maxTerm: termSchema,
+  /** Null when the sentence data has none, which the calculator can't use. */
+  sentenceType: sentenceTypeSchema.nullable(),
   /** Null when neither NDOC nor the calculator gives the sentence a start. */
   beginDate: isoDateSchema.nullable(),
   jailCreditDays: z.number().int().nonnegative(),

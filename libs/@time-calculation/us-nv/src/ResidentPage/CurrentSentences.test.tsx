@@ -33,6 +33,7 @@ const enhancedSentences: UsNvSentence[] = [
     caseNumber: "C-24-386641-1",
     minTerm: { years: 2, months: 0, days: 0 },
     maxTerm: { years: 6, months: 0, days: 0 },
+    sentenceType: "OTHER",
     beginDate: "2024-09-15",
     jailCreditDays: 75,
     consecutiveToSequenceNumbers: [],
@@ -52,6 +53,7 @@ const enhancedSentences: UsNvSentence[] = [
         caseNumber: "C-24-386641-1",
         minTerm: { years: 1, months: 0, days: 0 },
         maxTerm: { years: 4, months: 0, days: 0 },
+        sentenceType: "OTHER",
         beginDate: "2024-09-15",
         jailCreditDays: 0,
         consecutiveToSequenceNumbers: [1],
@@ -348,6 +350,43 @@ describe("CurrentSentences", () => {
 
     expect(screen.getByText("Sentences 3, 4")).toBeInTheDocument();
   });
+
+  it.each([
+    ["OTHER", { years: 1, months: 0, days: 0 }, ["1 yr", "4 yrs"]],
+    ["LIFE", { years: 1, months: 0, days: 0 }, ["1 yr", "Life"]],
+    [
+      "LWO",
+      { years: 0, months: 0, days: 0 },
+      ["Life/No Parole", "Life/No Parole"],
+    ],
+    ["DEATH", { years: 0, months: 0, days: 0 }, ["Death", "Death"]],
+  ] as const)(
+    "shows a %s sentence's terms",
+    async (sentenceType, minTerm, expected) => {
+      const maxTerm =
+        sentenceType === "OTHER"
+          ? { years: 4, months: 0, days: 0 }
+          : { years: 0, months: 0, days: 0 };
+      render(
+        <CurrentSentences
+          sentences={[{ ...sentences[2], sentenceType, minTerm, maxTerm }]}
+          aggregates={[]}
+        />,
+      );
+
+      await click(
+        screen.getByRole("button", { name: "Show details for Sentence 3" }),
+      );
+
+      const card = screen.getByRole("article", { name: "Sentence 3" });
+      expect(
+        ["Min. term", "Max. term"].map(
+          (label) =>
+            within(card).getByText(label).nextElementSibling?.textContent,
+        ),
+      ).toEqual(expected);
+    },
+  );
 
   it("shows a dash for offense details the sentence data doesn't have", async () => {
     render(<CurrentSentences sentences={sentences} aggregates={aggregates} />);
