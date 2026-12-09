@@ -36,7 +36,7 @@ import { decryptToken, verifyToken } from "./tokenHandlers";
 // so it's not really worth involving the common server plugin or middleware.
 // all of the verification logic just lives with this route
 export const edovoToken = baseProcedure.query(async ({ ctx: { req } }) => {
-  const { decryptedToken, encryptedToken } = await decryptToken(req);
+  const { decryptedToken, logData } = await decryptToken(req);
   const securusFacilitiesSchema = z
     .string()
     .transform((s) => JSON.parse(s))
@@ -84,7 +84,7 @@ export const edovoToken = baseProcedure.query(async ({ ctx: { req } }) => {
       isDemoUser: !userProfile.permissions?.includes("live_data"),
       pseudonymizedId: userProfile.pseudonymizedId,
       stateCode: userProfile.stateCode,
-      encryptedEdovoToken: encryptedToken,
+      ...logData,
     });
     segment.flush();
 
@@ -97,7 +97,7 @@ export const edovoToken = baseProcedure.query(async ({ ctx: { req } }) => {
     segment.track("backend_edovo_login_denied", {
       isRecidiviz: isRecidiviz,
       stateCode: payload.facility_state,
-      encryptedEdovoToken: encryptedToken,
+      ...logData,
     });
     segment.flush();
     throw new TRPCError({ code: "FORBIDDEN" });

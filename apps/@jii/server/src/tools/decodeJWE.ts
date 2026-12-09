@@ -16,9 +16,9 @@
 // =============================================================================
 
 import { ArgumentParser } from "argparse";
-import { decodeJwt } from "jose";
+import { decodeJwt, decodeProtectedHeader } from "jose";
 
-import { getDecryptedEdovoToken } from "~@jii/trpc";
+import { decryptFromLogging, getDecryptedEdovoToken } from "~@jii/trpc";
 
 const parser = new ArgumentParser({
   description:
@@ -38,10 +38,20 @@ type Args = {
 const args = parser.parse_args() as Args;
 
 async function main() {
-  const decryptedToken = await getDecryptedEdovoToken(args.token);
-  const decodedPayload = decodeJwt(decryptedToken);
+  let token = args.token;
 
-  console.log(decodedPayload);
+  // Check if the token is encrypted by us using encryptForLogging and if so, decrypt
+  if (decodeProtectedHeader(token).alg === "dir") {
+    token = await decryptFromLogging(token);
+  }
+
+  // If the token is still a JWE (either we re-encrypted directly or logged before
+  // we added our encryption), then attempt to decrypt
+  if (decodeProtectedHeader(token).enc) {
+    console.log(decodeProtectedHeader(token));
+    token = await getDecryptedEdovoToken(token);
+  }
+  console.log(decodeJwt(token));
 }
 
 main();

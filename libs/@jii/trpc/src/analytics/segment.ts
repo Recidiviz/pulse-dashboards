@@ -18,6 +18,7 @@
 import { Analytics } from "@segment/analytics-node";
 import { captureException } from "@sentry/node";
 import { randomUUID } from "crypto";
+import { ProtectedHeaderParameters } from "jose";
 
 type EventName =
   `backend_${"edovo_login_succeeded" | "edovo_login_denied" | "edovo_login_internal_error"}`;
@@ -68,12 +69,14 @@ export class SegmentClient {
     properties: {
       isRecidiviz: boolean;
       stateCode?: string;
-      encryptedEdovoToken?: string;
+      edovoHeader?: ProtectedHeaderParameters;
+      encryptedEdovoPayload?: string;
+      edovoLogDataError?: string;
       pseudonymizedId?: string;
       isDemoUser?: boolean;
     },
   ): void {
-    const anonymousId = properties.encryptedEdovoToken ?? randomUUID();
+    const anonymousId = randomUUID();
 
     this.send(
       { event, anonymousId, userId: properties.pseudonymizedId, properties },

@@ -16,29 +16,64 @@
 // =============================================================================
 
 import { setExtras } from "@sentry/node";
+import { decodeProtectedHeader } from "jose";
 
 import { getDecryptedEdovoToken } from "../../../../auth/getDecryptedToken";
+import { encryptForLogging } from "../../../../auth/logEncryption";
 import { getAuthToken } from "../../../../auth/utils";
 import { TRPCFastifyRequest } from "../../../../context";
 import { jwksVerifier } from "../jwksVerifier";
 import { edovoIdTokenPayloadSchema } from "./payload";
 
 /**
- * Looks for a JWE in the request headers and decrypts it if found.
- * If not found it will throw
+ * Returns the header and re-encrypted payload for logging to Sentry and Segment if
+ * decryption is successful. Otherwise returns the entire token reencrypted.
+ * Lastly if reencryption fails, returns edovoLogDataError.
+ */
+async function getEdovoTokenLogData(
+  encryptedToken: string,
+  decryptedToken?: string,
+) {
+  try {
+    const edovoHeader = decodeProtectedHeader(encryptedToken);
+
+    if (decryptedToken) {
+      return {
+        edovoHeader,
+        encryptedEdovoPayload: await encryptForLogging(decryptedToken),
+      };
+    }
+    // Sentry's data scrubbers hide any field with "token" in its name, so the
+    // whole encrypted token goes under encryptedEdovoJWE instead
+    return {
+      edovoHeader,
+      encryptedEdovoJWE: await encryptForLogging(encryptedToken),
+    };
+  } catch {
+    return { edovoLogDataError: "could not encrypt Edovo token for logging" };
+  }
+}
+
+/**
+ * Looks for a JWE in the request headers and decrypts, the reencrypts it if found.
+ * If not found it will throw.
  */
 export async function decryptToken(req: TRPCFastifyRequest) {
   const encryptedToken = getAuthToken(req);
 
-  // only encrypted tokens can be logged because they contain PII.
-  // using Sentry "extra data" because the size limits are more permissive than tags.
-  // also renaming the property because "encryptedToken" runs afoul of Sentry's data scrubbers
-  setExtras({ edovoJWE: encryptedToken });
-
   // decrypting gets us a signed JWT to pass on to the next middleware
-  const decryptedToken = await getDecryptedEdovoToken(encryptedToken);
+  let decryptedToken: string;
+  try {
+    decryptedToken = await getDecryptedEdovoToken(encryptedToken);
+  } catch (error) {
+    setExtras(await getEdovoTokenLogData(encryptedToken));
+    throw error;
+  }
+  const logData = await getEdovoTokenLogData(encryptedToken, decryptedToken);
+  // using Sentry "extra data" because the size limits are more permissive than tags
+  setExtras(logData);
 
-  return { encryptedToken, decryptedToken };
+  return { decryptedToken, logData };
 }
 
 /**

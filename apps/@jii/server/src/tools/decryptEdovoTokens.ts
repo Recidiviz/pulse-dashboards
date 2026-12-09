@@ -46,6 +46,7 @@ type Args = {
 
 const args = parser.parse_args() as Args;
 
+// TODO(AUR-500): also read encrypted_edovo_payload, which Segment logs since AUR-490
 async function main() {
   const rows = csvParse(readFileSync(args.input, "utf-8"));
 

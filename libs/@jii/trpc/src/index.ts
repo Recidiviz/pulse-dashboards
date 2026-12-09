@@ -16,6 +16,7 @@
 // =============================================================================
 
 export * from "./auth/getDecryptedToken";
+export { decryptFromLogging } from "./auth/logEncryption";
 export { getRecidivizUserProfile } from "./auth/recidivizUsers";
 export type { RosterLookupOpts } from "./auth/roster";
 export { checkDemoResidentsRoster, checkResidentsRoster } from "./auth/roster";

@@ -14,13 +14,13 @@ To use this simulator, run the `edovo-test-token` script (e.g. `nx edovo-test-to
 
 ## Troubleshooting with encrypted tokens
 
-In the case of Edovo auth failures (both errors and denials), encrypted tokens are the only identifying information we have for those requests. (Unencrypted tokens contain PII and cannot be sent to Segment or Sentry.)
+In the case of Edovo auth failures (both errors and denials), encrypted tokens are the only identifying information we have for those requests. (Unencrypted tokens contain PII and cannot be sent to Segment or Sentry.) Before sending a token to Sentry or Segment, the server encrypts it again with AES-256-GCM using `EDOVO_LOG_ENCRYPTION_KEY`. It logs `encryptedEdovoPayload` when it could decrypt the Edovo token, and `encryptedEdovoJWE` (the whole Edovo token) when it could not.
 
 We have two scripts that you can run on demand to identify the affected users by decrypting the tokens.
 
-For one-off operations, you can use the `decode-token` script in this project. Copy the token in question and pass it to `nx decode-token @jii/server --token <token>`; the script will print the decoded payload, which contains `facility_state` (which translates to `stateCode`) and `inmate_id` (which translates to `externalId`) along with a number of other fields that may be useful for troubleshooting (useful mainly to Edovo, in case we need to reach out to them for assistance).
+For one-off operations, you can use the `decode-token` script in this project. Copy an `encryptedEdovoPayload` or `encryptedEdovoJWE` value from Sentry or Segment, or a raw Edovo token, and pass it to `nx decode-token @jii/server --token <token>`. If the value contains an Edovo token, the script prints its header, then decrypts it and prints the decoded payload, which contains `facility_state` (which translates to `stateCode`) and `inmate_id` (which translates to `externalId`) along with a number of other fields that may be useful for troubleshooting (useful mainly to Edovo, in case we need to reach out to them for assistance).
 
-For bulk operations, use the `decrypt-edovo-tokens` script instead: `nx decrypt-edovo-tokens @jii/server --input path/to/file.csv --output path/to/another/file.csv`. The input CSV must include the token in a column named `encrypted_edovo_token`, and the output CSV will contain the payload fields appended as new columns. This is useful for, e.g., pulling Segment events from BigQuery tables, which not coincidentally contain a column named `encrypted_edovo_token`.
+For bulk operations, use the `decrypt-edovo-tokens` script instead: `nx decrypt-edovo-tokens @jii/server --input path/to/file.csv --output path/to/another/file.csv`. The input CSV must include the token in a column named `encrypted_edovo_token`, and the output CSV will contain the payload fields appended as new columns. This is useful for, e.g., pulling Segment events from BigQuery tables, which not coincidentally contain a column named `encrypted_edovo_token`. This script only reads raw Edovo tokens for now, not the `encryptedEdovoPayload` values Segment logs today (AUR-500).
 
 These scripts use the production encryption key by default. If you need to decrypt tokens from staging, use the `staging` configuration by including a `-c staging` argument in your command.
 
