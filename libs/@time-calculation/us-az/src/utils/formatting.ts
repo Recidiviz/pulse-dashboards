@@ -37,3 +37,17 @@ export const RELEASE_STATUS_LABELS: Record<UsAzReleaseStatus, string> = {
 export function formatReleaseType(release: UsAzEarliestRelease): string {
   return `${release.type}${release.isDpr ? " (DPR)" : ""}`;
 }
+
+/**
+ * The ISO date days after isoDate, negative days going back. Counted in UTC
+ * so no time zone can shift a day.
+ *
+ * @param isoDate A YYYY-MM-DD string.
+ * @param days The days to add.
+ */
+export function addDays(isoDate: string, days: number): string {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day) + days * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+}

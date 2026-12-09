@@ -22,23 +22,30 @@ import {
   UsAzResidentDetail,
   UsAzSentenceCount,
 } from "../../types";
-import { ledgerEvents } from "./ledgerEvents";
+import {
+  CountFacts,
+  earningPeriods,
+  ledgerEvents,
+  WalkInputs,
+} from "./ledgerEvents";
 import { worksheetLines } from "./worksheetLines";
 
 /** The day the offline calculation stands at, which the ledger walks to. */
 const AS_OF_DATE = "2026-11-12";
 
-/** A count with its worksheet lines and events built from its facts. */
+/** A count with its worksheet lines, events, and earning periods built from its facts. */
 function withTabs(
-  count: Omit<UsAzSentenceCount, "worksheet" | "events">,
+  count: CountFacts,
   parentCounts: number[],
   worksheetInputs: Parameters<typeof worksheetLines>[2],
-  ledgerInputs: Parameters<typeof ledgerEvents>[2],
+  walkInputs: WalkInputs,
 ): UsAzSentenceCount {
+  const isRoot = parentCounts.length === 0;
   return {
     ...count,
     worksheet: worksheetLines(count, parentCounts, worksheetInputs),
-    events: ledgerEvents(count, parentCounts.length === 0, ledgerInputs),
+    events: ledgerEvents(count, isRoot, walkInputs),
+    earningPeriods: earningPeriods(count, isRoot, walkInputs),
   };
 }
 
@@ -283,6 +290,34 @@ export const usAzOfflineResidents: UsAzResidentDetail[] = [
               SED: "2027-07-13",
             },
             standardEarnedReleaseCreditDate: null,
+            tickets: [
+              {
+                number: "25-000417",
+                violationDate: "2025-01-15",
+                severity: "Major",
+                hearing: {
+                  date: "2025-01-22",
+                  classIiiDays: 180,
+                  classIiiRuns: "Consecutive",
+                  forfeitedDays: 15,
+                },
+                restoration: null,
+                rescindedDays: 0,
+              },
+              {
+                number: "26-003105",
+                violationDate: "2026-07-21",
+                severity: "Minor",
+                hearing: {
+                  date: "2026-07-28",
+                  classIiiDays: 60,
+                  classIiiRuns: "Consecutive",
+                  forfeitedDays: 20,
+                },
+                restoration: { days: 20, date: "2026-10-01" },
+                rescindedDays: 0,
+              },
+            ],
           },
           [],
           {
@@ -295,22 +330,6 @@ export const usAzOfflineResidents: UsAzResidentDetail[] = [
           },
           {
             asOfDate: AS_OF_DATE,
-            tickets: [
-              {
-                number: "25-000417",
-                hearingDate: "2025-01-22",
-                classIiiDays: 180,
-                forfeitedDays: 15,
-                restoration: null,
-              },
-              {
-                number: "26-003105",
-                hearingDate: "2026-07-28",
-                classIiiDays: 60,
-                forfeitedDays: 20,
-                restoration: { days: 20, date: "2026-10-01" },
-              },
-            ],
             violator: null,
           },
         ),
@@ -341,6 +360,7 @@ export const usAzOfflineResidents: UsAzResidentDetail[] = [
               SED: "2030-12-20",
             },
             standardEarnedReleaseCreditDate: null,
+            tickets: [],
           },
           [1],
           {
@@ -351,7 +371,7 @@ export const usAzOfflineResidents: UsAzResidentDetail[] = [
             standardDates: null,
             violator: null,
           },
-          { asOfDate: AS_OF_DATE, tickets: [], violator: null },
+          { asOfDate: AS_OF_DATE, violator: null },
         ),
       ],
     },
@@ -521,6 +541,7 @@ export const usAzOfflineResidents: UsAzResidentDetail[] = [
               SED: "2033-08-23",
             },
             standardEarnedReleaseCreditDate: null,
+            tickets: [],
           },
           [],
           {
@@ -531,7 +552,7 @@ export const usAzOfflineResidents: UsAzResidentDetail[] = [
             standardDates: null,
             violator: null,
           },
-          { asOfDate: AS_OF_DATE, tickets: [], violator: null },
+          { asOfDate: AS_OF_DATE, violator: null },
         ),
         withTabs(
           {
@@ -560,6 +581,7 @@ export const usAzOfflineResidents: UsAzResidentDetail[] = [
               SED: "2034-02-22",
             },
             standardEarnedReleaseCreditDate: null,
+            tickets: [],
           },
           [1],
           {
@@ -576,7 +598,7 @@ export const usAzOfflineResidents: UsAzResidentDetail[] = [
             standardDates: null,
             violator: null,
           },
-          { asOfDate: AS_OF_DATE, tickets: [], violator: null },
+          { asOfDate: AS_OF_DATE, violator: null },
         ),
         withTabs(
           {
@@ -605,6 +627,7 @@ export const usAzOfflineResidents: UsAzResidentDetail[] = [
               SED: "2033-08-23",
             },
             standardEarnedReleaseCreditDate: null,
+            tickets: [],
           },
           [1],
           {
@@ -615,7 +638,7 @@ export const usAzOfflineResidents: UsAzResidentDetail[] = [
             standardDates: null,
             violator: null,
           },
-          { asOfDate: AS_OF_DATE, tickets: [], violator: null },
+          { asOfDate: AS_OF_DATE, violator: null },
         ),
       ],
     },
@@ -784,6 +807,21 @@ export const usAzOfflineResidents: UsAzResidentDetail[] = [
               SED: "2028-05-27",
             },
             standardEarnedReleaseCreditDate: null,
+            tickets: [
+              {
+                number: "24-006230",
+                violationDate: "2024-03-02",
+                severity: "Minor",
+                hearing: {
+                  date: "2024-03-09",
+                  classIiiDays: 30,
+                  classIiiRuns: "Consecutive",
+                  forfeitedDays: 30,
+                },
+                restoration: { days: 30, date: "2026-10-22" },
+                rescindedDays: 0,
+              },
+            ],
           },
           [],
           {
@@ -796,15 +834,6 @@ export const usAzOfflineResidents: UsAzResidentDetail[] = [
           },
           {
             asOfDate: AS_OF_DATE,
-            tickets: [
-              {
-                number: "24-006230",
-                hearingDate: "2024-03-09",
-                classIiiDays: 30,
-                forfeitedDays: 30,
-                restoration: { days: 30, date: "2026-10-22" },
-              },
-            ],
             violator: null,
           },
         ),
@@ -975,6 +1004,34 @@ export const usAzOfflineResidents: UsAzResidentDetail[] = [
               SED: "2030-01-11",
             },
             standardEarnedReleaseCreditDate: null,
+            tickets: [
+              {
+                number: "25-008812",
+                violationDate: "2025-08-12",
+                severity: "Minor",
+                hearing: {
+                  date: "2025-08-19",
+                  classIiiDays: 30,
+                  classIiiRuns: "Consecutive",
+                  forfeitedDays: 10,
+                },
+                restoration: null,
+                rescindedDays: 0,
+              },
+              {
+                number: "26-001954",
+                violationDate: "2026-02-24",
+                severity: "Major",
+                hearing: {
+                  date: "2026-03-03",
+                  classIiiDays: 90,
+                  classIiiRuns: "Consecutive",
+                  forfeitedDays: 30,
+                },
+                restoration: null,
+                rescindedDays: 0,
+              },
+            ],
           },
           [],
           {
@@ -987,22 +1044,6 @@ export const usAzOfflineResidents: UsAzResidentDetail[] = [
           },
           {
             asOfDate: AS_OF_DATE,
-            tickets: [
-              {
-                number: "25-008812",
-                hearingDate: "2025-08-19",
-                classIiiDays: 30,
-                forfeitedDays: 10,
-                restoration: null,
-              },
-              {
-                number: "26-001954",
-                hearingDate: "2026-03-03",
-                classIiiDays: 90,
-                forfeitedDays: 30,
-                restoration: null,
-              },
-            ],
             violator: null,
           },
         ),
@@ -1179,6 +1220,16 @@ export const usAzOfflineResidents: UsAzResidentDetail[] = [
               SED: "2027-03-01",
             },
             standardEarnedReleaseCreditDate: null,
+            tickets: [
+              {
+                number: "26-007710",
+                violationDate: "2026-11-04",
+                severity: "Major",
+                hearing: null,
+                restoration: null,
+                rescindedDays: 0,
+              },
+            ],
           },
           [],
           {
@@ -1191,7 +1242,7 @@ export const usAzOfflineResidents: UsAzResidentDetail[] = [
           },
           {
             asOfDate: AS_OF_DATE,
-            tickets: [],
+
             violator: {
               releasedOn: "2026-02-04",
               revokedOn: "2026-09-02",
@@ -1354,6 +1405,7 @@ export const usAzOfflineResidents: UsAzResidentDetail[] = [
               SED: "2028-11-06",
             },
             standardEarnedReleaseCreditDate: "2028-06-29",
+            tickets: [],
           },
           [],
           {
@@ -1370,7 +1422,7 @@ export const usAzOfflineResidents: UsAzResidentDetail[] = [
             },
             violator: null,
           },
-          { asOfDate: AS_OF_DATE, tickets: [], violator: null },
+          { asOfDate: AS_OF_DATE, violator: null },
         ),
       ],
     },

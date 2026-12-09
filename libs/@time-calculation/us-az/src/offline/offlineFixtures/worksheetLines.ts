@@ -17,7 +17,8 @@
 
 import { daysBetween, formatIsoDate } from "~@time-calculation/common";
 
-import { UsAzDateKey, UsAzSentenceCount, UsAzWorksheetLine } from "../../types";
+import { UsAzDateKey, UsAzWorksheetLine } from "../../types";
+import { CountFacts } from "./ledgerEvents";
 
 /**
  * Builds a count's worksheet lines for the offline fixtures from the count's
@@ -48,7 +49,7 @@ const days = (n: number) => `${n.toLocaleString("en-US")} days`;
  * @param inputs The discipline, ACIS, standard track, and violator facts.
  */
 export function worksheetLines(
-  count: Omit<UsAzSentenceCount, "worksheet" | "events">,
+  count: CountFacts,
   parentCounts: number[],
   inputs: WorksheetInputs,
 ): UsAzWorksheetLine[] {

@@ -15,7 +15,12 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { ledgerEvents } from "./offline/offlineFixtures/ledgerEvents";
+import {
+  CountFacts,
+  earningPeriods,
+  ledgerEvents,
+  WalkInputs,
+} from "./offline/offlineFixtures/ledgerEvents";
 import { worksheetLines } from "./offline/offlineFixtures/worksheetLines";
 import {
   UsAzCurrentSentences,
@@ -160,17 +165,19 @@ export const eligibilityChecklistsFixture: UsAzEligibilityChecklist[] = [
 /** The day the test calculation stands at, matching calculationFixture. */
 const AS_OF_DATE = "2026-11-12";
 
-/** A count with its worksheet lines and events built from its facts. */
+/** A count with its worksheet lines, events, and earning periods built from its facts. */
 function withTabs(
-  count: Omit<UsAzSentenceCount, "worksheet" | "events">,
+  count: CountFacts,
   parentCounts: number[],
   worksheetInputs: Parameters<typeof worksheetLines>[2],
-  ledgerInputs: Parameters<typeof ledgerEvents>[2],
+  walkInputs: WalkInputs,
 ): UsAzSentenceCount {
+  const isRoot = parentCounts.length === 0;
   return {
     ...count,
     worksheet: worksheetLines(count, parentCounts, worksheetInputs),
-    events: ledgerEvents(count, parentCounts.length === 0, ledgerInputs),
+    events: ledgerEvents(count, isRoot, walkInputs),
+    earningPeriods: earningPeriods(count, isRoot, walkInputs),
   };
 }
 
@@ -205,6 +212,21 @@ export const currentSentencesFixture: UsAzCurrentSentences = {
           SED: "2033-08-23",
         },
         standardEarnedReleaseCreditDate: null,
+        tickets: [
+          {
+            number: "26-000100",
+            violationDate: "2026-09-24",
+            severity: "Minor",
+            hearing: {
+              date: "2026-10-01",
+              classIiiDays: 30,
+              classIiiRuns: "Consecutive",
+              forfeitedDays: 10,
+            },
+            restoration: null,
+            rescindedDays: 0,
+          },
+        ],
       },
       [],
       {
@@ -223,15 +245,6 @@ export const currentSentencesFixture: UsAzCurrentSentences = {
       },
       {
         asOfDate: AS_OF_DATE,
-        tickets: [
-          {
-            number: "26-000100",
-            hearingDate: "2026-10-01",
-            classIiiDays: 30,
-            forfeitedDays: 10,
-            restoration: null,
-          },
-        ],
         violator: null,
       },
     ),
@@ -262,6 +275,7 @@ export const currentSentencesFixture: UsAzCurrentSentences = {
           SED: "2034-02-22",
         },
         standardEarnedReleaseCreditDate: null,
+        tickets: [],
       },
       [1],
       {
@@ -272,7 +286,7 @@ export const currentSentencesFixture: UsAzCurrentSentences = {
         standardDates: null,
         violator: null,
       },
-      { asOfDate: AS_OF_DATE, tickets: [], violator: null },
+      { asOfDate: AS_OF_DATE, violator: null },
     ),
     withTabs(
       {
@@ -301,6 +315,7 @@ export const currentSentencesFixture: UsAzCurrentSentences = {
           SED: "2033-08-23",
         },
         standardEarnedReleaseCreditDate: null,
+        tickets: [],
       },
       [1],
       {
@@ -311,7 +326,7 @@ export const currentSentencesFixture: UsAzCurrentSentences = {
         standardDates: null,
         violator: null,
       },
-      { asOfDate: AS_OF_DATE, tickets: [], violator: null },
+      { asOfDate: AS_OF_DATE, violator: null },
     ),
   ],
 };

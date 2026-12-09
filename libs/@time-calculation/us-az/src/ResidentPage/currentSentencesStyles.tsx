@@ -378,8 +378,9 @@ export const TabPanel = styled(ReactTabPanel).attrs({
  * scrollbar is drawn in the frame, so a mouse can drag it, and the frame
  * takes focus, so the arrow keys scroll it.
  */
-export const CountTableFrame = styled.div`
-  border: 1px solid ${palette.slate60};
+export const CountTableFrame = styled.div<{ $isLight?: boolean }>`
+  border: 1px solid
+    ${({ $isLight }) => ($isLight ? palette.slate20 : palette.slate60)};
   border-radius: ${rem(6)};
   overflow-x: auto;
 
@@ -447,8 +448,12 @@ export const CountTableHeaderCell = styled.th<{
   vertical-align: bottom;
 `;
 
-export const CountTableCell = styled.td<{ $align?: "left" | "right" }>`
+export const CountTableCell = styled.td<{
+  $align?: "left" | "right";
+  $isBold?: boolean;
+}>`
   text-align: ${({ $align }) => $align ?? "left"};
+  font-weight: ${({ $isBold }) => ($isBold ? 600 : "inherit")};
 `;
 
 /** A worksheet line. A total is bold on a tinted ground. */
@@ -543,8 +548,90 @@ export const LedgerRow = styled.tr<{ $isFinal: boolean }>`
   }
 `;
 
-export const LedgerEventCell = styled.td`
+/** A cell whose text wraps, such as the event or what triggered a period. */
+export const LedgerTextCell = styled.td`
   && {
     white-space: normal;
   }
+`;
+
+/** An earning period. A period that earns nothing is set apart on a tinted ground. */
+export const PeriodRow = styled.tr<{ $isEarning: boolean }>`
+  background-color: ${({ $isEarning }) =>
+    $isEarning ? "transparent" : palette.marble3};
+
+  td {
+    border-bottom: 1px solid ${palette.slate10};
+    white-space: nowrap;
+  }
+
+  &:last-child td {
+    border-bottom: none;
+  }
+`;
+
+export const PeriodStatusCell = styled(LedgerTextCell)<{ $isEarning: boolean }>`
+  font-weight: ${({ $isEarning }) => ($isEarning ? 400 : 600)};
+`;
+
+/** A totals line under the periods: bold on a tinted ground. */
+export const LedgerTotalRow = styled.tr`
+  font-weight: 600;
+  background-color: ${palette.marble2};
+
+  td {
+    border-top: 1px solid ${palette.slate20};
+  }
+`;
+
+/** The line under the ledger that adds the totals up, with the reconciled mark at the right. */
+export const LedgerSummary = styled.div`
+  ${typography.Sans14}
+  font-size: ${rem(13)};
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: ${rem(12)};
+  padding: ${rem(10)} ${rem(12)};
+  border-top: 1px solid ${palette.slate60};
+  color: ${palette.pine1};
+`;
+
+export const LedgerSummaryMark = styled.span<{ $isError?: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  gap: ${rem(6)};
+  font-weight: 600;
+  color: ${({ $isError }) => ($isError ? palette.signal.error : "inherit")};
+`;
+
+/** The stacked sections under a tab, such as the tickets and the earning status ledger. */
+export const TabSections = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: ${rem(18)};
+`;
+
+export const TabSection = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: ${rem(spacing.sm)};
+`;
+
+/** A section's heading, with room at the right for a note such as the earning rate. */
+export const TabSectionHeading = styled.div`
+  ${typography.Sans14}
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: ${rem(12)};
+  font-weight: 600;
+  color: ${palette.pine1};
+`;
+
+export const TabSectionNote = styled.span`
+  ${typography.Sans14}
+  font-weight: 400;
+  color: ${palette.slate70};
 `;

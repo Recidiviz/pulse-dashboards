@@ -17,28 +17,31 @@
 
 import { daysBetween, formatIsoDate } from "~@time-calculation/common";
 
-import { UsAzLedgerEvent, UsAzSentenceCount } from "../../types";
+import {
+  UsAzDisciplinaryTicket,
+  UsAzEarningPeriod,
+  UsAzEarningStatus,
+  UsAzHearingOutcome,
+  UsAzLedgerEvent,
+  UsAzSentenceCount,
+} from "../../types";
+import { addDays } from "../../utils/formatting";
 
 /**
- * Builds a count's earning events for the offline fixtures by walking the
- * count's days from its begin date to the as-of date, the way the Time Comp
- * prototype does.
+ * Builds a count's earning events and earning periods for the offline
+ * fixtures by walking the count's days from its begin date to the as-of
+ * date, the way the Time Comp prototype does.
  */
 
-/** A disciplinary ticket the walk needs. */
-export type LedgerTicket = {
-  number: string;
-  /** The ISO date of the DHO hearing, when the Class III period starts. */
-  hearingDate: string;
-  classIiiDays: number;
-  forfeitedDays: number;
-  /** The restored days and the ISO date of the restoration, or null. */
-  restoration: { days: number; date: string } | null;
-};
+/** A count's facts before the walk fills its events and periods. */
+export type CountFacts = Omit<
+  UsAzSentenceCount,
+  "worksheet" | "events" | "earningPeriods"
+>;
 
-type LedgerInputs = {
+/** What the walk needs beyond the count's own fields. */
+export type WalkInputs = {
   asOfDate: string;
-  tickets: LedgerTicket[];
   /** A violator's release, revocation, and return, or null. */
   violator: {
     releasedOn: string;
@@ -47,45 +50,46 @@ type LedgerInputs = {
   } | null;
 };
 
+type HeardTicket = UsAzDisciplinaryTicket & { hearing: UsAzHearingOutcome };
+
+/** The days a ticket's Class III sanction covers. */
+type ClassIiiWindow = { start: string; end: string; ticket: HeardTicket };
+
+/** The walk's bounds and the status of each day, or null for a count that has not begun. */
+type Walk = {
+  windows: ClassIiiWindow[];
+  sed: string;
+  ercd: string;
+  /** The day after the last day walked: the ERCD of a complete count, else the as-of date. */
+  end: string;
+  isComplete: boolean;
+  statusOn: (day: string) => UsAzEarningStatus;
+  creditsPer: number;
+  daysPer: number;
+};
+
 const DAY = 86_400_000;
 const utc = (isoDate: string) => {
   const [y, m, d] = isoDate.split("-").map(Number);
   return Date.UTC(y, m - 1, d);
 };
 const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
-const addDays = (isoDate: string, days: number) =>
-  iso(utc(isoDate) + days * DAY);
 
-type Standing = "EARNING" | "CLASS_III" | "SUPERVISION" | "VIOLATOR";
-
-/**
- * The count's events through the as-of date, or an empty list for a count
- * that has not begun.
- *
- * @param count The count, without its events.
- * @param isRoot Whether the count is served first.
- * @param inputs The as-of date, the tickets, and the violator facts.
- */
-export function ledgerEvents(
-  count: Omit<UsAzSentenceCount, "worksheet" | "events">,
-  isRoot: boolean,
-  inputs: LedgerInputs,
-): UsAzLedgerEvent[] {
-  if (count.beginDate > inputs.asOfDate) return [];
-  const sed = count.dates.SED;
-  const ercd = count.dates.ERCD;
-  if (sed === null || ercd === null) return [];
+function walkOf(count: CountFacts, inputs: WalkInputs): Walk | null {
+  if (count.beginDate > inputs.asOfDate) return null;
+  const { SED: sed, ERCD: ercd } = count.dates;
+  if (sed === null || ercd === null) return null;
   const [creditsPer, daysPer] = count.isDpr ? [3, 7] : [1, 6];
-  const rate = creditsPer / daysPer;
-  const windows = inputs.tickets.map((ticket) => ({
-    start: ticket.hearingDate,
-    end: addDays(ticket.hearingDate, ticket.classIiiDays),
-    ticket,
-  }));
-  const violator = inputs.violator;
+  const windows = count.tickets
+    .filter((ticket): ticket is HeardTicket => ticket.hearing !== null)
+    .map((ticket) => ({
+      start: ticket.hearing.date,
+      end: addDays(ticket.hearing.date, ticket.hearing.classIiiDays),
+      ticket,
+    }));
+  const { violator } = inputs;
   const isComplete = !violator && ercd < inputs.asOfDate;
-  const end = isComplete ? ercd : inputs.asOfDate;
-  const standingOn = (day: string): Standing => {
+  const statusOn = (day: string): UsAzEarningStatus => {
     if (violator && day >= violator.releasedOn && day < violator.returnedOn) {
       return "SUPERVISION";
     }
@@ -94,6 +98,35 @@ export function ledgerEvents(
       ? "CLASS_III"
       : "EARNING";
   };
+  return {
+    windows,
+    sed,
+    ercd,
+    end: isComplete ? ercd : inputs.asOfDate,
+    isComplete,
+    statusOn,
+    creditsPer,
+    daysPer,
+  };
+}
+
+/**
+ * The count's events through the as-of date, or an empty list for a count
+ * that has not begun.
+ *
+ * @param count The count's facts, with its tickets.
+ * @param isRoot Whether the count is served first.
+ * @param inputs The as-of date and the violator facts.
+ */
+export function ledgerEvents(
+  count: CountFacts,
+  isRoot: boolean,
+  inputs: WalkInputs,
+): UsAzLedgerEvent[] {
+  const walk = walkOf(count, inputs);
+  if (walk === null) return [];
+  const { windows, sed, ercd, end, creditsPer, daysPer, statusOn } = walk;
+  const rate = creditsPer / daysPer;
 
   type Marker = {
     date: string;
@@ -101,14 +134,8 @@ export function ledgerEvents(
     label: string;
     forfeited: number | null;
     isFinal: boolean;
-    classIiiScheduled: number;
-    forfeitedSoFar: number;
-    restoredSoFar: number;
   };
-  const markers: Omit<
-    Marker,
-    "classIiiScheduled" | "forfeitedSoFar" | "restoredSoFar"
-  >[] = [
+  const markers: Marker[] = [
     {
       date: count.beginDate,
       order: 0,
@@ -121,14 +148,15 @@ export function ledgerEvents(
   ];
   const kinds = new Map<
     string,
-    { kind: "START" | "FORFEIT" | "RESTORE"; ticket: LedgerTicket }
+    { kind: "FORFEIT" | "RESTORE"; ticket: HeardTicket }
   >();
   for (const { ticket, start, end: windowEnd } of windows) {
+    const { hearing } = ticket;
     markers.push({
       date: start,
       order: 1,
-      label: `Ticket ${ticket.number} · DHO: Class 3 for ${ticket.classIiiDays} days · ${ticket.forfeitedDays} days forfeited`,
-      forfeited: ticket.forfeitedDays,
+      label: `Ticket ${ticket.number} · DHO: Class 3 for ${hearing.classIiiDays} days · ${hearing.forfeitedDays} days forfeited`,
+      forfeited: hearing.forfeitedDays,
       isFinal: false,
     });
     kinds.set(`${start}|1`, { kind: "FORFEIT", ticket });
@@ -150,6 +178,7 @@ export function ledgerEvents(
       kinds.set(`${ticket.restoration.date}|3`, { kind: "RESTORE", ticket });
     }
   }
+  const { violator } = inputs;
   if (violator) {
     markers.push(
       {
@@ -189,13 +218,11 @@ export function ledgerEvents(
     .filter((m) => m.date <= end)
     .sort((a, b) => a.date.localeCompare(b.date) || a.order - b.order);
 
+  const heard = windows.map((w) => w.ticket.hearing);
   const netCredits = daysBetween(ercd, sed);
-  const totalClassIii = inputs.tickets.reduce((n, t) => n + t.classIiiDays, 0);
-  const totalForfeited = inputs.tickets.reduce(
-    (n, t) => n + t.forfeitedDays,
-    0,
-  );
-  const totalRestored = inputs.tickets.reduce(
+  const totalClassIii = heard.reduce((n, h) => n + h.classIiiDays, 0);
+  const totalForfeited = heard.reduce((n, h) => n + h.forfeitedDays, 0);
+  const totalRestored = count.tickets.reduce(
     (n, t) => n + (t.restoration?.days ?? 0),
     0,
   );
@@ -214,15 +241,15 @@ export function ledgerEvents(
     let classIiiDays = 0;
     let earningDays = 0;
     for (let ms = utc(previous); ms < utc(marker.date); ms += DAY) {
-      const standing = standingOn(iso(ms));
+      const status = statusOn(iso(ms));
       eventDays += 1;
-      if (standing === "CLASS_III") classIiiDays += 1;
-      if (standing === "EARNING") earningDays += 1;
+      if (status === "CLASS_III") classIiiDays += 1;
+      if (status === "EARNING") earningDays += 1;
     }
     const kind = kinds.get(`${marker.date}|${marker.order}`);
     if (kind?.kind === "FORFEIT") {
-      forfeitedSoFar += kind.ticket.forfeitedDays;
-      classIiiScheduled += kind.ticket.classIiiDays;
+      forfeitedSoFar += kind.ticket.hearing.forfeitedDays;
+      classIiiScheduled += kind.ticket.hearing.classIiiDays;
     }
     if (kind?.kind === "RESTORE")
       restoredSoFar += kind.ticket.restoration?.days ?? 0;
@@ -244,6 +271,70 @@ export function ledgerEvents(
       csbdDate: addDays(earnedReleaseDate, -77),
       earnedReleaseDate,
       isFinal: marker.isFinal,
+    };
+  });
+}
+
+const STATUS_TRIGGERS: Record<
+  Exclude<UsAzEarningStatus, "EARNING" | "CLASS_III">,
+  string
+> = {
+  SUPERVISION: "Released on CSBD",
+  VIOLATOR: "Returned to custody",
+};
+
+/**
+ * The count's earning periods through the as-of date, one per run of days
+ * under the same status, or an empty list for a count that has not begun.
+ *
+ * @param count The count's facts, with its tickets.
+ * @param isRoot Whether the count is served first.
+ * @param inputs The as-of date and the violator facts.
+ */
+export function earningPeriods(
+  count: CountFacts,
+  isRoot: boolean,
+  inputs: WalkInputs,
+): UsAzEarningPeriod[] {
+  const walk = walkOf(count, inputs);
+  if (walk === null) return [];
+  const { windows, end, isComplete, statusOn } = walk;
+  const runs: { start: string; days: number; status: UsAzEarningStatus }[] = [];
+  for (let ms = utc(count.beginDate); ms < utc(end); ms += DAY) {
+    const day = iso(ms);
+    const status = statusOn(day);
+    const last = runs[runs.length - 1];
+    if (last && last.status === status) {
+      last.days += 1;
+    } else {
+      runs.push({ start: day, days: 1, status });
+    }
+  }
+  const ticketOn = (day: string) =>
+    windows.find((w) => day >= w.start && day < w.end)?.ticket;
+  const triggerOf = (index: number): string | null => {
+    const { start, status } = runs[index];
+    if (status === "CLASS_III") {
+      const ticket = ticketOn(start);
+      return ticket
+        ? `${ticket.number} · ${ticket.severity.toLowerCase()} violation`
+        : null;
+    }
+    if (status !== "EARNING") return STATUS_TRIGGERS[status];
+    if (index === 0) return isRoot ? "Sentence begins" : "Count begins";
+    const before = runs[index - 1];
+    if (before.status !== "CLASS_III") return null;
+    const ticket = ticketOn(before.start);
+    return ticket ? `${ticket.number} · Class 3 ended` : null;
+  };
+  return runs.map((run, index) => {
+    const endDateExclusive = addDays(run.start, run.days);
+    return {
+      startDate: run.start,
+      endDateExclusive,
+      status: run.status,
+      trigger: triggerOf(index),
+      isOngoing: !isComplete && endDateExclusive === end,
     };
   });
 }

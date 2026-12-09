@@ -18,20 +18,19 @@
 import { daysBetween, formatIsoDate } from "~@time-calculation/common";
 
 import { UsAzLedgerEvent, UsAzSentenceCount } from "../types";
-import { precedingErcd } from "./countDerivations";
 import {
   CountTableCell,
   CountTableFrame,
   CountTableHeaderCell,
-  LedgerEventCell,
   LedgerFact,
   LedgerFactLabel,
   LedgerFacts,
   LedgerFactValue,
   LedgerRow,
   LedgerTable,
-  TabNote,
+  LedgerTextCell,
 } from "./currentSentencesStyles";
+import { NotStartedNote } from "./NotStartedNote";
 
 const NONE = "—";
 
@@ -122,10 +121,7 @@ export function EventLedgerTab({
         ))}
       </LedgerFacts>
       {rows.length === 0 ? (
-        <TabNote>
-          Not started. Begins {formatIsoDate(sentenceCount.beginDate)}
-          {parentCounts.length > 0 && ` (${precedingErcd(parentCounts)})`}.
-        </TabNote>
+        <NotStartedNote count={sentenceCount} parentCounts={parentCounts} />
       ) : (
         <CountTableFrame
           role="region"
@@ -177,7 +173,7 @@ export function EventLedgerTab({
                     $isFinal={event.isFinal}
                   >
                     <CountTableCell>{formatIsoDate(event.date)}</CountTableCell>
-                    <LedgerEventCell>{event.label}</LedgerEventCell>
+                    <LedgerTextCell>{event.label}</LedgerTextCell>
                     <CountTableCell $align="right">
                       {count(event.eventDays)}
                     </CountTableCell>

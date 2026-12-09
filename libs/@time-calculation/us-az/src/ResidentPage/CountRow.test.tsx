@@ -106,7 +106,12 @@ describe("CountRow", () => {
 
     fireEvent.click(row.getByRole("tab", { name: "Discipline" }));
     expect(
-      row.getByText("The discipline is not available yet."),
+      row.getByRole("table", { name: "Count 1 tickets" }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(row.getByRole("tab", { name: "Court document" }));
+    expect(
+      row.getByText("The court document is not available yet."),
     ).toBeInTheDocument();
     const selectedTab = row.getByRole("tab", { selected: true });
     expect(selectedTab).toHaveAttribute(

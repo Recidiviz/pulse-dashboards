@@ -197,6 +197,47 @@ export type UsAzLedgerEvent = {
   isFinal: boolean;
 };
 
+/** What the disciplinary hearing officer (DHO) decided on a ticket. */
+export type UsAzHearingOutcome = {
+  /** The ISO date of the hearing, when the Class III period starts. */
+  date: string;
+  classIiiDays: number;
+  /** How the Class III period runs against the others, as ACIS words it, such as "Consecutive". */
+  classIiiRuns: string;
+  forfeitedDays: number;
+};
+
+/** A disciplinary ticket applied to a count. */
+export type UsAzDisciplinaryTicket = {
+  number: string;
+  violationDate: string;
+  /** The violation's severity, as ACIS words it: "Major" or "Minor". */
+  severity: string;
+  /** The hearing's outcome, or null while the hearing is pending. */
+  hearing: UsAzHearingOutcome | null;
+  /** The restored days and the ISO date of the restoration, or null. */
+  restoration: { days: number; date: string } | null;
+  rescindedDays: number;
+};
+
+/** Whether a count earns credits on a day, and if not, why. */
+export type UsAzEarningStatus =
+  | "EARNING"
+  | "CLASS_III"
+  | "SUPERVISION"
+  | "VIOLATOR";
+
+/** A run of days a count spent under one earning status. */
+export type UsAzEarningPeriod = {
+  startDate: string;
+  endDateExclusive: string;
+  status: UsAzEarningStatus;
+  /** What put the count in this status, such as "25-000417 · major violation"; null when nothing did. */
+  trigger: string | null;
+  /** Whether the period runs to the as-of date, so it ended with the walk, not with a status change. */
+  isOngoing: boolean;
+};
+
 /** One count of the resident's sentence, as the Current sentences section lists it. */
 export type UsAzSentenceCount = {
   number: number;
@@ -233,6 +274,10 @@ export type UsAzSentenceCount = {
   worksheet: UsAzWorksheetLine[];
   /** The earning events in date order. Empty for a count that has not started. */
   events: UsAzLedgerEvent[];
+  /** The tickets applied to the count, in number order. */
+  tickets: UsAzDisciplinaryTicket[];
+  /** The earning periods in date order. Empty for a count that has not started. */
+  earningPeriods: UsAzEarningPeriod[];
 };
 
 /**
