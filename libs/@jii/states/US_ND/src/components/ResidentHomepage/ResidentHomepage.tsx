@@ -40,13 +40,13 @@ const ManagedComponent: FC<{ presenter: ResidentHomepagePresenter }> = observer(
       <BottomPaddedContainer>
         <LastUpdatedBanner lastUpdatedDate={presenter.lastUpdatedDate} />
         <AboutVideoCta onHomepage={true} />
+        {useProgramCatalogV2() && <ProgramsCtaSection stateCode="US_ND" />}
         {presenter.isOSUResident && <OSUBanner />}
         <SentenceDates
           data={presenter.sentenceDatesData}
           stateCode="US_ND"
           componentOverrides={{ SectionWrapper: SectionWrapperOverride }}
         />
-        {useProgramCatalogV2() && <ProgramsCtaSection stateCode="US_ND" />}
       </BottomPaddedContainer>
     );
   },

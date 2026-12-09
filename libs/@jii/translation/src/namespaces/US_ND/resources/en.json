@@ -38,9 +38,9 @@
     "confirmClose": "Move to “Learn More” page"
   },
   "programs": {
-    "pageDescription": "This page tells you about programs at the DOCR. Some programs are “Core.” You get assigned to these programs during case planning. Other programs are “Elective.” You can take them if you qualify and if there's space. This page also lists services the DOCR provides, like assessments that show what kind of help you need. Program completions can help you at your parole hearing. They also help you build skills for life after release. Ask your Case Manager for more information about anything you see on this page.",
+    "pageDescription": "This page tells you about programs at the DOCR. Some programs are “Core.” You get assigned to these programs during case planning. If a Core program is in your case plan, you must take part. If you refuse or do not take part, you can get a write-up and lose good time. Other programs are “Elective.” You can take them if you qualify and if there's space. Finishing programs can help you at your parole hearing. It also helps you build skills for life after release. Ask your Case Manager for more information about anything you see on this page.",
     "learnMoreLink": "Learn about programs and services",
     "modalCallToAction": "Sound interesting? Talk to your case manager to see if you are eligible.",
-    "pageTitle": "Browse all of the programs offered at the DOCR"
+    "pageTitle": "Browse programs offered at the DOCR"
   }
 }

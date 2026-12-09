@@ -15,6 +15,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import { parseISO } from "date-fns";
+
 import { home } from "../../defaults";
 import { ResidentsConfig } from "../../types";
 
@@ -22,5 +24,10 @@ export const usNdResidentsConfig: ResidentsConfig = {
   home,
   translation: {
     additionalLanguages: [],
+  },
+  enabledResidentFacilityFlags: {
+    NDSP: {
+      programCatalogV2: parseISO("2026-12-10T07:00:00-06:00"),
+    },
   },
 };
