@@ -268,6 +268,10 @@ export const DisclosureButton = styled.button`
   &:hover {
     color: ${palette.pine3};
   }
+
+  &[aria-expanded="true"] svg {
+    transform: rotate(180deg);
+  }
 `;
 
 export const DisclosureBody = styled.div`

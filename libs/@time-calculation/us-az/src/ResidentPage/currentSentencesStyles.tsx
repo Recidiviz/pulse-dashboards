@@ -16,13 +16,19 @@
 // =============================================================================
 
 import { rem } from "polished";
+import {
+  Tab as ReactTab,
+  TabList,
+  TabPanel as ReactTabPanel,
+} from "react-tabs";
 import styled from "styled-components";
 
 import { palette, spacing, typography } from "~design-system";
 
 /**
  * The Current sentences section's styles: the structure strip and the count
- * rows, as the Time Comp prototype draws them.
+ * rows, laid out as the Time Comp prototype draws them and sized like the
+ * parole case profile's facts: Sans14 labels and details, Sans16 values.
  */
 
 /** The strip across the top: the stage boxes, then the structure line and note. */
@@ -84,7 +90,7 @@ export const StageArrow = styled.span`
 `;
 
 export const ConcurrentSeparator = styled.div`
-  ${typography.Sans12}
+  ${typography.Sans14}
   color: ${palette.slate70};
   text-align: center;
   white-space: nowrap;
@@ -111,44 +117,49 @@ export const CountGroup = styled.div`
   gap: ${rem(10)};
 `;
 
+/** A group's heading, sized like the parole case profile's subsection title. */
 export const CountGroupHeading = styled.h5`
-  ${typography.Sans16}
+  ${typography.Sans18}
+  font-size: ${rem(18)};
+  line-height: ${rem(26)};
   font-weight: 600;
-  color: ${palette.pine1};
+  color: ${palette.slate85};
   margin: 0;
 `;
 
 export const CountGroupTally = styled.span`
+  ${typography.Sans14}
   font-weight: 400;
   color: ${palette.slate70};
 `;
 
 /** One count's row. Clipped so the controlling banner keeps the corners. */
-export const CountRow = styled.article`
+export const CountArticle = styled.article`
   border: 1px solid ${palette.slate30};
   border-radius: ${rem(8)};
   background-color: ${palette.white};
   overflow: hidden;
 `;
 
+/** The banner on the controlling count, with the caret turned to point at it. */
 export const ControllingBanner = styled.div`
-  ${typography.Sans12}
+  ${typography.Sans14}
+  display: flex;
+  align-items: center;
+  gap: ${rem(6)};
   font-weight: 600;
   padding: ${rem(5)} ${rem(spacing.md)};
   background-color: ${palette.slate85};
   color: ${palette.white};
-`;
 
-export const CountSummary = styled.div`
-  display: grid;
-  grid-template-columns: ${rem(28)} minmax(0, 1fr) auto;
-  gap: ${rem(12)};
-  align-items: start;
-  padding: ${rem(14)} ${rem(spacing.md)};
+  svg {
+    transform: rotate(-90deg);
+  }
 `;
 
 export const CountNumber = styled.span`
-  ${typography.Sans14}
+  ${typography.Sans16}
+  line-height: 1.5;
   font-weight: 600;
   color: ${palette.pine1};
 `;
@@ -162,6 +173,7 @@ export const CountTitle = styled.div`
 
 export const CountOffense = styled.span`
   ${typography.Sans16}
+  line-height: 1.5;
   font-weight: 600;
   color: ${palette.pine1};
 `;
@@ -183,9 +195,9 @@ export const CountChips = styled.span`
 `;
 
 export const CountChip = styled.span`
-  ${typography.Sans12}
-  line-height: ${rem(18)};
-  padding: 0 ${rem(7)};
+  ${typography.Sans14}
+  line-height: ${rem(22)};
+  padding: 0 ${rem(8)};
   border: 1px solid ${palette.slate30};
   border-radius: ${rem(999)};
   color: ${palette.slate85};
@@ -194,6 +206,166 @@ export const CountChip = styled.span`
 
 export const CaseNumber = styled.span`
   ${typography.Sans14}
+  line-height: ${rem(24)};
   color: ${palette.slate70};
   white-space: nowrap;
+`;
+
+/**
+ * The row's header, a button that opens and closes the count. Its columns
+ * share a baseline, so the number, the offense, and the case number line up.
+ */
+export const CountToggle = styled.button`
+  display: grid;
+  grid-template-columns: ${rem(28)} minmax(0, 1fr) auto ${rem(16)};
+  gap: ${rem(12)};
+  align-items: baseline;
+  width: 100%;
+  padding: ${rem(14)} ${rem(spacing.md)};
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background-color: ${palette.marble3};
+  }
+
+  &[aria-expanded="true"] svg {
+    transform: rotate(180deg);
+  }
+`;
+
+/** The chevron that turns when the count is open, as the parole sections' do. */
+export const CountCaret = styled.span`
+  display: flex;
+  align-items: center;
+  height: ${rem(24)};
+  color: ${palette.slate70};
+`;
+
+export const CountDetails = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: ${rem(spacing.md)};
+  padding: ${rem(spacing.md)};
+  border-top: 1px solid ${palette.slate20};
+`;
+
+/** The sentence info: label, value, and source per field, three to a row. */
+export const FieldGrid = styled.dl`
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: ${rem(spacing.lg)} ${rem(spacing.md)};
+  margin: 0;
+`;
+
+export const Field = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: ${rem(2)};
+  min-width: 0;
+`;
+
+export const FieldLabel = styled.dt`
+  ${typography.Sans14}
+  color: ${palette.slate85};
+`;
+
+export const FieldValue = styled.dd`
+  ${typography.Sans16}
+  color: ${palette.pine1};
+  margin: 0;
+`;
+
+export const FieldSource = styled.span<{ $isFlagged: boolean }>`
+  ${typography.Sans14}
+  color: ${({ $isFlagged }) => ($isFlagged ? palette.pine1 : palette.slate70)};
+  font-weight: ${({ $isFlagged }) => ($isFlagged ? 700 : 400)};
+`;
+
+/** The dashed rule between the sentence info and the count's dates. */
+export const CountDivider = styled.div`
+  border-top: 1px dashed ${palette.slate30};
+`;
+
+export const CountDatesHeading = styled.div`
+  ${typography.Sans14}
+  font-weight: 600;
+  color: ${palette.slate85};
+  margin-bottom: ${rem(6)};
+`;
+
+export const CountDates = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: ${rem(8)} ${rem(spacing.lg)};
+`;
+
+/** One date as a pill: its key, then the date in bold. */
+export const CountDate = styled.span`
+  ${typography.Sans14}
+  display: inline-flex;
+  align-items: baseline;
+  gap: ${rem(6)};
+  padding: ${rem(3)} ${rem(10)};
+  border-radius: ${rem(999)};
+  background-color: ${palette.marble3};
+  color: ${palette.pine1};
+  white-space: nowrap;
+`;
+
+export const CountDateKey = styled.span`
+  color: ${palette.slate70};
+`;
+
+export const CountDateValue = styled.span`
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+`;
+
+/** The tab list under an opened count, drawn as an underline bar. */
+export const TabBar = styled(TabList)`
+  display: flex;
+  gap: ${rem(spacing.md)};
+  margin: 0;
+  padding: 0;
+  border-bottom: 1px solid ${palette.slate20};
+  list-style: none;
+`;
+
+export const Tab = styled(ReactTab).attrs<{ selected?: boolean }>(
+  ({ selected }) => ({
+    selectedClassName: "Tab--selected",
+    // react-tabs sets no tabindex on an unselected tab, so the tab list is
+    // not reachable by keyboard the way ARIA expects. Setting it restores that.
+    tabIndex: selected ? "0" : "-1",
+  }),
+)`
+  ${typography.Sans16}
+  padding: ${rem(8)} 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  color: ${palette.slate70};
+  cursor: pointer;
+
+  &.Tab--selected {
+    border-bottom-color: ${palette.pine1};
+    color: ${palette.pine1};
+    font-weight: 600;
+  }
+`;
+
+export const TabPanel = styled(ReactTabPanel).attrs({
+  selectedClassName: "TabPanel--selected",
+})`
+  ${typography.Sans16}
+  display: none;
+  color: ${palette.slate70};
+
+  &.TabPanel--selected {
+    display: block;
+  }
 `;

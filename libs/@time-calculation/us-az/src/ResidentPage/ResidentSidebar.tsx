@@ -40,6 +40,7 @@ import {
   SectionStack,
   SidebarBanner,
 } from "~@time-calculation/common";
+import { Icon, IconSVG } from "~design-system";
 
 import { UsAzLabeledValue, UsAzResidentDetail } from "../types";
 import { formatReleaseType, RELEASE_STATUS_LABELS } from "../utils/formatting";
@@ -88,7 +89,7 @@ function Disclosure({
         onClick={() => setIsOpen(!isOpen)}
       >
         {title}
-        <span aria-hidden="true">{isOpen ? "▲" : "▼"}</span>
+        <Icon kind={IconSVG["DownChevron"]} size={10} aria-hidden="true" />
       </DisclosureButton>
       {isOpen && (
         <DisclosureBody>

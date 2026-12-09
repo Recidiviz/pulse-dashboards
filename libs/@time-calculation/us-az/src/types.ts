@@ -173,10 +173,22 @@ export type UsAzSentenceCount = {
   isEightyFivePercent: boolean;
   /** Whether the drug possession release track applies to this count. */
   isDpr: boolean;
+  offenseDate: string;
+  dateSentenced: string;
   /** The ISO date the count begins, projected for a count that has not started. */
   beginDate: string;
-  /** The count's ISO earned release credit date. */
-  earnedReleaseCreditDate: string;
+  termDays: number;
+  /** The term as the order states it, such as "1 year 6 months". */
+  termDescription: string;
+  jailCreditDays: number;
+  /** The jail credit days ACIS holds when they differ from the order; otherwise null. */
+  acisJailCreditDays: number | null;
+  /** The community supervision term in days; null when it is not imposed. */
+  communitySupervisionDays: number | null;
+  /** The count's own release dates. Null for a date that does not apply. */
+  dates: Record<UsAzDateKey, string | null>;
+  /** The standard track's ISO ERCD when the DPR track applies; otherwise null. */
+  standardEarnedReleaseCreditDate: string | null;
 };
 
 /**

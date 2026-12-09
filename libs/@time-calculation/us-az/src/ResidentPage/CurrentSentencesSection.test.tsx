@@ -59,7 +59,7 @@ describe("CurrentSentencesSection", () => {
 
     const second = within(screen.getByRole("article", { name: "Count 2" }));
     expect(second.getByText("Pending")).toBeInTheDocument();
-    expect(second.getByText("▸ Controlling sentence")).toBeInTheDocument();
+    expect(second.getByText("Controlling sentence")).toBeInTheDocument();
     expect(
       second.getByText("Concurrent with Count 3 · consecutive to Count 1"),
     ).toBeInTheDocument();
@@ -73,7 +73,7 @@ describe("CurrentSentencesSection", () => {
     const [first] = currentSentencesFixture.counts;
     const served = {
       structure: { stages: [[1]], controllingCount: 1 },
-      counts: [{ ...first, earnedReleaseCreditDate: "2026-04-22" }],
+      counts: [{ ...first, dates: { ...first.dates, ERCD: "2026-04-22" } }],
     };
     const { unmount } = renderWith({ sentences: served });
     expect(
