@@ -157,6 +157,43 @@ export type UsAzEligibilityChecklist = {
   conditions: UsAzEligibilityCondition[];
 };
 
+/** One count of the resident's sentence, as the Current sentences section lists it. */
+export type UsAzSentenceCount = {
+  number: number;
+  offense: string;
+  /** The A.R.S. section, such as "13-1507". */
+  statute: string;
+  /** The felony class, as ACIS words it, such as "Class 3". */
+  felonyClass: string;
+  caseNumber: string;
+  /** How the count relates to the others, such as "Consecutive to Count 1". */
+  relationship: string;
+  /** The sentencing era, such as "TIS C". */
+  sentencingEra: string;
+  isEightyFivePercent: boolean;
+  /** Whether the drug possession release track applies to this count. */
+  isDpr: boolean;
+  /** The ISO date the count begins, projected for a count that has not started. */
+  beginDate: string;
+  /** The count's ISO earned release credit date. */
+  earnedReleaseCreditDate: string;
+};
+
+/**
+ * The order the counts are served in: each stage holds the counts served
+ * together, and the stages run one after another.
+ */
+export type UsAzSentenceStructure = {
+  stages: number[][];
+  controllingCount: number;
+};
+
+export type UsAzCurrentSentences = {
+  structure: UsAzSentenceStructure;
+  /** The counts, in number order. */
+  counts: UsAzSentenceCount[];
+};
+
 /** A resident as the resident page shows them: the summary plus the page's sections. */
 export type UsAzResidentDetail = UsAzResidentSummary & {
   custody: string;
@@ -176,6 +213,7 @@ export type UsAzResidentDetail = UsAzResidentSummary & {
    * violator, whose early release does not apply.
    */
   eligibility: UsAzEligibilityChecklist[];
+  sentences: UsAzCurrentSentences;
 };
 
 export type UsAzResidentSearchResponse =

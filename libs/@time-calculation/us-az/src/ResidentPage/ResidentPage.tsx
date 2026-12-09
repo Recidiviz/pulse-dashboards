@@ -27,12 +27,23 @@ import { withPresenterManager } from "~hydration-utils";
 
 import { createUsAzApiClient } from "../client";
 import { UsAzResidentDetail } from "../types";
+import { CurrentSentencesSection } from "./CurrentSentencesSection";
 import { ResidentSidebar } from "./ResidentSidebar";
 import { SentenceCalculationSection } from "./SentenceCalculationSection";
 
 function usePresenter() {
   const client = useMemo(createUsAzApiClient, []);
   return useResidentPresenter(client);
+}
+
+/** The main column: the sentence calculation, then the current sentences. */
+function ResidentMain({ resident }: { resident: UsAzResidentDetail }) {
+  return (
+    <>
+      <SentenceCalculationSection resident={resident} />
+      <CurrentSentencesSection resident={resident} />
+    </>
+  );
 }
 
 const ManagedComponent = observer(function ResidentPage({
@@ -44,7 +55,7 @@ const ManagedComponent = observer(function ResidentPage({
     <ResidentPageLayout
       presenter={presenter}
       Sidebar={ResidentSidebar}
-      Main={SentenceCalculationSection}
+      Main={ResidentMain}
     />
   );
 });

@@ -69,6 +69,9 @@ describe("ResidentPage", () => {
     expect(
       screen.getByRole("heading", { name: "Sentence calculation" }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Current sentences" }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back" })).toHaveAttribute(
       "href",
       "/timeCalculation",

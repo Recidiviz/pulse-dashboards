@@ -16,6 +16,7 @@
 // =============================================================================
 
 import {
+  UsAzCurrentSentences,
   UsAzEligibilityChecklist,
   UsAzResidentDetail,
   UsAzResidentSearchResponse,
@@ -153,6 +154,52 @@ export const eligibilityChecklistsFixture: UsAzEligibilityChecklist[] = [
   },
 ];
 
+/** A three-count sentence: a root count, then two concurrent counts consecutive to it. */
+export const currentSentencesFixture: UsAzCurrentSentences = {
+  structure: { stages: [[1], [2, 3]], controllingCount: 2 },
+  counts: [
+    {
+      number: 1,
+      offense: "Aggravated assault",
+      statute: "13-1204(A)(2)",
+      felonyClass: "Class 3",
+      caseNumber: "CR2025-100000-001",
+      relationship: "Root · served first",
+      sentencingEra: "TIS C",
+      isEightyFivePercent: true,
+      isDpr: false,
+      beginDate: "2026-08-23",
+      earnedReleaseCreditDate: "2032-08-23",
+    },
+    {
+      number: 2,
+      offense: "Possession of dangerous drug",
+      statute: "13-3407(A)(1)",
+      felonyClass: "Class 4",
+      caseNumber: "CR2025-100000-001",
+      relationship: "Concurrent with Count 3 · consecutive to Count 1",
+      sentencingEra: "TIS C",
+      isEightyFivePercent: true,
+      isDpr: false,
+      beginDate: "2032-08-23",
+      earnedReleaseCreditDate: "2033-12-06",
+    },
+    {
+      number: 3,
+      offense: "Possession of drug paraphernalia",
+      statute: "13-3415(A)",
+      felonyClass: "Class 6",
+      caseNumber: "CR2025-100000-001",
+      relationship: "Concurrent with Count 2 · consecutive to Count 1",
+      sentencingEra: "TIS C",
+      isEightyFivePercent: true,
+      isDpr: false,
+      beginDate: "2032-08-23",
+      earnedReleaseCreditDate: "2033-07-02",
+    },
+  ],
+};
+
 export const residentDetailFixture: UsAzResidentDetail = {
   ...residentSummaryFixture,
   custody: "Medium",
@@ -164,4 +211,5 @@ export const residentDetailFixture: UsAzResidentDetail = {
   details: [{ label: "Admission date", value: "12/02/2022" }],
   calculation: calculationFixture,
   eligibility: eligibilityChecklistsFixture,
+  sentences: currentSentencesFixture,
 };
