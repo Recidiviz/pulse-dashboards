@@ -24,10 +24,9 @@ import type { RiskLevelKey } from "../../../OffenderAssessment/constants";
 import { sortEmploymentHistories } from "../../../OffenderAssessment/EmploymentHistory/utils";
 import {
   buildStatic99RReportText,
-  deriveStatic99RRiskCategory,
   DomainConfig,
+  getStatic99RRisk,
   hasOrasAssessment,
-  STATIC_99R_RISK_CATEGORY_TO_RISK_LEVEL,
 } from "../../../OffenderAssessment/utils";
 import { formattedClientName } from "../derive";
 import { KVRow } from "../primitives/KVRow";
@@ -61,12 +60,8 @@ export const OrasDomainSection: React.FC<{
       : null;
 
   const narrative = sar[domain.summaryField] as string | null | undefined;
-  const static99RRiskLevel =
-    sar.static99RScore != null
-      ? STATIC_99R_RISK_CATEGORY_TO_RISK_LEVEL[
-          deriveStatic99RRiskCategory(sar.static99RScore)
-        ]
-      : null;
+  const static99RBadge =
+    sar.static99RScore != null ? getStatic99RRisk(sar.static99RScore) : null;
   return (
     // The section must be allowed to wrap: a narrative can run longer than a
     // page, and react-pdf draws a wrap={false} node that doesn't fit on one
@@ -154,7 +149,7 @@ export const OrasDomainSection: React.FC<{
                     ? `${sar.static99RScore}/12`
                     : undefined
                 }
-                badge={static99RRiskLevel}
+                badge={static99RBadge}
               />
               <View style={{ paddingHorizontal: space[4] }}>
                 <Paragraph>

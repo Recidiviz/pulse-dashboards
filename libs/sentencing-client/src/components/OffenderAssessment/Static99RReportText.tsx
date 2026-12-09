@@ -21,12 +21,7 @@ import { Client } from "../../api";
 import { GenderToDisplayName } from "../CaseDetails/constants";
 import { RISK_COLORS } from "./constants";
 import * as Styled from "./RiskScoreChip.styles";
-import {
-  deriveStatic99RRiskCategory,
-  STATIC_99R_INTRO,
-  STATIC_99R_RISK_CATEGORY_LABELS,
-  STATIC_99R_RISK_CATEGORY_TO_RISK_LEVEL,
-} from "./utils";
+import { getStatic99RRisk, STATIC_99R_INTRO } from "./utils";
 
 interface Static99RReportTextProps {
   offenderName: string;
@@ -37,7 +32,7 @@ interface Static99RReportTextProps {
 /**
  * Static-99R report note text. Reuses the same offender name and gender that
  * feed the Insights footnote, but the risk category is derived from this
- * case's own Static-99R score (see `deriveStatic99RRiskCategory`), not from
+ * case's own Static-99R score (see `getStatic99RRisk`), not from
  * the client's ORAS risk bucket.
  * When there's no score on file, only the general instrument description is
  * shown.
@@ -49,10 +44,8 @@ export const Static99RReportText: React.FC<Static99RReportTextProps> = ({
 }) => {
   if (score == null) return <>{STATIC_99R_INTRO}</>;
 
-  const riskCategory = deriveStatic99RRiskCategory(score);
-  const riskLevel = STATIC_99R_RISK_CATEGORY_TO_RISK_LEVEL[riskCategory];
-  const color = RISK_COLORS[riskLevel];
-  const label = STATIC_99R_RISK_CATEGORY_LABELS[riskCategory];
+  const { level, label } = getStatic99RRisk(score);
+  const color = RISK_COLORS[level];
   const genderAdjective = gender
     ? GenderToDisplayName[gender].toLowerCase()
     : "adult";
@@ -62,7 +55,7 @@ export const Static99RReportText: React.FC<Static99RReportTextProps> = ({
       {STATIC_99R_INTRO} {offenderName} scored{" "}
       <Styled.Chip color={color}>{score}</Styled.Chip> on this risk assessment
       instrument. Based upon the Static 99R score, this places {offenderName} in
-      the <Styled.Chip color={color}>{label} Risk</Styled.Chip> category
+      the <Styled.Chip color={color}>{label} risk</Styled.Chip> category
       relative to other {genderAdjective} sex offenders.
     </>
   );

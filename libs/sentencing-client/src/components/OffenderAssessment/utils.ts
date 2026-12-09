@@ -399,42 +399,48 @@ export const ORAS_DOMAIN_CONFIG: Record<string, DomainConfig[]> = {
 export const STATIC_99R_INTRO =
   "The Static 99R is an instrument designed to assist in the prediction of sexual and violent recidivism for sexual offenders. It consists of 10 items and produces estimates of future risk based upon the number of risk factors present in any one individual.";
 
-export type Static99RRiskCategory =
-  | "LOW"
-  | "MODERATE_LOW"
-  | "MODERATE_HIGH"
-  | "HIGH";
+type Static99RRiskCategory = "LOW" | "LOW_MODERATE" | "MODERATE_HIGH" | "HIGH";
 
-export const STATIC_99R_RISK_CATEGORY_LABELS: Record<
-  Static99RRiskCategory,
-  string
-> = {
+const STATIC_99R_RISK_CATEGORY_LABELS: Record<Static99RRiskCategory, string> = {
   LOW: "Low",
-  MODERATE_LOW: "Moderate-Low",
+  LOW_MODERATE: "Low-Moderate",
   MODERATE_HIGH: "Moderate-High",
   HIGH: "High",
 };
 
 // The two moderate tiers share the existing MODERATE chip color — there's no
 // separate color for them in the shared LOW/MODERATE/HIGH palette.
-export const STATIC_99R_RISK_CATEGORY_TO_RISK_LEVEL: Record<
+const STATIC_99R_RISK_CATEGORY_TO_RISK_LEVEL: Record<
   Static99RRiskCategory,
   RiskLevelKey
 > = {
   LOW: "LOW",
-  MODERATE_LOW: "MODERATE",
+  LOW_MODERATE: "MODERATE",
   MODERATE_HIGH: "MODERATE",
   HIGH: "HIGH",
 };
 
 // Static-99R risk category cutoffs, applied to the raw score (range -3 to 12).
-export function deriveStatic99RRiskCategory(
-  score: number,
-): Static99RRiskCategory {
+// The cutoffs and labels match MODOC's Static-99R coding form, which still uses
+// the four pre-2016 categories rather than the five 2016 ones.
+function deriveStatic99RRiskCategory(score: number): Static99RRiskCategory {
   if (score <= 1) return "LOW";
-  if (score <= 3) return "MODERATE_LOW";
+  if (score <= 3) return "LOW_MODERATE";
   if (score <= 5) return "MODERATE_HIGH";
   return "HIGH";
+}
+
+/** Returns the Static-99R risk category label for score (e.g. "Low-Moderate")
+ * and the LOW/MODERATE/HIGH level that sets its color. */
+export function getStatic99RRisk(score: number): {
+  level: RiskLevelKey;
+  label: string;
+} {
+  const category = deriveStatic99RRiskCategory(score);
+  return {
+    level: STATIC_99R_RISK_CATEGORY_TO_RISK_LEVEL[category],
+    label: STATIC_99R_RISK_CATEGORY_LABELS[category],
+  };
 }
 
 /**
@@ -450,8 +456,7 @@ export function buildStatic99RReportText(
 ): string {
   if (score == null) return STATIC_99R_INTRO;
 
-  const riskCategory = deriveStatic99RRiskCategory(score);
-  const label = STATIC_99R_RISK_CATEGORY_LABELS[riskCategory];
+  const { label } = getStatic99RRisk(score);
   const genderAdjective = gender
     ? GenderToDisplayName[gender].toLowerCase()
     : "adult";

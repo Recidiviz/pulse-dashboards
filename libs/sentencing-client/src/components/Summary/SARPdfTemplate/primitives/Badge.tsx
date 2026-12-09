@@ -41,10 +41,13 @@ const RISK_COLORS: Record<
  * wrapping in a flex View with `justifyContent` keeps the glyph optically
  * centered against the pill body, especially at small sizes.
  */
-export const Badge: React.FC<{ level: RiskLevelKey; style?: PdfStyle }> = ({
-  level,
-  style = {},
-}) => {
+export const Badge: React.FC<{
+  level: RiskLevelKey;
+  /** Text to show instead of the level's name, e.g. a Static-99R category
+   * like "Low-Moderate" that shares the MODERATE color. */
+  label?: string;
+  style?: PdfStyle;
+}> = ({ level, label, style = {} }) => {
   const c = RISK_COLORS[level];
   return (
     <View
@@ -74,7 +77,7 @@ export const Badge: React.FC<{ level: RiskLevelKey; style?: PdfStyle }> = ({
           color: c.fg,
         }}
       >
-        {RISK_LEVELS[level]}
+        {label ?? RISK_LEVELS[level]}
       </Text>
     </View>
   );

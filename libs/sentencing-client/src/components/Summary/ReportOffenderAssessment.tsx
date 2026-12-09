@@ -25,14 +25,12 @@ import {
 } from "../../utils/utils";
 import { LevelOfEducationLabels } from "../constants";
 import { getAssessmentTypeShortName } from "../OffenderAssessment/assessmentTypeUtils";
-import { RISK_LEVELS } from "../OffenderAssessment/constants";
 import {
   buildStatic99RReportText,
-  deriveStatic99RRiskCategory,
   getDomainsForAssessmentType,
+  getStatic99RRisk,
   ORASDomainKey,
   shouldShowOrasContent,
-  STATIC_99R_RISK_CATEGORY_TO_RISK_LEVEL,
 } from "../OffenderAssessment/utils";
 import { ReportBlock, SplittableFreeText } from "./ReportBlock";
 import { ReportDomainSection } from "./ReportDomainSection";
@@ -119,15 +117,13 @@ function getDomainExtraContent(
   }
 }
 
-/** Static-99R's risk category collapsed onto the shared LOW/MODERATE/HIGH
- * color scale, rendered as a plain colored badge (no pip meter — Static-99R
- * doesn't have the 3-tier squares scale ORAS domains do), alongside the raw
- * score out of its 12-point max. */
+/** Static-99R's risk category (e.g. "Low-Moderate") as a plain colored badge
+ * (no pip meter — Static-99R doesn't have the 3-tier squares scale ORAS
+ * domains do), alongside the raw score out of its 12-point max. */
 function getStatic99RRiskBadge(score: number | null): React.ReactNode {
   if (score == null) return null;
-  const riskLevel =
-    STATIC_99R_RISK_CATEGORY_TO_RISK_LEVEL[deriveStatic99RRiskCategory(score)];
-  const config = RISK_COLUMN_CONFIG.find((c) => c.level === riskLevel);
+  const { level, label } = getStatic99RRisk(score);
+  const config = RISK_COLUMN_CONFIG.find((c) => c.level === level);
   if (!config) return null;
   return (
     <Styled.RiskLevelIndicator>
@@ -136,7 +132,7 @@ function getStatic99RRiskBadge(score: number | null): React.ReactNode {
         $bgColor={config.bgColor}
         $textColor={config.textColor}
       >
-        {RISK_LEVELS[riskLevel]}
+        {label}
       </Styled.RiskLevelColumnHeader>
     </Styled.RiskLevelIndicator>
   );

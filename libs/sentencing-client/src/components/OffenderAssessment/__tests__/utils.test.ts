@@ -20,10 +20,10 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { deriveDomainRiskLevel } from "../assessmentTypeUtils";
 import {
   buildStatic99RReportText,
-  deriveStatic99RRiskCategory,
   getAgeAtAssessmentPoint,
   getOrasUpdatedText,
   getScoreWithAgePoint,
+  getStatic99RRisk,
   STATIC_99R_INTRO,
 } from "../utils";
 
@@ -91,25 +91,29 @@ describe("deriveDomainRiskLevel", () => {
   });
 });
 
-describe("deriveStatic99RRiskCategory", () => {
-  test("returns LOW for scores at or below 1", () => {
-    expect(deriveStatic99RRiskCategory(-3)).toBe("LOW");
-    expect(deriveStatic99RRiskCategory(1)).toBe("LOW");
+describe("getStatic99RRisk", () => {
+  test("returns Low for scores at or below 1", () => {
+    const low = { level: "LOW", label: "Low" };
+    expect(getStatic99RRisk(-3)).toEqual(low);
+    expect(getStatic99RRisk(1)).toEqual(low);
   });
 
-  test("returns MODERATE_LOW for scores between 2 and 3", () => {
-    expect(deriveStatic99RRiskCategory(2)).toBe("MODERATE_LOW");
-    expect(deriveStatic99RRiskCategory(3)).toBe("MODERATE_LOW");
+  test("returns Low-Moderate for scores between 2 and 3", () => {
+    const lowModerate = { level: "MODERATE", label: "Low-Moderate" };
+    expect(getStatic99RRisk(2)).toEqual(lowModerate);
+    expect(getStatic99RRisk(3)).toEqual(lowModerate);
   });
 
-  test("returns MODERATE_HIGH for scores between 4 and 5", () => {
-    expect(deriveStatic99RRiskCategory(4)).toBe("MODERATE_HIGH");
-    expect(deriveStatic99RRiskCategory(5)).toBe("MODERATE_HIGH");
+  test("returns Moderate-High for scores between 4 and 5", () => {
+    const moderateHigh = { level: "MODERATE", label: "Moderate-High" };
+    expect(getStatic99RRisk(4)).toEqual(moderateHigh);
+    expect(getStatic99RRisk(5)).toEqual(moderateHigh);
   });
 
-  test("returns HIGH for scores above 5", () => {
-    expect(deriveStatic99RRiskCategory(6)).toBe("HIGH");
-    expect(deriveStatic99RRiskCategory(12)).toBe("HIGH");
+  test("returns High for scores above 5", () => {
+    const high = { level: "HIGH", label: "High" };
+    expect(getStatic99RRisk(6)).toEqual(high);
+    expect(getStatic99RRisk(12)).toEqual(high);
   });
 });
 
@@ -127,6 +131,12 @@ describe("buildStatic99RReportText", () => {
       "John Doe scored 6 on this risk assessment instrument.",
     );
     expect(text).toContain("places John Doe in the High risk category");
+  });
+
+  test("labels scores of 2 and 3 as Low-Moderate", () => {
+    expect(buildStatic99RReportText("John Doe", "MALE", 2)).toContain(
+      "places John Doe in the Low-Moderate risk category",
+    );
   });
 
   test("uses the gendered adjective when gender is known", () => {

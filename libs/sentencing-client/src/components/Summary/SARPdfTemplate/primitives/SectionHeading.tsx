@@ -35,15 +35,16 @@ export const SectionHeading: React.FC<{
   /** When provided, renders the pip + risk badge at the right edge of the banner. */
   risk?: RiskLevelKey | null;
   /** When provided (and `risk` isn't), renders just the colored risk Badge
-   * with no pip meter — for scores that don't have a 3-tier squares scale. */
-  badge?: RiskLevelKey | null;
+   * with no pip meter — for scores that don't have a 3-tier squares scale.
+   * The level picks the color and the label is the text shown. */
+  badge?: { level: RiskLevelKey; label: string } | null;
   style?: PdfStyle;
 }> = ({ title, meta, risk, badge, style = {} }) => {
   let riskIndicator: React.ReactNode = null;
   if (risk) {
     riskIndicator = <RiskPipBadge level={risk} />;
   } else if (badge) {
-    riskIndicator = <Badge level={badge} />;
+    riskIndicator = <Badge level={badge.level} label={badge.label} />;
   }
 
   return (
