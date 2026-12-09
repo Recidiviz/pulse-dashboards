@@ -279,6 +279,22 @@ describe("import SAR data", () => {
       expect((await findSAR())?.assessmentScore).toEqual(7);
     });
 
+    test("should not fail the import for an unrecognized level on ORAS data the officer entered", async () => {
+      await createSAR({
+        ORASEnteredManually: true,
+        assessmentScore: 18,
+        assessmentRiskLevel: DomainRiskLevel.MODERATE,
+      });
+
+      await importSARs([
+        createSARImportRow({ assessment_level: "UNKNOWN_LEVEL" }),
+      ]);
+
+      expect((await findSAR())?.assessmentRiskLevel).toEqual(
+        DomainRiskLevel.MODERATE,
+      );
+    });
+
     test("should not update ORAS data once a SAR is complete", async () => {
       const completionDate = new Date("2026-10-01T00:00:00.000Z");
       await createSAR({ assessmentScore: 7 });
@@ -320,7 +336,50 @@ describe("import SAR data", () => {
       expect((await findSAR())?.lockedAt).toEqual(existingLockedAt);
     });
 
-    test("should not update a locked SAR that's still complete", async () => {
+    // MO can send the completion date days after the report is downloaded, or
+    // never send it
+    test("should keep the lock from a download and store only the completion date MO sends later", async () => {
+      const downloadedAt = new Date("2026-09-15T00:00:00.000Z");
+      await createSAR({
+        lockedAt: downloadedAt,
+        completionDate: null,
+        dueDate: null,
+      });
+
+      await importSARs([
+        createSARImportRow({
+          completion_date: COMPLETION_DATE,
+          due_date: DUE_DATE,
+        }),
+      ]);
+
+      expect(await findSAR()).toEqual(
+        expect.objectContaining({
+          lockedAt: downloadedAt,
+          completionDate: COMPLETION_DATE,
+          dueDate: null,
+        }),
+      );
+      expect(await findDataUpdatedEvents(testPrismaClient)).toEqual([]);
+    });
+
+    test("should unlock a SAR locked on download once MO completes and then reopens it", async () => {
+      await createSAR({
+        lockedAt: new Date("2026-09-15T00:00:00.000Z"),
+        completionDate: null,
+      });
+
+      await importSARs([
+        createSARImportRow({ completion_date: COMPLETION_DATE }),
+      ]);
+      await importSARs([createSARImportRow()]);
+
+      expect(await findSAR()).toEqual(
+        expect.objectContaining({ lockedAt: null, completionDate: null }),
+      );
+    });
+
+    test("should update only the completion date of a locked SAR that's still complete", async () => {
       const existingLockedAt = new Date("2026-09-15T00:00:00.000Z");
       await createSAR({
         lockedAt: existingLockedAt,
@@ -338,7 +397,7 @@ describe("import SAR data", () => {
       expect(await findSAR()).toEqual(
         expect.objectContaining({
           lockedAt: existingLockedAt,
-          completionDate: existingLockedAt,
+          completionDate: COMPLETION_DATE,
           dueDate: null,
         }),
       );
@@ -417,6 +476,51 @@ describe("import SAR data", () => {
       ]);
 
       expect((await findSAR())?.lockedAt).toEqual(COMPLETION_DATE);
+    });
+
+    test("should lock a SAR first imported as complete, without its ORAS data", async () => {
+      await importSARs([
+        createSARImportRow({
+          completion_date: COMPLETION_DATE,
+          assessment_score: "12",
+          assessment_level: "LOW",
+        }),
+      ]);
+
+      expect(await findSAR()).toEqual(
+        expect.objectContaining({
+          lockedAt: COMPLETION_DATE,
+          assessmentScore: null,
+          ORASLastUpdatedAt: null,
+        }),
+      );
+    });
+
+    test("should not lock a SAR the user unlocked, and should update its OPII and ORAS data", async () => {
+      await createSAR({
+        isManuallyUnlocked: true,
+        completionDate: COMPLETION_DATE,
+        assessmentScore: 7,
+        dueDate: null,
+      });
+
+      await importSARs([
+        createSARImportRow({
+          completion_date: COMPLETION_DATE,
+          due_date: DUE_DATE,
+          assessment_score: "12",
+          assessment_level: "LOW",
+        }),
+      ]);
+
+      expect(await findSAR()).toEqual(
+        expect.objectContaining({
+          lockedAt: null,
+          isManuallyUnlocked: true,
+          dueDate: DUE_DATE,
+          assessmentScore: 12,
+        }),
+      );
     });
   });
 
@@ -538,6 +642,26 @@ describe("import SAR data", () => {
         await findDataUpdatedEvents(
           testPrismaClient,
           SAREventType.DataUpdatedOPII,
+        ),
+      ).toHaveLength(1);
+    });
+
+    test("should log an ORAS event for a completed SAR the user unlocked", async () => {
+      const completionDate = new Date("2026-09-15T00:00:00.000Z");
+      await createSAR({
+        isManuallyUnlocked: true,
+        completionDate,
+        assessmentScore: 7,
+      });
+
+      await importSARs([
+        createORASImportRow({ completion_date: completionDate }),
+      ]);
+
+      expect(
+        await findDataUpdatedEvents(
+          testPrismaClient,
+          SAREventType.DataUpdatedORAS,
         ),
       ).toHaveLength(1);
     });

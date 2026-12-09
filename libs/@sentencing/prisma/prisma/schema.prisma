@@ -653,6 +653,11 @@ model SentencingAssessmentReport {
   // Set when the report is downloaded, since the downloaded PDF is the copy that
   // goes to the court. Cleared when the user chooses to update and edit it.
   lockedAt           DateTime?
+  // Set when the user unlocks a completed report to update and edit it, so the
+  // app can show them the message for a report they unlocked, and the import
+  // doesn't lock it again from MO's completion date. Only the app sets or
+  // clears it; it's cleared when the user locks the report again.
+  isManuallyUnlocked Boolean   @default(false)
 
   client   Client @relation(fields: [clientId], references: [externalId])
   clientId String

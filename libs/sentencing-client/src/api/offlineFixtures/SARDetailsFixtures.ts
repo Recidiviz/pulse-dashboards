@@ -32,6 +32,7 @@ export const SARDetailsFixture: { [sarId: string]: SAR } = {
     reportType: "SAR",
     isReportTypeLocked: true,
     lockedAt: null,
+    isManuallyUnlocked: false,
     client: {
       externalId: "SAR-123456",
       fullName: "John Doe",

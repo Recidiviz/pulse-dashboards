@@ -206,6 +206,7 @@ const EXISTING_SAR_SELECT = {
   isReportTypeLocked: true,
   ORASEnteredManually: true,
   lockedAt: true,
+  isManuallyUnlocked: true,
 } satisfies Prisma.SentencingAssessmentReportSelect;
 
 type ExistingSAR = Prisma.SentencingAssessmentReportGetPayload<{
@@ -242,18 +243,35 @@ function buildOPIIFields(
 }
 
 /**
+ * Returns the lock fields to write for sarData, or undefined if the SAR is
+ * locked and the import mustn't write to it. A SAR locks when MO completes it,
+ * unless the user unlocked it to edit, in which case it stays unlocked until
+ * it's downloaded again.
+ */
+function resolveLockFields(
+  sarData: SARImportRow,
+  existingSAR: ExistingSAR | undefined,
+): SARFieldsOf<"lockedAt"> | undefined {
+  if (existingSAR?.lockedAt) {
+    // A locked SAR was reopened in MO when MO clears the completion date we
+    // had stored. A SAR locked without a completion date stays locked.
+    const isReopened = !!existingSAR.completionDate && !sarData.completion_date;
+    return isReopened ? { lockedAt: null } : undefined;
+  }
+
+  if (existingSAR?.isManuallyUnlocked || !sarData.completion_date) return {};
+  return { lockedAt: sarData.completion_date };
+}
+
+/**
  * Returns the ORAS fields to write for sarData, and whether its assessment
- * level is one we don't recognize. A completed SAR gets none, so its ORAS
- * snapshot stays as it was.
+ * level is one we don't recognize. writeORASFields writes them only to an
+ * unlocked SAR.
  */
 function buildORASFields(sarData: SARImportRow): {
   orasFields: ORASFields;
   hasUnexpectedAssessmentLevel: boolean;
 } {
-  if (sarData.completion_date) {
-    return { orasFields: {}, hasUnexpectedAssessmentLevel: false };
-  }
-
   const assessmentRiskLevel = sarData.assessment_level
     ? ASSESSMENT_LEVEL_TO_ENUM[sarData.assessment_level] ?? null
     : null;
@@ -296,34 +314,29 @@ function buildORASFields(sarData: SARImportRow): {
   return { orasFields, hasUnexpectedAssessmentLevel };
 }
 
+// Returns whether the import writes ORAS data to sar: it's unlocked, and its
+// ORAS data wasn't entered by the officer
+function canImportORAS(sar: ExistingSAR) {
+  return sar.lockedAt === null && !sar.ORASEnteredManually;
+}
+
 /**
- * Writes orasFields to an existing SAR if they change its stored ORAS data,
- * and returns the updated SAR, or undefined if nothing was written. Never
- * writes over ORAS data the officer entered or to a locked SAR.
+ * Writes orasFields to sar, the SAR as writeSAR just wrote it, if they change
+ * its stored ORAS data, and returns the updated SAR, or undefined if nothing
+ * was written.
  */
 async function writeORASFields(
   tx: Prisma.TransactionClient,
   sarData: SARImportRow,
-  existingSAR: ExistingSAR,
+  sar: ExistingSAR,
   orasFields: ORASFields,
 ) {
-  // Skips the update for a SAR it would never write to, whose stored ORAS
-  // data never matches the import. The where below still guards against an
-  // officer entering ORAS data or locking the SAR since the snapshot was read.
-  if (existingSAR.ORASEnteredManually || existingSAR.lockedAt !== null) {
-    return undefined;
-  }
+  if (!canImportORAS(sar)) return undefined;
 
   // The ORAS fields this row writes. Prisma skips undefined values, so they
   // leave the stored value as it is.
   const writtenORASFields = _.omitBy(orasFields, _.isUndefined);
-  if (
-    !fieldsChanged(
-      writtenORASFields,
-      existingSAR,
-      Object.keys(writtenORASFields),
-    )
-  ) {
+  if (!fieldsChanged(writtenORASFields, sar, Object.keys(writtenORASFields))) {
     return undefined;
   }
 
@@ -343,10 +356,37 @@ async function writeORASFields(
 }
 
 /**
- * Writes one SAR in a transaction: its unlock if MO reopened it, its OPII
- * fields, its lock once it's completed, and its ORAS fields. Returns the SAR as
- * written, or undefined if it's locked, and whether its OPII or ORAS data
- * changed. A new SAR doesn't count as changed.
+ * Stores MO's completion date on a locked SAR, the only field the import
+ * writes to one, and returns the updated SAR, or undefined if the date didn't
+ * change. A report counts as archived in OPII once it has a completion date,
+ * and the import can only tell that MO reopened it from a stored one, so this
+ * matters for a report locked on download before MO completed it.
+ */
+async function writeLockedSARCompletionDate(
+  prismaClient: PrismaClient,
+  sarData: SARImportRow,
+  existingSAR: ExistingSAR,
+) {
+  const completionDate = sarData.completion_date ?? null;
+  if (_.isEqual(completionDate, existingSAR.completionDate)) return undefined;
+
+  const [updatedSAR] =
+    await prismaClient.sentencingAssessmentReport.updateManyAndReturn({
+      where: {
+        externalId: sarData.external_id,
+        lockedAt: existingSAR.lockedAt,
+      },
+      data: { completionDate },
+    });
+  return updatedSAR;
+}
+
+/**
+ * Writes one SAR in a transaction: first its lock fields with its OPII fields,
+ * then its ORAS fields if it's unlocked once that write lands. A locked SAR
+ * gets only its completion date. Returns the SAR as written, or undefined if
+ * nothing was written, and whether its OPII or ORAS data changed. A new SAR
+ * and a locked SAR's completion date don't count as changes.
  */
 async function writeSAR(
   prismaClient: PrismaClient,
@@ -360,52 +400,49 @@ async function writeSAR(
     orasChanged: false,
     hasUnexpectedAssessmentLevel: false,
   };
-  // A locked SAR was reopened in MO when MO clears the completion date we had
-  // stored. It's unlocked and written like any open SAR. A SAR locked without
-  // a completion date stays locked.
-  const isReopened =
-    !!existingSAR?.lockedAt &&
-    !!existingSAR.completionDate &&
-    !sarData.completion_date;
 
-  // Any other locked SAR isn't written, so the report stays as it was when it
-  // locked
-  if (existingSAR?.lockedAt && !isReopened) return skipped;
+  const lockFields = resolveLockFields(sarData, existingSAR);
+  if (!lockFields) {
+    return {
+      ...skipped,
+      updatedSAR:
+        existingSAR &&
+        (await writeLockedSARCompletionDate(
+          prismaClient,
+          sarData,
+          existingSAR,
+        )),
+    };
+  }
 
   const opiiFields = buildOPIIFields(sarData, existingSAR);
   const { orasFields, hasUnexpectedAssessmentLevel } = buildORASFields(sarData);
 
   const written = await prismaClient.$transaction(async (tx) => {
-    if (isReopened) {
-      await tx.sentencingAssessmentReport.updateMany({
-        where: { externalId: sarData.external_id },
-        data: { lockedAt: null },
-      });
-    }
-
     let updatedSAR;
     if (existingSAR) {
-      // ORAS fields are left out here, since writeORASFields writes them only
-      // when it's allowed to. The lockedAt check guards against the SAR
-      // locking since the snapshot was read.
+      // The lock fields go in the same write as the OPII fields, so a SAR that
+      // locks in this row still stores the completion date that locked it. The
+      // where guards against the SAR locking or being unlocked since the
+      // snapshot was read.
       [updatedSAR] = await tx.sentencingAssessmentReport.updateManyAndReturn({
-        where: { externalId: sarData.external_id, lockedAt: null },
+        where: {
+          externalId: sarData.external_id,
+          lockedAt: existingSAR.lockedAt,
+          isManuallyUnlocked: existingSAR.isManuallyUnlocked,
+        },
         data: {
           ...opiiFields,
+          ...lockFields,
           staffId: staffExists ? sarData.staff_id : null,
           clientId: sarData.client_id,
         },
       });
     } else {
-      // A new SAR gets its ORAS fields too, since ORASEnteredManually defaults
-      // to false
       updatedSAR = await tx.sentencingAssessmentReport.create({
         data: {
           ...opiiFields,
-          ...orasFields,
-          ORASLastUpdatedAt: _.isEmpty(orasFields)
-            ? undefined
-            : sarData.oras_last_updated,
+          ...lockFields,
           staff: staffExists
             ? { connect: { externalId: sarData.staff_id } }
             : undefined,
@@ -416,27 +453,17 @@ async function writeSAR(
     }
     if (!updatedSAR) return undefined;
 
-    // Lock a SAR when it's completed
-    if (sarData.completion_date) {
-      const [lockedSAR] =
-        await tx.sentencingAssessmentReport.updateManyAndReturn({
-          where: { externalId: sarData.external_id, lockedAt: null },
-          data: { lockedAt: sarData.completion_date },
-        });
-      if (lockedSAR) updatedSAR = lockedSAR;
-    }
+    const orasUpdatedSAR = await writeORASFields(
+      tx,
+      sarData,
+      updatedSAR,
+      orasFields,
+    );
+    if (orasUpdatedSAR) updatedSAR = orasUpdatedSAR;
 
     if (!existingSAR) {
       return { updatedSAR, opiiChanged: false, orasChanged: false };
     }
-
-    const orasUpdatedSAR = await writeORASFields(
-      tx,
-      sarData,
-      isReopened ? { ...existingSAR, lockedAt: null } : existingSAR,
-      orasFields,
-    );
-    if (orasUpdatedSAR) updatedSAR = orasUpdatedSAR;
 
     return {
       updatedSAR,
@@ -445,7 +472,14 @@ async function writeSAR(
     };
   });
 
-  return written ? { ...written, hasUnexpectedAssessmentLevel } : skipped;
+  if (!written) return skipped;
+
+  // Only a SAR that takes the import's ORAS data can be left without a level
+  return {
+    ...written,
+    hasUnexpectedAssessmentLevel:
+      hasUnexpectedAssessmentLevel && canImportORAS(written.updatedSAR),
+  };
 }
 
 export async function transformAndLoadSARData(
