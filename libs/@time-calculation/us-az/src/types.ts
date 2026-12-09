@@ -134,6 +134,29 @@ export type UsAzSentenceCalculation = {
   dates: UsAzCalculatedDate[];
 };
 
+/** Whether one eligibility condition is met. */
+export type UsAzConditionOutcome = "MET" | "PENDING" | "NOT_MET";
+
+/** One condition on a release eligibility checklist. */
+export type UsAzEligibilityCondition = {
+  /** The condition as the checklist names it, such as "Mandatory literacy". */
+  label: string;
+  /** What the record shows for it, such as "Met 10/21/2026 · TABE reading 8.1". */
+  result: string;
+  outcome: UsAzConditionOutcome;
+  /** The system the result was read from, such as "ACIS classification". */
+  source: string;
+};
+
+/** The conditions one release type's eligibility rests on. */
+export type UsAzEligibilityChecklist = {
+  /** The checklist's title, such as "STP eligibility". */
+  title: string;
+  /** Who moves the open conditions along, such as "CO III". */
+  owner: string;
+  conditions: UsAzEligibilityCondition[];
+};
+
 /** A resident as the resident page shows them: the summary plus the page's sections. */
 export type UsAzResidentDetail = UsAzResidentSummary & {
   custody: string;
@@ -148,6 +171,11 @@ export type UsAzResidentDetail = UsAzResidentSummary & {
   /** Further resident facts, in the order the info card lists them. */
   details: UsAzLabeledValue[];
   calculation: UsAzSentenceCalculation;
+  /**
+   * The eligibility checklists, in the order the page lists them. Empty for a
+   * violator, whose early release does not apply.
+   */
+  eligibility: UsAzEligibilityChecklist[];
 };
 
 export type UsAzResidentSearchResponse =

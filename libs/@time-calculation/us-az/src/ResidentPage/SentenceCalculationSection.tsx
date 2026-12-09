@@ -57,6 +57,7 @@ import {
   ViewSwitchButton,
   VisuallyHidden,
 } from "./calculationStyles";
+import { EligibilityChecklists } from "./EligibilityChecklists";
 
 const NO_DATE = "—";
 
@@ -266,8 +267,9 @@ function DateCards({ dates, earliestKey, isDprApplied }: DatesProps) {
 
 /**
  * The sentence calculation card: the earliest release, then every release
- * date with its status and ACIS's date, as a table or as cards. The DPR
- * handling of each layout is documented on DateTable and DateCards.
+ * date with its status and ACIS's date, as a table or as cards, then the
+ * eligibility checklists behind a toggle. The DPR handling of each layout is
+ * documented on DateTable and DateCards.
  *
  * @param resident The resident whose calculation this is.
  */
@@ -327,6 +329,10 @@ export function SentenceCalculationSection({
       ) : (
         <DateCards {...datesProps} />
       )}
+      <EligibilityChecklists
+        checklists={resident.eligibility}
+        violator={resident.violator}
+      />
     </Card>
   );
 }

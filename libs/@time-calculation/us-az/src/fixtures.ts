@@ -16,6 +16,7 @@
 // =============================================================================
 
 import {
+  UsAzEligibilityChecklist,
   UsAzResidentDetail,
   UsAzResidentSearchResponse,
   UsAzResidentSummary,
@@ -118,6 +119,40 @@ export const calculationFixture: UsAzSentenceCalculation = {
   ],
 };
 
+/** STP waits on the transition agreement; CSBD's conditions are all met. */
+export const eligibilityChecklistsFixture: UsAzEligibilityChecklist[] = [
+  {
+    title: "STP eligibility",
+    owner: "CO III",
+    conditions: [
+      {
+        label: "Eligible offense",
+        result: "Met · Count 1",
+        outcome: "MET",
+        source: "ACIS offense table",
+      },
+      {
+        label: "Transition agreement signed",
+        result: "Not yet signed",
+        outcome: "PENDING",
+        source: "CO III",
+      },
+    ],
+  },
+  {
+    title: "CSBD eligibility",
+    owner: "CO III",
+    conditions: [
+      {
+        label: "Eligible offense",
+        result: "Met · Count 1",
+        outcome: "MET",
+        source: "ACIS offense table",
+      },
+    ],
+  },
+];
+
 export const residentDetailFixture: UsAzResidentDetail = {
   ...residentSummaryFixture,
   custody: "Medium",
@@ -128,4 +163,5 @@ export const residentDetailFixture: UsAzResidentDetail = {
   releaseAudit: [{ label: "Home plan", value: "Approved" }],
   details: [{ label: "Admission date", value: "12/02/2022" }],
   calculation: calculationFixture,
+  eligibility: eligibilityChecklistsFixture,
 };

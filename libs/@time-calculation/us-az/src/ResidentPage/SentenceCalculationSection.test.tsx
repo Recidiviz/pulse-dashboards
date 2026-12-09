@@ -193,6 +193,14 @@ describe("SentenceCalculationSection", () => {
     expect(screen.getByRole("table")).toBeInTheDocument();
   });
 
+  it("reveals the eligibility checklists under the dates", () => {
+    renderWith({});
+    expect(screen.queryByText("STP eligibility")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Show eligibility" }));
+    expect(screen.getByText("STP eligibility")).toBeInTheDocument();
+  });
+
   it("shows the DPR date with the standard date under it in the cards", () => {
     const dates: UsAzCalculatedDate[] = calculationFixture.dates.map((row) =>
       row.key === "ERCD"

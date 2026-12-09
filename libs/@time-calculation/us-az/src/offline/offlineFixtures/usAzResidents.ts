@@ -15,10 +15,97 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { UsAzResidentDetail } from "../../types";
+import {
+  UsAzConditionOutcome,
+  UsAzEligibilityChecklist,
+  UsAzEligibilityCondition,
+  UsAzResidentDetail,
+} from "../../types";
 
 /** The day the offline fixture claims ACIS was last synced. */
 export const usAzOfflineLastSyncedDate = "2026-11-12";
+
+/** A condition's result and outcome, in the order the checklist lists them. */
+type ConditionResult = [result: string, outcome: UsAzConditionOutcome];
+
+/** The results a resident shows for the conditions STP and CSBD share. */
+type SharedConditionResults = {
+  offense: ConditionResult;
+  custody: ConditionResult;
+  literacy: ConditionResult;
+  majorViolation: ConditionResult;
+  pendingViolation: ConditionResult;
+  detainers: ConditionResult;
+  citizenship: ConditionResult;
+};
+
+const SHARED_CONDITIONS: [
+  key: keyof SharedConditionResults,
+  label: string,
+  source: string,
+][] = [
+  ["offense", "Eligible offense", "ACIS offense table"],
+  ["custody", "Custody medium or lower", "ACIS classification"],
+  ["literacy", "Mandatory literacy", "Education"],
+  [
+    "majorViolation",
+    "No major violation within 6 months of release",
+    "ACIS discipline",
+  ],
+  ["pendingViolation", "No violation pending resolution", "ACIS discipline"],
+  ["detainers", "No active detainers", "ACIS detainers"],
+  ["citizenship", "Citizenship", "ACIS"],
+];
+
+/**
+ * The STP and CSBD checklists for one resident: both list the shared
+ * conditions, and STP adds the transition agreement and the home plan.
+ */
+function standardChecklists({
+  owner,
+  shared,
+  transitionAgreement,
+  homePlan,
+}: {
+  owner: string;
+  shared: SharedConditionResults;
+  transitionAgreement: ConditionResult;
+  homePlan: ConditionResult;
+}): UsAzEligibilityChecklist[] {
+  const sharedConditions: UsAzEligibilityCondition[] = SHARED_CONDITIONS.map(
+    ([key, label, source]) => ({
+      label,
+      result: shared[key][0],
+      outcome: shared[key][1],
+      source,
+    }),
+  );
+  return [
+    {
+      title: "STP eligibility",
+      owner,
+      conditions: [
+        ...sharedConditions,
+        {
+          label: "Transition agreement signed",
+          result: transitionAgreement[0],
+          outcome: transitionAgreement[1],
+          source: "CO III",
+        },
+        {
+          label: "Home plan approved",
+          result: homePlan[0],
+          outcome: homePlan[1],
+          source: "ACIS release planning",
+        },
+      ],
+    },
+    { title: "CSBD eligibility", owner, conditions: sharedConditions },
+  ];
+}
+
+const NONE_MET: ConditionResult = ["None", "MET"];
+const US_CITIZEN: ConditionResult = ["U.S. citizen", "MET"];
 
 /**
  * The six synthetic residents the Arizona pages serve in offline mode. Every
@@ -146,6 +233,20 @@ export const usAzOfflineResidents: UsAzResidentDetail[] = [
         },
       ],
     },
+    eligibility: standardChecklists({
+      owner: "CO III",
+      shared: {
+        offense: ["Met · Counts 1–2", "MET"],
+        custody: ["Medium · changed from Close 10/19/2026", "MET"],
+        literacy: ["Met 10/21/2026 · TABE reading 8.1", "MET"],
+        majorViolation: ["Met · last major 01/22/2025", "MET"],
+        pendingViolation: NONE_MET,
+        detainers: NONE_MET,
+        citizenship: US_CITIZEN,
+      },
+      transitionAgreement: ["Not yet signed", "PENDING"],
+      homePlan: ["Approved 10/20/2026", "MET"],
+    }),
   },
   {
     pseudonymizedId: "91e2f003",
@@ -268,6 +369,20 @@ export const usAzOfflineResidents: UsAzResidentDetail[] = [
         },
       ],
     },
+    eligibility: standardChecklists({
+      owner: "Alhambra reception",
+      shared: {
+        offense: ["Met · Counts 1–3", "MET"],
+        custody: ["Pending · reception classification", "PENDING"],
+        literacy: ["Not yet tested · TABE pending", "PENDING"],
+        majorViolation: ["Met · no tickets on record", "MET"],
+        pendingViolation: NONE_MET,
+        detainers: NONE_MET,
+        citizenship: US_CITIZEN,
+      },
+      transitionAgreement: ["Not started", "PENDING"],
+      homePlan: ["Not started", "PENDING"],
+    }),
   },
   {
     pseudonymizedId: "fd116d13",
@@ -389,6 +504,20 @@ export const usAzOfflineResidents: UsAzResidentDetail[] = [
         },
       ],
     },
+    eligibility: standardChecklists({
+      owner: "CO III",
+      shared: {
+        offense: ["Met · Count 1", "MET"],
+        custody: ["Minimum", "MET"],
+        literacy: ["Met 11/14/2023", "MET"],
+        majorViolation: ["Met · last ticket 03/09/2024 (minor)", "MET"],
+        pendingViolation: NONE_MET,
+        detainers: NONE_MET,
+        citizenship: US_CITIZEN,
+      },
+      transitionAgreement: ["Signed 10/12/2026", "MET"],
+      homePlan: ["With CO III since 10/14/2026", "PENDING"],
+    }),
   },
   {
     pseudonymizedId: "7ba25ee5",
@@ -510,6 +639,20 @@ export const usAzOfflineResidents: UsAzResidentDetail[] = [
         },
       ],
     },
+    eligibility: standardChecklists({
+      owner: "CO III",
+      shared: {
+        offense: ["Met · Count 1", "MET"],
+        custody: ["Medium", "MET"],
+        literacy: ["Waived", "MET"],
+        majorViolation: ["Met · last major 03/03/2026", "MET"],
+        pendingViolation: NONE_MET,
+        detainers: NONE_MET,
+        citizenship: US_CITIZEN,
+      },
+      transitionAgreement: ["Not started", "PENDING"],
+      homePlan: ["Not started", "PENDING"],
+    }),
   },
   {
     pseudonymizedId: "5051f0d0",
@@ -637,6 +780,7 @@ export const usAzOfflineResidents: UsAzResidentDetail[] = [
         },
       ],
     },
+    eligibility: [],
   },
   {
     pseudonymizedId: "768e9cb7",
@@ -759,5 +903,39 @@ export const usAzOfflineResidents: UsAzResidentDetail[] = [
         },
       ],
     },
+    eligibility: [
+      ...standardChecklists({
+        owner: "CRO",
+        shared: {
+          offense: ["Met · Count 1", "MET"],
+          custody: ["Minimum", "MET"],
+          literacy: ["Met 08/20/2026", "MET"],
+          majorViolation: ["Met · no tickets on record", "MET"],
+          pendingViolation: NONE_MET,
+          detainers: NONE_MET,
+          citizenship: US_CITIZEN,
+        },
+        transitionAgreement: ["Signed 11/03/2026", "MET"],
+        homePlan: ["With CRO since 11/05/2026", "PENDING"],
+      }),
+      {
+        title: "DPR eligibility",
+        owner: "CRO",
+        conditions: [
+          {
+            label: "Only drug possession counts",
+            result: "Met · Count 1, A.R.S. 13-3407(A)(1)",
+            outcome: "MET",
+            source: "Sentencing order",
+          },
+          {
+            label: "DPR criminal history",
+            result: "Passes · no disqualifying prior offenses",
+            outcome: "MET",
+            source: "DPR · ACIS offense history",
+          },
+        ],
+      },
+    ],
   },
 ];

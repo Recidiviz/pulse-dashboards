@@ -98,6 +98,15 @@ export const ViewSwitchButton = styled.button<{ $isActive: boolean }>`
   cursor: pointer;
 `;
 
+/** The "calculated as of" and "ACIS synced" dates beside the title. */
+export const AsOfPill = styled.span`
+  ${typography.Sans12}
+  padding: ${rem(2)} ${rem(10)};
+  border-radius: ${rem(999)};
+  background-color: ${palette.slate10};
+  color: ${palette.slate85};
+`;
+
 // The card clips so the cards view can run to its edges and keep its corners.
 export const Card = styled.div`
   display: flex;
@@ -258,15 +267,16 @@ export const DateValue = styled.span<{
 
 /**
  * The cards view: one card per date, side by side, running to the card's
- * edges the way the prototype draws them. The row scrolls sideways when the
- * page is too narrow for five cards wide enough to hold a date.
+ * side edges the way the prototype draws them. The row scrolls sideways when
+ * the page is too narrow for five cards wide enough to hold a date.
  */
 export const DateCardGrid = styled.div`
   display: grid;
   grid-template-columns: repeat(5, minmax(${rem(128)}, 1fr));
   overflow-x: auto;
   border-top: 1px solid ${palette.slate10};
-  margin: 0 -${rem(spacing.lg)} -${rem(spacing.lg)};
+  border-bottom: 1px solid ${palette.slate10};
+  margin: 0 -${rem(spacing.lg)};
 `;
 
 /** Text for screen readers only, such as the earliest card's label. */
