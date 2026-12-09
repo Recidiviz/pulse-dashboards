@@ -18,7 +18,9 @@
 import { Tabs } from "react-tabs";
 
 import { UsAzSentenceCount } from "../types";
-import { Tab, TabBar, TabPanel } from "./currentSentencesStyles";
+import { precedingStage } from "./countDerivations";
+import { Tab, TabBar, TabNote, TabPanel } from "./currentSentencesStyles";
+import { EventLedgerTab } from "./EventLedgerTab";
 import { WorksheetTab } from "./WorksheetTab";
 
 const TAB_LABELS = [
@@ -30,13 +32,21 @@ const TAB_LABELS = [
 
 /**
  * The tabs under an opened count: the worksheet, the event ledger, the
- * discipline, and the court document. The panels after the worksheet are
- * placeholders until their own changes fill them. react-tabs links each tab
- * to its panel and moves the selection with the arrow keys.
+ * discipline, and the court document. The last two are placeholders until
+ * their own changes fill them. react-tabs links each tab to its panel and
+ * moves the selection with the arrow keys.
  *
  * @param count The count the tabs belong to.
+ * @param stages The counts served together at each stage.
  */
-export function CountTabs({ count }: { count: UsAzSentenceCount }) {
+export function CountTabs({
+  count,
+  stages,
+}: {
+  count: UsAzSentenceCount;
+  stages: number[][];
+}) {
+  const parentCounts = precedingStage(stages, count.number) ?? [];
   return (
     <Tabs>
       <TabBar aria-label={`Count ${count.number} tabs`}>
@@ -47,9 +57,19 @@ export function CountTabs({ count }: { count: UsAzSentenceCount }) {
       <TabPanel>
         <WorksheetTab count={count} />
       </TabPanel>
-      <TabPanel>The event ledger is not available yet.</TabPanel>
-      <TabPanel>The discipline is not available yet.</TabPanel>
-      <TabPanel>The court document is not available yet.</TabPanel>
+      <TabPanel>
+        <EventLedgerTab
+          count={count}
+          isRoot={parentCounts.length === 0}
+          parentCounts={parentCounts}
+        />
+      </TabPanel>
+      <TabPanel>
+        <TabNote>The discipline is not available yet.</TabNote>
+      </TabPanel>
+      <TabPanel>
+        <TabNote>The court document is not available yet.</TabNote>
+      </TabPanel>
     </Tabs>
   );
 }

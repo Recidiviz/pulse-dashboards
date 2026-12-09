@@ -73,7 +73,7 @@ describe("CountRow", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("marks the dates DPR and adds the standard ERCD when that track applies", () => {
+  it("names the DPR track and the standard ERCD over the dates", () => {
     const row = renderRow({
       ...rootCount,
       isDpr: true,
@@ -81,9 +81,10 @@ describe("CountRow", () => {
     });
     fireEvent.click(row.getByRole("button", { expanded: false }));
 
-    expect(row.getByText("ERCD (DPR)")).toBeInTheDocument();
-    expect(row.getByText("Standard ERCD")).toBeInTheDocument();
-    expect(row.getAllByText("11/01/2032").length).toBeGreaterThan(0);
+    expect(
+      row.getByText("Dates for this count · DPR · Standard ERCD 11/01/2032"),
+    ).toBeInTheDocument();
+    expect(row.queryByText("Standard ERCD")).not.toBeInTheDocument();
   });
 
   it("switches the tab under an opened count", () => {
@@ -100,7 +101,12 @@ describe("CountRow", () => {
 
     fireEvent.click(row.getByRole("tab", { name: "Event ledger" }));
     expect(
-      row.getByText("The event ledger is not available yet."),
+      row.getByRole("table", { name: "Count 1 event ledger" }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(row.getByRole("tab", { name: "Discipline" }));
+    expect(
+      row.getByText("The discipline is not available yet."),
     ).toBeInTheDocument();
     const selectedTab = row.getByRole("tab", { selected: true });
     expect(selectedTab).toHaveAttribute(

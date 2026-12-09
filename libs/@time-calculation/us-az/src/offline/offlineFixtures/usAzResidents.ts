@@ -22,15 +22,24 @@ import {
   UsAzResidentDetail,
   UsAzSentenceCount,
 } from "../../types";
+import { ledgerEvents } from "./ledgerEvents";
 import { worksheetLines } from "./worksheetLines";
 
-/** A count with its worksheet lines built from its facts. */
-function withWorksheet(
-  count: Omit<UsAzSentenceCount, "worksheet">,
+/** The day the offline calculation stands at, which the ledger walks to. */
+const AS_OF_DATE = "2026-11-12";
+
+/** A count with its worksheet lines and events built from its facts. */
+function withTabs(
+  count: Omit<UsAzSentenceCount, "worksheet" | "events">,
   parentCounts: number[],
-  inputs: Parameters<typeof worksheetLines>[2],
+  worksheetInputs: Parameters<typeof worksheetLines>[2],
+  ledgerInputs: Parameters<typeof ledgerEvents>[2],
 ): UsAzSentenceCount {
-  return { ...count, worksheet: worksheetLines(count, parentCounts, inputs) };
+  return {
+    ...count,
+    worksheet: worksheetLines(count, parentCounts, worksheetInputs),
+    events: ledgerEvents(count, parentCounts.length === 0, ledgerInputs),
+  };
 }
 
 /** The day the offline fixture claims ACIS was last synced. */
@@ -247,7 +256,7 @@ export const usAzOfflineResidents: UsAzResidentDetail[] = [
     sentences: {
       structure: { stages: [[1], [2]], controllingCount: 2 },
       counts: [
-        withWorksheet(
+        withTabs(
           {
             number: 1,
             offense: "Burglary 2nd degree",
@@ -284,8 +293,28 @@ export const usAzOfflineResidents: UsAzResidentDetail[] = [
             standardDates: null,
             violator: null,
           },
+          {
+            asOfDate: AS_OF_DATE,
+            tickets: [
+              {
+                number: "25-000417",
+                hearingDate: "2025-01-22",
+                classIiiDays: 180,
+                forfeitedDays: 15,
+                restoration: null,
+              },
+              {
+                number: "26-003105",
+                hearingDate: "2026-07-28",
+                classIiiDays: 60,
+                forfeitedDays: 20,
+                restoration: { days: 20, date: "2026-10-01" },
+              },
+            ],
+            violator: null,
+          },
         ),
-        withWorksheet(
+        withTabs(
           {
             number: 2,
             offense: "Possession of dangerous drug for sale",
@@ -322,6 +351,7 @@ export const usAzOfflineResidents: UsAzResidentDetail[] = [
             standardDates: null,
             violator: null,
           },
+          { asOfDate: AS_OF_DATE, tickets: [], violator: null },
         ),
       ],
     },
@@ -464,7 +494,7 @@ export const usAzOfflineResidents: UsAzResidentDetail[] = [
     sentences: {
       structure: { stages: [[1], [2, 3]], controllingCount: 2 },
       counts: [
-        withWorksheet(
+        withTabs(
           {
             number: 1,
             offense: "Aggravated assault",
@@ -501,8 +531,9 @@ export const usAzOfflineResidents: UsAzResidentDetail[] = [
             standardDates: null,
             violator: null,
           },
+          { asOfDate: AS_OF_DATE, tickets: [], violator: null },
         ),
-        withWorksheet(
+        withTabs(
           {
             number: 2,
             offense: "Possession of dangerous drug",
@@ -545,8 +576,9 @@ export const usAzOfflineResidents: UsAzResidentDetail[] = [
             standardDates: null,
             violator: null,
           },
+          { asOfDate: AS_OF_DATE, tickets: [], violator: null },
         ),
-        withWorksheet(
+        withTabs(
           {
             number: 3,
             offense: "Possession of drug paraphernalia",
@@ -583,6 +615,7 @@ export const usAzOfflineResidents: UsAzResidentDetail[] = [
             standardDates: null,
             violator: null,
           },
+          { asOfDate: AS_OF_DATE, tickets: [], violator: null },
         ),
       ],
     },
@@ -724,7 +757,7 @@ export const usAzOfflineResidents: UsAzResidentDetail[] = [
     sentences: {
       structure: { stages: [[1]], controllingCount: 1 },
       counts: [
-        withWorksheet(
+        withTabs(
           {
             number: 1,
             offense: "Burglary 3rd degree",
@@ -759,6 +792,19 @@ export const usAzOfflineResidents: UsAzResidentDetail[] = [
             restoredDays: 30,
             acisDates: {},
             standardDates: null,
+            violator: null,
+          },
+          {
+            asOfDate: AS_OF_DATE,
+            tickets: [
+              {
+                number: "24-006230",
+                hearingDate: "2024-03-09",
+                classIiiDays: 30,
+                forfeitedDays: 30,
+                restoration: { days: 30, date: "2026-10-22" },
+              },
+            ],
             violator: null,
           },
         ),
@@ -902,7 +948,7 @@ export const usAzOfflineResidents: UsAzResidentDetail[] = [
     sentences: {
       structure: { stages: [[1]], controllingCount: 1 },
       counts: [
-        withWorksheet(
+        withTabs(
           {
             number: 1,
             offense: "Theft of means of transportation",
@@ -937,6 +983,26 @@ export const usAzOfflineResidents: UsAzResidentDetail[] = [
             restoredDays: 0,
             acisDates: {},
             standardDates: null,
+            violator: null,
+          },
+          {
+            asOfDate: AS_OF_DATE,
+            tickets: [
+              {
+                number: "25-008812",
+                hearingDate: "2025-08-19",
+                classIiiDays: 30,
+                forfeitedDays: 10,
+                restoration: null,
+              },
+              {
+                number: "26-001954",
+                hearingDate: "2026-03-03",
+                classIiiDays: 90,
+                forfeitedDays: 30,
+                restoration: null,
+              },
+            ],
             violator: null,
           },
         ),
@@ -1086,7 +1152,7 @@ export const usAzOfflineResidents: UsAzResidentDetail[] = [
     sentences: {
       structure: { stages: [[1]], controllingCount: 1 },
       counts: [
-        withWorksheet(
+        withTabs(
           {
             number: 1,
             offense: "Trafficking in stolen property 2nd degree",
@@ -1122,6 +1188,15 @@ export const usAzOfflineResidents: UsAzResidentDetail[] = [
             acisDates: { STP: null },
             standardDates: null,
             violator: { revokedOn: "2026-09-02", returnedOn: "2026-09-10" },
+          },
+          {
+            asOfDate: AS_OF_DATE,
+            tickets: [],
+            violator: {
+              releasedOn: "2026-02-04",
+              revokedOn: "2026-09-02",
+              returnedOn: "2026-09-10",
+            },
           },
         ),
       ],
@@ -1252,7 +1327,7 @@ export const usAzOfflineResidents: UsAzResidentDetail[] = [
     sentences: {
       structure: { stages: [[1]], controllingCount: 1 },
       counts: [
-        withWorksheet(
+        withTabs(
           {
             number: 1,
             offense: "Possession of dangerous drug",
@@ -1295,6 +1370,7 @@ export const usAzOfflineResidents: UsAzResidentDetail[] = [
             },
             violator: null,
           },
+          { asOfDate: AS_OF_DATE, tickets: [], violator: null },
         ),
       ],
     },

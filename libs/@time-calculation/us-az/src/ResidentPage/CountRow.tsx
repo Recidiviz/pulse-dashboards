@@ -23,6 +23,7 @@ import { UsAzSentenceCount } from "../types";
 import {
   countChips,
   countDates,
+  countDatesHeading,
   countFields,
   CountState,
 } from "./countDerivations";
@@ -125,7 +126,7 @@ export function CountRow({
           </FieldGrid>
           <CountDivider />
           <div>
-            <CountDatesHeading>Dates for this count</CountDatesHeading>
+            <CountDatesHeading>{countDatesHeading(count)}</CountDatesHeading>
             <CountDates>
               {countDates(count).map((date) => (
                 <CountDate key={date.key}>
@@ -135,7 +136,7 @@ export function CountRow({
               ))}
             </CountDates>
           </div>
-          <CountTabs count={count} />
+          <CountTabs count={count} stages={stages} />
         </CountDetails>
       )}
     </CountArticle>

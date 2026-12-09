@@ -173,6 +173,30 @@ export type UsAzWorksheetLine = {
   isTotal: boolean;
 };
 
+/**
+ * One event in a count's earning history, with the days of the span that
+ * ended on it and the dates the count held after it.
+ */
+export type UsAzLedgerEvent = {
+  date: string;
+  /** What happened, such as "Ticket 25-000417 · DHO: Class 3 for 180 days". */
+  label: string;
+  /** The days from the previous event; null on the sentence begin row. */
+  eventDays: number | null;
+  /** The days of the span served under Class III; null on the sentence begin row. */
+  classIiiDays: number | null;
+  /** The days of the span that earned credits; null on the sentence begin row. */
+  earningDays: number | null;
+  /** The credit days a sanction on this event forfeited; null when none. */
+  creditsForfeited: number | null;
+  /** The count's ISO CSBD after the event, or null when none applies. */
+  csbdDate: string | null;
+  /** The count's ISO earned release date after the event. */
+  earnedReleaseDate: string;
+  /** Whether this is the closing row: the as-of date or the count's completion. */
+  isFinal: boolean;
+};
+
 /** One count of the resident's sentence, as the Current sentences section lists it. */
 export type UsAzSentenceCount = {
   number: number;
@@ -207,6 +231,8 @@ export type UsAzSentenceCount = {
   standardEarnedReleaseCreditDate: string | null;
   /** The worksheet lines, in the order the worksheet lists them. */
   worksheet: UsAzWorksheetLine[];
+  /** The earning events in date order. Empty for a count that has not started. */
+  events: UsAzLedgerEvent[];
 };
 
 /**

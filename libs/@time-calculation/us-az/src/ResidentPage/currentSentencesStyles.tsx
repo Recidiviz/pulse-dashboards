@@ -298,19 +298,21 @@ export const CountDatesHeading = styled.div`
   margin-bottom: ${rem(6)};
 `;
 
+/** The count's five dates on one line; a narrow card scrolls them sideways. */
 export const CountDates = styled.div`
   display: flex;
-  flex-wrap: wrap;
-  gap: ${rem(8)} ${rem(spacing.lg)};
+  flex-wrap: nowrap;
+  gap: ${rem(8)};
+  overflow-x: auto;
 `;
 
 /** One date as a pill: its key, then the date in bold. */
 export const CountDate = styled.span`
-  ${typography.Sans14}
+  ${typography.Sans12}
   display: inline-flex;
   align-items: baseline;
-  gap: ${rem(6)};
-  padding: ${rem(3)} ${rem(10)};
+  gap: ${rem(5)};
+  padding: ${rem(3)} ${rem(8)};
   border-radius: ${rem(999)};
   background-color: ${palette.marble3};
   color: ${palette.pine1};
@@ -363,7 +365,7 @@ export const TabPanel = styled(ReactTabPanel).attrs({
 })`
   ${typography.Sans16}
   display: none;
-  color: ${palette.slate70};
+  color: ${palette.pine1};
 
   &.TabPanel--selected {
     display: block;
@@ -478,4 +480,71 @@ export const AcisHeaderCell = styled(CountTableHeaderCell)`
 
 export const AcisCell = styled(CountTableCell)`
   ${acisColumnRule}
+`;
+
+/**
+ * The ledger's framing facts on one line, boxed on a light ground as the
+ * prototype draws them, spread to the box's width.
+ */
+export const LedgerFacts = styled.div`
+  ${typography.Sans14}
+  font-size: ${rem(13)};
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  gap: ${rem(spacing.sm)};
+  padding: ${rem(10)} ${rem(12)};
+  overflow-x: auto;
+  border: 1px solid ${palette.slate20};
+  border-radius: ${rem(6)};
+  background-color: ${palette.marble2};
+`;
+
+export const LedgerFact = styled.span`
+  display: inline-flex;
+  align-items: baseline;
+  gap: ${rem(6)};
+  white-space: nowrap;
+`;
+
+export const LedgerFactLabel = styled.span`
+  color: ${palette.slate70};
+`;
+
+export const LedgerFactValue = styled.span`
+  font-weight: 600;
+  color: ${palette.pine1};
+`;
+
+/** A line of plain text under a tab, such as the not-started note. */
+export const TabNote = styled.div`
+  ${typography.Sans16}
+  color: ${palette.slate70};
+`;
+
+/** The ledger's table: the count table at the prototype's denser size. */
+export const LedgerTable = styled(CountTable)`
+  font-size: ${rem(13)};
+`;
+
+/** A ledger row. The closing row is bold on a tinted ground. */
+export const LedgerRow = styled.tr<{ $isFinal: boolean }>`
+  font-weight: ${({ $isFinal }) => ($isFinal ? 600 : 400)};
+  background-color: ${({ $isFinal }) =>
+    $isFinal ? palette.marble2 : "transparent"};
+
+  td {
+    border-bottom: 1px solid ${palette.slate10};
+    white-space: nowrap;
+  }
+
+  &:last-child td {
+    border-bottom: none;
+  }
+`;
+
+export const LedgerEventCell = styled.td`
+  && {
+    white-space: normal;
+  }
 `;

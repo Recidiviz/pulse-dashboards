@@ -105,7 +105,7 @@ export function structureNote({
  * @param stages The counts served together at each stage.
  * @param countNumber The count.
  */
-function precedingStage(
+export function precedingStage(
   stages: number[][],
   countNumber: number,
 ): number[] | null {
@@ -119,7 +119,7 @@ function precedingStage(
  *
  * @param preceding The counts in the stage before.
  */
-function precedingErcd(preceding: number[]): string {
+export function precedingErcd(preceding: number[]): string {
   return preceding.length === 1
     ? `ERCD of Count ${preceding[0]}`
     : `Later ERCD of Counts ${preceding.join(" & ")}`;
@@ -206,23 +206,32 @@ export function countFields(
 }
 
 /**
- * The count's own release dates, marked DPR when that track applies, with the
- * standard track's ERCD after them.
+ * The count's own release dates. For a DPR count these are the DPR track's;
+ * the heading says so and carries the standard ERCD, so the five dates stay
+ * on one line.
  *
  * @param count The count.
  */
 export function countDates(
   count: UsAzSentenceCount,
 ): { key: string; value: string }[] {
-  const dates = DATE_KEYS.map((key) => ({
-    key: count.isDpr ? `${key} (DPR)` : key,
+  return DATE_KEYS.map((key) => ({
+    key,
     value: formatIsoDate(count.dates[key]),
   }));
-  if (count.standardEarnedReleaseCreditDate !== null) {
-    dates.push({
-      key: "Standard ERCD",
-      value: formatIsoDate(count.standardEarnedReleaseCreditDate),
-    });
-  }
-  return dates;
+}
+
+/**
+ * The heading over the count's dates: "Dates for this count", with the DPR
+ * track and the standard ERCD named when that track applies.
+ *
+ * @param count The count.
+ */
+export function countDatesHeading(count: UsAzSentenceCount): string {
+  if (!count.isDpr) return "Dates for this count";
+  const standard =
+    count.standardEarnedReleaseCreditDate === null
+      ? ""
+      : ` · Standard ERCD ${formatIsoDate(count.standardEarnedReleaseCreditDate)}`;
+  return `Dates for this count · DPR${standard}`;
 }

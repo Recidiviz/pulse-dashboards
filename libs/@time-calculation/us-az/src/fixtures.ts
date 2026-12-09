@@ -15,6 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import { ledgerEvents } from "./offline/offlineFixtures/ledgerEvents";
 import { worksheetLines } from "./offline/offlineFixtures/worksheetLines";
 import {
   UsAzCurrentSentences,
@@ -156,20 +157,28 @@ export const eligibilityChecklistsFixture: UsAzEligibilityChecklist[] = [
   },
 ];
 
-/** A count with its worksheet lines built from its facts. */
-function withWorksheet(
-  count: Omit<UsAzSentenceCount, "worksheet">,
+/** The day the test calculation stands at, matching calculationFixture. */
+const AS_OF_DATE = "2026-11-12";
+
+/** A count with its worksheet lines and events built from its facts. */
+function withTabs(
+  count: Omit<UsAzSentenceCount, "worksheet" | "events">,
   parentCounts: number[],
-  inputs: Parameters<typeof worksheetLines>[2],
+  worksheetInputs: Parameters<typeof worksheetLines>[2],
+  ledgerInputs: Parameters<typeof ledgerEvents>[2],
 ): UsAzSentenceCount {
-  return { ...count, worksheet: worksheetLines(count, parentCounts, inputs) };
+  return {
+    ...count,
+    worksheet: worksheetLines(count, parentCounts, worksheetInputs),
+    events: ledgerEvents(count, parentCounts.length === 0, ledgerInputs),
+  };
 }
 
 /** A three-count sentence: a root count, then two concurrent counts consecutive to it. */
 export const currentSentencesFixture: UsAzCurrentSentences = {
   structure: { stages: [[1], [2, 3]], controllingCount: 2 },
   counts: [
-    withWorksheet(
+    withTabs(
       {
         number: 1,
         offense: "Aggravated assault",
@@ -212,8 +221,21 @@ export const currentSentencesFixture: UsAzCurrentSentences = {
         standardDates: null,
         violator: null,
       },
+      {
+        asOfDate: AS_OF_DATE,
+        tickets: [
+          {
+            number: "26-000100",
+            hearingDate: "2026-10-01",
+            classIiiDays: 30,
+            forfeitedDays: 10,
+            restoration: null,
+          },
+        ],
+        violator: null,
+      },
     ),
-    withWorksheet(
+    withTabs(
       {
         number: 2,
         offense: "Possession of dangerous drug",
@@ -250,8 +272,9 @@ export const currentSentencesFixture: UsAzCurrentSentences = {
         standardDates: null,
         violator: null,
       },
+      { asOfDate: AS_OF_DATE, tickets: [], violator: null },
     ),
-    withWorksheet(
+    withTabs(
       {
         number: 3,
         offense: "Possession of drug paraphernalia",
@@ -288,6 +311,7 @@ export const currentSentencesFixture: UsAzCurrentSentences = {
         standardDates: null,
         violator: null,
       },
+      { asOfDate: AS_OF_DATE, tickets: [], violator: null },
     ),
   ],
 };

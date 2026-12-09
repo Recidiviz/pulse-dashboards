@@ -41,6 +41,7 @@ export function WorksheetTab({ count }: { count: UsAzSentenceCount }) {
   const hasStandardColumn = count.isDpr;
   return (
     <CountTableFrame
+      role="region"
       tabIndex={0}
       aria-label={`Count ${count.number} worksheet, scrolls sideways`}
     >

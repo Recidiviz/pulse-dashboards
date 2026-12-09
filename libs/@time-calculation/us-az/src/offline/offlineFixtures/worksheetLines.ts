@@ -48,7 +48,7 @@ const days = (n: number) => `${n.toLocaleString("en-US")} days`;
  * @param inputs The discipline, ACIS, standard track, and violator facts.
  */
 export function worksheetLines(
-  count: Omit<UsAzSentenceCount, "worksheet">,
+  count: Omit<UsAzSentenceCount, "worksheet" | "events">,
   parentCounts: number[],
   inputs: WorksheetInputs,
 ): UsAzWorksheetLine[] {
