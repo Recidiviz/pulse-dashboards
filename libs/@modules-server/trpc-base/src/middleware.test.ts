@@ -120,6 +120,7 @@ function callerForCtx(
   const callerCtx: ModuleProcedureContext = {
     req: { headers } as unknown as FastifyRequest,
     res: {} as FastifyReply,
+    tenantId: tenantIdHeader ?? "",
     isAuth0Authorized: false,
     ...ctx,
   };

@@ -62,6 +62,7 @@ export function contextFor(user: AuthUser | undefined, stateCode?: string) {
   return {
     req: { headers } as unknown as FastifyRequest,
     res: {} as FastifyReply,
+    tenantId: stateCode ?? "",
     isAuth0Authorized: user !== undefined,
     user,
   };

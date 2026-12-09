@@ -47,10 +47,10 @@ function failingLink(message: string): TRPCLink<CalendarBranchRouter> {
 /**
  * Builds the anonymous client for Colorado's calendar API on the Modules
  * server at url, under its "Calendar.usCo.paroleBoard" path, so calls name
- * only the procedure, such as public.months.get. The public read takes no
- * token and no StateCode header, so requests carry neither, and each query
- * is its own GET (httpLink, not a batch) so a cache in front of the server
- * can key on its URL. Without a url every request fails before it's sent.
+ * only the procedure, such as public.months.get. Requests carry no token, and
+ * carry the fixed TenantId header "US_CO" that the server requires on every
+ * call. Each query gets its own GET (httpLink, not a batch) so a cache in front
+ * of the server can key on its URL. Without a url every request fails before it's sent.
  * Each query that fails for good goes to the error reports.
  */
 export function createPublicCalendarTrpc(
@@ -60,7 +60,11 @@ export function createPublicCalendarTrpc(
     links: url
       ? [
           subrouteScopedLink("Calendar.usCo.paroleBoard"),
-          httpLink({ url, transformer: superjson }),
+          httpLink({
+            url,
+            transformer: superjson,
+            headers: { TenantId: "US_CO" },
+          }),
         ]
       : [failingLink("VITE_MODULE_BACKEND_URL isn't set")],
   });

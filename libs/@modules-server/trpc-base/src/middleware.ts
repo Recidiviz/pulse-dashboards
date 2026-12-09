@@ -19,8 +19,6 @@ import * as Sentry from "@sentry/node";
 import { TRPCError } from "@trpc/server";
 import { cloneDeep, pick } from "lodash-es";
 
-import { requireStateCodeHeader } from "~@modules-server/trpc-base/requireTenantIdHeader";
-
 import { t } from "./init";
 
 export const addSentryProcedureMetricsMiddleware = t.middleware((opts) => {
@@ -56,7 +54,7 @@ const enforceTenantIdGatingMiddleware = enforceAuth0Middleware.unstable_pipe(
     const {
       meta,
       next,
-      ctx: { user, req },
+      ctx: { user, tenantId },
     } = opts;
     if (meta === undefined) throw new Error("Fix this procedure definition");
 
@@ -70,25 +68,19 @@ const enforceTenantIdGatingMiddleware = enforceAuth0Middleware.unstable_pipe(
       });
     }
 
-    const headerTenantId = requireStateCodeHeader(req);
-
     // Block access if the module does not support this tenant
     // @ts-expect-error checking for inclusion
-    if (!meta.enabledTenants.includes(headerTenantId)) {
+    if (!meta.enabledTenants.includes(tenantId)) {
       throw new TRPCError({ code: "FORBIDDEN" });
     }
 
     // Block access if the requesting user does not have access to the requested tenant
     // @ts-expect-error checking for inclusion
-    if (!user.allowedTenants.includes(headerTenantId)) {
+    if (!user.allowedTenants.includes(tenantId)) {
       throw new TRPCError({ code: "FORBIDDEN" });
     }
 
-    return next({
-      ctx: {
-        tenantId: headerTenantId,
-      },
-    });
+    return next();
   },
 );
 

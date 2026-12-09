@@ -92,6 +92,7 @@ function callerFor(user: AuthUser, stateCode: string) {
       log,
     } as unknown as FastifyRequest,
     res: {} as FastifyReply,
+    tenantId: stateCode,
     isAuth0Authorized: true,
     user,
   });

@@ -46,7 +46,7 @@ beforeAll(async () => {
         headers() {
           return {
             Authorization: "Bearer test-token",
-            StateCode: "US_TN",
+            TenantId: "US_TN",
           };
         },
         // Required to get Date objects to serialize correctly.
@@ -66,7 +66,7 @@ describe("server", () => {
     const response = await testServer.inject({
       method: "POST",
       url: "/hello",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", tenantid: "US_TN" },
       payload: "{}",
     });
 
@@ -77,6 +77,7 @@ describe("server", () => {
     const response = await testServer.inject({
       method: "GET",
       url: "/howdy",
+      headers: { tenantid: "US_TN" },
     });
 
     expect(response.statusCode).toBe(401);
@@ -87,6 +88,7 @@ describe("server", () => {
     const response = await testServer.inject({
       method: "GET",
       url: "/Calendar.usCo.paroleBoard.admin.months.list",
+      headers: { tenantid: "US_CO" },
     });
 
     expect(response.statusCode).toBe(401);

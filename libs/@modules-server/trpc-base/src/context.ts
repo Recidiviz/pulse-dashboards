@@ -20,12 +20,18 @@ import type { CreateFastifyContextOptions } from "@trpc/server/adapters/fastify"
 import { TenantId } from "~module-registry";
 import { verifyAuth0Token } from "~server-setup-plugin";
 
+import { activeFeatureVariants } from "./featureVariants";
+import { requireStateCodeHeader } from "./requireTenantIdHeader";
 import type { Auth0User, AuthUser, ModuleProcedureContext } from "./types";
 
-export function formatAndVerifyUser(user: Auth0User): AuthUser | undefined {
+export function formatAndVerifyUser(
+  user: Auth0User,
+  tenantId: string,
+): AuthUser | undefined {
   const {
     stateCode: userStateLower,
     allowedStates = [],
+    featureVariants,
     routes = {},
   } = user["https://dashboard.recidiviz.org/app_metadata"];
   const email = user["https://dashboard.recidiviz.org/email_address"];
@@ -40,7 +46,7 @@ export function formatAndVerifyUser(user: Auth0User): AuthUser | undefined {
     allowedTenants: isRecidivizUser
       ? ["RECIDIVIZ", ...allowedStates]
       : [userState],
-    featureVariants: {},
+    featureVariants: activeFeatureVariants(featureVariants, tenantId),
     stateCode: userState,
     routes,
   };
@@ -51,23 +57,19 @@ export async function createContext(
 ): Promise<ModuleProcedureContext> {
   const { req, res } = opts;
 
+  // Every call, public ones included, is for one tenant
+  const tenantId = requireStateCodeHeader(req);
+
   const auth0User = (await verifyAuth0Token(opts)) as Auth0User | undefined;
-
-  if (!auth0User)
-    return {
-      req,
-      res,
-      isAuth0Authorized: false,
-    };
-
-  const authUser = formatAndVerifyUser(auth0User);
+  const authUser = auth0User && formatAndVerifyUser(auth0User, tenantId);
 
   if (!authUser)
     return {
       req,
       res,
+      tenantId,
       isAuth0Authorized: false,
     };
 
-  return { req, res, isAuth0Authorized: true, user: authUser };
+  return { req, res, tenantId, isAuth0Authorized: true, user: authUser };
 }

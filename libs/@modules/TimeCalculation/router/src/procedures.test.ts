@@ -92,6 +92,7 @@ function contextFor(user: AuthUser | undefined, stateCode?: string) {
   return {
     req: { headers } as unknown as FastifyRequest,
     res: {} as FastifyReply,
+    tenantId: stateCode ?? "",
     isAuth0Authorized: user !== undefined,
     user,
   };
@@ -158,12 +159,6 @@ describe("timeCalculationProcedure", () => {
   it("refuses a state user acting in another state before any module check", async () => {
     expect(await errorOf(callerFor(coStaff, "US_AZ").whoAmI())).toMatchObject({
       code: "FORBIDDEN",
-    });
-  });
-
-  it("refuses a request without a TenantId header", async () => {
-    expect(await errorOf(callerFor(azStaff).whoAmI())).toMatchObject({
-      code: "BAD_REQUEST",
     });
   });
 

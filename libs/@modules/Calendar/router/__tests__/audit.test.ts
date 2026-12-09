@@ -76,19 +76,15 @@ function toAuthUser(user: TokenUser): AuthUser {
 }
 
 /**
- * A caller as the Modules context would build it from the token, with the
- * TenantId header the registry's middleware reads. Fastify lowercases header
- * names. A null tenantId sends no header.
+ * A caller as the Modules context would build it from the token and the
+ * TenantId header. Fastify lowercases header names.
  */
-function callerFor(
-  user: TokenUser | undefined,
-  tenantId: string | null = "US_CO",
-) {
+function callerFor(user: TokenUser | undefined, tenantId = "US_CO") {
   const authUser = user && toAuthUser(user);
-  const headers = tenantId === null ? {} : { tenantid: tenantId };
   return testRouter.createCaller({
-    req: { headers } as unknown as FastifyRequest,
+    req: { headers: { tenantid: tenantId } } as unknown as FastifyRequest,
     res: {} as FastifyReply,
+    tenantId,
     isAuth0Authorized: authUser !== undefined,
     user: authUser,
   });
@@ -199,9 +195,6 @@ describe("auditing Calendar auth denials", () => {
   test("writes nothing for an error that isn't a denial", async () => {
     await expect(callerFor(coEditor).authedFails()).rejects.toMatchObject({
       code: "INTERNAL_SERVER_ERROR",
-    });
-    await expect(callerFor(coEditor, null).authed()).rejects.toMatchObject({
-      code: "BAD_REQUEST",
     });
 
     expect(warning).not.toHaveBeenCalled();

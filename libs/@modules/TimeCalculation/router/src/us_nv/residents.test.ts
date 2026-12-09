@@ -55,6 +55,7 @@ const caller = usNvResidentRouter.createCaller({
     log: { info: vi.fn() },
   } as unknown as FastifyRequest,
   res: {} as FastifyReply,
+  tenantId: "US_NV",
   isAuth0Authorized: true,
   user: nvStaff,
 });

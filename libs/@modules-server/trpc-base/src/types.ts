@@ -45,6 +45,7 @@ export type AuthUser = {
 export type ModuleProcedureContext = {
   req: FastifyRequest;
   res: FastifyReply;
+  tenantId: string;
   isAuth0Authorized: boolean;
   user?: AuthUser;
 };

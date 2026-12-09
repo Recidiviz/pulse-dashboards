@@ -15,8 +15,17 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { formatAndVerifyUser } from "./context";
+import type { CreateFastifyContextOptions } from "@trpc/server/adapters/fastify";
+
+import { verifyAuth0Token } from "~server-setup-plugin";
+
+import { createContext, formatAndVerifyUser } from "./context";
 import type { Auth0User } from "./types";
+
+vi.mock("~server-setup-plugin", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("~server-setup-plugin")>()),
+  verifyAuth0Token: vi.fn(),
+}));
 
 function auth0User(
   appMetadata: Auth0User["https://dashboard.recidiviz.org/app_metadata"],
@@ -41,6 +50,7 @@ describe("formatAndVerifyUser", () => {
         },
         "editor@example.com",
       ),
+      "US_MI",
     );
 
     expect(user).toEqual({
@@ -56,6 +66,7 @@ describe("formatAndVerifyUser", () => {
   it("defaults routes when the token has no routes claim", () => {
     const user = formatAndVerifyUser(
       auth0User({ stateCode: "us_tn" }, "editor@example.com"),
+      "US_TN",
     );
 
     expect(user).toEqual({
@@ -70,7 +81,42 @@ describe("formatAndVerifyUser", () => {
 
   it("returns undefined when the token has no email claim", () => {
     expect(
-      formatAndVerifyUser(auth0User({ stateCode: "us_tn" }, undefined)),
+      formatAndVerifyUser(
+        auth0User({ stateCode: "us_tn" }, undefined),
+        "US_TN",
+      ),
     ).toBeUndefined();
+  });
+});
+
+describe("createContext", () => {
+  function contextOptions(headers: Record<string, string>) {
+    return {
+      req: { headers },
+      res: {},
+    } as unknown as CreateFastifyContextOptions;
+  }
+
+  beforeEach(() => {
+    vi.mocked(verifyAuth0Token).mockReset();
+  });
+
+  it.each<Record<string, string>>([
+    {},
+    { tenantid: "us_tn" },
+    { tenantid: "RECIDIVIZ" },
+  ])("throws BAD_REQUEST for the headers %j", async (headers) => {
+    await expect(createContext(contextOptions(headers))).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
+    expect(verifyAuth0Token).not.toHaveBeenCalled();
+  });
+
+  it("adds the tenant to an anonymous request's context", async () => {
+    vi.mocked(verifyAuth0Token).mockResolvedValue(undefined);
+
+    await expect(
+      createContext(contextOptions({ tenantid: "US_CO" })),
+    ).resolves.toMatchObject({ tenantId: "US_CO", isAuth0Authorized: false });
   });
 });
