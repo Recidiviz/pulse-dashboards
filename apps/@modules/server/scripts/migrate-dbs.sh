@@ -22,7 +22,7 @@ do
   # Grab the folder name env var and read it
   FOLDER_ENV_VAR_NAME="${MODULE}_FOLDER"
   eval "FOLDER=\${$FOLDER_ENV_VAR_NAME}"
-  cd $BASE_DIR/modules/$FOLDER || exit
+  cd $BASE_DIR/modules/$FOLDER/prisma || exit
 
   # Grab the enabled states env var and read it
   ENABLED_STATES_ENV_VAR_NAME="${MODULE}_ENABLED_STATES"

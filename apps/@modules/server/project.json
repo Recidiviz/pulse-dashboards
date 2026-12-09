@@ -34,79 +34,9 @@
         "tsConfig": "{projectRoot}/tsconfig.app.json",
         "assets": [
           {
-            "glob": "prisma/**/*.prisma",
-            "input": "{workspaceRoot}/libs/@modules/Calendar/prisma",
-            "output": "modules/Calendar"
-          },
-          {
-            "glob": "prisma.config.ts",
-            "input": "{workspaceRoot}/libs/@modules/Calendar/prisma",
-            "output": "modules/Calendar"
-          },
-          {
-            "glob": "prisma/migrations/**/*",
-            "input": "{workspaceRoot}/libs/@modules/Calendar/prisma",
-            "output": "modules/Calendar"
-          },
-          {
-            "glob": "prisma/**/*.prisma",
-            "input": "{workspaceRoot}/libs/@modules/Classification/prisma",
-            "output": "modules/Classification"
-          },
-          {
-            "glob": "prisma.config.ts",
-            "input": "{workspaceRoot}/libs/@modules/Classification/prisma",
-            "output": "modules/Classification"
-          },
-          {
-            "glob": "prisma/migrations/**/*",
-            "input": "{workspaceRoot}/libs/@modules/Classification/prisma",
-            "output": "modules/Classification"
-          },
-          {
-            "glob": "prisma/**/*.prisma",
-            "input": "{workspaceRoot}/libs/@modules/TimeCalculation/prisma",
-            "output": "modules/TimeCalculation"
-          },
-          {
-            "glob": "prisma.config.ts",
-            "input": "{workspaceRoot}/libs/@modules/TimeCalculation/prisma",
-            "output": "modules/TimeCalculation"
-          },
-          {
-            "glob": "prisma/migrations/**/*",
-            "input": "{workspaceRoot}/libs/@modules/TimeCalculation/prisma",
-            "output": "modules/TimeCalculation"
-          },
-          {
-            "glob": "prisma/**/*.prisma",
-            "input": "{workspaceRoot}/libs/@modules/UserSettings/prisma",
-            "output": "modules/UserSettings"
-          },
-          {
-            "glob": "prisma.config.ts",
-            "input": "{workspaceRoot}/libs/@modules/UserSettings/prisma",
-            "output": "modules/UserSettings"
-          },
-          {
-            "glob": "prisma/migrations/**/*",
-            "input": "{workspaceRoot}/libs/@modules/UserSettings/prisma",
-            "output": "modules/UserSettings"
-          },
-          {
-            "glob": "prisma/**/*.prisma",
-            "input": "{workspaceRoot}/libs/@modules/UsTnReclassification/prisma",
-            "output": "modules/UsTnReclassification"
-          },
-          {
-            "glob": "prisma.config.ts",
-            "input": "{workspaceRoot}/libs/@modules/UsTnReclassification/prisma",
-            "output": "modules/UsTnReclassification"
-          },
-          {
-            "glob": "prisma/migrations/**/*",
-            "input": "{workspaceRoot}/libs/@modules/UsTnReclassification/prisma",
-            "output": "modules/UsTnReclassification"
+            "glob": "*/prisma/{prisma.config.ts,prisma/**/*.prisma,prisma/migrations/**/*}",
+            "input": "{workspaceRoot}/libs/@modules",
+            "output": "modules"
           },
           "{projectRoot}/scripts/*",
           "{workspaceRoot}/.yarnrc.yml"
