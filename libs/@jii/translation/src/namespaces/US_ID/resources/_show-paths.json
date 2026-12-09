@@ -36,6 +36,58 @@
         "sexOffensesAccepted": "[US_ID]reentry.resources.tags.sexOffensesAccepted",
         "violenceHistoryAccepted": "[US_ID]reentry.resources.tags.violenceHistoryAccepted",
         "faithBased": "[US_ID]reentry.resources.tags.faithBased"
+      },
+      "filters": {
+        "openButton_zero": "[US_ID]reentry.resources.filters.openButton_zero",
+        "openButton_one": "[US_ID]reentry.resources.filters.openButton_one",
+        "openButton_other": "[US_ID]reentry.resources.filters.openButton_other",
+        "applied": {
+          "more": "[US_ID]reentry.resources.filters.applied.more",
+          "showLess": "[US_ID]reentry.resources.filters.applied.showLess",
+          "clearAll": "[US_ID]reentry.resources.filters.applied.clearAll",
+          "remove": "[US_ID]reentry.resources.filters.applied.remove"
+        },
+        "sheet": {
+          "title": "[US_ID]reentry.resources.filters.sheet.title",
+          "subtitle": "[US_ID]reentry.resources.filters.sheet.subtitle",
+          "clearAll": "[US_ID]reentry.resources.filters.sheet.clearAll",
+          "cancel": "[US_ID]reentry.resources.filters.sheet.cancel",
+          "apply": "[US_ID]reentry.resources.filters.sheet.apply",
+          "ariaLabel": "[US_ID]reentry.resources.filters.sheet.ariaLabel"
+        },
+        "groups": {
+          "subcategory": {
+            "heading": "[US_ID]reentry.resources.filters.groups.subcategory.heading"
+          },
+          "city": {
+            "heading": "[US_ID]reentry.resources.filters.groups.city.heading"
+          },
+          "populationServed": {
+            "heading": "[US_ID]reentry.resources.filters.groups.populationServed.heading",
+            "description": "[US_ID]reentry.resources.filters.groups.populationServed.description",
+            "options": {
+              "men": "[US_ID]reentry.resources.filters.groups.populationServed.options.men",
+              "women": "[US_ID]reentry.resources.filters.groups.populationServed.options.women",
+              "coEd": "[US_ID]reentry.resources.filters.groups.populationServed.options.coEd"
+            }
+          },
+          "accepts": {
+            "heading": "[US_ID]reentry.resources.filters.groups.accepts.heading",
+            "description": "[US_ID]reentry.resources.filters.groups.accepts.description",
+            "options": {
+              "riders": "[US_ID]reentry.resources.filters.groups.accepts.options.riders",
+              "sexOffenses": "[US_ID]reentry.resources.filters.groups.accepts.options.sexOffenses",
+              "violenceHistory": "[US_ID]reentry.resources.filters.groups.accepts.options.violenceHistory"
+            }
+          },
+          "faithBased": {
+            "heading": "[US_ID]reentry.resources.filters.groups.faithBased.heading",
+            "options": {
+              "faithBased": "[US_ID]reentry.resources.filters.groups.faithBased.options.faithBased",
+              "notFaithBased": "[US_ID]reentry.resources.filters.groups.faithBased.options.notFaithBased"
+            }
+          }
+        }
       }
     }
   }

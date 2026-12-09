@@ -31,3 +31,36 @@ export function makeResource(
     ...overrides,
   };
 }
+
+const transitionalHouse = [
+  { category: "Housing", subcategory: "Transitional House" },
+];
+
+export const hilltopHouse = makeResource(1, {
+  name: "Hilltop House",
+  city: "Boise",
+  tags: ["Men", "Riders Accepted", "Violence history accepted"],
+  categories: transitionalHouse,
+});
+
+export const riversideHouse = makeResource(2, {
+  name: "Riverside House",
+  city: "Nampa",
+  tags: [
+    "Women",
+    "Riders Accepted",
+    "Sex Offenders Accepted",
+    "Violence history accepted",
+    "Faith-based",
+  ],
+  categories: transitionalHouse,
+});
+
+export const aspenShelter = makeResource(3, {
+  name: "Aspen Shelter",
+  city: "Boise",
+  tags: ["Co-ed", "Riders Accepted"],
+  categories: [{ category: "Housing", subcategory: "Shelter" }],
+});
+
+export const HOUSES = [hilltopHouse, riversideHouse, aspenShelter];

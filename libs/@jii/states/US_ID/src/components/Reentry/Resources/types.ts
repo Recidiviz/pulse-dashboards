@@ -15,7 +15,42 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import { UsIdTFunction } from "~@jii/translation";
 import type { JiiResidentAppRouterOutputs } from "~@jii/trpc-types";
 
 export type ResourceSummary =
   JiiResidentAppRouterOutputs["resident"]["resources"]["getCityOnlyResources"][number];
+
+export type FilterKey =
+  | "subcategories"
+  | "cities"
+  | "gender"
+  | "accepts"
+  | "faithBased";
+
+export type FilterSelection = Record<FilterKey, string[]>;
+
+export type FilterOption = {
+  id: string;
+  label: (t: UsIdTFunction) => string;
+};
+
+export type TagOption = FilterOption & { tag: string };
+
+export type SelectedOption = { filterKey: FilterKey; option: FilterOption };
+
+export type ResourceFilter = {
+  filterKey: FilterKey;
+  heading: (t: UsIdTFunction) => string;
+  description?: (t: UsIdTFunction) => string;
+  getOptions: (
+    resources: ResourceSummary[],
+    targetCategory: string,
+  ) => FilterOption[];
+  matchesSelection: (
+    resource: ResourceSummary,
+    selectedIds: string[],
+  ) => boolean;
+};
+
+export type FilterGroup = ResourceFilter & { options: FilterOption[] };

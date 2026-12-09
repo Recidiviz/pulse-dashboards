@@ -17,6 +17,7 @@
 
 import { UsIdTFunction } from "~@jii/translation";
 
+import { TAG_CHIPS } from "./constants";
 import { ResourceSummary } from "./types";
 
 /**
@@ -48,33 +49,29 @@ export function groupResourcesBySubcategory(
   );
 }
 
-// Chips are displayed in this order. Tags are lowercase to match resource tags in
-// any casing (since imported tags can vary in casing).
-const TAG_CHIPS: Array<{ tag: string; label: (t: UsIdTFunction) => string }> = [
-  { tag: "men", label: (t) => t(($) => $.reentry.resources.tags.men) },
-  { tag: "women", label: (t) => t(($) => $.reentry.resources.tags.women) },
-  { tag: "co-ed", label: (t) => t(($) => $.reentry.resources.tags.coEd) },
-  {
-    tag: "riders accepted",
-    label: (t) => t(($) => $.reentry.resources.tags.ridersAccepted),
-  },
-  {
-    tag: "sex offenders accepted",
-    label: (t) => t(($) => $.reentry.resources.tags.sexOffensesAccepted),
-  },
-  {
-    tag: "violence history accepted",
-    label: (t) => t(($) => $.reentry.resources.tags.violenceHistoryAccepted),
-  },
-  {
-    tag: "faith-based",
-    label: (t) => t(($) => $.reentry.resources.tags.faithBased),
-  },
-];
+/** Returns every subcategory the resources have in targetCategory. */
+export function getSubcategories(
+  resources: ResourceSummary[],
+  targetCategory: string,
+) {
+  return resources.flatMap((resource) =>
+    resource.categories
+      .filter(
+        ({ category }) =>
+          category.toLowerCase() === targetCategory.toLowerCase(),
+      )
+      .map(({ subcategory }) => subcategory),
+  );
+}
 
-export function getResourceChips(tags: string[], t: UsIdTFunction) {
-  const lowercaseTags = tags.map((tag) => tag.toLowerCase());
-  return TAG_CHIPS.filter(({ tag }) => lowercaseTags.includes(tag)).map(
+export function hasTag(resourceTags: string[], tag: string) {
+  return resourceTags.some(
+    (resourceTag) => resourceTag.toLowerCase() === tag.toLowerCase(),
+  );
+}
+
+export function getResourceChips(resourceTags: string[], t: UsIdTFunction) {
+  return TAG_CHIPS.filter(({ tag }) => hasTag(resourceTags, tag)).map(
     ({ label }) => label(t),
   );
 }

@@ -20,7 +20,7 @@
     "resources": {
       "list": {
         "pageTitle": "Resource Explorer – Housing",
-        "subtitle": "Browse housing by type.",
+        "subtitle": "Browse housing by type. Use filters to narrow the list.",
         "resultCount_one": "Showing {{count}} resource",
         "resultCount_other": "Showing {{count}} resources",
         "sectionCount_one": "{{count}} resource",
@@ -36,6 +36,58 @@
         "sexOffensesAccepted": "Sex offenses accepted",
         "violenceHistoryAccepted": "Violence history accepted",
         "faithBased": "Faith-based"
+      },
+      "filters": {
+        "openButton_zero": "Filters",
+        "openButton_one": "Filters ({{count}})",
+        "openButton_other": "Filters ({{count}})",
+        "applied": {
+          "more": "+{{count}} more",
+          "showLess": "Show less",
+          "clearAll": "Clear all",
+          "remove": "Remove {{label}} filter"
+        },
+        "sheet": {
+          "title": "Filters",
+          "subtitle": "All results are shown until you select a filter. Tap options below to narrow the list. Selected filters apply together.",
+          "clearAll": "Clear all",
+          "cancel": "Cancel",
+          "apply": "Apply selected ({{count}})",
+          "ariaLabel": "Filter housing resources"
+        },
+        "groups": {
+          "subcategory": {
+            "heading": "Type of housing"
+          },
+          "city": {
+            "heading": "City"
+          },
+          "populationServed": {
+            "heading": "Population served",
+            "description": "Co-ed houses take both men and women.",
+            "options": {
+              "men": "Men",
+              "women": "Women",
+              "coEd": "Co-ed"
+            }
+          },
+          "accepts": {
+            "heading": "Accepts",
+            "description": "Shows only houses that accept everything you select.",
+            "options": {
+              "riders": "Riders",
+              "sexOffenses": "Sex offenses",
+              "violenceHistory": "Violence history"
+            }
+          },
+          "faithBased": {
+            "heading": "Faith-based provider",
+            "options": {
+              "faithBased": "Faith-based",
+              "notFaithBased": "Not faith-based"
+            }
+          }
+        }
       }
     }
   }
