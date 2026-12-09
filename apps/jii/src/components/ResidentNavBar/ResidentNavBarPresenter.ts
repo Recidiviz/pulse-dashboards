@@ -79,13 +79,21 @@ export class ResidentNavBarPresenter {
     }
 
     if (this.routeParams.stateSlug === "new-york-city") {
-      return [
+      const nycLinks: Array<AdditionalTopBarLink> = [
         {
           navKey: "resourceExplorerLink",
           to: State.Resident.ResourceExplorer.buildPath(this.routeParams),
           activeOnSubroutes: true,
         },
       ];
+      if (this.residentFlags?.usNycProgramAttendance) {
+        nycLinks.push({
+          navKey: "programsLink",
+          to: State.Resident.ProgramAttendance.buildPath(this.routeParams),
+          activeOnSubroutes: true,
+        });
+      }
+      return nycLinks;
     }
 
     if (this.routeParams.stateSlug === "arizona") {
