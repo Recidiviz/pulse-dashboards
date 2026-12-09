@@ -295,6 +295,32 @@ export type UsAzCurrentSentences = {
   counts: UsAzSentenceCount[];
 };
 
+/** The kind of change a recalculation history entry records. */
+export type UsAzHistoryEntryKind =
+  | "ELIGIBILITY"
+  | "CREDITS"
+  | "DISCIPLINE"
+  | "SENTENCE"
+  | "COURT_DOCUMENT"
+  | "VIOLATOR"
+  | "RELEASE";
+
+/** One change to the resident's dates, as the Recalculation history section lists it. */
+export type UsAzHistoryEntry = {
+  /** The ISO date of the change. */
+  date: string;
+  kind: UsAzHistoryEntryKind;
+  /** What changed, such as "20 days restored · ticket 26-003105". */
+  summary: string;
+  /**
+   * The dates the change moved, one line each as the section prints them,
+   * such as "ERCD: 06/15/2030 → 05/26/2030 (−20 days)" or "ERCD set: 04/01/2030".
+   */
+  changes: string[];
+  /** Who made the change, such as "A. Tester", or null when the system recorded it. */
+  actor: string | null;
+};
+
 /** A resident as the resident page shows them: the summary plus the page's sections. */
 export type UsAzResidentDetail = UsAzResidentSummary & {
   custody: string;
@@ -315,6 +341,8 @@ export type UsAzResidentDetail = UsAzResidentSummary & {
    */
   eligibility: UsAzEligibilityChecklist[];
   sentences: UsAzCurrentSentences;
+  /** Every change to the resident's dates, newest first. */
+  history: UsAzHistoryEntry[];
 };
 
 export type UsAzResidentSearchResponse =

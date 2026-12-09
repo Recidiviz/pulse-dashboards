@@ -123,7 +123,8 @@ export const EarliestReleaseDate = styled.span`
   font-weight: 400;
 `;
 
-const pillBase = css`
+/** The shape every small tag on the page shares: Sans12 in a rounded pill. */
+export const pillBase = css`
   ${typography.Sans12}
   display: inline-block;
   padding: ${rem(1)} ${rem(8)};

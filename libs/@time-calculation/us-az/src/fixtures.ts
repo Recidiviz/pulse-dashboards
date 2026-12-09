@@ -25,6 +25,7 @@ import { worksheetLines } from "./offline/offlineFixtures/worksheetLines";
 import {
   UsAzCurrentSentences,
   UsAzEligibilityChecklist,
+  UsAzHistoryEntry,
   UsAzResidentDetail,
   UsAzResidentSearchResponse,
   UsAzResidentSummary,
@@ -331,6 +332,33 @@ export const currentSentencesFixture: UsAzCurrentSentences = {
   ],
 };
 
+export const calculationHistoryFixture: UsAzHistoryEntry[] = [
+  {
+    date: "2026-10-21",
+    kind: "ELIGIBILITY",
+    summary: "Mandatory literacy met 10/21/2026",
+    changes: ["CSBD: Not eligible → 03/10/2030"],
+    actor: null,
+  },
+  {
+    date: "2026-10-01",
+    kind: "CREDITS",
+    summary: "20 days restored · ticket 26-000100",
+    changes: [
+      "ERCD: 06/15/2030 → 05/26/2030 (−20 days)",
+      "SED: 01/09/2031 → 12/20/2030 (−20 days)",
+    ],
+    actor: "C. Fixture",
+  },
+  {
+    date: "2026-08-23",
+    kind: "SENTENCE",
+    summary: "Intake audit approved · Counts 1–3",
+    changes: ["ERCD set: 06/15/2030", "SED set: 01/09/2031"],
+    actor: "A. Tester",
+  },
+];
+
 export const residentDetailFixture: UsAzResidentDetail = {
   ...residentSummaryFixture,
   custody: "Medium",
@@ -343,4 +371,5 @@ export const residentDetailFixture: UsAzResidentDetail = {
   calculation: calculationFixture,
   eligibility: eligibilityChecklistsFixture,
   sentences: currentSentencesFixture,
+  history: calculationHistoryFixture,
 };

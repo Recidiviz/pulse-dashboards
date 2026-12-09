@@ -15,6 +15,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import { pluralize } from "~utils";
+
 import { UsAzResidentDetail } from "../types";
 import { Card, SectionTitle } from "./calculationStyles";
 import { COUNT_STATE_LABELS, countState } from "./countDerivations";
@@ -60,8 +62,7 @@ export function CurrentSentencesSection({
           <CountGroupHeading>
             {COUNT_STATE_LABELS[group.state]}{" "}
             <CountGroupTally>
-              · {group.counts.length}{" "}
-              {group.counts.length === 1 ? "sentence" : "sentences"}
+              · {pluralize(group.counts.length, "sentence")}
             </CountGroupTally>
           </CountGroupHeading>
           {group.counts.map((count) => (

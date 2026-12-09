@@ -27,6 +27,7 @@ import { withPresenterManager } from "~hydration-utils";
 
 import { createUsAzApiClient } from "../client";
 import { UsAzResidentDetail } from "../types";
+import { CalculationHistorySection } from "./CalculationHistorySection";
 import { CurrentSentencesSection } from "./CurrentSentencesSection";
 import { ResidentSidebar } from "./ResidentSidebar";
 import { SentenceCalculationSection } from "./SentenceCalculationSection";
@@ -36,12 +37,16 @@ function usePresenter() {
   return useResidentPresenter(client);
 }
 
-/** The main column: the sentence calculation, then the current sentences. */
+/**
+ * The main column: the sentence calculation, the current sentences, then the
+ * calculation history.
+ */
 function ResidentMain({ resident }: { resident: UsAzResidentDetail }) {
   return (
     <>
       <SentenceCalculationSection resident={resident} />
       <CurrentSentencesSection resident={resident} />
+      <CalculationHistorySection history={resident.history} />
     </>
   );
 }
@@ -60,7 +65,10 @@ const ManagedComponent = observer(function ResidentPage({
   );
 });
 
-/** One Arizona resident's page: the info card and the sentence calculation. */
+/**
+ * One Arizona resident's page: the info card, the sentence calculation, the
+ * current sentences, and the calculation history.
+ */
 export const ResidentPage = withPresenterManager({
   usePresenter,
   ManagedComponent,

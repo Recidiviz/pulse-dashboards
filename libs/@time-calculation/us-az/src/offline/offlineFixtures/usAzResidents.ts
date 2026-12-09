@@ -23,6 +23,14 @@ import {
   UsAzSentenceCount,
 } from "../../types";
 import {
+  carrilloHistory,
+  delgadoHistory,
+  hollowayHistory,
+  reyesHistory,
+  ruelasHistory,
+  yazzieHistory,
+} from "./calculationHistory";
+import {
   CountFacts,
   earningPeriods,
   ledgerEvents,
@@ -375,6 +383,7 @@ export const usAzOfflineResidents: UsAzResidentDetail[] = [
         ),
       ],
     },
+    history: reyesHistory,
     eligibility: standardChecklists({
       owner: "CO III",
       shared: {
@@ -642,6 +651,7 @@ export const usAzOfflineResidents: UsAzResidentDetail[] = [
         ),
       ],
     },
+    history: carrilloHistory,
     eligibility: standardChecklists({
       owner: "Alhambra reception",
       shared: {
@@ -839,6 +849,7 @@ export const usAzOfflineResidents: UsAzResidentDetail[] = [
         ),
       ],
     },
+    history: yazzieHistory,
     eligibility: standardChecklists({
       owner: "CO III",
       shared: {
@@ -1049,6 +1060,7 @@ export const usAzOfflineResidents: UsAzResidentDetail[] = [
         ),
       ],
     },
+    history: ruelasHistory,
     eligibility: standardChecklists({
       owner: "CO III",
       shared: {
@@ -1252,6 +1264,7 @@ export const usAzOfflineResidents: UsAzResidentDetail[] = [
         ),
       ],
     },
+    history: hollowayHistory,
     eligibility: [],
   },
   {
@@ -1426,6 +1439,7 @@ export const usAzOfflineResidents: UsAzResidentDetail[] = [
         ),
       ],
     },
+    history: delgadoHistory,
     eligibility: [
       ...standardChecklists({
         owner: "CRO",
