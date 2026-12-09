@@ -72,6 +72,11 @@ const UNLOCKED_SAR_WHERE = {
   lockedAt: null,
 } satisfies Prisma.SentencingAssessmentReportWhereInput;
 
+// The SARs unlockSAR can unlock.
+const LOCKED_SAR_WHERE = {
+  lockedAt: { not: null },
+} satisfies Prisma.SentencingAssessmentReportWhereInput;
+
 // What assertEditable needs from a history record: its SAR's lock state.
 const SAR_LOCK_STATE_SELECT = {
   sentencingAssessmentReport: { select: { lockedAt: true } },
@@ -136,6 +141,67 @@ function sarNotFoundError() {
     code: "NOT_FOUND",
     message: "Sentencing Assessment Report with that id was not found",
   });
+}
+
+function sarLockForbiddenError() {
+  return new TRPCError({
+    code: "FORBIDDEN",
+    message:
+      "You do not have access to lock or unlock this Sentencing Assessment Report",
+  });
+}
+
+type SARLockContext = {
+  prisma: PrismaClient;
+  staffPseudonymizedId: string | undefined;
+  isRecidivizUser: boolean;
+  hasSARRouteAccess: boolean;
+};
+
+// Matches the SAR with this id if the caller can lock or unlock it. Staff
+// need SAR access and must be its assignee or their supervisor. A caller
+// without a staff id must be a Recidiviz user. Anyone else gets FORBIDDEN,
+// including a PO who can read the SAR only because it's archived in OPII.
+async function lockableSARWhere(
+  {
+    prisma,
+    staffPseudonymizedId,
+    isRecidivizUser,
+    hasSARRouteAccess,
+  }: SARLockContext,
+  id: string,
+): Promise<Prisma.SentencingAssessmentReportWhereInput> {
+  if (!staffPseudonymizedId) {
+    if (!isRecidivizUser) throw sarLockForbiddenError();
+    return { id };
+  }
+  if (!hasSARRouteAccess) throw sarLockForbiddenError();
+  return { id, ...(await sarAccessFilter(prisma, staffPseudonymizedId)) };
+}
+
+// Changes the SAR from fromState to lockState and returns its lock state. If
+// nothing changed, the SAR was already in lockState or the caller can't
+// lock it, so this reads it back to tell which, and throws FORBIDDEN in the
+// second case.
+async function setSARLockState(
+  ctx: SARLockContext,
+  id: string,
+  fromState: Prisma.SentencingAssessmentReportWhereInput,
+  lockState: { lockedAt: Date | null; isManuallyUnlocked: boolean },
+) {
+  const where = await lockableSARWhere(ctx, id);
+  const { count } = await ctx.prisma.sentencingAssessmentReport.updateMany({
+    where: { ...where, ...fromState },
+    data: lockState,
+  });
+  if (count > 0) return lockState;
+
+  const sar = await ctx.prisma.sentencingAssessmentReport.findFirst({
+    where,
+    select: { lockedAt: true, isManuallyUnlocked: true },
+  });
+  if (!sar) throw sarLockForbiddenError();
+  return sar;
 }
 
 // Distinct from the FORBIDDEN no-access error so the frontend can tell the
@@ -662,6 +728,32 @@ export const sarRouter = router({
 
         return { signedAt };
       },
+    ),
+
+  // Locks the SAR when its PDF is downloaded, and returns its lock state. A
+  // SAR that's already locked keeps its original lockedAt. Locking clears
+  // isManuallyUnlocked, since the user is done with the edits they unlocked
+  // the report for. See lockableSARWhere for who can lock it.
+  lockSAR: baseProcedure
+    .input(getSARByIDInputSchema)
+    .mutation(({ input: { id }, ctx }) =>
+      setSARLockState(ctx, id, UNLOCKED_SAR_WHERE, {
+        lockedAt: new Date(),
+        isManuallyUnlocked: false,
+      }),
+    ),
+
+  // Unlocks the SAR so the user can update and edit it, and returns its lock
+  // state. isManuallyUnlocked tells the app to show the message for a report
+  // the user unlocked, and keeps the import from locking it again from MO's
+  // completion date. See lockableSARWhere for who can unlock it.
+  unlockSAR: baseProcedure
+    .input(getSARByIDInputSchema)
+    .mutation(({ input: { id }, ctx }) =>
+      setSARLockState(ctx, id, LOCKED_SAR_WHERE, {
+        lockedAt: null,
+        isManuallyUnlocked: true,
+      }),
     ),
 
   // Employment History CRUD mutations

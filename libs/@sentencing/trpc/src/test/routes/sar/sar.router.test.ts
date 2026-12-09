@@ -81,6 +81,69 @@ describe("SAR router", () => {
     });
   }
 
+  // Creates a staff member in the named district. With
+  // directReportExternalId, that staff member is made their direct report.
+  async function createStaffInDistrict({
+    externalId,
+    pseudonymizedId,
+    fullName,
+    districtName,
+    supervisesAll = false,
+    directReportExternalId,
+  }: {
+    externalId: string;
+    pseudonymizedId: string;
+    fullName: string;
+    districtName: string;
+    supervisesAll?: boolean;
+    directReportExternalId?: string;
+  }) {
+    const district = await testPrismaClient.district.findFirstOrThrow({
+      where: { name: districtName },
+    });
+    await testPrismaClient.staff.create({
+      data: {
+        externalId,
+        pseudonymizedId,
+        fullName,
+        stateCode: StateCode.US_ID,
+        hasLoggedIn: true,
+        supervisesAll,
+        district: { connect: { id: district.id } },
+      },
+    });
+    if (directReportExternalId) {
+      await testPrismaClient.staff.update({
+        where: { externalId: directReportExternalId },
+        data: { supervisorId: externalId },
+      });
+    }
+  }
+
+  const districtSupervisorPseudoId = "district-supervisor-pid";
+
+  // Gives fakeStaff (the assignee of fakeSAR and fakeLockedSAR) a district, and
+  // creates a supervisor over that same district with at least one direct
+  // report, so `buildSARStaffFilter`'s district-scoping branch applies.
+  // District supervisors manage every PO in their district, not just direct
+  // reports, so the supervisor need not directly manage fakeStaff.
+  async function addAssigneesDistrictSupervisor() {
+    const district = await testPrismaClient.district.findFirstOrThrow({
+      where: { name: "District 1" },
+    });
+    await testPrismaClient.staff.update({
+      where: { externalId: fakeStaff.externalId },
+      data: { district: { connect: { id: district.id } } },
+    });
+    await createStaffInDistrict({
+      externalId: "district-supervisor-ext",
+      pseudonymizedId: districtSupervisorPseudoId,
+      fullName: "District Supervisor",
+      districtName: "District 1",
+      directReportExternalId: fakeSARStaff.externalId,
+    });
+  }
+
   function findSignedEvents(sarId: string) {
     return testPrismaClient.sAREvent.findMany({
       where: {
@@ -1011,6 +1074,180 @@ describe("SAR router", () => {
     });
   });
 
+  function findLockState(sarId: string) {
+    return testPrismaClient.sentencingAssessmentReport.findUniqueOrThrow({
+      where: { id: sarId },
+      select: { lockedAt: true, isManuallyUnlocked: true },
+    });
+  }
+
+  const lockForbiddenError = new TRPCError({
+    code: "FORBIDDEN",
+    message:
+      "You do not have access to lock or unlock this Sentencing Assessment Report",
+  });
+
+  describe("lockSAR", () => {
+    test("should lock an unlocked SAR and clear isManuallyUnlocked", async () => {
+      await testPrismaClient.sentencingAssessmentReport.update({
+        where: { id: fakeSAR.id },
+        data: { isManuallyUnlocked: true },
+      });
+
+      const returned = await makeCallerForStaff(
+        fakeStaff.pseudonymizedId,
+      ).sar.lockSAR({ id: fakeSAR.id });
+
+      const saved = await findLockState(fakeSAR.id);
+      expect(saved).toEqual({
+        lockedAt: expect.any(Date),
+        isManuallyUnlocked: false,
+      });
+      expect(returned).toEqual(saved);
+    });
+
+    test("should keep the original lockedAt of a SAR that's already locked", async () => {
+      const returned = await makeCallerForStaff(
+        fakeStaff.pseudonymizedId,
+      ).sar.lockSAR({ id: fakeLockedSAR.id });
+
+      expect(returned.lockedAt).toEqual(fakeLockedSAR.lockedAt);
+      expect((await findLockState(fakeLockedSAR.id)).lockedAt).toEqual(
+        fakeLockedSAR.lockedAt,
+      );
+    });
+
+    test("a Recidiviz user can lock any SAR", async () => {
+      await makeCallerForStaff(undefined).sar.lockSAR({ id: fakeSAR.id });
+
+      expect((await findLockState(fakeSAR.id)).lockedAt).toEqual(
+        expect.any(Date),
+      );
+    });
+
+    test.each([
+      ["a SAR they can't read", null],
+      ["a SAR archived in OPII, which they can read", new Date("2020-01-01")],
+    ])("an unrelated PO cannot lock %s", async (_, completionDate) => {
+      await testPrismaClient.sentencingAssessmentReport.update({
+        where: { id: fakeSAR.id },
+        data: { completionDate },
+      });
+      const caller = makeCallerForStaff(fakeSARStaff.pseudonymizedId);
+
+      await expect(() =>
+        caller.sar.lockSAR({ id: fakeSAR.id }),
+      ).rejects.toThrowError(lockForbiddenError);
+      expect((await findLockState(fakeSAR.id)).lockedAt).toBeNull();
+    });
+
+    test("the assignee's district supervisor can lock and unlock a SAR", async () => {
+      await addAssigneesDistrictSupervisor();
+      const caller = makeCallerForStaff(districtSupervisorPseudoId);
+
+      await caller.sar.lockSAR({ id: fakeSAR.id });
+      expect((await findLockState(fakeSAR.id)).lockedAt).toEqual(
+        expect.any(Date),
+      );
+
+      await caller.sar.unlockSAR({ id: fakeSAR.id });
+      expect(await findLockState(fakeSAR.id)).toEqual({
+        lockedAt: null,
+        isManuallyUnlocked: true,
+      });
+    });
+
+    test("the assignee cannot lock a SAR without SAR access", async () => {
+      const caller = makeCallerForStaff(fakeStaff.pseudonymizedId, {
+        hasSARRouteAccess: false,
+      });
+
+      await expect(() =>
+        caller.sar.lockSAR({ id: fakeSAR.id }),
+      ).rejects.toThrowError(lockForbiddenError);
+      expect((await findLockState(fakeSAR.id)).lockedAt).toBeNull();
+    });
+
+    test("a caller without a staff id who isn't a Recidiviz user cannot lock a SAR", async () => {
+      const caller = makeCallerForStaff(undefined, { isRecidivizUser: false });
+
+      await expect(() =>
+        caller.sar.lockSAR({ id: fakeSAR.id }),
+      ).rejects.toThrowError(lockForbiddenError);
+      expect((await findLockState(fakeSAR.id)).lockedAt).toBeNull();
+    });
+  });
+
+  describe("unlockSAR", () => {
+    test("should unlock a locked SAR and set isManuallyUnlocked", async () => {
+      const returned = await makeCallerForStaff(
+        fakeStaff.pseudonymizedId,
+      ).sar.unlockSAR({ id: fakeLockedSAR.id });
+
+      const saved = await findLockState(fakeLockedSAR.id);
+      expect(saved).toEqual({ lockedAt: null, isManuallyUnlocked: true });
+      expect(returned).toEqual(saved);
+    });
+
+    test("should not set isManuallyUnlocked on a SAR that isn't locked", async () => {
+      const returned = await makeCallerForStaff(
+        fakeStaff.pseudonymizedId,
+      ).sar.unlockSAR({ id: fakeSAR.id });
+
+      expect(returned).toEqual({ lockedAt: null, isManuallyUnlocked: false });
+    });
+
+    test("a Recidiviz user can unlock any SAR", async () => {
+      await makeCallerForStaff(undefined).sar.unlockSAR({
+        id: fakeLockedSAR.id,
+      });
+
+      expect((await findLockState(fakeLockedSAR.id)).lockedAt).toBeNull();
+    });
+
+    test.each([
+      ["a SAR they can't read", null],
+      ["a SAR archived in OPII, which they can read", new Date("2020-01-01")],
+    ])("an unrelated PO cannot unlock %s", async (_, completionDate) => {
+      await testPrismaClient.sentencingAssessmentReport.update({
+        where: { id: fakeLockedSAR.id },
+        data: { completionDate },
+      });
+      const caller = makeCallerForStaff(fakeSARStaff.pseudonymizedId);
+
+      await expect(() =>
+        caller.sar.unlockSAR({ id: fakeLockedSAR.id }),
+      ).rejects.toThrowError(lockForbiddenError);
+      expect((await findLockState(fakeLockedSAR.id)).lockedAt).toEqual(
+        fakeLockedSAR.lockedAt,
+      );
+    });
+
+    test("the assignee cannot unlock a SAR without SAR access", async () => {
+      const caller = makeCallerForStaff(fakeStaff.pseudonymizedId, {
+        hasSARRouteAccess: false,
+      });
+
+      await expect(() =>
+        caller.sar.unlockSAR({ id: fakeLockedSAR.id }),
+      ).rejects.toThrowError(lockForbiddenError);
+      expect((await findLockState(fakeLockedSAR.id)).lockedAt).toEqual(
+        fakeLockedSAR.lockedAt,
+      );
+    });
+
+    test("a caller without a staff id who isn't a Recidiviz user cannot unlock a SAR", async () => {
+      const caller = makeCallerForStaff(undefined, { isRecidivizUser: false });
+
+      await expect(() =>
+        caller.sar.unlockSAR({ id: fakeLockedSAR.id }),
+      ).rejects.toThrowError(lockForbiddenError);
+      expect((await findLockState(fakeLockedSAR.id)).lockedAt).toEqual(
+        fakeLockedSAR.lockedAt,
+      );
+    });
+  });
+
   describe("employment history CRUD", () => {
     test("tags record_exists=true when the record exists but the caller can't access it", async () => {
       const record = await testPrismaClient.employmentHistory.create({
@@ -1670,70 +1907,7 @@ describe("SAR router", () => {
     });
 
     describe("supervisor/supervisee signing", () => {
-      const districtSupervisorPseudoId = "district-supervisor-pid";
-
-      // Creates a staff member in the named district. With
-      // directReportExternalId, that staff member is made their direct report.
-      async function createStaffInDistrict({
-        externalId,
-        pseudonymizedId,
-        fullName,
-        districtName,
-        supervisesAll = false,
-        directReportExternalId,
-      }: {
-        externalId: string;
-        pseudonymizedId: string;
-        fullName: string;
-        districtName: string;
-        supervisesAll?: boolean;
-        directReportExternalId?: string;
-      }) {
-        const district = await testPrismaClient.district.findFirstOrThrow({
-          where: { name: districtName },
-        });
-        await testPrismaClient.staff.create({
-          data: {
-            externalId,
-            pseudonymizedId,
-            fullName,
-            stateCode: StateCode.US_ID,
-            hasLoggedIn: true,
-            supervisesAll,
-            district: { connect: { id: district.id } },
-          },
-        });
-        if (directReportExternalId) {
-          await testPrismaClient.staff.update({
-            where: { externalId: directReportExternalId },
-            data: { supervisorId: externalId },
-          });
-        }
-      }
-
-      beforeEach(async () => {
-        const district = await testPrismaClient.district.findFirstOrThrow({
-          where: { name: "District 1" },
-        });
-
-        // Give fakeStaff (the SAR's assignee) a district...
-        await testPrismaClient.staff.update({
-          where: { externalId: fakeStaff.externalId },
-          data: { district: { connect: { id: district.id } } },
-        });
-
-        // ...and create a supervisor over that same district with at least one
-        // direct report, so `buildSARStaffFilter`'s district-scoping branch applies.
-        // District supervisors manage every PO in their district, not just direct
-        // reports, so the supervisor need not directly manage fakeStaff.
-        await createStaffInDistrict({
-          externalId: "district-supervisor-ext",
-          pseudonymizedId: districtSupervisorPseudoId,
-          fullName: "District Supervisor",
-          districtName: "District 1",
-          directReportExternalId: fakeSARStaff.externalId,
-        });
-      });
+      beforeEach(addAssigneesDistrictSupervisor);
 
       test("a district supervisor can access an in-progress SAR assigned to another PO in their district", async () => {
         const caller = makeCallerForStaff(districtSupervisorPseudoId);
