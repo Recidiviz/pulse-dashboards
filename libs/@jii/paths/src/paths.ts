@@ -158,10 +158,12 @@ export const ResourceExplorer = route(
           tags: string().defined().array(), // Only US_NYC reads tags; US_MA filters on the other params.
           boroughs: string().defined().array(), // Only US_NYC reads boroughs.
           counties: string().defined().array(),
+          cities: string().defined().array(),
           gender: string().defined().array(),
           lengthOfStay: string().defined().array(),
           rent: string().defined().array(),
           accepts: string().defined().array(),
+          faithBased: string().defined().array(),
         },
       },
       {

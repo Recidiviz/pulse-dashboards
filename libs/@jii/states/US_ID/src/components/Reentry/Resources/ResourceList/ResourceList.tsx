@@ -22,7 +22,9 @@ import { usePageTitle } from "~@jii/common-ui";
 import { State } from "~@jii/paths";
 import { useUsIdTranslations } from "~@jii/translation";
 
+import { useResourceFilters } from "../../../../hooks/useResourceFilters";
 import { useResources } from "../../../../hooks/useResources";
+import { groupResourcesBySubcategory } from "../utils";
 import {
   AccordionList,
   EmptyState,
@@ -38,9 +40,15 @@ export const ResourceList = () => {
   const { t } = useUsIdTranslations();
   usePageTitle(t(($) => $.reentry.resources.list.pageTitle));
 
-  const { resourcesBySubcategory, resourceCount } = useResources();
   const { category, ...residentParams } = useTypedParams(
     State.Resident.UsIdReentry.Resources.CategoryResults,
+  );
+  const resources = useResources();
+  const { filteredResources } = useResourceFilters(resources, category);
+
+  const resourcesBySubcategory = groupResourcesBySubcategory(
+    filteredResources,
+    category,
   );
   const location = useLocation();
 
@@ -78,7 +86,7 @@ export const ResourceList = () => {
         <div>
           <ResourceCount>
             {t(($) => $.reentry.resources.list.resultCount, {
-              count: resourceCount,
+              count: filteredResources.length,
             })}
           </ResourceCount>
           <AccordionList>

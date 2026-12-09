@@ -76,45 +76,27 @@ function renderResources(resources: ResourceSummary[]) {
 const shelter = [{ category: "Housing", subcategory: "Shelter" }];
 
 test("sorts houses A to Z, with numbered houses in number order", () => {
-  const { resourcesBySubcategory } = renderResources([
+  const resources = renderResources([
     makeResource(1, { name: "Hilltop House - Boise #10", categories: shelter }),
     makeResource(2, { name: "Hilltop House - Boise #2", categories: shelter }),
     makeResource(3, { name: "Aspen House - Nampa", categories: shelter }),
   ]);
 
-  const [[, shelterResources]] = resourcesBySubcategory;
-
-  expect(shelterResources.map((resource) => resource.name)).toEqual([
+  expect(resources.map((resource) => resource.name)).toEqual([
     "Aspen House - Nampa",
     "Hilltop House - Boise #2",
     "Hilltop House - Boise #10",
   ]);
 });
 
-test("groups houses in the route's category and counts each house once", () => {
-  const { resourcesBySubcategory, resourceCount } = renderResources([
+test("only returns houses in the route's category, matching it case-insensitively", () => {
+  const resources = renderResources([
     makeResource(1, { name: "Hilltop House", categories: shelter }),
     makeResource(2, {
-      name: "Riverside House",
-      categories: [
-        ...shelter,
-        { category: "Housing", subcategory: "Transitional House" },
-      ],
-    }),
-    makeResource(3, {
       name: "Job Training Center",
       categories: [{ category: "Employment", subcategory: "Job training" }],
     }),
   ]);
 
-  expect(
-    resourcesBySubcategory.map(([subcategory, subcategoryResources]) => [
-      subcategory,
-      subcategoryResources.map((resource) => resource.name),
-    ]),
-  ).toEqual([
-    ["Shelter", ["Hilltop House", "Riverside House"]],
-    ["Transitional House", ["Riverside House"]],
-  ]);
-  expect(resourceCount).toBe(2);
+  expect(resources.map((resource) => resource.name)).toEqual(["Hilltop House"]);
 });

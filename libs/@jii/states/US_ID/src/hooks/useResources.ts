@@ -21,14 +21,9 @@ import { useTypedParams } from "react-router-typesafe-routes/dom";
 import { useRootStore } from "~@jii/data";
 import { State } from "~@jii/paths";
 
-import { groupResourcesBySubcategory } from "../components/Reentry/Resources/utils";
-
 export const ONE_HOUR_MS = 60 * 60 * 1000;
 
-/**
- * Returns the resources in the route's category, grouped by subcategory, and how
- * many there are. A resource in two subcategories counts once.
- */
+/** Returns the alphabetically sorted resources in the route's category. */
 export function useResources() {
   const {
     apiClient: { trpcQuerier },
@@ -44,21 +39,15 @@ export function useResources() {
     State.Resident.UsIdReentry.Resources.CategoryResults,
   );
 
+  const categoryResources = data.filter((resource) =>
+    resource.categories.some(
+      ({ category: resourceCategory }) =>
+        resourceCategory.toLowerCase() === category.toLowerCase(),
+    ),
+  );
+
   // A to Z, with numbered houses in number order
-  const resources = [...data].sort((a, b) =>
+  return categoryResources.sort((a, b) =>
     a.name.localeCompare(b.name, undefined, { numeric: true }),
   );
-
-  const resourcesBySubcategory = groupResourcesBySubcategory(
-    resources,
-    category,
-  );
-
-  const resourceCount = new Set(
-    resourcesBySubcategory.flatMap(([, subcategoryResources]) =>
-      subcategoryResources.map((resource) => resource.locationId),
-    ),
-  ).size;
-
-  return { resourcesBySubcategory, resourceCount };
 }
