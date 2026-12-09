@@ -369,3 +369,113 @@ export const TabPanel = styled(ReactTabPanel).attrs({
     display: block;
   }
 `;
+
+/**
+ * The frame around a count's table: a rounded border, and a sideways scroll
+ * when the table is wider than the card, as the prototype draws it. The
+ * scrollbar is drawn in the frame, so a mouse can drag it, and the frame
+ * takes focus, so the arrow keys scroll it.
+ */
+export const CountTableFrame = styled.div`
+  border: 1px solid ${palette.slate60};
+  border-radius: ${rem(6)};
+  overflow-x: auto;
+
+  &::-webkit-scrollbar {
+    height: ${rem(10)};
+  }
+
+  &::-webkit-scrollbar-track {
+    background-color: ${palette.marble3};
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background-color: ${palette.slate60};
+    border-radius: ${rem(5)};
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${palette.pine3};
+    outline-offset: 2px;
+  }
+`;
+
+/** A count's table: tabular figures, no narrower than its columns need. */
+export const CountTable = styled.table<{ $minWidth: number }>`
+  ${typography.Sans14}
+  font-variant-numeric: tabular-nums;
+  width: 100%;
+  min-width: ${({ $minWidth }) => rem($minWidth)};
+  table-layout: fixed;
+  border-collapse: collapse;
+  text-align: left;
+
+  th,
+  td {
+    box-sizing: border-box;
+    padding: ${rem(8)} ${rem(6)};
+  }
+
+  th:first-child,
+  td:first-child {
+    padding-left: ${rem(12)};
+  }
+
+  th:last-child,
+  td:last-child {
+    padding-right: ${rem(12)};
+  }
+`;
+
+/** A column header: small uppercase on a grey ground, with the column's width. */
+export const CountTableHeaderCell = styled.th<{
+  $align?: "left" | "right";
+  $width?: number;
+}>`
+  width: ${({ $width }) => ($width === undefined ? "auto" : rem($width))};
+  font-size: ${rem(11)};
+  line-height: ${rem(14)};
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-align: ${({ $align }) => $align ?? "left"};
+  color: ${palette.slate70};
+  background-color: ${palette.marble3};
+  border-bottom: 1px solid ${palette.slate60};
+  vertical-align: bottom;
+`;
+
+export const CountTableCell = styled.td<{ $align?: "left" | "right" }>`
+  text-align: ${({ $align }) => $align ?? "left"};
+`;
+
+/** A worksheet line. A total is bold on a tinted ground. */
+export const WorksheetRow = styled.tr<{ $isTotal: boolean }>`
+  font-weight: ${({ $isTotal }) => ($isTotal ? 600 : 400)};
+  background-color: ${({ $isTotal }) =>
+    $isTotal ? palette.marble3 : "transparent"};
+
+  td {
+    border-bottom: 1px solid ${palette.slate10};
+  }
+
+  &:last-child td {
+    border-bottom: none;
+  }
+`;
+
+export const OperatorCell = styled.td`
+  text-align: center;
+  color: ${palette.slate70};
+`;
+
+/** The rule that sets the ACIS column apart from our values. */
+const acisColumnRule = `border-left: 1px solid ${palette.slate60};`;
+
+export const AcisHeaderCell = styled(CountTableHeaderCell)`
+  ${acisColumnRule}
+`;
+
+export const AcisCell = styled(CountTableCell)`
+  ${acisColumnRule}
+`;

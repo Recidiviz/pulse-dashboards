@@ -17,14 +17,10 @@
 
 import { useState } from "react";
 
-import {
-  daysBetween,
-  formatIsoDate,
-  SyncedLabel,
-} from "~@time-calculation/common";
-import { pluralize } from "~utils";
+import { formatIsoDate, SyncedLabel } from "~@time-calculation/common";
 
 import { UsAzCalculatedDate, UsAzDateKey, UsAzResidentDetail } from "../types";
+import { acisComparison, NO_DATE } from "../utils/acisComparison";
 import { RELEASE_STATUS_LABELS } from "../utils/formatting";
 import {
   AcisPill,
@@ -59,8 +55,6 @@ import {
 } from "./calculationStyles";
 import { EligibilityChecklists } from "./EligibilityChecklists";
 
-const NO_DATE = "—";
-
 /** The two ways the dates can be laid out. */
 type CalculationView = "TABLE" | "CARDS";
 
@@ -92,32 +86,6 @@ function missingDateText(row: UsAzCalculatedDate): string {
 }
 
 /**
- * The ACIS cell's text and whether ACIS disagrees with our date. A date ACIS
- * has and we do not counts as a disagreement.
- *
- * @param row The date row.
- */
-function acisComparison(row: UsAzCalculatedDate): {
-  text: string;
-  isDifferent: boolean;
-} {
-  if (row.acisDate === null) return { text: NO_DATE, isDifferent: false };
-  if (row.date === null) {
-    return {
-      text: `ACIS ${formatIsoDate(row.acisDate)} · no Recidiviz date`,
-      isDifferent: true,
-    };
-  }
-  const difference = daysBetween(row.date, row.acisDate);
-  if (difference === 0) return { text: "✓ Matches ACIS", isDifferent: false };
-  const direction = difference < 0 ? "earlier" : "later";
-  return {
-    text: `ACIS ${formatIsoDate(row.acisDate)} · ${pluralize(Math.abs(difference), "day")} ${direction}`,
-    isDifferent: true,
-  };
-}
-
-/**
  * One date row: the date type and how it is derived, its status, our date,
  * the DPR date when that track applies, and how ACIS compares.
  *
@@ -134,7 +102,7 @@ function DateRow({
   isEarliest: boolean;
   hasDprColumn: boolean;
 }) {
-  const acis = acisComparison(row);
+  const acis = acisComparison(row.date, row.acisDate);
   const mainDate = hasDprColumn ? row.standardDate : row.date;
   return (
     <Row>
@@ -224,7 +192,7 @@ function DateCards({ dates, earliestKey, isDprApplied }: DatesProps) {
   return (
     <DateCardGrid>
       {dates.map((row) => {
-        const acis = acisComparison(row);
+        const acis = acisComparison(row.date, row.acisDate);
         const isEarliest = row.key === earliestKey;
         return (
           <DateCard key={row.key} $isEarliest={isEarliest}>

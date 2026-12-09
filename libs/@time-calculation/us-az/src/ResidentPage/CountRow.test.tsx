@@ -45,27 +45,31 @@ describe("CountRow", () => {
     fireEvent.click(row.getByRole("button", { expanded: false }));
 
     expect(row.getByRole("button", { expanded: true })).toBeInTheDocument();
-    expect(row.getByText("Offense date")).toBeInTheDocument();
-    expect(row.getByText("03/13/2026")).toBeInTheDocument();
-    expect(row.getByText("Sentencing date − jail credits")).toBeInTheDocument();
-    expect(row.getByText("2,557 days · 7 years")).toBeInTheDocument();
-    expect(row.getByText("47 days")).toBeInTheDocument();
+    const info = within(row.getByLabelText("Sentence info"));
+    expect(info.getByText("Offense date")).toBeInTheDocument();
+    expect(info.getByText("03/13/2026")).toBeInTheDocument();
     expect(
-      row.getByText("ACIS: 74 days · differs from order"),
+      info.getByText("Sentencing date − jail credits"),
     ).toBeInTheDocument();
-    expect(row.getByText("85% · yes")).toBeInTheDocument();
-    expect(row.getByText("Imposed · 365 days")).toBeInTheDocument();
+    expect(info.getByText("2,557 days · 7 years")).toBeInTheDocument();
+    expect(info.getByText("47 days")).toBeInTheDocument();
+    expect(
+      info.getByText("ACIS: 74 days · differs from order"),
+    ).toBeInTheDocument();
+    expect(info.getByText("85% · yes")).toBeInTheDocument();
+    expect(info.getByText("Imposed · 365 days")).toBeInTheDocument();
     expect(row.getByText("Dates for this count")).toBeInTheDocument();
-    expect(row.getByText("08/23/2032")).toBeInTheDocument();
+    expect(row.getByText("ERCD")).toBeInTheDocument();
   });
 
   it("says a pending consecutive count begins on the projected ERCD of its parent", () => {
     const row = renderRow(consecutiveCount, "PENDING");
     fireEvent.click(row.getByRole("button", { expanded: false }));
 
-    expect(row.getByText("ERCD of Count 1 · projected")).toBeInTheDocument();
+    const info = within(row.getByLabelText("Sentence info"));
+    expect(info.getByText("ERCD of Count 1 · projected")).toBeInTheDocument();
     expect(
-      row.queryByText("ACIS: 74 days · differs from order"),
+      info.queryByText("ACIS: 74 days · differs from order"),
     ).not.toBeInTheDocument();
   });
 
@@ -79,7 +83,7 @@ describe("CountRow", () => {
 
     expect(row.getByText("ERCD (DPR)")).toBeInTheDocument();
     expect(row.getByText("Standard ERCD")).toBeInTheDocument();
-    expect(row.getByText("11/01/2032")).toBeInTheDocument();
+    expect(row.getAllByText("11/01/2032").length).toBeGreaterThan(0);
   });
 
   it("switches the tab under an opened count", () => {
@@ -91,7 +95,7 @@ describe("CountRow", () => {
       "true",
     );
     expect(
-      row.getByText("The worksheet is not available yet."),
+      row.getByRole("table", { name: "Count 1 worksheet" }),
     ).toBeInTheDocument();
 
     fireEvent.click(row.getByRole("tab", { name: "Event ledger" }));

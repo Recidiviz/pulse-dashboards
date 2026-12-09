@@ -112,7 +112,7 @@ export function CountRow({
       </CountToggle>
       {isOpen && (
         <CountDetails id={detailsId}>
-          <FieldGrid>
+          <FieldGrid aria-label="Sentence info">
             {countFields(count, stages, state).map((field) => (
               <Field key={field.label}>
                 <FieldLabel>{field.label}</FieldLabel>
@@ -135,7 +135,7 @@ export function CountRow({
               ))}
             </CountDates>
           </div>
-          <CountTabs countNumber={count.number} />
+          <CountTabs count={count} />
         </CountDetails>
       )}
     </CountArticle>

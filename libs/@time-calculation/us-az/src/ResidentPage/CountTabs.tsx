@@ -17,7 +17,9 @@
 
 import { Tabs } from "react-tabs";
 
+import { UsAzSentenceCount } from "../types";
 import { Tab, TabBar, TabPanel } from "./currentSentencesStyles";
+import { WorksheetTab } from "./WorksheetTab";
 
 const TAB_LABELS = [
   "Worksheet",
@@ -28,25 +30,26 @@ const TAB_LABELS = [
 
 /**
  * The tabs under an opened count: the worksheet, the event ledger, the
- * discipline, and the court document. Each panel is a placeholder until its
- * own change fills it. react-tabs links each tab to its panel and moves the
- * selection with the arrow keys.
+ * discipline, and the court document. The panels after the worksheet are
+ * placeholders until their own changes fill them. react-tabs links each tab
+ * to its panel and moves the selection with the arrow keys.
  *
- * @param countNumber The count the tabs belong to, for the tab list's name.
+ * @param count The count the tabs belong to.
  */
-export function CountTabs({ countNumber }: { countNumber: number }) {
+export function CountTabs({ count }: { count: UsAzSentenceCount }) {
   return (
     <Tabs>
-      <TabBar aria-label={`Count ${countNumber} tabs`}>
+      <TabBar aria-label={`Count ${count.number} tabs`}>
         {TAB_LABELS.map((label) => (
           <Tab key={label}>{label}</Tab>
         ))}
       </TabBar>
-      {TAB_LABELS.map((label) => (
-        <TabPanel key={label}>
-          The {label.toLowerCase()} is not available yet.
-        </TabPanel>
-      ))}
+      <TabPanel>
+        <WorksheetTab count={count} />
+      </TabPanel>
+      <TabPanel>The event ledger is not available yet.</TabPanel>
+      <TabPanel>The discipline is not available yet.</TabPanel>
+      <TabPanel>The court document is not available yet.</TabPanel>
     </Tabs>
   );
 }

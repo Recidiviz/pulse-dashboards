@@ -157,6 +157,22 @@ export type UsAzEligibilityChecklist = {
   conditions: UsAzEligibilityCondition[];
 };
 
+/** One line of a count's worksheet, as the TCU worksheet lays the calculation out. */
+export type UsAzWorksheetLine = {
+  operator: "" | "+" | "−" | "=";
+  label: string;
+  /** The value that applies, as shown. */
+  value: string;
+  /** The standard track's value when the DPR track applies; otherwise null. */
+  standardValue: string | null;
+  /** The ISO date a date line produces; null for a line of days. */
+  date: string | null;
+  /** ACIS's ISO date for a date line, or null when ACIS has none to compare. */
+  acisDate: string | null;
+  /** Whether the line is a result, drawn bold on a tinted ground. */
+  isTotal: boolean;
+};
+
 /** One count of the resident's sentence, as the Current sentences section lists it. */
 export type UsAzSentenceCount = {
   number: number;
@@ -189,6 +205,8 @@ export type UsAzSentenceCount = {
   dates: Record<UsAzDateKey, string | null>;
   /** The standard track's ISO ERCD when the DPR track applies; otherwise null. */
   standardEarnedReleaseCreditDate: string | null;
+  /** The worksheet lines, in the order the worksheet lists them. */
+  worksheet: UsAzWorksheetLine[];
 };
 
 /**
