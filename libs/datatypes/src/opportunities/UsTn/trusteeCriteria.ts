@@ -236,3 +236,60 @@ export function trusteeCriterionNotMetHeading(
 
 /** Introduces the criterion's own text, after the heading. */
 export const TRUSTEE_REQUIREMENT_LABEL = "Requirement:";
+
+/**
+ * Which checklist a saved form was filled out on, written into the draft so the
+ * CAF score export can tell the two apart. The export runs server-side with no
+ * user session, so it cannot read `trusteeChecklistRework` and has to find the
+ * answer in the data.
+ */
+export const TRUSTEE_FORM_VERSION = {
+  /** Twelve questions, answered in TRUSTEE_FORM_QUESTION_ORDER. */
+  legacy: "1",
+  /** The fifteen criteria in TRUSTEE_CRITERIA, plus the Annex sub-question. */
+  criteria: "2",
+} as const;
+
+/**
+ * Returns the draft field recording which checklist the editor saw, so the
+ * export follows whichever checklist the draft was last edited on.
+ */
+export function trusteeFormVersionStamp(reworkEnabled: boolean): {
+  trusteeFormVersion: string;
+} {
+  return {
+    trusteeFormVersion: reworkEnabled
+      ? TRUSTEE_FORM_VERSION.criteria
+      : TRUSTEE_FORM_VERSION.legacy,
+  };
+}
+
+/**
+ * Exceptions to the derived column name, for keys whose derived name would
+ * pass Postgres's 63 byte limit on column names.
+ */
+const TRUSTEE_EXPORT_COLUMN_OVERRIDES: Partial<
+  Record<TrusteeCriterionKey, string>
+> = {
+  trusteeNoAssaultiveDisciplinaryWithSeriousInjuryMoreThan5YearsAgo:
+    "Trustee_NoAssaultiveDisciplinaryWithSeriousInjuryOver5YearsAgo",
+};
+
+/**
+ * Returns the us_tn_caf_edits column a criterion's answer is exported to,
+ * usually its key with the trustee prefix replaced:
+ *
+ *   trusteeNoDetainersOrWarrants -> Trustee_NoDetainersOrWarrants
+ *
+ * The column has to exist in recidiviz-data's Postgres table and raw file
+ * config before the export can write it, so a new criterion needs a change
+ * there too.
+ */
+export function trusteeCriterionExportColumn(
+  key: TrusteeCriterionKey | typeof TRUSTEE_ANNEX_SUB_QUESTION.key,
+): string {
+  return (
+    TRUSTEE_EXPORT_COLUMN_OVERRIDES[key as TrusteeCriterionKey] ??
+    `Trustee_${key.slice("trustee".length)}`
+  );
+}

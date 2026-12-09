@@ -18,6 +18,7 @@
 export * from "./formDate";
 export * from "./reclassificationScoreUtils";
 export * from "./trusteeCriteria";
+export * from "./trusteeExportColumns";
 export * from "./UsTnCompliantReporting2025Policy/fixtures";
 export * from "./UsTnCompliantReporting2025Policy/schema";
 export * from "./UsTnExpiration/fixtures";

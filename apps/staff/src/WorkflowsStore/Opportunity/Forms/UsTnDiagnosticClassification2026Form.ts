@@ -19,6 +19,7 @@ import {
   deriveDcafFormData,
   prefillDcafFormData,
   stripTrusteeReworkPrefills,
+  trusteeFormVersionStamp,
   UsTnInitialClassification2026DraftData,
 } from "~datatypes";
 
@@ -63,6 +64,13 @@ export class UsTnDiagnosticClassification2026Form extends FormBase<
     return this.rootStore.userStore.activeFeatureVariants.trusteeChecklistRework
       ? merged
       : stripTrusteeReworkPrefills(merged);
+  }
+
+  /** Records which trustee checklist the editor saw, which the CAF export has no other way to detect. */
+  get draftDataStamp(): Record<string, string> {
+    return trusteeFormVersionStamp(
+      !!this.rootStore.userStore.activeFeatureVariants.trusteeChecklistRework,
+    );
   }
 
   get derivedData() {

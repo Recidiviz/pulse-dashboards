@@ -31,7 +31,8 @@ import {
   prefillDcafFormData,
   prefillRcafFormDataV2,
   RawWorkflowsResidentRecord,
-  TRUSTEE_FORM_QUESTION_ORDER,
+  TRUSTEE_FORM_VERSION,
+  trusteeExportColumns,
   usTnInitialClassification2026Schema,
   UsTnReclassification2026DraftData,
   UsTnReclassification2026ReferralRecord,
@@ -60,19 +61,6 @@ const EXECUTION_OPTIONS = {
   secrets: [persistenceDbConfigSecrets],
 };
 
-const getTrusteeQuestionValue = (
-  data: FormUpdateData["data"],
-  index: number,
-) => {
-  switch (data?.[TRUSTEE_FORM_QUESTION_ORDER[index]]) {
-    case "true":
-      return "T";
-    case "false":
-      return "F";
-  }
-  return undefined;
-};
-
 function removeNewlines(input: string | undefined): string | undefined {
   return input?.replaceAll("\n", "; ");
 }
@@ -85,27 +73,15 @@ const COLUMN_MAPPING: Record<
     data: Partial<UsTnReclassification2026DraftData>,
   ) => string | number | boolean | undefined
 > = {
-  Trustee_Question1: (doc) => getTrusteeQuestionValue(doc, 0),
-  Trustee_Question2: (doc) => getTrusteeQuestionValue(doc, 1),
-  Trustee_Question3: (doc) => getTrusteeQuestionValue(doc, 2),
-  Trustee_Question4: (doc) => getTrusteeQuestionValue(doc, 3),
-  Trustee_Question5: (doc) => getTrusteeQuestionValue(doc, 4),
-  Trustee_Question6: (doc) => getTrusteeQuestionValue(doc, 5),
-  Trustee_Question7: (doc) => getTrusteeQuestionValue(doc, 6),
-  Trustee_Question8: (doc) => getTrusteeQuestionValue(doc, 7),
-  Trustee_Question9: (doc) => getTrusteeQuestionValue(doc, 8),
-  Trustee_Question10: (doc) => getTrusteeQuestionValue(doc, 9),
-  Trustee_Question11: (doc) => getTrusteeQuestionValue(doc, 10),
-  Trustee_Question12: (doc) => getTrusteeQuestionValue(doc, 11),
-  Trustee_Question13: (doc) => getTrusteeQuestionValue(doc, 12),
-
   CounselorRecommendedOverride: (doc) => doc["counselorRecommendedOverride"],
   CounselorRecommendedCustodyLevel: (doc) => doc["counselorRecommendedCustody"],
   FinalOverrideCode: (doc) => doc["recommendationOverrideType"],
   FinalCustodyLevel: (doc) => doc["recommendationCustodyLevel"],
 
-  TrusteeApprovedOrDenied: (doc) => doc["trusteeCustodyApproved"],
-  TrusteeDenialReasons: (doc) => doc["trusteeDenialReasons"],
+  // Both checklists write these; the rest of the trustee columns come from trusteeExportColumns.
+  TrusteeFormVersion: (doc) =>
+    doc["trusteeFormVersion"] ?? TRUSTEE_FORM_VERSION.legacy,
+  TrusteeNotesForWarden: (doc) => removeNewlines(doc["trusteeNotesForWarden"]),
   ChiefCounselorFinalizingForm: (doc) => doc["finalizingCounselor"],
   DateOfFinalApprovalAndEntry: (doc) =>
     parseUsTnFormDate(doc["finalApprovalDate"]),
@@ -117,24 +93,6 @@ const COLUMN_MAPPING: Record<
   Question4_notes: (doc) => removeNewlines(doc["q4NotesFormatted"]),
   Question5_notes: (doc) => removeNewlines(doc["q5NotesFormatted"]),
   Question7_notes: (doc) => removeNewlines(doc["q7Notes"]),
-
-  TrusteeChecklistComplete: (doc) =>
-    doc["trusteeNoFelonyDetainers"] !== undefined &&
-    doc["trusteeNoPendingFelonyCharges"] !== undefined &&
-    doc["trusteeNoPendingImmigrationActions"] !== undefined &&
-    doc["trusteeWardenHasApproved"] !== undefined
-      ? "Y"
-      : "N",
-
-  Warden_TrusteeSignaturesAcquired: (doc) => doc["trusteeWardenSignature"],
-  Warden_TrusteeSignaturesAcquiredDate: (doc) =>
-    parseUsTnFormDate(doc["trusteeWardenSignatureDate"]),
-  ContractMonitor_TrusteeSignaturesAcquired: (doc) => doc["trusteeCMSignature"],
-  ContractMonitor_TrusteeSignaturesAcquiredDate: (doc) =>
-    parseUsTnFormDate(doc["trusteeCMSignatureDate"]),
-  AC_TrusteeSignaturesAcquired: (doc) => doc["trusteeACSignature"],
-  AC_TrusteeSignaturesAcquiredDate: (doc) =>
-    parseUsTnFormDate(doc["trusteeACSignatureDate"]),
 };
 
 function processRecord(
@@ -243,7 +201,12 @@ function processRecord(
     : // @ts-expect-error See note above
       deriveRcafFormDataV2(combinedRecord);
 
-  out.UpdatedFields = Object.keys(formUpdateData);
+  // Every draft write carries trusteeFormVersion, so it says nothing about what the user edited
+  const editedFields = Object.keys(formUpdateData).filter(
+    (field) => field !== "trusteeFormVersion",
+  );
+
+  out.UpdatedFields = editedFields;
 
   // Map over the derived fields and record them if an input field was updated
   Object.entries(
@@ -266,7 +229,22 @@ function processRecord(
   });
 
   // If the person scored low, they were assessed for trustee status
-  out.TrusteeFlag = out.SourcedCustodyLevel === "LOW" ? "T" : "F";
+  out.TrusteeFlag = out.ScoredCustodyLevel === "LOW" ? "T" : "F";
+
+  // Outcome and completeness depend on every answer, so any trustee edit marks all trustee columns updated
+  const trusteeFieldEdited = editedFields.some((field) =>
+    field.startsWith("trustee"),
+  );
+
+  Object.entries(trusteeExportColumns(combinedRecord)).forEach(
+    ([field, value]) => {
+      if (value === undefined) return;
+
+      out[field] = value;
+      // @ts-expect-error We define it above
+      if (trusteeFieldEdited) out.UpdatedFields.push(field);
+    },
+  );
 
   return out;
 }

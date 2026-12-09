@@ -19,7 +19,9 @@ import type { Timestamp } from "firebase/firestore";
 
 import {
   deriveRcafFormDataV2,
-  TRUSTEE_FORM_QUESTION_ORDER,
+  TRUSTEE_ANNEX_SUB_QUESTION,
+  TRUSTEE_CRITERIA,
+  trusteeCriterionExportColumn,
   UsTnInitialClassification2026DraftData,
   UsTnReclassification2026DraftData,
 } from "~datatypes";
@@ -104,11 +106,6 @@ export const DERIVED_DATA_MAPPING_DCAF: DerivedDataMapping = {
     sourceField: "totalText",
     relevantFields: allScoredQuestionFields,
   },
-
-  TrusteeEligible: {
-    sourceField: "trusteeEligible",
-    relevantFields: TRUSTEE_FORM_QUESTION_ORDER,
-  },
 };
 
 export const DERIVED_DATA_MAPPING_RCAF: DerivedDataMapping = {
@@ -133,6 +130,11 @@ export const DERIVED_DATA_MAPPING_RCAF: DerivedDataMapping = {
   },
 };
 
+/**
+ * The us_tn_caf_edits columns the export INSERTs, each of which must already
+ * exist in Postgres. The loopback file's column order is set elsewhere, by
+ * tennessee_transfer_caf_data_to_ingest.yaml in recidiviz-data.
+ */
 export const CSV_COLUMN_ORDER = [
   "state_code",
   "OFFENDERID",
@@ -163,6 +165,9 @@ export const CSV_COLUMN_ORDER = [
   "FinalCustodyLevel",
   "DateOfApprovalAndEntry_CAF",
   "TrusteeFlag",
+  "TrusteeFormVersion",
+
+  // Version 1: the twelve-question checklist, positional.
   "Trustee_Question1",
   "Trustee_Question2",
   "Trustee_Question3",
@@ -176,23 +181,37 @@ export const CSV_COLUMN_ORDER = [
   "Trustee_Question11",
   "Trustee_Question12",
   "Trustee_Question13",
+
+  // Version 2: one column per criterion, named by trusteeCriterionExportColumn.
+  ...TRUSTEE_CRITERIA.map(({ key }) => trusteeCriterionExportColumn(key)),
+  trusteeCriterionExportColumn(TRUSTEE_ANNEX_SUB_QUESTION.key),
+
   "DateOfApprovalAndEntry_Trustee",
   "TrusteeApprovedOrDenied",
   "TrusteeEligible",
+  "TrusteeOutcome",
+  "TrusteeAnnexOutcome",
   "TrusteeDenialReasons",
+  "TrusteeDenialNotes",
+  "TrusteeNotesForWarden",
+
+  // Version 1 signatures.
   "Warden_TrusteeSignaturesAcquired",
   "Warden_TrusteeSignaturesAcquiredDate",
   "ContractMonitor_TrusteeSignaturesAcquired",
   "ContractMonitor_TrusteeSignaturesAcquiredDate",
   "AC_TrusteeSignaturesAcquired",
   "AC_TrusteeSignaturesAcquiredDate",
+
+  // Version 2 approvals.
+  "Warden_TrusteeApproved",
+  "Warden_AnnexApproved",
+  "ContractMonitor_TrusteeApproved",
+  "AC_TrusteeApproved",
+
   "ChiefCounselorFinalizingForm",
   "TrusteeChecklistComplete",
   "DateOfFinalApprovalAndEntry",
   "LastModifiedDate",
   "UpdatedFields",
-  "SummaryTrusteeEverConvictedOfFirstDegreeMurder",
-  "SummaryTrusteeServingLifeSentence",
-  "SummaryTrusteeMoreThan10YearRemaining",
-  "SummaryTrusteeAllNoTrusteeCompleted",
 ];

@@ -360,6 +360,14 @@ export function stripTrusteeReworkPrefills<T extends object>(
 
 /** Fields the counselor fills in by hand. Everything computable lives in `trusteeFormSchema`. */
 export type TrusteeFormAdditionalFields = {
+  /**
+   * Which checklist this draft was last edited on, one of TRUSTEE_FORM_VERSION.
+   * Stamped on every draft write rather than answered, so that the CAF score
+   * export can tell the two checklists apart. Absent on drafts last written
+   * before the stamp existed, which the export reads as version 1.
+   */
+  trusteeFormVersion: string;
+
   trusteeNoFelonyDetainers: string;
   trusteeNotesForWarden: string;
 

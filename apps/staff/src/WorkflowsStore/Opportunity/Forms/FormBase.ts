@@ -251,6 +251,11 @@ export class FormBase<
     this.recordEdit();
   }
 
+  /** Fields written with every draft edit, for state about the draft rather than an answer. */
+  get draftDataStamp(): Record<string, string> {
+    return {};
+  }
+
   /**
    * Update drafted data for the form.
    */
@@ -278,7 +283,7 @@ export class FormBase<
         date: serverTimestamp(),
         updateById: currentUserId,
       },
-      data: fields,
+      data: { ...this.draftDataStamp, ...fields },
       ...(currentUserId && {
         fieldAuthors: Object.fromEntries(
           Object.keys(fields).map((name) => [name, currentUserId]),

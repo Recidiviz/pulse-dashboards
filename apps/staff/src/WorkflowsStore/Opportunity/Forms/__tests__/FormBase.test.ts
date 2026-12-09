@@ -278,6 +278,38 @@ describe("form update", () => {
     expect(form.recordEdit).toHaveBeenCalledTimes(1);
   });
 
+  test("writes the subclass's draft stamp alongside the edited field", async () => {
+    vi.spyOn(rootStore.firestoreStore, "updateForm");
+    vi.spyOn(form, "draftDataStamp", "get").mockReturnValue({
+      someFormVersion: "2",
+    });
+
+    await form.updateDraftData("testField", "testValue");
+
+    expect(rootStore.firestoreStore.updateForm).toHaveBeenCalledWith(
+      client.recordId,
+      expect.objectContaining({
+        data: { someFormVersion: "2", testField: "testValue" },
+      }),
+      form.formId,
+    );
+  });
+
+  test("lets the edited field win over a stamp of the same name", async () => {
+    vi.spyOn(rootStore.firestoreStore, "updateForm");
+    vi.spyOn(form, "draftDataStamp", "get").mockReturnValue({
+      testField: "stamped",
+    });
+
+    await form.updateDraftData("testField", "edited");
+
+    expect(rootStore.firestoreStore.updateForm).toHaveBeenCalledWith(
+      client.recordId,
+      expect.objectContaining({ data: { testField: "edited" } }),
+      form.formId,
+    );
+  });
+
   test("tracks first edit", async () => {
     vi.spyOn(form, "recordEdit");
     vi.spyOn(form, "recordFirstEdit");
