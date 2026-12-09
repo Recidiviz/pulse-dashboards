@@ -188,5 +188,9 @@
     "UNFA": "Unknown Facility",
     "VCBC": "Vernon C. Bain Center",
     "WF": "West Facility"
+  },
+  "programAttendance": {
+    "title": "Program attendance",
+    "subtitle": "This is a record of sessions you attended. It is not an official transcript. Some sessions may be missing if attendance was not recorded. Recent sessions may take up to five days to appear. Records go back to February 2024. Sessions before that are not shown."
   }
 }

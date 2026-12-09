@@ -15,6 +15,33 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import { useTypedParams } from "react-router-typesafe-routes/dom";
+
+import {
+  BackLink,
+  CopyWrapper,
+  HomepageSectionHeading,
+  PageContainer,
+} from "~@jii/common-ui";
+import { State } from "~@jii/paths";
+import { useCommonTranslations, useUsNycTranslations } from "~@jii/translation";
+
 export function PageUsNycProgramAttendance() {
-  return <p>Placeholder Program Attendance page</p>;
+  const { t } = useUsNycTranslations();
+  const common = useCommonTranslations();
+
+  const residentUrlParams = useTypedParams(State.Resident);
+
+  return (
+    <PageContainer>
+      <BackLink
+        children={common.t(($) => $.backLinks.home)}
+        to={State.Resident.buildPath(residentUrlParams)}
+      />
+      <HomepageSectionHeading>
+        {t(($) => $.programAttendance.title)}
+      </HomepageSectionHeading>
+      <CopyWrapper>{t(($) => $.programAttendance.subtitle)}</CopyWrapper>
+    </PageContainer>
+  );
 }
