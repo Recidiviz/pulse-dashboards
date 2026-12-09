@@ -1,5 +1,3 @@
--- Cloud SQL exports have no header option, so the first branch writes one.
--- Raw data import rejects an empty file, and this keeps the file from being empty.
 SELECT
   "id",
   "personExternalId",

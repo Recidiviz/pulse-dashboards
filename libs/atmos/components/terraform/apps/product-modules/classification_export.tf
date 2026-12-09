@@ -24,6 +24,8 @@ locals {
   classification_export_bucket_name = "classification-exports"
   # Ingest reads the file under this name, so it must match the raw data file tag.
   classification_export_object = "recidiviz_classification_forms.csv"
+  # Each query writes a header row so the file is never empty. Cloud SQL rejects a
+  # query that does not start with SELECT, so keep comments out of these files.
   classification_export_queries = {
     US_MI = file("${path.module}/workflows/us_mi_classification_export.sql")
   }
