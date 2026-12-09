@@ -35,6 +35,7 @@ import {
 } from "~@meetings/app/shared/lib/monitoring";
 
 import { env } from "../shared/config";
+import { AUTH0_SCOPE } from "../shared/lib/auth";
 import { SnackbarProvider } from "../shared/ui/Snackbar";
 import AppErrorBoundary from "./AppErrorBoundary";
 import AppNavigator from "./navigation/AppNavigator";
@@ -141,13 +142,15 @@ const App = () => {
             // reading them with DPoP off fails with DPOP_NOT_CONFIGURED, which
             // would strand every logged-in user.
             useDPoP
-            // useRefreshTokens, cacheLocation, and legacySameSiteCookie are web-only props (WebAuth0Options),
-            // not in the shared Auth0Options type, but read by WebAuth0Client on web
-            // and safely ignored on native.
+            // These are web-only props (WebAuth0Options), not in the shared
+            // Auth0Options type, but read by WebAuth0Client on web and ignored
+            // on native.
             {...{
               useRefreshTokens: true,
               cacheLocation: "localstorage",
               legacySameSiteCookie: false,
+              audience: env.EXPO_PUBLIC_AUTH0_AUDIENCE,
+              scope: AUTH0_SCOPE,
             }}
           >
             <PrPreviewProvider>

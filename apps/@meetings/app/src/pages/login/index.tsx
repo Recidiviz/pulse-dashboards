@@ -28,6 +28,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import LogoSvg from "~@meetings/app/shared/assets/icons/logo.svg";
 import { env } from "~@meetings/app/shared/config";
 import {
+  AUTH0_SCOPE,
   isAccessDeniedError,
   useSignOutStore,
 } from "~@meetings/app/shared/lib/auth";
@@ -74,7 +75,7 @@ export function LoginScreen({ onSkipAuth }: { onSkipAuth?: () => void }) {
     try {
       await authorize({
         audience: env.EXPO_PUBLIC_AUTH0_AUDIENCE,
-        scope: "openid profile email offline_access",
+        scope: AUTH0_SCOPE,
       });
     } catch (caught) {
       if (isAccessDeniedError(caught)) {

@@ -15,6 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+export { AUTH0_SCOPE } from "./auth0Scope";
 export { ACCESS_DENIED, isAccessDeniedError } from "./isAccessDeniedError";
 export {
   isKeystoreCredentialError,
