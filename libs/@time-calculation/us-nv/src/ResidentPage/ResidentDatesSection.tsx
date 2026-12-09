@@ -22,6 +22,7 @@ import { formatIsoDate, SyncedLabel } from "~@time-calculation/common";
 import { palette, spacing, typography } from "~design-system";
 
 import { UsNvResidentDetail } from "../types";
+import { CalculationIssues } from "./CalculationIssues";
 import { CurrentSentences } from "./CurrentSentences";
 import { ReleaseDatesCard } from "./ReleaseDatesCard";
 
@@ -58,39 +59,19 @@ const Muted = styled.p`
   margin: 0 0 ${rem(12)};
 `;
 
-const ErrorRegion = styled.div`
-  ${typography.Sans14}
-
-  border: 2px solid ${palette.signal.error};
-  border-radius: ${rem(8)};
-  color: ${palette.pine1};
-  margin-bottom: ${rem(20)};
-  padding: ${rem(spacing.md)} ${rem(18)};
-`;
-
-const ErrorTitle = styled.h3`
-  ${typography.Sans16}
-
-  margin: 0;
-`;
-
 function CalculationErrors({ errors }: { errors: string[] }) {
   return (
-    <ErrorRegion role="region" aria-label="Calculation error">
-      <ErrorTitle>
-        {errors.length === 1
-          ? "1 error in the sentence calculation"
-          : `${errors.length} errors in the sentence calculation`}
-      </ErrorTitle>
-      <Muted>
-        SB 413 dates can’t be calculated until these are fixed in OSM.
-      </Muted>
-      <ol>
-        {errors.map((error) => (
-          <li key={error}>{error}</li>
-        ))}
-      </ol>
-    </ErrorRegion>
+    <CalculationIssues
+      tone="error"
+      label="Calculation error"
+      title={
+        errors.length === 1
+          ? "1 error in sentence calculation"
+          : `${errors.length} errors in sentence calculation`
+      }
+      description="SB 413 dates can’t be calculated until these are fixed in OSM."
+      issues={errors}
+    />
   );
 }
 

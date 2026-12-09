@@ -235,7 +235,7 @@ describe("ResidentPage", () => {
       name: "Calculation error",
     });
     expect(
-      within(errors).getByText("1 error in the sentence calculation"),
+      within(errors).getByText("1 error in sentence calculation"),
     ).toBeInTheDocument();
     expect(within(errors).getAllByRole("listitem")).toHaveLength(1);
     expect(
