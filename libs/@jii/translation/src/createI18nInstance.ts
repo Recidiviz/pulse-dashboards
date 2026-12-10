@@ -24,7 +24,6 @@ import { formatDateRangeFromTodayFormatter } from "./plugins/formatters/dateRang
 import { formatDistanceFromTodayFormatter } from "./plugins/formatters/distanceFromToday";
 import { fullDateFormatter } from "./plugins/formatters/fullDate";
 import { monthYearFormatter } from "./plugins/formatters/monthYear";
-import { numberOfDaysFormatter } from "./plugins/formatters/numberOfDays";
 import { withSignFormatter } from "./plugins/formatters/withSign";
 
 export type SupportedLanguagesOption = Array<string> | "_ALL_";
@@ -101,10 +100,6 @@ export function createI18nInstance(
   newInstance.services.formatter?.addCached(
     "formatDateRangeFromToday",
     formatDateRangeFromTodayFormatter,
-  );
-  newInstance.services.formatter?.addCached(
-    "numberOfDays",
-    numberOfDaysFormatter,
   );
   newInstance.services.formatter?.addCached("withSign", withSignFormatter);
 

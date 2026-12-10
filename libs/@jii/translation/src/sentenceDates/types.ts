@@ -34,7 +34,8 @@ export const commonSentenceDatesResourceContentsSchema = z.object({
       future: z.string(),
     }),
     missingDateMessage: z.string(),
-    differenceInDays: z.string(),
+    differenceInDays_one: z.string(),
+    differenceInDays_other: z.string(),
   }),
   toggle: z.object({
     hideLabel: z.string(),

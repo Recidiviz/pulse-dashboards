@@ -29,7 +29,8 @@
       },
       "dateFormatted": "{{date, formatFullDate}}",
       "missingDateMessage": "No date on record",
-      "differenceInDays": "{{count, numberOfDays}}"
+      "differenceInDays_one": "{{count, number}} day",
+      "differenceInDays_other": "{{count, number}} days"
     },
     "general": {
       "dateReductionLabel": "Total reduction",

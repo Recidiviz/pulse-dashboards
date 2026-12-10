@@ -29,7 +29,8 @@
       },
       "dateFormatted": "[common]sentenceDates.dateFormats.dateFormatted",
       "missingDateMessage": "[common]sentenceDates.dateFormats.missingDateMessage",
-      "differenceInDays": "[common]sentenceDates.dateFormats.differenceInDays"
+      "differenceInDays_one": "[common]sentenceDates.dateFormats.differenceInDays_one",
+      "differenceInDays_other": "[common]sentenceDates.dateFormats.differenceInDays_other"
     },
     "general": {
       "dateReductionLabel": "[common]sentenceDates.general.dateReductionLabel",

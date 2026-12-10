@@ -25,8 +25,13 @@ import { TFn } from "./types";
 
 type SectionCopy = Pick<
   CombinedSentenceDatesResources["sentenceDates"],
-  "dates" | "general" | "toggle" | "dateFormats"
->;
+  "dates" | "general" | "toggle"
+> & {
+  dateFormats: Pick<
+    CombinedSentenceDatesResources["sentenceDates"]["dateFormats"],
+    "missingDateMessage"
+  >;
+};
 
 /**
  * Returns the copy under copyKey, for use inside a t selector.
