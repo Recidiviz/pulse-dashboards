@@ -22,8 +22,10 @@ import { type LoaderContext } from "~data-import-plugin";
 
 import {
   type BatchImportModel,
+  DEFAULT_BATCH_SIZE,
   DELETE_CHUNK_SIZE,
   type ImportRow,
+  MAX_BATCH_BYTES,
   runBatchImport,
 } from "./batchImport";
 
@@ -71,7 +73,7 @@ function runImport({
     model,
     tableName: "TestRecord",
     idField: "id",
-    batchSize: 500,
+    batchSize: DEFAULT_BATCH_SIZE,
     pruneStale,
     data,
     context,
@@ -195,5 +197,50 @@ describe("runBatchImport prune", () => {
     ).rejects.toThrow("GCS is having a day");
 
     expect(model.deleteMany).not.toHaveBeenCalled();
+  });
+});
+
+describe("runBatchImport batching", () => {
+  it("flushes a batch early once its rows reach MAX_BATCH_BYTES", async () => {
+    // no existing ids, so every row goes to createBatch and is written with createMany
+    const model = testModel([]);
+
+    async function* bigRecords() {
+      for (const id of ["a", "b", "c"]) {
+        yield { id, value: "x".repeat(MAX_BATCH_BYTES / 2) };
+      }
+    }
+
+    await runImport({
+      model,
+      data: bigRecords(),
+      context: contextFor([]),
+    });
+
+    const batchLengths = vi
+      .mocked(model.createMany)
+      .mock.calls.map(([{ data }]) => data.length);
+    expect(batchLengths).toEqual([2, 1]);
+  });
+
+  it("flushes a batch once it reaches the row limit", async () => {
+    const model = testModel([]);
+
+    async function* smallRecords() {
+      for (let id = 0; id < DEFAULT_BATCH_SIZE + 100; id++) {
+        yield { id: String(id), value: "x" };
+      }
+    }
+
+    await runImport({
+      model,
+      data: smallRecords(),
+      context: contextFor([]),
+    });
+
+    const batchLengths = vi
+      .mocked(model.createMany)
+      .mock.calls.map(([{ data }]) => data.length);
+    expect(batchLengths).toEqual([DEFAULT_BATCH_SIZE, 100]);
   });
 });

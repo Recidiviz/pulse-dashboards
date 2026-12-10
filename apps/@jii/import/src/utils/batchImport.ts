@@ -22,6 +22,8 @@ import { bulkUpdate, type BulkUpdateEntry } from "./bulkUpdate";
 import { requireNonemptyString } from "./requireNonemptyString";
 
 export const DEFAULT_BATCH_SIZE = 500;
+/** Flushes a batch early once its rows add up to this many bytes. */
+export const MAX_BATCH_BYTES = 5 * 1024 * 1024; //5 MB
 /** Keeps prune deletes well below Postgres's cap on parameters. */
 export const DELETE_CHUNK_SIZE = 1000;
 
@@ -103,31 +105,46 @@ export async function runBatchImport<ImportRecord extends BulkUpdateEntry>(
   const importedIds = new Set<string>();
 
   let createBatch: ImportRow<ImportRecord>[] = [];
+  let createBatchBytes = 0;
   let updateBatch: ImportRow<ImportRecord>[] = [];
+  let updateBatchBytes = 0;
 
   const flushCreateBatch = async () => {
     if (createBatch.length === 0) return;
     await model.createMany({ data: createBatch });
     createBatch = [];
+    createBatchBytes = 0;
   };
 
   const flushUpdateBatch = async () => {
     if (updateBatch.length === 0) return;
     await bulkUpdate(prismaClient, tableName, [idField], updateBatch);
     updateBatch = [];
+    updateBatchBytes = 0;
   };
 
   for await (const record of data) {
     const row: ImportRow<ImportRecord> = { ...record, importedAt };
+    const rowBytes = JSON.stringify(row).length;
     const id = requireStringId(row[idField]);
     importedIds.add(id);
 
     if (existingIds.has(id)) {
       updateBatch.push(row);
-      if (updateBatch.length >= batchSize) await flushUpdateBatch();
+      updateBatchBytes += rowBytes;
+      if (
+        updateBatch.length >= batchSize ||
+        updateBatchBytes >= MAX_BATCH_BYTES
+      )
+        await flushUpdateBatch();
     } else {
       createBatch.push(row);
-      if (createBatch.length >= batchSize) await flushCreateBatch();
+      createBatchBytes += rowBytes;
+      if (
+        createBatch.length >= batchSize ||
+        createBatchBytes >= MAX_BATCH_BYTES
+      )
+        await flushCreateBatch();
     }
   }
 
