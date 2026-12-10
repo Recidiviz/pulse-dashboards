@@ -35,6 +35,7 @@ const enhancedSentences: UsNvSentence[] = [
     maxTerm: { years: 6, months: 0, days: 0 },
     sentenceType: "OTHER",
     beginDate: "2024-09-15",
+    sentencedDate: "2024-08-25",
     jailCreditDays: 75,
     consecutiveToSequenceNumbers: [],
     isMinTermEligible: true,
@@ -55,6 +56,7 @@ const enhancedSentences: UsNvSentence[] = [
         maxTerm: { years: 4, months: 0, days: 0 },
         sentenceType: "OTHER",
         beginDate: "2024-09-15",
+        sentencedDate: "2024-08-25",
         jailCreditDays: 0,
         consecutiveToSequenceNumbers: [1],
         isMinTermEligible: true,
@@ -333,6 +335,7 @@ describe("CurrentSentences", () => {
       "C",
       "Property",
       "08/19/2023",
+      "02/20/2024",
     ]);
   });
 
@@ -441,6 +444,31 @@ describe("CurrentSentences", () => {
     });
   });
 
+  it.each([
+    ["2023-11-02", "11/02/2023"],
+    [null, "—"],
+  ])(
+    "shows a sentence's sentenced date %s as %s",
+    async (sentencedDate, expected) => {
+      render(
+        <CurrentSentences
+          sentences={[{ ...sentences[2], sentencedDate }]}
+          aggregates={[]}
+        />,
+      );
+
+      await click(
+        screen.getByRole("button", { name: "Show details for Sentence 3" }),
+      );
+
+      const card = screen.getByRole("article", { name: "Sentence 3" });
+      expect(
+        within(card).getByText("Date of sentencing").nextElementSibling
+          ?.textContent,
+      ).toBe(expected);
+    },
+  );
+
   it("shows a dash for offense details the sentence data doesn't have", async () => {
     render(<CurrentSentences sentences={sentences} aggregates={aggregates} />);
 
@@ -449,8 +477,8 @@ describe("CurrentSentences", () => {
     );
 
     expect(
-      termsOf(screen.getByRole("article", { name: "Sentence 3" })).slice(-3),
-    ).toEqual(["—", "—", "—"]);
+      termsOf(screen.getByRole("article", { name: "Sentence 3" })).slice(-4),
+    ).toEqual(["—", "—", "—", "02/20/2024"]);
     expect(screen.queryByText("Severity")).not.toBeInTheDocument();
   });
 

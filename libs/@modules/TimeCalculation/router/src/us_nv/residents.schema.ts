@@ -169,6 +169,11 @@ const baseSentenceSchema = z.object({
   sentenceType: sentenceTypeSchema.nullable(),
   /** Null when neither NDOC nor the calculator gives the sentence a start. */
   beginDate: isoDateSchema.nullable(),
+  /**
+   * The date the court sentenced the resident, from NDOC's sentence date. Null
+   * when the sentence data has none.
+   */
+  sentencedDate: isoDateSchema.nullable(),
   jailCreditDays: z.number().int().nonnegative(),
   /**
    * The sentences this one is consecutive to: one sentence, or every sentence
@@ -218,9 +223,10 @@ const aggregateSchema = z.object({
    * an active sentence can be controlling.
    */
   isControllingPexd: z.boolean(),
-  /** Null while it isn't in the sentence data, as for the rest of these fields. */
+  /** Null while it isn't in the sentence data, as for convictionDate. */
   countyOfConviction: z.string().nullable(),
   convictionDate: isoDateSchema.nullable(),
+  /** The date the aggregate was imposed. Null when the sentence data has none. */
   sentencingDate: isoDateSchema.nullable(),
   /** The aggregate's RETRO date as OSM shows it. */
   retroDate: isoDateSchema.nullable(),

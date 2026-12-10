@@ -137,6 +137,7 @@ describe("ResidentPage", () => {
           statute: null,
           caseNumber: null,
           beginDate: null,
+          sentencedDate: null,
           enhancements: [],
         },
       ],

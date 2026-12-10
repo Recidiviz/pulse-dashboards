@@ -213,6 +213,7 @@ export function OffenseDetails({ sentence }: { sentence: Sentence }) {
         ["Felony category", formatOrDash(sentence.felonyCategory)],
         ["Offense group", formatOrDash(sentence.offenseGroup)],
         ["Date of offense", formatIsoDate(sentence.offenseDate)],
+        ["Date of sentencing", formatIsoDate(sentence.sentencedDate)],
       ]}
     />
   );
