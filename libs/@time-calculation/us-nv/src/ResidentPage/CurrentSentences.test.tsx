@@ -410,6 +410,37 @@ describe("CurrentSentences", () => {
     },
   );
 
+  describe("begin date", () => {
+    async function beginDateOf(overrides: Partial<UsNvSentence>) {
+      const sentence = { ...sentences[1], ...overrides };
+      render(<CurrentSentences sentences={[sentence]} aggregates={[]} />);
+      await click(
+        screen.getByRole("button", { name: "Show details for Sentence 2" }),
+      );
+      const label = screen.getByText("Begin date");
+      return label.nextElementSibling?.textContent;
+    }
+
+    it("says the sentence hasn't started when it is pending with no begin date", async () => {
+      expect(await beginDateOf({ status: "PENDING", beginDate: null })).toBe(
+        "Sentence not started",
+      );
+    });
+
+    it.each(["ACTIVE", "UNKNOWN"] as const)(
+      "keeps the dash when a %s sentence has no begin date",
+      async (status) => {
+        expect(await beginDateOf({ status, beginDate: null })).toBe("—");
+      },
+    );
+
+    it("shows the date when the sentence has a begin date", async () => {
+      expect(
+        await beginDateOf({ status: "PENDING", beginDate: "2024-09-15" }),
+      ).toBe("09/15/2024");
+    });
+  });
+
   it("shows a dash for offense details the sentence data doesn't have", async () => {
     render(<CurrentSentences sentences={sentences} aggregates={aggregates} />);
 

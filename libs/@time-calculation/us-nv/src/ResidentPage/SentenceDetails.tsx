@@ -163,6 +163,19 @@ export function DetailColumn({
 }
 
 /**
+ * A sentence's begin date. A missing date reads "Sentence not started" only
+ * when the sentence is pending; otherwise it stays a dash, since a missing date
+ * can also be a data gap or a sentence whose date the calculator doesn't
+ * return yet.
+ */
+function formatBeginDate(sentence: Sentence | Enhancement): string {
+  if (sentence.beginDate === null && sentence.status === "PENDING") {
+    return "Sentence not started";
+  }
+  return formatIsoDate(sentence.beginDate);
+}
+
+/**
  * A sentence's terms as the court ordered them, with the credit it starts
  * with and the sentences it follows.
  */
@@ -174,7 +187,7 @@ export function SentenceTerms({
   const rows: Array<[string, string]> = [
     ["Min. term", formatTerm(sentence.minTerm, sentence.sentenceType)],
     ["Max. term", formatTerm(sentence.maxTerm, sentence.sentenceType)],
-    ["Begin date", formatIsoDate(sentence.beginDate)],
+    ["Begin date", formatBeginDate(sentence)],
     ["Jail credit", formatDays(sentence.jailCreditDays)],
   ];
   const consecutiveTo = sentence.consecutiveToSequenceNumbers;
