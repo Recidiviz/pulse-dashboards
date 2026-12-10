@@ -114,6 +114,39 @@ export type ReportEditableColumn<Fields> = {
 };
 
 /**
+ * Returns the row order to show while the PHI edits, given the order shown
+ * so far and the rows' IDs in the section's order. Rows already shown keep
+ * their places. A new row goes after the row it follows in the section's
+ * order, or first if it leads. Rows that left keep their places too, so one
+ * restored with Undo returns to where it was.
+ *
+ * For example, with B and C swapped by a new date, and D new:
+ *
+ *   shown:    A  B  C
+ *   section:  A  C  D  B
+ *   result:   A  B  C  D
+ *
+ * @param order - The row IDs in the order shown so far.
+ * @param ids - The rows' IDs, in the section's order.
+ */
+function holdRowOrder(
+  order: ReadonlyArray<string>,
+  ids: ReadonlyArray<string>,
+): ReadonlyArray<string> {
+  const shown = new Set(order);
+  if (ids.every((id) => shown.has(id))) return order;
+  const held = [...order];
+  ids.forEach((id, index) => {
+    if (shown.has(id)) return;
+    // The row before it is in held by now, either shown or just placed.
+    const before = index === 0 ? -1 : held.indexOf(ids[index - 1]);
+    held.splice(before + 1, 0, id);
+    shown.add(id);
+  });
+  return held;
+}
+
+/**
  * A table of report rows that the PHI edits in place, such as Programming,
  * where rows come from Atlas and the PHI can also add their own. It takes
  * rows and callbacks as props rather than reading the report.
@@ -122,8 +155,12 @@ export type ReportEditableColumn<Fields> = {
  * - Every row from Atlas or the PHI shows each column's control, which saves
  *   as the PHI changes it. Controls on a row from Atlas mark the values the
  *   PHI changed, with Revert to Atlas.
- * - Add opens a blank row at the bottom. Nothing is saved until the PHI
- *   enters a value, and the row's first save creates it.
+ * - Rows keep the order they had when editing began, so a save that changes
+ *   what the section sorts by, such as a row's date, doesn't move the row.
+ *   A row that arrives later goes after the row it follows in the section's
+ *   order, and one restored with Undo returns to its place.
+ * - Add opens a blank row at the bottom, where it stays. Nothing is saved
+ *   until the PHI enters a value, and the row's first save creates it.
  * - Each row's remove button removes it and shows an undo toast. It first
  *   saves any text still waiting on a pause in typing, and waits for any
  *   save already in flight, so no save can land after the removal and bring
@@ -136,7 +173,8 @@ export type ReportEditableColumn<Fields> = {
  * text with no controls.
  *
  * @param mode - EDIT or READ. The report presenter picks it.
- * @param rows - The section's resolved rows, in the order to show them.
+ * @param rows - The section's resolved rows, in the section's order. Read
+ *   mode shows them in that order, and edit mode starts from it.
  * @param columns - What each column shows and how the PHI edits it.
  * @param itemName - Names one row in labels and messages, such as "Program"
  *   in "Remove Program".
@@ -230,13 +268,33 @@ export function ReportEditableTable<Fields>({
     setFocusRowId(undefined);
   }, [focusRowId]);
 
-  const rowIds = new Set(rows.map((row) => row.id));
+  // The order rows show in while the PHI edits, with the rows and mode it was
+  // worked out for. It updates during render when the listener sends rows or
+  // the mode changes, and starts over from the section's order when editing
+  // begins again.
+  const rowIds = rows.map((row) => row.id);
+  const [heldOrder, setHeldOrder] = useState<{
+    rows: ReadonlyArray<ResolvedRow<Fields>>;
+    editable: boolean;
+    order: ReadonlyArray<string>;
+  }>({ rows, editable, order: rowIds });
+  let order = heldOrder.order;
+  if (heldOrder.rows !== rows || heldOrder.editable !== editable) {
+    order =
+      editable && heldOrder.editable ? holdRowOrder(order, rowIds) : rowIds;
+    setHeldOrder({ rows, editable, order });
+  }
+
+  const rowsById = new Map(rows.map((row) => [row.id, row]));
   // One list, so a row keeps its controls, and the PHI's place in them, when
   // the listener sends back a row they added.
-  const shownRows = [
-    ...rows,
-    ...addedRowIds.filter((id) => !rowIds.has(id)).map(newRow),
-  ];
+  const shownRows = editable
+    ? order.flatMap((id) => {
+        const row = rowsById.get(id);
+        if (row) return [row];
+        return addedRowIds.includes(id) ? [newRow(id)] : [];
+      })
+    : rows;
 
   const registerFor = (rowId: string) => {
     let register = registers.current.get(rowId);
@@ -273,6 +331,7 @@ export function ReportEditableTable<Fields>({
   const addRow = () => {
     const id = newPhiRowId();
     setAddedRowIds((current) => [...current, id]);
+    setHeldOrder((current) => ({ ...current, order: [...current.order, id] }));
     setFocusRowId(id);
   };
 

@@ -363,6 +363,66 @@ describe("ReportEditableTable", () => {
     });
   });
 
+  describe("row order", () => {
+    const idsOf = (rows: ReadonlyArray<Row>) => rows.map((row) => row.id);
+    const shownRowIds = () =>
+      screen
+        .getAllByRole("row")
+        .map((row) => row.getAttribute("data-row-id"))
+        .filter((id) => id !== null);
+
+    it("keeps each row in place in edit mode when the rows come back in a new order", () => {
+      const { sendRows } = renderTable();
+
+      // As when a save changes the date the section sorts by.
+      sendRows([...ROWS].reverse());
+
+      expect(shownRowIds()).toEqual(idsOf(ROWS));
+    });
+
+    it("places a row that arrives later after the row it follows", () => {
+      const [forklift, foodHandling, ...others] = ROWS;
+      const { sendRows } = renderTable({ rows: [forklift, ...others] });
+
+      // Food Handling arrives after Forklift Safety, which has moved last.
+      sendRows([...others, forklift, foodHandling]);
+
+      expect(shownRowIds()).toEqual(idsOf(ROWS));
+    });
+
+    it("keeps a row the PHI added at the bottom after it comes back", async () => {
+      const user = userEvent.setup();
+      const { onSave, sendRows } = renderTable();
+
+      await user.click(screen.getByRole("button", { name: "Add Training" }));
+      const checkboxes = screen.getAllByRole("checkbox", { name: "Required" });
+      await user.click(checkboxes[checkboxes.length - 1]);
+      const added = onSave.mock.calls[0][0];
+      await act(async () => sendRows([added, ...ROWS]));
+
+      expect(shownRowIds()).toEqual([...idsOf(ROWS), added.id]);
+    });
+
+    it("returns a row restored with Undo to its place", () => {
+      const { sendRows } = renderTable();
+      const foodHandling = ROWS.find((row) => row.id === FOOD_HANDLING_ID);
+      const others = ROWS.filter((row) => row.id !== FOOD_HANDLING_ID);
+
+      sendRows(others);
+      sendRows([...others, foodHandling as Row]);
+
+      expect(shownRowIds()).toEqual(idsOf(ROWS));
+    });
+
+    it("shows rows in the section's order in read mode", () => {
+      const { sendRows } = renderTable({ mode: "READ" });
+
+      sendRows([...ROWS].reverse());
+
+      expect(shownRowIds()).toEqual(idsOf(ROWS).reverse());
+    });
+  });
+
   it("shows the empty state, and keeps Add, when there are no rows", () => {
     renderTable({ rows: [] });
 

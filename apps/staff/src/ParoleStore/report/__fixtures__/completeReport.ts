@@ -21,8 +21,9 @@ import { caseNoteReportRow, identifiedCaseNotes } from "../caseNotes";
 
 /**
  * Returns a signed report in progress with every required field filled in for
- * the case: an answer for each Atlas offense and program, a tag on the newest
- * case note, and text in every required box.
+ * the case: an answer for each Atlas offense, a status and date for each
+ * Atlas program, a tag on the newest case note, and text in every required
+ * box.
  *
  * @param caseDetail - The case the report is for.
  * @param overrides - Report fields to replace, such as its hearing.
@@ -101,7 +102,10 @@ export function completeReport(
         rows: Object.fromEntries(
           programIds.map((id) => [
             id,
-            { source: "ATLAS" as const, fields: { status: edit("ENROLLED") } },
+            {
+              source: "ATLAS" as const,
+              fields: { status: edit("ENROLLED"), date: edit("2026-01-05") },
+            },
           ]),
         ),
       },

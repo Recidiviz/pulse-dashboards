@@ -196,15 +196,17 @@ export function missingRequiredFields(
     "workHistory",
   ]);
 
-  // Atlas fills in an Atlas program's name and date, but a program the PHI
-  // adds starts with neither.
+  // Atlas fills in an Atlas program's name, and a program the PHI adds starts
+  // without one. Every program needs a date, since Atlas can have none for
+  // the status the row shows, such as an end date for a program the PHI
+  // marked Completed.
   programming.rows.forEach((row) =>
     requireFields(
       "programming",
       row.fields,
       row.status === "ADDED_BY_PHI"
         ? ["program", "status", "date"]
-        : ["status"],
+        : ["status", "date"],
       row.id,
     ),
   );

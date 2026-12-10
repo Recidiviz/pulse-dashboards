@@ -369,6 +369,27 @@ describe("missingRequiredFields", () => {
       ]);
     });
 
+    it("requires a date on a program from Atlas once Atlas has none for its status", () => {
+      // Atlas has no end date for a program still in progress, so marking it
+      // Completed leaves the date empty.
+      const sections = sectionsWith({
+        programming: resolveProgramming([WELDING], {
+          fields: { residentComments: phiEdit("Wants to finish Welding.") },
+          rows: {
+            "900201": {
+              source: "ATLAS",
+              atlasLabel: "Welding, Enrolled 01/05/2026",
+              fields: { status: phiEdit("COMPLETED") },
+            },
+          },
+        }),
+      });
+
+      expect(missingRequiredFields(sections, SIGNATURE, true)).toEqual([
+        { section: "programming", field: "date", rowId: "900201" },
+      ]);
+    });
+
     it("requires a program, status, and date on a program the PHI adds", () => {
       const sections = sectionsWith({
         programming: resolveProgramming([WELDING], {
