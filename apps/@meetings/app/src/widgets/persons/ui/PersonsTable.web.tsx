@@ -23,8 +23,13 @@ import {
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { keepPreviousData } from "@tanstack/react-query";
 import upperFirst from "lodash/upperFirst";
-import React, { Dispatch, SetStateAction, useMemo } from "react";
-import { ImageBackground, TouchableOpacity, View } from "react-native";
+import React, { Dispatch, SetStateAction, useMemo, useRef } from "react";
+import {
+  ImageBackground,
+  TouchableOpacity,
+  View,
+  type ViewInstance,
+} from "react-native";
 import ChevronRightIcon from "react-native-heroicons/outline/ChevronRightIcon";
 
 import {
@@ -100,6 +105,7 @@ export function PersonsTable({
     useActiveMeetingStore();
   const { state: recorderState } = useAudioRecording();
   const { track } = useAnalytics();
+  const containerRef = useRef<ViewInstance>(null);
   const recordingMeetingId =
     recorderState !== "idle" && activeMeetingId ? activeMeetingId : undefined;
 
@@ -179,8 +185,15 @@ export function PersonsTable({
     setSort({ sortBy: sortOption, direction });
   };
 
+  const goToPage = (nextPage: number) => {
+    setPage(nextPage);
+    (containerRef.current as unknown as HTMLElement | null)?.scrollIntoView({
+      block: "start",
+    });
+  };
+
   return (
-    <>
+    <View ref={containerRef} className="w-full">
       {sectionTitle && (
         <Typography variant="body-m-medium" className="mt-5 text-secondary">
           {sectionTitle} ({total} {total > 1 ? `${type}s` : type})
@@ -423,13 +436,13 @@ export function PersonsTable({
         <View className="mt-2 w-full border-spacing-0 overflow-hidden rounded-[20px] border border-subtle">
           <TablePagination
             page={page}
-            setPrevPage={() => setPage((p) => Math.max(1, p - 1))}
-            setNextPage={() => setPage((p) => Math.min(totalPages, p + 1))}
+            setPrevPage={() => goToPage(Math.max(1, page - 1))}
+            setNextPage={() => goToPage(Math.min(totalPages, page + 1))}
             tableItemsLength={total}
             pageSize={PAGE_SIZE}
           />
         </View>
       )}
-    </>
+    </View>
   );
 }
