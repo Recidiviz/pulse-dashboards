@@ -218,7 +218,7 @@ export const Summary: React.FC<SummaryProps> = observer(function Summary({
     if (isDownloading || !sarData) return;
     setIsDownloading(true);
     // Track the click intent before the async export so failures are still captured.
-    presenter.trackSARDownloadReportClicked();
+    presenter.activity.downloadClicked();
     try {
       await downloadSARPdf(
         sarData,

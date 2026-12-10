@@ -136,6 +136,11 @@ export class OfflineAPIClient {
     return { signedAt: new Date() };
   }
 
+  // Offline opens aren't logged; there's no activity log to show them in.
+  async recordSAROpened(_id: string) {
+    return;
+  }
+
   // Employment History CRUD stubs for offline mode
   async createEmploymentHistory(input: {
     sarId: string;

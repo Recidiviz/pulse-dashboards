@@ -162,7 +162,7 @@ const SARDetailsWithPresenter = observer(function SARDetailsWithPresenter({
     presenter;
 
   useEffect(() => {
-    presenter.trackSARCaseDetailsPageViewed();
+    presenter.activity.pageOpened();
   }, [presenter]);
 
   const handleBackToDashboard = () => {

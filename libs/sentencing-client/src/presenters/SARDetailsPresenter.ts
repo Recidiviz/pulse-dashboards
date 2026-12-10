@@ -100,6 +100,7 @@ import {
 import { CRIMINAL_HISTORY_DEFAULT, DOMAIN_TO_SUMMARY_FIELD } from "./constants";
 import { OffenderAssessmentPresenter } from "./OffenderAssessmentPresenter";
 import { PriorTreatmentHistoryPresenter } from "./PriorTreatmentHistoryPresenter";
+import { SARActivityPresenter } from "./SARActivityPresenter";
 import { SARSignaturePresenter } from "./SARSignaturePresenter";
 
 // Type for SAR metadata structure
@@ -187,6 +188,8 @@ export class SARDetailsPresenter implements Hydratable {
 
   signatures: SARSignaturePresenter;
 
+  activity: SARActivityPresenter;
+
   constructor(
     public readonly sentencingStore: SentencingStore,
     public sarId: string,
@@ -201,6 +204,7 @@ export class SARDetailsPresenter implements Hydratable {
       this.sentencingStore.apiClient,
     );
     this.signatures = new SARSignaturePresenter(this);
+    this.activity = new SARActivityPresenter(this);
     this.hydrator = new HydratesFromSource({
       expectPopulated: [
         () => {
@@ -295,20 +299,6 @@ export class SARDetailsPresenter implements Hydratable {
 
   get staffPseudoId(): string | undefined {
     return this.sentencingStore.staffPseudoId;
-  }
-
-  trackSARCaseDetailsPageViewed(): void {
-    this.sentencingStore.analyticsStore.trackSARCaseDetailsPageViewed({
-      viewedBy: this.staffPseudoId,
-      caseId: this.sarId,
-    });
-  }
-
-  trackSARDownloadReportClicked(): void {
-    this.sentencingStore.analyticsStore.trackSARDownloadReportClicked({
-      viewedBy: this.staffPseudoId,
-      caseId: this.sarId,
-    });
   }
 
   get SARAttributes() {
