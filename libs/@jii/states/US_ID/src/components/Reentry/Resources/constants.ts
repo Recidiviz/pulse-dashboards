@@ -35,7 +35,6 @@ export const TAGS = {
   coEd: "co-ed",
   ridersAccepted: "riders accepted",
   sexOffendersAccepted: "sex offenders accepted",
-  violenceHistoryAccepted: "violence history accepted",
   faithBased: "faith-based",
 } as const;
 
@@ -54,10 +53,6 @@ export const TAG_CHIPS: Array<{
   {
     tag: TAGS.sexOffendersAccepted,
     label: (t) => t(($) => $.reentry.resources.tags.sexOffensesAccepted),
-  },
-  {
-    tag: TAGS.violenceHistoryAccepted,
-    label: (t) => t(($) => $.reentry.resources.tags.violenceHistoryAccepted),
   },
   {
     tag: TAGS.faithBased,

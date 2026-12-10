@@ -59,15 +59,6 @@ const ACCEPTS_OPTIONS: TagOption[] = [
     label: (t) =>
       t(($) => $.reentry.resources.filters.groups.accepts.options.sexOffenses),
   },
-  {
-    id: "violenceHistory",
-    tag: TAGS.violenceHistoryAccepted,
-    label: (t) =>
-      t(
-        ($) =>
-          $.reentry.resources.filters.groups.accepts.options.violenceHistory,
-      ),
-  },
 ];
 
 const FAITH_BASED_OPTIONS: FilterOption[] = [

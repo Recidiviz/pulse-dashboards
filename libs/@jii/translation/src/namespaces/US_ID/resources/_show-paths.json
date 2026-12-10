@@ -34,7 +34,6 @@
         "coEd": "[US_ID]reentry.resources.tags.coEd",
         "ridersAccepted": "[US_ID]reentry.resources.tags.ridersAccepted",
         "sexOffensesAccepted": "[US_ID]reentry.resources.tags.sexOffensesAccepted",
-        "violenceHistoryAccepted": "[US_ID]reentry.resources.tags.violenceHistoryAccepted",
         "faithBased": "[US_ID]reentry.resources.tags.faithBased"
       },
       "filters": {
@@ -76,8 +75,7 @@
             "description": "[US_ID]reentry.resources.filters.groups.accepts.description",
             "options": {
               "riders": "[US_ID]reentry.resources.filters.groups.accepts.options.riders",
-              "sexOffenses": "[US_ID]reentry.resources.filters.groups.accepts.options.sexOffenses",
-              "violenceHistory": "[US_ID]reentry.resources.filters.groups.accepts.options.violenceHistory"
+              "sexOffenses": "[US_ID]reentry.resources.filters.groups.accepts.options.sexOffenses"
             }
           },
           "faithBased": {

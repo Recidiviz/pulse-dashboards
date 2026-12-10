@@ -34,7 +34,6 @@
         "coEd": "Co-ed",
         "ridersAccepted": "Riders accepted",
         "sexOffensesAccepted": "Sex offenses accepted",
-        "violenceHistoryAccepted": "Violence history accepted",
         "faithBased": "Faith-based"
       },
       "filters": {
@@ -76,8 +75,7 @@
             "description": "Shows only houses that accept everything you select.",
             "options": {
               "riders": "Riders",
-              "sexOffenses": "Sex offenses",
-              "violenceHistory": "Violence history"
+              "sexOffenses": "Sex offenses"
             }
           },
           "faithBased": {

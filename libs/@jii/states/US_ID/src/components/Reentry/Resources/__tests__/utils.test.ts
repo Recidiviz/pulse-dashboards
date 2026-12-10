@@ -60,7 +60,6 @@ describe("getResourceChips", () => {
   test("shows a chip for each tag a house has, in a fixed order", () => {
     const tags = [
       "Faith-based",
-      "Violence history accepted",
       "Sex Offenders Accepted",
       "Riders Accepted",
       "Men",
@@ -72,7 +71,6 @@ describe("getResourceChips", () => {
       "Men",
       "Riders accepted",
       "Sex offenses accepted",
-      "Violence history accepted",
       "Faith-based",
     ]);
   });
