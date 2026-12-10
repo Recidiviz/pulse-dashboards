@@ -165,7 +165,9 @@ async function isRecidivizStaffAuthorized(email) {
  * That row is what the staff daily digest selects from, what supplies
  * `cmEmailOnFile` on a submitted draft, and what carries the Intercom contact;
  * a staff member who is never registered has none of them. The email is sent
- * here but never put in a token.
+ * here but never put in a token. Roster first and last names go the same way
+ * (stored for display, never logged or put in a token); Recidiviz staff have
+ * no roster entry, so they send none.
  *
  * TRUST BOUNDARY — do not "improve" this by adopting the backend's response.
  * `pseudonymizedId` is the identifier the app scopes case access by, and it is
@@ -180,13 +182,21 @@ async function isRecidivizStaffAuthorized(email) {
  * digest email, not their access. A conflict is returned rather than acted on
  * here, because what it costs depends on where the pseudonymizedId came from.
  */
-async function registerStaffWithBackend({ email, auth0Sub, pseudonymizedId }) {
+async function registerStaffWithBackend({
+  email,
+  auth0Sub,
+  pseudonymizedId,
+  firstName,
+  lastName,
+}) {
   let res;
   try {
     res = await callIdahoThSignedWebhook(LINK_STAFF_PATH, {
       email,
       auth0Sub,
       pseudonymizedId,
+      firstName,
+      lastName,
     });
   } catch (err) {
     const errorMessage = err instanceof Error ? err.message : String(err);
@@ -325,6 +335,8 @@ async function handleRosterStaffLogin(
     email: rosterEmail,
     auth0Sub,
     pseudonymizedId,
+    firstName: restrictions.firstName,
+    lastName: restrictions.lastName,
   });
   stampStaffIdentity(event, api, pseudonymizedId);
 }
