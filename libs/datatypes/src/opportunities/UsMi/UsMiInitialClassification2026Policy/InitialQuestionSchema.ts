@@ -125,7 +125,7 @@ export const miBaseInitialClassificationQuestions = [
         bounds: 99,
         multiplier: 4.2,
         note: {
-          header: "Ad seg placements, past 36 months",
+          header: "Administrative segregation placements, past 36 months",
           notfound: "None recorded in the past 36 months.",
         },
       },
@@ -230,7 +230,7 @@ export const miBaseInitialClassificationQuestions = [
         bounds: 0,
         multiplier: 1,
         note: {
-          header: "Other non-violent Class I and II misconducts, past 6 months",
+          header: "Other Class I and II misconducts, past 6 months",
           notfound: "None recorded in the past 6 months",
         },
       },

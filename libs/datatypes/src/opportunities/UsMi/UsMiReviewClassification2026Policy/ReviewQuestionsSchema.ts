@@ -29,7 +29,7 @@ const miAgeReviewClassificationQuestion = {
     {
       text: "25 or Younger",
       subtext:
-        "with 12 months served and no misconducts for assault, homicide, sexual violence, inciting a riot or strike, fighting, threatening behavior, or possession of a weapon in past 12 months",
+        "with 12 months served and no misconducts for assault, homicide, sexual violence, or inciting a riot or strike in past 12 months",
       score: 11.2,
     },
     { text: "26-30", score: 11.2 },
@@ -179,7 +179,7 @@ export const miBaseReviewClassificationQuestions = [
         bounds: 0,
         multiplier: 1,
         note: {
-          header: "Other non-violent Class I and II misconducts, past 6 months",
+          header: "Other Class I and II misconducts, past 6 months",
           notfound: "None recorded in the past 6 months.",
         },
       },
