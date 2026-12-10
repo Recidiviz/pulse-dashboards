@@ -6,14 +6,11 @@
     }
   },
   "importantDates": {
-    "sectionHeader": "[US_AR]importantDates.sectionHeader",
     "eligibilityDate": {
       "card": {
         "goodTimeLink": "[US_AR]importantDates.eligibilityDate.card.goodTimeLink",
         "programmingLink": "[US_AR]importantDates.eligibilityDate.card.programmingLink",
         "Release Eligibility Date": {
-          "description": "[US_AR]importantDates.eligibilityDate.card.Release Eligibility Date.description",
-          "label": "[US_AR]importantDates.eligibilityDate.card.Release Eligibility Date.label",
           "programUnitsRequired_one": "[US_AR]importantDates.eligibilityDate.card.Release Eligibility Date.programUnitsRequired_one",
           "programUnitsRequired_other": "[US_AR]importantDates.eligibilityDate.card.Release Eligibility Date.programUnitsRequired_other",
           "goodTimeOverlay": {
@@ -28,8 +25,6 @@
           }
         },
         "Transfer Eligibility Date": {
-          "description": "[US_AR]importantDates.eligibilityDate.card.Transfer Eligibility Date.description",
-          "label": "[US_AR]importantDates.eligibilityDate.card.Transfer Eligibility Date.label",
           "goodTimeOverlay": {
             "heading": "[US_AR]importantDates.eligibilityDate.card.Transfer Eligibility Date.goodTimeOverlay.heading",
             "body": "[US_AR]importantDates.eligibilityDate.card.Transfer Eligibility Date.goodTimeOverlay.body",
@@ -41,8 +36,6 @@
           }
         },
         "Parole Eligibility Date": {
-          "description": "[US_AR]importantDates.eligibilityDate.card.Parole Eligibility Date.description",
-          "label": "[US_AR]importantDates.eligibilityDate.card.Parole Eligibility Date.label",
           "goodTimeOverlay": {
             "heading": "[US_AR]importantDates.eligibilityDate.card.Parole Eligibility Date.goodTimeOverlay.heading",
             "body": "[US_AR]importantDates.eligibilityDate.card.Parole Eligibility Date.goodTimeOverlay.body",
@@ -55,17 +48,11 @@
         }
       }
     },
-    "maximumReleaseDate": {
-      "label": "[US_AR]importantDates.maximumReleaseDate.label",
-      "description": "[US_AR]importantDates.maximumReleaseDate.description"
-    },
-    "formatFullDate": "[US_AR]importantDates.formatFullDate",
     "moreInfoLink": "[US_AR]importantDates.moreInfoLink",
     "moreInfo": {
       "heading": "[US_AR]importantDates.moreInfo.heading",
       "body": "[US_AR]importantDates.moreInfo.body"
-    },
-    "missingDateMessage": "[US_AR]importantDates.missingDateMessage"
+    }
   },
   "programs": {
     "pageDescription": "[US_AR]programs.pageDescription",
@@ -131,5 +118,28 @@
   },
   "reBanner": {
     "message": "[US_AR]reBanner.message"
+  },
+  "sentenceDates": {
+    "general": {
+      "heading": "[US_AR]sentenceDates.general.heading"
+    },
+    "dates": {
+      "releaseEligibilityDate": {
+        "label": "[US_AR]sentenceDates.dates.releaseEligibilityDate.label",
+        "description": "[US_AR]sentenceDates.dates.releaseEligibilityDate.description"
+      },
+      "transferEligibilityDate": {
+        "label": "[US_AR]sentenceDates.dates.transferEligibilityDate.label",
+        "description": "[US_AR]sentenceDates.dates.transferEligibilityDate.description"
+      },
+      "paroleEligibilityDate": {
+        "label": "[US_AR]sentenceDates.dates.paroleEligibilityDate.label",
+        "description": "[US_AR]sentenceDates.dates.paroleEligibilityDate.description"
+      },
+      "maximumReleaseDate": {
+        "label": "[US_AR]sentenceDates.dates.maximumReleaseDate.label",
+        "description": "[US_AR]sentenceDates.dates.maximumReleaseDate.description"
+      }
+    }
   }
 }

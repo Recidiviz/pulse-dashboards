@@ -30,28 +30,36 @@ const overlayFixture = (name: string) => ({
 });
 
 const usArResourceFixture = {
+  sentenceDates: {
+    dates: {
+      releaseEligibilityDate: {
+        label: "RE label",
+        description: "RE description",
+      },
+      transferEligibilityDate: {
+        label: "TE label",
+        description: "TE description",
+      },
+      paroleEligibilityDate: {
+        label: "PE label",
+        description: "PE description",
+      },
+      maximumReleaseDate: {
+        label: "MRD label",
+        description: "MRD description",
+      },
+    },
+  },
   importantDates: {
     eligibilityDate: {
       card: {
         "Release Eligibility Date": {
-          label: "RE label",
-          description: "new RE description",
           programUnitsRequired_one: "{{count}} unit",
           programUnitsRequired_other: "{{count}} units",
           goodTimeOverlay: overlayFixture("RE good time"),
           programmingOverlay: overlayFixture("RE programming"),
         },
-        "Transfer Eligibility Date": {
-          label: "TE label",
-          description: "new TE description",
-          goodTimeOverlay: overlayFixture("TE good time"),
-          programmingOverlay: overlayFixture("TE programming"),
-        },
       },
-    },
-    maximumReleaseDate: {
-      label: "MRD label",
-      description: "MRD description",
     },
   },
 };
@@ -82,76 +90,99 @@ function createPresenter(
   );
 }
 
-describe("dateEntries", () => {
-  it("adds the program units to the description for RE when the flags are on", () => {
-    const [eligibilityEntry] = createPresenter(
+describe("dateLabels", () => {
+  it("adds the program units to the RE description when the flags are on", () => {
+    const [eligibilityLabel] = createPresenter(
       releaseEligibilityResident,
       allFlagsOn,
-    ).dateEntries;
+    ).dateLabels;
 
-    expect(eligibilityEntry.description).toBe("new RE description 4 units");
-  });
-
-  it("adds the program units to the RE programming overlay", () => {
-    const [eligibilityEntry] = createPresenter(
-      releaseEligibilityResident,
-      allFlagsOn,
-    ).dateEntries;
-
-    expect(eligibilityEntry.overlays?.[1].body).toBe(
-      "4 units\n\nRE programming body",
-    );
+    expect(eligibilityLabel.description).toBe("RE description 4 units");
   });
 
   it("leaves out the program units when usArMaxCpus is off", () => {
-    const [eligibilityEntry] = createPresenter(
+    const [eligibilityLabel] = createPresenter(
       releaseEligibilityResident,
-    ).dateEntries;
+    ).dateLabels;
 
-    expect(eligibilityEntry.description).toBe("new RE description");
-    expect(eligibilityEntry.overlays?.[1].body).toBe("RE programming body");
+    expect(eligibilityLabel.description).toBe("RE description");
   });
 
-  it.each([0, null])(
+  it.each([0, undefined])(
     "leaves out the program units when maxCpus is %s",
     (maxCpus) => {
-      const resident = usArStateDataSchema.parse({
-        ...usArResidentJiiDataFixtures[0],
-        eligibilityDateName: "Release Eligibility Date",
-        maxCpus,
-      });
-      const [eligibilityEntry] = createPresenter(
+      const resident = { ...releaseEligibilityResident, maxCpus };
+      const [eligibilityLabel] = createPresenter(
         resident,
         allFlagsOn,
-      ).dateEntries;
+      ).dateLabels;
 
-      expect(eligibilityEntry.description).toBe("new RE description");
-      expect(eligibilityEntry.overlays?.[1].body).toBe("RE programming body");
+      expect(eligibilityLabel.description).toBe("RE description");
     },
   );
 
-  it("leaves out the program units and overlays for TE", () => {
-    const [eligibilityEntry] = createPresenter(
+  it("leaves out the program units for TE", () => {
+    const [eligibilityLabel] = createPresenter(
       transferEligibilityResident,
       allFlagsOn,
-    ).dateEntries;
+    ).dateLabels;
 
-    expect(eligibilityEntry.description).toBe("new TE description");
-    expect(eligibilityEntry.overlays).toBeUndefined();
+    expect(eligibilityLabel.description).toBe("TE description");
+  });
+
+  it("leaves out the program units for MRD", () => {
+    const [, mrdLabel] = createPresenter(
+      releaseEligibilityResident,
+      allFlagsOn,
+    ).dateLabels;
+
+    expect(mrdLabel.description).toBe("MRD description");
+  });
+});
+
+describe("overlays", () => {
+  it("adds the program units to the RE programming overlay", () => {
+    const { overlays } = createPresenter(
+      releaseEligibilityResident,
+      allFlagsOn,
+    );
+
+    expect(overlays?.[1].body).toBe("4 units\n\nRE programming body");
+  });
+
+  it("leaves out the program units when usArMaxCpus is off", () => {
+    const { overlays } = createPresenter(releaseEligibilityResident);
+
+    expect(overlays?.[1].body).toBe("RE programming body");
+  });
+
+  it.each([0, undefined])(
+    "leaves out the program units when maxCpus is %s",
+    (maxCpus) => {
+      const resident = { ...releaseEligibilityResident, maxCpus };
+      const { overlays } = createPresenter(resident, allFlagsOn);
+
+      expect(overlays?.[1].body).toBe("RE programming body");
+    },
+  );
+
+  it("has no overlays for TE", () => {
+    const { overlays } = createPresenter(
+      transferEligibilityResident,
+      allFlagsOn,
+    );
+
+    expect(overlays).toBeUndefined();
   });
 
   it("links each overlay to its section of the dates page", () => {
-    const [eligibilityEntry] = createPresenter(
-      releaseEligibilityResident,
-    ).dateEntries;
+    const { overlays } = createPresenter(releaseEligibilityResident);
 
-    expect(eligibilityEntry.overlays?.map((overlay) => overlay.id)).toEqual([
+    expect(overlays?.map((overlay) => overlay.id)).toEqual([
       "goodTime",
       "programming",
     ]);
-    expect(eligibilityEntry.overlays?.[0].overlayLinkUrl).toMatch(/#goodTime$/);
-    expect(eligibilityEntry.overlays?.[1].overlayLinkUrl).toMatch(
-      /#programming$/,
-    );
+    expect(overlays?.[0].overlayLinkUrl).toMatch(/#goodTime$/);
+    expect(overlays?.[1].overlayLinkUrl).toMatch(/#programming$/);
   });
 });

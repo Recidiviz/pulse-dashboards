@@ -40,7 +40,7 @@ export function UsArSingleResidentHome() {
     <Wrapper>
       <LastUpdatedBanner lastUpdatedDate={metadata.lastUpdatedDate} />
       {isPaaResident(metadata) && <UsArEdovoBanner />}
-      <UsArImportantDates metadata={metadata} />
+      <UsArImportantDates />
       <ProgramsCtaSection stateCode="US_AR" />
     </Wrapper>
   );

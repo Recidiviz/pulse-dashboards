@@ -6,14 +6,11 @@
     }
   },
   "importantDates": {
-    "sectionHeader": "Your Important Dates",
     "eligibilityDate": {
       "card": {
         "goodTimeLink": "How does my behavior affect this date?",
         "programmingLink": "How do programs affect this date?",
         "Release Eligibility Date": {
-          "description": "The date you are currently eligible for release to community supervision. This date may change based on your behavior, work, Class assignment or program completion.",
-          "label": "Release Eligibility Date",
           "programUnitsRequired_one": "You are required to complete **{{count}} program unit** to earn all available programming credit.",
           "programUnitsRequired_other": "You are required to complete **{{count}} program units** to earn all available programming credit.",
           "goodTimeOverlay": {
@@ -28,8 +25,6 @@
           }
         },
         "Transfer Eligibility Date": {
-          "description": "The date you are currently eligible for transfer to community supervision. This date may change based on your behavior, work, Class assignment or program completion.",
-          "label": "Transfer Eligibility Date",
           "goodTimeOverlay": {
             "heading": "Behavior and your Class",
             "body": "To earn credit for work and behavior:\n\n- Follow the rules and stay out of trouble.\n- Once you are eligible, apply for a higher earning Class. For example, Class I earns time off faster than Class II.\n- The better your Class, the more you can earn — up to 1 day off for every day you serve.",
@@ -41,8 +36,6 @@
           }
         },
         "Parole Eligibility Date": {
-          "description": "The date you are currently eligible for transfer to community supervision. This date may change based on your behavior, work, Class assignment or program completion.",
-          "label": "Parole Eligibility Date",
           "goodTimeOverlay": {
             "heading": "Behavior and your Class",
             "body": "To earn credit for work and behavior:\n\n- Follow the rules and stay out of trouble.\n- Once you are eligible, apply for a higher earning Class. For example, Class I earns time off faster than Class II.\n- The better your Class, the more you can earn — up to 1 day off for every day you serve.",
@@ -55,17 +48,11 @@
         }
       }
     },
-    "maximumReleaseDate": {
-      "label": "Maximum Release Date",
-      "description": "The latest date you can be held in custody, marking the full completion of your sentence."
-    },
-    "formatFullDate": "{{date, formatFullDate}}",
     "moreInfoLink": "Learn more about dates",
     "moreInfo": {
       "heading": "Understanding Release Dates & Time",
       "body": "## Understanding Your Release Dates\n\nArkansas laws and policies have changed the names of release dates over the years. You can use the guide below to understand the specific terms used for your sentence.\n\n### If Your Offense Was Committed Before 1994\n\n<dl>\n<dt>Parole Eligibility Date</dt>\n<dd>The date you are currently eligible for transfer to community supervision. This date may change based on your behavior, participation in work programs, Class assignment or program completion. If you have recently completed programming, this date might not yet have been updated, so please continue to check back regularly.</dd>\n<dt>Maximum Release Date</dt>\n<dd>The latest date you can be held in custody, marking the full completion of your sentence.</dd>\n<dt>Good Time</dt>\n<dd>Days of credit that change your Parole Eligibility Date (PED) based on behavior, participation in work programs, Class level or program completion.</dd>\n</dl>\n\n### If Your Offense Was Committed Between 1994-2024\n\n<dl>\n<dt>Transfer Eligibility Date</dt>\n<dd>The date you are currently eligible for transfer to community supervision. This date may change based on your behavior, participation in work programs, Class assignment or program completion. If you have recently completed programming, this date might not yet have been updated, so please continue to check back regularly.</dd>\n<dt>Maximum Release Date</dt>\n<dd>The latest date you can be held in custody, marking the full completion of your sentence.</dd>\n<dt>Good Time</dt>\n<dd>Days of credit that change your Transfer Eligibility Date (TED) based on behavior, participation in work programs, or Class level.</dd>\n<dt>Earned Time</dt>\n<dd>Days of credit that change your Transfer Eligibility Date (TED) based on successfully completing programming.</dd>\n</dl>\n\n#### Why does my time card say Parole Eligibility Date, but this app says Release Eligibility Date?\n\nThe term “Release Eligibility Date” is the updated term for when you become eligible to appear before the Parole Board (Post-Prison Transfer Board), based on the amount of earned time and good time you have accumulated.\n\n<h2 id=\"goodTime\">Good Time</h2>\n\n### How many days do I reduce my sentence by for my Class level?\n\n<section class=\"callout\">\n<dl>\n<dt>Class I (one)</dt>\n<dd>Your sentence is reduced by 30 days every month.</dd>\n<dt>Class II (two)</dt>\n<dd>Your sentence is reduced by 20 days every month.</dd>\n<dt>Class III (three)</dt>\n<dd>Your sentence is reduced by 10 days every month.</dd>\n<dt>Class IV (four)</dt>\n<dd>Your sentence is not reduced.</dd>\n</dl>\n\n</section>\n\n### When do I not earn Good Time?\n\nYou will not earn Good Time if:\n\n- You are in punitive\n- You are at Class IV (four)\n- You have a Life without Parole sentence\n\n<h2 id=\"programming\">Earned Time</h2>\n\nIf you are eligible, you can earn additional credit days by completing a state sponsored general education development certificate, a vocational program for which certification is awarded, or a drug or alcohol treatment program. For example, completing “Anger Management” earns you 20 days of credit.\n\n### How do I know what programs are available for me?\n\nTo learn what programs are available for you, you can do any of the following:\n\n- Check the kiosk if available\n- Reach out to your unit’s program services\n\n### I’m completing programs but my transfer/parole/release eligibility date isn’t moving. Why is that happening?\n\nYou have a limit on how much earned time you can receive through programming. If you are continuing to complete programs but have not seen your transfer/parole/release eligibility date move, you can ask the records office if you have hit your maximum for earned time.\n"
-    },
-    "missingDateMessage": "No date on record"
+    }
   },
   "programs": {
     "pageDescription": "This page helps you find programs and activities that can provide Good Time off of your Parole/Transfer/Release Eligibility Date. \n\nThis list will update from time to time—look for the “New” label to see what was recently updated. If you are eligible for a particular program, please follow your facility’s process for signing up.",
@@ -131,5 +118,28 @@
   },
   "reBanner": {
     "message": "**Your RE date may have been updated.** ADC updated its policy on program units. Because of this change, your number of required program units and your RE date may have been updated. Contact Records if you have any questions."
+  },
+  "sentenceDates": {
+    "general": {
+      "heading": "Your Important Dates"
+    },
+    "dates": {
+      "releaseEligibilityDate": {
+        "label": "Release Eligibility Date",
+        "description": "The date you are currently eligible for release to community supervision. This date may change based on your behavior, work, Class assignment or program completion."
+      },
+      "transferEligibilityDate": {
+        "label": "Transfer Eligibility Date",
+        "description": "The date you are currently eligible for transfer to community supervision. This date may change based on your behavior, work, Class assignment or program completion."
+      },
+      "paroleEligibilityDate": {
+        "label": "Parole Eligibility Date",
+        "description": "The date you are currently eligible for transfer to community supervision. This date may change based on your behavior, work, Class assignment or program completion."
+      },
+      "maximumReleaseDate": {
+        "label": "Maximum Release Date",
+        "description": "The latest date you can be held in custody, marking the full completion of your sentence."
+      }
+    }
   }
 }

@@ -20,10 +20,11 @@ import { makeAutoObservable } from "mobx";
 import { ResidentFlags } from "~@jii/data";
 import { State } from "~@jii/paths";
 import { UsArResidentJiiData } from "~@jii/schemas";
-import { UsArTFunction } from "~@jii/translation";
-
-import { isPaaResident } from "../isPaaResident";
-import { DateInfoProps } from "./DateInfoCard";
+import type { DateLabels, SentenceDatesData } from "~@jii/sentence-dates";
+import {
+  singleSentenceDateResourceSchema,
+  UsArTFunction,
+} from "~@jii/translation";
 
 /**
  * Returns the path to a section of the Understanding Release Dates page. The
@@ -34,6 +35,23 @@ function linkToDatesPageSection(sectionId: "goodTime" | "programming") {
   return `${State.Resident.$.UsArMoreInformation.ImportantDates.buildRelativePath({})}#${sectionId}`;
 }
 
+export type OverlayCopy = {
+  id: string;
+  // label for the link that opens the overlay
+  openOverlayLabel: string;
+  heading: string;
+  body: string;
+  // url and text for the link inside the overlay
+  overlayLinkUrl: string;
+  overlayLinkText?: string;
+};
+
+const US_AR_DATE_KEYS = {
+  "Release Eligibility Date": "releaseEligibilityDate",
+  "Transfer Eligibility Date": "transferEligibilityDate",
+  "Parole Eligibility Date": "paroleEligibilityDate",
+} as const satisfies Record<UsArResidentJiiData["eligibilityDateName"], string>;
+
 export class UsArImportantDatesPresenter {
   constructor(
     private metadata: UsArResidentJiiData,
@@ -43,12 +61,34 @@ export class UsArImportantDatesPresenter {
     makeAutoObservable(this, undefined, { autoBind: true });
   }
 
-  get dateEntries(): DateInfoProps[] {
-    return [this.eligibilityDateEntry, this.maximumReleaseDateEntry];
+  get sentenceDatesData(): SentenceDatesData {
+    const { metadata } = this;
+    return {
+      dates: [
+        {
+          id: US_AR_DATE_KEYS[metadata.eligibilityDateName],
+          date: metadata.eligibilityDate,
+        },
+        { id: "maximumReleaseDate", date: metadata.maximumReleaseDate },
+      ],
+    };
   }
 
-  get showReDosageChangeBanner(): boolean {
-    return !!this.residentFlags.usArReBanner && isPaaResident(this.metadata);
+  get dateLabels(): DateLabels {
+    const { t, programUnitsText } = this;
+    return this.sentenceDatesData.dates.map(({ id }) => {
+      const { label, description } = singleSentenceDateResourceSchema.parse(
+        t(($) => $.sentenceDates.dates[id], { returnObjects: true }),
+      );
+      return {
+        id,
+        label,
+        description:
+          programUnitsText && id !== "maximumReleaseDate"
+            ? `${description} ${programUnitsText}`
+            : description,
+      };
+    });
   }
 
   private get programUnitsText(): string | undefined {
@@ -65,41 +105,7 @@ export class UsArImportantDatesPresenter {
       : undefined;
   }
 
-  private get eligibilityDateEntry(): DateInfoProps {
-    const { metadata, t } = this;
-    return {
-      date: metadata.eligibilityDate,
-      label: t(
-        ($) =>
-          $.importantDates.eligibilityDate.card[metadata.eligibilityDateName]
-            .label,
-      ),
-      description: this.programUnitsText
-        ? `${this.eligibilityDescription} ${this.programUnitsText}`
-        : this.eligibilityDescription,
-      overlays: this.overlays,
-    };
-  }
-
-  private get maximumReleaseDateEntry(): DateInfoProps {
-    const { metadata, t } = this;
-    return {
-      date: metadata.maximumReleaseDate,
-      label: t(($) => $.importantDates.maximumReleaseDate.label),
-      description: t(($) => $.importantDates.maximumReleaseDate.description),
-    };
-  }
-
-  private get eligibilityDescription(): string {
-    const { metadata, t } = this;
-    return t(
-      ($) =>
-        $.importantDates.eligibilityDate.card[metadata.eligibilityDateName]
-          .description,
-    );
-  }
-
-  private get overlays(): DateInfoProps["overlays"] {
+  get overlays(): OverlayCopy[] | undefined {
     const { metadata, t } = this;
     if (metadata.eligibilityDateName !== "Release Eligibility Date")
       return undefined;

@@ -15,66 +15,35 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { spacing } from "@recidiviz/design-system";
 import { observer } from "mobx-react-lite";
-import { rem } from "polished";
-import styled from "styled-components";
 
-import { GoButton, HomepageSectionHeading } from "~@jii/common-ui";
-import { useSingleResidentContext } from "~@jii/data";
-import { State } from "~@jii/paths";
-import { UsArResidentJiiData } from "~@jii/schemas";
-import { useUsArTranslations } from "~@jii/translation";
+import { SentenceDates } from "~@jii/sentence-dates";
 import { withPresenterManager } from "~hydration-utils";
 
-import { DateInfoCard } from "./DateInfoCard";
+import { DateCardBodyWrapperOverride } from "./SentenceDatesOverrides/DateCardBodyWrapperOverride";
+import { SectionHeadingOverride } from "./SentenceDatesOverrides/SectionHeadingOverride";
+import { SectionWrapperOverride } from "./SentenceDatesOverrides/SectionWrapperOverride";
 import { UsArImportantDatesPresenter } from "./UsArImportantDatesPresenter";
-import { UsArReBanner } from "./UsArReBanner";
-
-const LinkContainer = styled.div`
-  margin-top: ${rem(spacing.lg)};
-  margin-bottom: ${rem(spacing.lg)};
-`;
-
-type UsArImportantDatesProps = { metadata: UsArResidentJiiData };
+import { useUsArImportantDatesPresenter } from "./useUsArImportantDatesPresenter";
 
 const ManagedComponent: React.FC<{ presenter: UsArImportantDatesPresenter }> =
   observer(function UsArImportantDates({ presenter }) {
-    const { t } = useUsArTranslations();
-
     return (
-      <section>
-        <HomepageSectionHeading>
-          {t(($) => $.importantDates.sectionHeader)}
-        </HomepageSectionHeading>
-        {presenter.showReDosageChangeBanner && <UsArReBanner />}
-
-        {presenter.dateEntries.map((dateInfo) => (
-          <DateInfoCard {...dateInfo} key={dateInfo.label} />
-        ))}
-
-        <LinkContainer>
-          <GoButton
-            to={State.Resident.$.UsArMoreInformation.ImportantDates.buildRelativePath(
-              {},
-            )}
-          >
-            {t(($) => $.importantDates.moreInfoLink)}
-          </GoButton>
-        </LinkContainer>
-      </section>
+      <SentenceDates
+        data={presenter.sentenceDatesData}
+        stateCode="US_AR"
+        dateLabels={presenter.dateLabels}
+        componentOverrides={{
+          SectionWrapper: SectionWrapperOverride,
+          SectionHeading: SectionHeadingOverride,
+          DateCardBodyWrapper: DateCardBodyWrapperOverride,
+        }}
+      />
     );
   });
 
-function usePresenter({ metadata }: UsArImportantDatesProps) {
-  const { residentFlags } = useSingleResidentContext();
-  const { t } = useUsArTranslations();
-
-  return new UsArImportantDatesPresenter(metadata, residentFlags, t);
-}
-
 export const UsArImportantDates = withPresenterManager({
-  usePresenter,
+  usePresenter: useUsArImportantDatesPresenter,
   ManagedComponent,
   managerIsObserver: false,
 });
