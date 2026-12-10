@@ -510,7 +510,7 @@ export const defaultRecidivizUserFeatureVariantsActive: Partial<FeatureVariantMa
         usTxEnablePoFormSection: { activeTenants: ["US_TX"] },
         usTxEnableSupervisorFormSection: { activeTenants: ["US_TX"] },
         usMiDisplayClassificationTable: undefined,
-        showMaskPIIToggle: undefined,
+        showMaskPIIToggle: {},
       };
 
 export type LanternMethodologyByTenant = {
