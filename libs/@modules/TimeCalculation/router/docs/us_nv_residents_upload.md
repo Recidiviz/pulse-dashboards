@@ -40,7 +40,28 @@ written from a sandbox.
 
 ## 2. Validate it
 
-From a pulse-dashboards checkout on the commit that's deployed:
+Run the validator from the pulse-dashboards commit that's deployed to the
+environment you're uploading to, not from `main`. The server checks the file
+against its own deployed schema, so a file that passes on `main` can still fail
+in an environment running an older release.
+
+For production, that's the release version currently deployed, such as
+`v5.342.2`. The most recent release version can be found in the #polaris Slack
+channel or in [the Branches UI in Github](https://github.com/Recidiviz/pulse-dashboards/branches).
+
+Check that release's tag out in its own worktree and install its dependencies,
+replacing `<tag>` with the release version:
+
+```bash
+git fetch --tags origin
+git worktree add ../pulse-dashboards-production <tag>
+cd ../pulse-dashboards-production && yarn install
+```
+
+For staging, use the commit last deployed to staging, which is usually the tip
+of `main` at the time of the deploy.
+
+From that checkout, run:
 
 ```bash
 nx validate-us-nv-residents-file @modules/TimeCalculation/router \
@@ -55,9 +76,19 @@ replaces it.
 
 ## 3. Upload it
 
+Staging:
+
 ```bash
 gcloud storage cp ~/us_nv_residents.json \
   gs://recidiviz-dashboard-staging-time-calculation-residents/us_nv/residents.json \
+  --content-type=application/json
+```
+
+Production:
+
+```bash
+gcloud storage cp ~/us_nv_residents.json \
+  gs://recidiviz-dashboard-production-time-calculation-residents/us_nv/residents.json \
   --content-type=application/json
 ```
 
@@ -74,21 +105,40 @@ disk.
 
 ## Rolling back
 
-The bucket keeps the last five versions of the file. List them with their
-generations and upload times:
+Each bucket keeps the last five versions of the file. List them with their
+generations and upload times.
+
+Staging:
 
 ```bash
 gcloud storage ls --all-versions --long \
   gs://recidiviz-dashboard-staging-time-calculation-residents/us_nv/residents.json
 ```
 
+Production:
+
+```bash
+gcloud storage ls --all-versions --long \
+  gs://recidiviz-dashboard-production-time-calculation-residents/us_nv/residents.json
+```
+
 Copy the version you want back over the live file, using the generation
-after the `#`:
+after the `#`.
+
+Staging:
 
 ```bash
 gcloud storage cp \
   "gs://recidiviz-dashboard-staging-time-calculation-residents/us_nv/residents.json#<generation>" \
   gs://recidiviz-dashboard-staging-time-calculation-residents/us_nv/residents.json
+```
+
+Production:
+
+```bash
+gcloud storage cp \
+  "gs://recidiviz-dashboard-production-time-calculation-residents/us_nv/residents.json#<generation>" \
+  gs://recidiviz-dashboard-production-time-calculation-residents/us_nv/residents.json
 ```
 
 The server serves it within a minute.
