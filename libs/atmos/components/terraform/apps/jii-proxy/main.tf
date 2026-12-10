@@ -96,6 +96,17 @@ resource "google_compute_ssl_policy" "restricted" {
   min_tls_version = var.min_tls_version
 }
 
+# GovRAMP CM-7(1): the Baseline Configuration Document says Cloud Armor covers
+# public endpoints. A global backend service needs a global policy.
+module "waf" {
+  count  = var.waf_enabled ? 1 : 0
+  source = "../../modules/waf-policy-global"
+
+  name    = "jii-proxy-waf"
+  project = var.project_id
+  preview = var.waf_preview
+}
+
 module "load_balancer" {
   source = "../../vendor/lb-http"
 
@@ -110,8 +121,9 @@ module "load_balancer" {
         }
       ]
 
-      enable_cdn = false
-      protocol   = "HTTPS"
+      enable_cdn      = false
+      protocol        = "HTTPS"
+      security_policy = var.waf_enabled ? module.waf[0].id : null
 
       log_config = {
         enable      = true

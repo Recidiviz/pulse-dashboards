@@ -98,11 +98,24 @@ resource "google_compute_health_check" "shim" {
   }
 }
 
+# GovRAMP CM-7(1): every external backend service carries a Cloud Armor policy.
+# This one has no backends and gets no traffic, so the policy adds no protection
+# here. The backend buckets cannot take a WAF policy.
+module "shim_waf" {
+  count  = var.waf_enabled ? 1 : 0
+  source = "../../modules/waf-policy-global"
+
+  name    = "staff-frontend-shim-waf-${var.environment}"
+  project = var.project_id
+  preview = var.waf_preview
+}
+
 resource "google_compute_backend_service" "error_policy_shim" {
   name                  = "staff-frontend-shim-${var.environment}"
   load_balancing_scheme = "EXTERNAL_MANAGED"
   protocol              = "HTTP"
   health_checks         = [google_compute_health_check.shim.id]
+  security_policy       = var.waf_enabled ? module.shim_waf[0].id : null
 }
 
 resource "google_compute_url_map" "frontend" {

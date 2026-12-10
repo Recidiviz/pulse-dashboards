@@ -44,3 +44,15 @@ variable "asset_retention_days" {
   EOT
   default     = 30
 }
+
+variable "waf_enabled" {
+  type        = bool
+  description = "Attach a Cloud Armor policy (OWASP rules) to the load balancer shim backend service."
+  default     = false
+}
+
+variable "waf_preview" {
+  type        = bool
+  description = "When true, the Cloud Armor rules only log what they would deny. Read the load balancer logs for false positives, then set false to enforce. Used only when waf_enabled is true."
+  default     = true
+}

@@ -51,3 +51,15 @@ variable "min_tls_version" {
   description = "Minimum TLS version for the HTTPS frontend (e.g. TLS_1_2). When set, a RESTRICTED-profile SSL policy is created and attached to the load balancer; when null, the frontend uses GCP's default SSL policy, which accepts TLS 1.0."
   default     = null
 }
+
+variable "waf_enabled" {
+  type        = bool
+  description = "Attach a Cloud Armor policy (OWASP rules) to the load balancer backend."
+  default     = false
+}
+
+variable "waf_preview" {
+  type        = bool
+  description = "When true, the Cloud Armor rules only log what they would deny. Read the load balancer logs for false positives, then set false to enforce. Used only when waf_enabled is true."
+  default     = true
+}

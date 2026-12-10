@@ -27,3 +27,7 @@ components:
         managed_certificate_domains: [opportunities.app]
         # Refuse TLS < 1.2 handshakes at the frontend (GovRAMP AC-17(2))
         min_tls_version: TLS_1_2
+        # Cloud Armor OWASP rules (GovRAMP CM-7(1)). Preview logs would-be denies
+        # and blocks nothing. Read the logs, then set waf_preview to false.
+        waf_enabled: true
+        waf_preview: true

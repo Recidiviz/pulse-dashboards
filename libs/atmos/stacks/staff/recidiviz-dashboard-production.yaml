@@ -22,6 +22,8 @@ components:
     apps/staff-frontend:
       vars:
         environment: production
+        waf_enabled: true
+        waf_preview: true
         # Test domain — the real dashboard.recidiviz.org stays on
         # Firebase Hosting until the CDN stack is validated; it gets appended
         # here at cutover (ROLLOUT.md Phase 4). DNS is managed outside this
