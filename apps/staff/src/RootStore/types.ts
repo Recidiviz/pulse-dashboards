@@ -434,8 +434,8 @@ export const defaultRecidivizUserFeatureVariantsActive: Partial<FeatureVariantMa
         HCRPPIIEmail: { activeTenants: ["US_ID"] },
         hideWorkflowsResidentsPage: { activeTenants: ["US_NC"] },
         sentenceProgressV2: { activeTenants: ["US_ND"] },
-        typesenseCaseloadSearch: { activeTenants: ["US_NE"] },
-        typesenseHomepage: { activeTenants: ["US_NE"] },
+        typesenseCaseloadSearch: { activeTenants: ["US_NE", "US_MI"] },
+        typesenseHomepage: { activeTenants: ["US_NE", "US_MI"] },
         workflowsSearchAllCaseloads: { activeTenants: ["US_NE"] },
         showMaskPIIToggle: undefined,
         usTxArsErsV2OpportunityId: {},
@@ -446,8 +446,8 @@ export const defaultRecidivizUserFeatureVariantsActive: Partial<FeatureVariantMa
       }
     : {
         ...allFeatureVariants,
-        typesenseCaseloadSearch: { activeTenants: ["US_NE", "US_MI"] },
-        typesenseHomepage: { activeTenants: ["US_NE", "US_MI"] },
+        typesenseCaseloadSearch: { activeTenants: ["US_NE", "US_MI", "US_TX"] },
+        typesenseHomepage: { activeTenants: ["US_NE", "US_MI", "US_TX"] },
         workflowsSearchAllCaseloads: { activeTenants: ["US_NE"] },
         typesensePersonSearch: undefined,
         usOrEarnedDischargeSentence: undefined,
