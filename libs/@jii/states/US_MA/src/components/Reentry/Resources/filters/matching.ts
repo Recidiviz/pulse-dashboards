@@ -91,6 +91,7 @@ function matchesAny<Match>(
   return options.length === 0 || options.some(({ match }) => matches(match));
 }
 
+// TODO(REE-234): Move to the filter pattern in US_ID's filterConfig.ts
 /** Returns whether resource matches every group in filters that has a selection. */
 export function matchesFilters(
   resource: ResourceSummary,

@@ -15,15 +15,18 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import { useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useTypedParams } from "react-router-typesafe-routes/dom";
 
-import { usePageTitle } from "~@jii/common-ui";
+import { BottomSheet, usePageTitle } from "~@jii/common-ui";
 import { State } from "~@jii/paths";
 import { useUsIdTranslations } from "~@jii/translation";
 
 import { useResourceFilters } from "../../../../hooks/useResourceFilters";
 import { useResources } from "../../../../hooks/useResources";
+import { AppliedFilters } from "../AppliedFilters/AppliedFilters";
+import { FilterSheet } from "../FilterSheet/FilterSheet";
 import { groupResourcesBySubcategory } from "../utils";
 import {
   AccordionList,
@@ -44,7 +47,17 @@ export const ResourceList = () => {
     State.Resident.UsIdReentry.Resources.CategoryResults,
   );
   const resources = useResources();
-  const { filteredResources } = useResourceFilters(resources, category);
+  const {
+    filterGroups,
+    filterSelection,
+    filteredResources,
+    selectedOptions,
+    selectedOptionCount,
+    applyFilterSelection,
+    removeFilter,
+    clearFilters,
+  } = useResourceFilters(resources, category);
+  const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
 
   const resourcesBySubcategory = groupResourcesBySubcategory(
     filteredResources,
@@ -80,6 +93,14 @@ export const ResourceList = () => {
         </PageSubtitle>
       </PageHeader>
 
+      <AppliedFilters
+        selectedOptions={selectedOptions}
+        selectedOptionCount={selectedOptionCount}
+        onRemove={removeFilter}
+        onClearAll={clearFilters}
+        onOpenSheet={() => setIsFilterSheetOpen(true)}
+      />
+
       {resourcesBySubcategory.length === 0 ? (
         <EmptyState>{t(($) => $.reentry.resources.list.emptyState)}</EmptyState>
       ) : (
@@ -104,6 +125,20 @@ export const ResourceList = () => {
           </AccordionList>
         </div>
       )}
+
+      <BottomSheet
+        isOpen={isFilterSheetOpen}
+        onRequestClose={() => setIsFilterSheetOpen(false)}
+        ariaLabel={t(($) => $.reentry.resources.filters.sheet.ariaLabel)}
+        hideCloseButton
+      >
+        <FilterSheet
+          groups={filterGroups}
+          appliedSelection={filterSelection}
+          onApply={applyFilterSelection}
+          onClose={() => setIsFilterSheetOpen(false)}
+        />
+      </BottomSheet>
     </Wrapper>
   );
 };

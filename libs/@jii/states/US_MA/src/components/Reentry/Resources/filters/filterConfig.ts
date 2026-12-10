@@ -148,6 +148,7 @@ function valueOptions(values: (string | undefined)[]): FilterOption<string>[] {
     .map((value) => ({ id: value, label: () => value, match: value }));
 }
 
+// TODO(REE-234): Move to the filter pattern in US_ID's filterConfig.ts
 /**
  * Returns the groups in display order.
  */
