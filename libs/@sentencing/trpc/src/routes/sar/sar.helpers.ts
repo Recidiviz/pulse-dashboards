@@ -190,7 +190,7 @@ export function sarEventActor(
   if (!staff) {
     throw new TRPCError({
       code: "FORBIDDEN",
-      message: "You do not have permission to change this report.",
+      message: "You do not have permission to access this report.",
     });
   }
   return {

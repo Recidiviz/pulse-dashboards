@@ -88,6 +88,20 @@ export async function getDirectReportIds(
 export type StaffInfo = Awaited<ReturnType<typeof fetchStaffById>>;
 
 /**
+ * Returns the caller's Staff row, or undefined when there's no
+ * staffPseudonymizedId (e.g. Recidiviz internal users).
+ * @throws TRPCError with NOT_FOUND code if staffPseudonymizedId has no Staff row
+ */
+export async function fetchCallerStaff(
+  prisma: PrismaClient,
+  staffPseudonymizedId: string | undefined,
+): Promise<StaffInfo | undefined> {
+  return staffPseudonymizedId
+    ? fetchStaffById(prisma, staffPseudonymizedId)
+    : undefined;
+}
+
+/**
  * Builds a Prisma filter for fetching cases based on supervisor status.
  * - Org-wide supervisors see all cases in the state
  * - Regular supervisors see their direct reports' cases + their own
@@ -299,8 +313,6 @@ export async function sarAccessFilter(
   staffPseudonymizedId: string | undefined,
 ): Promise<Prisma.SentencingAssessmentReportWhereInput> {
   return sarStaffAccessFilter(
-    staffPseudonymizedId
-      ? await fetchStaffById(prisma, staffPseudonymizedId)
-      : undefined,
+    await fetchCallerStaff(prisma, staffPseudonymizedId),
   );
 }

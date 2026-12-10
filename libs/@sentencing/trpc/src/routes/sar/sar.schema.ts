@@ -206,6 +206,10 @@ export const signSARSchema = z.object({
   title: z.string().trim().min(1),
 });
 
+export const recordSAROpenedSchema = z.object({
+  id: z.string(),
+});
+
 // Employment History CRUD schemas
 export const createEmploymentHistorySchema = z.object({
   sarId: z.string(),

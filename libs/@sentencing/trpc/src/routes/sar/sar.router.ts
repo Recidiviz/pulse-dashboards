@@ -47,6 +47,7 @@ import {
   getSARsByClientInputSchema,
   getSARsForStaffInputSchema,
   ORAS_FIELDS,
+  recordSAROpenedSchema,
   signSARSchema,
   updateDrugHistorySchema,
   updateEmploymentHistorySchema,
@@ -56,6 +57,7 @@ import {
 import {
   buildSARStaffFilter,
   canAccessSARAssignee,
+  fetchCallerStaff,
   fetchStaffById,
   resolveAssignedTo,
   sarAccessFilter,
@@ -110,27 +112,22 @@ const ARCHIVED_IN_OPII_WHERE = {
   completionDate: { not: null },
 } satisfies Prisma.SentencingAssessmentReportWhereInput;
 
-// Matches the SAR with this id if staffPseudonymizedId can read it: it's
-// accessible to them (sarAccessFilter), or it's archived in OPII
-// (ARCHIVED_IN_OPII_WHERE), so a Tasks supervision officer can download a
-// client's finished SAR from their profile page. Editing endpoints don't get
-// the archived carve-out. No staffPseudonymizedId means an internal user, who
-// is unrestricted -- handled as a separate branch rather than spreading
-// sarAccessFilter's {} into the OR array, since an empty object there isn't a
-// no-op match.
-async function readableSARWhere(
-  prisma: PrismaClient,
+// Matches the SAR with this id if staff can read it: it's accessible to them
+// (sarStaffAccessFilter), or it's archived in OPII (ARCHIVED_IN_OPII_WHERE),
+// so a Tasks supervision officer can download a client's finished SAR from
+// their profile page. Editing endpoints don't get the archived carve-out. No
+// staff means an internal user, who is unrestricted -- handled as a separate
+// branch rather than spreading sarStaffAccessFilter's {} into the OR array,
+// since an empty object there isn't a no-op match.
+function readableSARWhere(
   id: string,
-  staffPseudonymizedId: string | undefined,
-): Promise<Prisma.SentencingAssessmentReportWhereInput> {
-  if (!staffPseudonymizedId) return { id };
+  staff: StaffInfo | undefined,
+): Prisma.SentencingAssessmentReportWhereInput {
+  if (!staff) return { id };
 
   return {
     id,
-    OR: [
-      ARCHIVED_IN_OPII_WHERE,
-      await sarAccessFilter(prisma, staffPseudonymizedId),
-    ],
+    OR: [ARCHIVED_IN_OPII_WHERE, sarStaffAccessFilter(staff)],
   };
 }
 
@@ -241,9 +238,7 @@ async function assertSAREditable(
   sarId: string,
   staffPseudonymizedId: string | undefined,
 ): Promise<EditableSAR> {
-  const staff = staffPseudonymizedId
-    ? await fetchStaffById(prisma, staffPseudonymizedId)
-    : undefined;
+  const staff = await fetchCallerStaff(prisma, staffPseudonymizedId);
   const sar = await prisma.sentencingAssessmentReport.findFirst({
     where: {
       id: sarId,
@@ -348,7 +343,10 @@ export const sarRouter = router({
     .query(
       async ({ input: { sarId }, ctx: { prisma, staffPseudonymizedId } }) => {
         const sar = await prisma.sentencingAssessmentReport.findFirst({
-          where: await readableSARWhere(prisma, sarId, staffPseudonymizedId),
+          where: readableSARWhere(
+            sarId,
+            await fetchCallerStaff(prisma, staffPseudonymizedId),
+          ),
           select: SAR_INSIGHT_SELECT,
         });
 
@@ -391,7 +389,10 @@ export const sarRouter = router({
     .query(async ({ input: { id }, ctx: { prisma, staffPseudonymizedId } }) => {
       // Fold the access check into the main query: one round trip instead of two.
       const sarData = await prisma.sentencingAssessmentReport.findFirst({
-        where: await readableSARWhere(prisma, id, staffPseudonymizedId),
+        where: readableSARWhere(
+          id,
+          await fetchCallerStaff(prisma, staffPseudonymizedId),
+        ),
         omit: {
           staffId: true,
           clientId: true,
@@ -548,9 +549,7 @@ export const sarRouter = router({
         // in the per-row currentUserHasAccess computation, not in the query's
         // `where`) so run them concurrently instead of round-tripping twice.
         const [requestingStaff, sars] = await Promise.all([
-          staffPseudonymizedId
-            ? fetchStaffById(prisma, staffPseudonymizedId)
-            : undefined,
+          fetchCallerStaff(prisma, staffPseudonymizedId),
           prisma.sentencingAssessmentReport.findMany({
             where: {
               clientId: clientExternalId,
@@ -754,6 +753,36 @@ export const sarRouter = router({
         lockedAt: null,
         isManuallyUnlocked: true,
       }),
+    ),
+  // Logs an Opened event when someone opens the SAR's report page. Anyone who
+  // can read the SAR can open it, so locked and archived reports log opens
+  // too. The event has no staffRole.
+  recordSAROpened: baseProcedure
+    .input(recordSAROpenedSchema)
+    .mutation(
+      async ({
+        input: { id },
+        ctx: { prisma, staffPseudonymizedId, isRecidivizUser },
+      }) => {
+        const staff = await fetchCallerStaff(prisma, staffPseudonymizedId);
+        // Before the lookup, so a caller who can't be attributed gets
+        // FORBIDDEN whether or not the id is real.
+        const actor = sarEventActor(isRecidivizUser, staff, null);
+        const sar = await prisma.sentencingAssessmentReport.findFirst({
+          where: readableSARWhere(id, staff),
+          select: { id: true },
+        });
+        if (!sar) throw sarNotFoundError();
+
+        await prisma.sAREvent.create({
+          data: {
+            type: SAREventType.Opened,
+            ...actor,
+            sentencingAssessmentReportId: sar.id,
+          },
+          select: { id: true },
+        });
+      },
     ),
 
   // Employment History CRUD mutations

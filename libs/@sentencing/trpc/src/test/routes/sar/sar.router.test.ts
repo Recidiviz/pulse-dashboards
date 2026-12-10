@@ -120,36 +120,44 @@ describe("SAR router", () => {
     }
   }
 
-  const districtSupervisorPseudoId = "district-supervisor-pid";
-
-  // Gives fakeStaff (the assignee of fakeSAR and fakeLockedSAR) a district, and
-  // creates a supervisor over that same district with at least one direct
-  // report, so `buildSARStaffFilter`'s district-scoping branch applies.
-  // District supervisors manage every PO in their district, not just direct
-  // reports, so the supervisor need not directly manage fakeStaff.
-  async function addAssigneesDistrictSupervisor() {
-    const district = await testPrismaClient.district.findFirstOrThrow({
-      where: { name: "District 1" },
-    });
-    await testPrismaClient.staff.update({
-      where: { externalId: fakeStaff.externalId },
-      data: { district: { connect: { id: district.id } } },
-    });
-    await createStaffInDistrict({
-      externalId: "district-supervisor-ext",
-      pseudonymizedId: districtSupervisorPseudoId,
-      fullName: "District Supervisor",
-      districtName: "District 1",
-      directReportExternalId: fakeSARStaff.externalId,
+  function findEvents(sarId: string, type: SAREventType) {
+    return testPrismaClient.sAREvent.findMany({
+      where: { sentencingAssessmentReportId: sarId, type },
     });
   }
 
   function findSignedEvents(sarId: string) {
-    return testPrismaClient.sAREvent.findMany({
-      where: {
-        sentencingAssessmentReportId: sarId,
-        type: SAREventType.Signed,
-      },
+    return findEvents(sarId, SAREventType.Signed);
+  }
+
+  // The district supervisor that setUpAssigneesDistrictSupervisor creates.
+  const districtSupervisor = {
+    externalId: "district-supervisor-ext",
+    pseudonymizedId: "district-supervisor-pid",
+    fullName: "District Supervisor",
+  };
+
+  // Puts fakeStaff (fakeSAR's assignee) in District 1 and creates
+  // districtSupervisor over that district.
+  async function setUpAssigneesDistrictSupervisor() {
+    const district = await testPrismaClient.district.findFirstOrThrow({
+      where: { name: "District 1" },
+    });
+
+    // Give fakeStaff (the SAR's assignee) a district...
+    await testPrismaClient.staff.update({
+      where: { externalId: fakeStaff.externalId },
+      data: { district: { connect: { id: district.id } } },
+    });
+
+    // ...and create a supervisor over that same district with at least one
+    // direct report, so `buildSARStaffFilter`'s district-scoping branch applies.
+    // District supervisors manage every PO in their district, not just direct
+    // reports, so the supervisor need not directly manage fakeStaff.
+    await createStaffInDistrict({
+      ...districtSupervisor,
+      districtName: "District 1",
+      directReportExternalId: fakeSARStaff.externalId,
     });
   }
 
@@ -1142,8 +1150,8 @@ describe("SAR router", () => {
     });
 
     test("the assignee's district supervisor can lock and unlock a SAR", async () => {
-      await addAssigneesDistrictSupervisor();
-      const caller = makeCallerForStaff(districtSupervisorPseudoId);
+      await setUpAssigneesDistrictSupervisor();
+      const caller = makeCallerForStaff(districtSupervisor.pseudonymizedId);
 
       await caller.sar.lockSAR({ id: fakeSAR.id });
       expect((await findLockState(fakeSAR.id)).lockedAt).toEqual(
@@ -1907,10 +1915,10 @@ describe("SAR router", () => {
     });
 
     describe("supervisor/supervisee signing", () => {
-      beforeEach(addAssigneesDistrictSupervisor);
+      beforeEach(setUpAssigneesDistrictSupervisor);
 
       test("a district supervisor can access an in-progress SAR assigned to another PO in their district", async () => {
-        const caller = makeCallerForStaff(districtSupervisorPseudoId);
+        const caller = makeCallerForStaff(districtSupervisor.pseudonymizedId);
         const sars = await caller.sar.getSARsByClient({
           clientExternalId: fakeSARClient.externalId,
         });
@@ -1923,7 +1931,7 @@ describe("SAR router", () => {
 
       test("a district supervisor cannot sign for their direct report", async () => {
         await expect(() =>
-          makeCallerForStaff(districtSupervisorPseudoId).sar.signSAR({
+          makeCallerForStaff(districtSupervisor.pseudonymizedId).sar.signSAR({
             id: fakeSAR.id,
             role: SAREventStaffRole.Officer,
             signature: "John Doe",
@@ -1989,7 +1997,7 @@ describe("SAR router", () => {
 
       test("the assignee's district supervisor can sign as the supervisor", async () => {
         const { signedAt } = await makeCallerForStaff(
-          districtSupervisorPseudoId,
+          districtSupervisor.pseudonymizedId,
         ).sar.signSAR({
           id: fakeSAR.id,
           role: SAREventStaffRole.Supervisor,
@@ -2010,8 +2018,8 @@ describe("SAR router", () => {
         expect(await findSignedEvents(fakeSAR.id)).toEqual([
           expect.objectContaining({
             actorType: SAREventActorType.Staff,
-            staffId: "district-supervisor-ext",
-            staffName: "District Supervisor",
+            staffId: districtSupervisor.externalId,
+            staffName: districtSupervisor.fullName,
             staffRole: SAREventStaffRole.Supervisor,
           }),
         ]);
@@ -2117,7 +2125,7 @@ describe("SAR router", () => {
         });
 
         await expect(() =>
-          makeCallerForStaff(districtSupervisorPseudoId).sar.signSAR({
+          makeCallerForStaff(districtSupervisor.pseudonymizedId).sar.signSAR({
             id: fakeSAR.id,
             role: SAREventStaffRole.Supervisor,
             signature: "John Doe",
@@ -2171,7 +2179,7 @@ describe("SAR router", () => {
 
       test("the assignee's district supervisor cannot sign a locked report", async () => {
         await expect(() =>
-          makeCallerForStaff(districtSupervisorPseudoId).sar.signSAR({
+          makeCallerForStaff(districtSupervisor.pseudonymizedId).sar.signSAR({
             id: fakeLockedSAR.id,
             role: SAREventStaffRole.Supervisor,
             signature: "John Doe",
@@ -2350,6 +2358,121 @@ describe("SAR router", () => {
           clientExternalId: undefined,
         }),
       ).rejects.toThrow();
+    });
+  });
+
+  describe("recordSAROpened", () => {
+    test("logs the assignee's open with their name and no role", async () => {
+      await makeCallerForStaff(fakeStaff.pseudonymizedId).sar.recordSAROpened({
+        id: fakeSAR.id,
+      });
+
+      expect(await findEvents(fakeSAR.id, SAREventType.Opened)).toEqual([
+        expect.objectContaining({
+          actorType: SAREventActorType.Staff,
+          staffId: fakeStaff.externalId,
+          staffName: fakeStaff.fullName,
+          staffRole: null,
+        }),
+      ]);
+    });
+
+    test("logs an open by the assignee's district supervisor", async () => {
+      await setUpAssigneesDistrictSupervisor();
+
+      await makeCallerForStaff(
+        districtSupervisor.pseudonymizedId,
+      ).sar.recordSAROpened({
+        id: fakeSAR.id,
+      });
+
+      expect(await findEvents(fakeSAR.id, SAREventType.Opened)).toEqual([
+        expect.objectContaining({
+          actorType: SAREventActorType.Staff,
+          staffId: districtSupervisor.externalId,
+          staffName: districtSupervisor.fullName,
+          staffRole: null,
+        }),
+      ]);
+    });
+
+    test("logs an unrelated PO's open of a SAR archived in OPII", async () => {
+      await testPrismaClient.sentencingAssessmentReport.update({
+        where: { id: fakeSAR.id },
+        data: { completionDate: new Date("2020-01-01") },
+      });
+
+      await makeCallerForStaff(
+        fakeSARStaff.pseudonymizedId,
+      ).sar.recordSAROpened({ id: fakeSAR.id });
+
+      expect(await findEvents(fakeSAR.id, SAREventType.Opened)).toEqual([
+        expect.objectContaining({ staffId: fakeSARStaff.externalId }),
+      ]);
+    });
+
+    test("logs a Recidiviz user's open without staff details", async () => {
+      await makeCallerForStaff(undefined).sar.recordSAROpened({
+        id: fakeSAR.id,
+      });
+
+      expect(await findEvents(fakeSAR.id, SAREventType.Opened)).toEqual([
+        expect.objectContaining({
+          actorType: SAREventActorType.Recidiviz,
+          staffId: null,
+          staffName: null,
+          staffRole: null,
+        }),
+      ]);
+    });
+
+    test("logs an open of a locked report", async () => {
+      await makeCallerForStaff(fakeStaff.pseudonymizedId).sar.recordSAROpened({
+        id: fakeLockedSAR.id,
+      });
+
+      expect(await findEvents(fakeLockedSAR.id, SAREventType.Opened)).toEqual([
+        expect.objectContaining({ staffId: fakeStaff.externalId }),
+      ]);
+    });
+
+    test("throws FORBIDDEN and logs nothing for a caller with no staff id who isn't a Recidiviz user", async () => {
+      const caller = makeCallerForStaff(undefined, { isRecidivizUser: false });
+
+      // The same error for a real and a made-up id, so it doesn't reveal
+      // which SARs exist.
+      await Promise.all(
+        [fakeSAR.id, "not-a-real-id"].map((id) =>
+          expect(() => caller.sar.recordSAROpened({ id })).rejects.toThrowError(
+            expect.objectContaining({ code: "FORBIDDEN" }),
+          ),
+        ),
+      );
+
+      expect(await findEvents(fakeSAR.id, SAREventType.Opened)).toEqual([]);
+    });
+
+    test("throws NOT_FOUND and logs nothing for a SAR the caller can't read", async () => {
+      await expect(() =>
+        makeCallerForStaff(fakeSARStaff.pseudonymizedId).sar.recordSAROpened({
+          id: fakeSAR.id,
+        }),
+      ).rejects.toThrowError(
+        new TRPCError({
+          code: "NOT_FOUND",
+          message: "Sentencing Assessment Report with that id was not found",
+        }),
+      );
+
+      expect(await findEvents(fakeSAR.id, SAREventType.Opened)).toEqual([]);
+    });
+
+    test("logs every open, including repeat opens by the same person", async () => {
+      const caller = makeCallerForStaff(fakeStaff.pseudonymizedId);
+      await caller.sar.recordSAROpened({ id: fakeSAR.id });
+      await caller.sar.recordSAROpened({ id: fakeSAR.id });
+
+      expect(await findEvents(fakeSAR.id, SAREventType.Opened)).toHaveLength(2);
     });
   });
 });
