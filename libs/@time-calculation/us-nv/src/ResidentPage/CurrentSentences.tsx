@@ -122,20 +122,11 @@ function sentenceCount(groups: SentenceGroup[]): number {
 function Group({ group }: { group: SentenceGroup }) {
   if (group.aggregate) {
     return (
-      <AggregateCard
-        aggregate={group.aggregate}
-        sentences={group.sentences}
-        isInitiallyOpen={group.aggregate.isControllingPexd}
-      />
+      <AggregateCard aggregate={group.aggregate} sentences={group.sentences} />
     );
   }
   const [sentence] = group.sentences;
-  return (
-    <SentenceCard
-      sentence={sentence}
-      isInitiallyOpen={sentence.isControllingPexd}
-    />
-  );
+  return <SentenceCard sentence={sentence} />;
 }
 
 function StatusSection({

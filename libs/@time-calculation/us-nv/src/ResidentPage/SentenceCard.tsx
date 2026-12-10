@@ -80,18 +80,9 @@ export function formatSentenceCaption(sentence: Sentence): string {
 /**
  * One sentence, collapsed to its offense, status, and case number until
  * opened to show its terms and the enhancements that add to it.
- *
- * @param isInitiallyOpen Whether the card starts open, as a controlling
- * sentence's does.
  */
-export function SentenceCard({
-  sentence,
-  isInitiallyOpen = false,
-}: {
-  sentence: Sentence;
-  isInitiallyOpen?: boolean;
-}) {
-  const [isOpen, setIsOpen] = useState(isInitiallyOpen);
+export function SentenceCard({ sentence }: { sentence: Sentence }) {
+  const [isOpen, setIsOpen] = useState(false);
   const caption = formatSentenceCaption(sentence);
 
   return (

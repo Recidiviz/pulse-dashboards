@@ -71,6 +71,16 @@ async function click(element: HTMLElement) {
   await act(() => userEvent.click(element));
 }
 
+async function openAll() {
+  await act(async () => {
+    await Promise.all(
+      screen
+        .getAllByRole("button", { name: /Show details for/ })
+        .map((toggle) => userEvent.click(toggle)),
+    );
+  });
+}
+
 function sectionHeading(name: string) {
   return screen.getByRole("heading", { level: 4, name });
 }
@@ -166,9 +176,10 @@ describe("CurrentSentences", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows what an aggregate's sentences share, and the credits applied to them", () => {
+  it("shows what an aggregate's sentences share, and the credits applied to them", async () => {
     render(<CurrentSentences sentences={sentences} aggregates={aggregates} />);
 
+    await openAll();
     const aggregate = screen.getByRole("article", { name: "Sentences 1 + 2" });
     expect(termsOf(aggregate).slice(0, 7)).toEqual([
       "Clark",
@@ -230,28 +241,32 @@ describe("CurrentSentences", () => {
   it.each([
     [30.000000000000004, "30% · 1,917 days"],
     [33.333333, "33.3% · 1,917 days"],
-  ])("rounds an SB 413 credit percent of %s", (offMaxTermPercent, expected) => {
-    const [aggregate] = aggregates;
-    render(
-      <CurrentSentences
-        sentences={sentences}
-        aggregates={[
-          {
-            ...aggregate,
-            sb413Credits: {
-              offMaxTermPercent,
-              offMaxTermDays: 1917,
-              offMinTermDays: 0,
+  ])(
+    "rounds an SB 413 credit percent of %s",
+    async (offMaxTermPercent, expected) => {
+      const [aggregate] = aggregates;
+      render(
+        <CurrentSentences
+          sentences={sentences}
+          aggregates={[
+            {
+              ...aggregate,
+              sb413Credits: {
+                offMaxTermPercent,
+                offMaxTermDays: 1917,
+                offMinTermDays: 0,
+              },
             },
-          },
-        ]}
-      />,
-    );
+          ]}
+        />,
+      );
 
-    expect(screen.getByText(expected)).toBeInTheDocument();
-  });
+      await openAll();
+      expect(screen.getByText(expected)).toBeInTheDocument();
+    },
+  );
 
-  it("shows a dash for each shared detail or credit an aggregate doesn't have", () => {
+  it("shows a dash for each shared detail or credit an aggregate doesn't have", async () => {
     const [aggregate] = aggregates;
     render(
       <CurrentSentences
@@ -271,6 +286,7 @@ describe("CurrentSentences", () => {
       />,
     );
 
+    await openAll();
     const card = screen.getByRole("article", { name: "Sentences 1 + 2" });
     expect(termsOf(card).slice(0, 7)).toEqual([
       "—",
@@ -290,7 +306,7 @@ describe("CurrentSentences", () => {
     ).toEqual(["—", "—", "—", "—", "—", "—", "—"]);
   });
 
-  it("starts the controlling sentences open and the rest collapsed", () => {
+  it("starts every card collapsed, controlling or not", () => {
     render(<CurrentSentences sentences={sentences} aggregates={aggregates} />);
 
     expect(
@@ -298,9 +314,15 @@ describe("CurrentSentences", () => {
         .getAllByRole("button", { name: /details for/ })
         .map((toggle) => toggle.getAttribute("aria-label")),
     ).toEqual([
-      "Hide details for Sentences 1 + 2",
+      "Show details for Sentences 1 + 2",
       "Show details for Sentence 3",
     ]);
+  });
+
+  it("shows an aggregate's sentence terms once expanded", async () => {
+    render(<CurrentSentences sentences={sentences} aggregates={aggregates} />);
+
+    await openAll();
     expect(termsOf(screen.getByRole("group", { name: "Sentence 2" }))).toEqual([
       "2 yrs",
       "5 yrs",
@@ -448,9 +470,10 @@ describe("CurrentSentences", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows an open sentence's enhancements in their own cards", () => {
+  it("shows an expanded sentence's enhancements in their own cards", async () => {
     render(<CurrentSentences sentences={enhancedSentences} aggregates={[]} />);
 
+    await openAll();
     expect(sectionHeading("Active 2 sentences")).toBeInTheDocument();
     const enhancement = screen.getByRole("article", { name: "Enhancement 2" });
     expect(

@@ -142,19 +142,15 @@ function Credits({
  * sentence's terms and offense, and the credits applied to the whole.
  *
  * @param sentences The aggregate's sentences, in order.
- * @param isInitiallyOpen Whether the card starts open, as a controlling
- * aggregate's does.
  */
 export function AggregateCard({
   aggregate,
   sentences,
-  isInitiallyOpen = false,
 }: {
   aggregate: Aggregate;
   sentences: Sentence[];
-  isInitiallyOpen?: boolean;
 }) {
-  const [isOpen, setIsOpen] = useState(isInitiallyOpen);
+  const [isOpen, setIsOpen] = useState(false);
   const numbers = sentences.map((sentence) => sentence.sequenceNumber);
   const label = numbers.join(" + ");
   const caseNumbers = [
