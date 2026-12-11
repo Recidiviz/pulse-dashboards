@@ -251,6 +251,25 @@ describe("formContents", () => {
   });
 });
 
+describe("allowRevert", () => {
+  test("doesn't allow revert with V2 on", () => {
+    createTestUnit(undefined, {
+      featureVariants: {
+        usIaEarlyDischargeForms: {},
+        usIaEarlyDischargeV2: {},
+      },
+    });
+    expect(form.allowRevert).toBe(false);
+  });
+
+  test("allows revert for V1", () => {
+    createTestUnit(undefined, {
+      featureVariants: { usIaEarlyDischargeForms: {} },
+    });
+    expect(form.allowRevert).toBe(true);
+  });
+});
+
 describe("charge selection", () => {
   test("starts every charge selected", () => {
     expect(form.isChargeSelected("CHARGE-001")).toBe(true);

@@ -208,9 +208,11 @@ export class FormBase<
   }
 
   /**
-   * Clear all drafted data from the form.
+   * Clear all drafted data from the form, unless the form doesn't allow revert.
    */
   async revert() {
+    if (!this.allowRevert) return;
+
     this.formIsReverting = true;
     await this.waitForPendingUpdates();
 
@@ -387,7 +389,9 @@ export class FormBase<
     return "Navigate to form";
   }
 
-  allowRevert = true;
+  get allowRevert(): boolean {
+    return true;
+  }
 
   get downloadText(): string {
     return "";

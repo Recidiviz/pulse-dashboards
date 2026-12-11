@@ -39,7 +39,9 @@ export class UsAzReleaseToTransitionProgramForm extends FormBase<
   get navigateToFormText(): string {
     return "Download Agreement Form";
   }
-  allowRevert = false;
+  get allowRevert(): boolean {
+    return false;
+  }
 
   get formContents(): OpportunityFormComponentName {
     return "WorkflowsUsAzReleaseToTransitionProgramForm";

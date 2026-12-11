@@ -55,6 +55,11 @@ const NotesField = observer(function NotesField() {
 });
 
 class TestOpportunity extends OpportunityBase<Client, Record<string, any>> {}
+class NoRevertForm extends FormBase<any> {
+  get allowRevert(): boolean {
+    return false;
+  }
+}
 let rootStore: RootStore;
 let opp: OpportunityBase<any, any>;
 let client: Client;
@@ -62,7 +67,7 @@ let form: FormBase<any>;
 
 function setup(
   props: Partial<FormHeaderProps> = {},
-  { supervisorReviewChain = false } = {},
+  { supervisorReviewChain = false, FormClass = FormBase<any> } = {},
 ) {
   rootStore = new RootStore();
   rootStore.workflowsRootStore.opportunityConfigurationStore.mockHydrated();
@@ -85,7 +90,7 @@ function setup(
   vi.spyOn(opp, "hydrationState", "get").mockReturnValue({
     status: "hydrated",
   });
-  form = new FormBase<any>(opp, rootStore);
+  form = new FormClass(opp, rootStore);
   opp.form = form;
   vi.spyOn(opp.config, "enableSupervisorReviewChain", "get").mockReturnValue(
     supervisorReviewChain,
@@ -173,6 +178,20 @@ describe("FormContainer actions menu", () => {
     expect(
       screen.getByRole("menuitem", { name: "Revert All Edits" }),
     ).toBeInTheDocument();
+  });
+
+  it("hides Revert All Edits when the form doesn't allow revert", () => {
+    setup(
+      { menuActions: [{ label: "Print", onClick: vi.fn() }] },
+      { FormClass: NoRevertForm },
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
+
+    expect(screen.getByRole("menuitem", { name: "Print" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("menuitem", { name: "Revert All Edits" }),
+    ).not.toBeInTheDocument();
   });
 
   it("puts menu actions the form passes in a menu without a supervisor review chain", () => {

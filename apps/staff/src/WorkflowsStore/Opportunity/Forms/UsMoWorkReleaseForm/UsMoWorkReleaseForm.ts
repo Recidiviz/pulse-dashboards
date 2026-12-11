@@ -302,7 +302,9 @@ export class UsMoWorkReleaseForm extends FormBase<
     return "Generate Paperwork";
   }
 
-  allowRevert = false;
+  get allowRevert(): boolean {
+    return false;
+  }
 
   get formContents(): OpportunityFormComponentName {
     return "FormUsMoWorkRelease";

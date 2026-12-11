@@ -365,6 +365,15 @@ describe("revert", () => {
     );
     expect(rootStore.firestoreStore.updateOpportunity).not.toHaveBeenCalled();
   });
+
+  test("leaves the draft alone when the form doesn't allow revert", async () => {
+    vi.spyOn(form, "allowRevert", "get").mockReturnValue(false);
+    vi.spyOn(rootStore.firestoreStore, "updateForm");
+
+    await form.revert();
+
+    expect(rootStore.firestoreStore.updateForm).not.toHaveBeenCalled();
+  });
 });
 
 describe("form id", () => {

@@ -28,7 +28,9 @@ export class UsTnSuspensionOfDirectSupervisionForm extends FormBase<
   get navigateToFormText(): string {
     return "Generate paperwork";
   }
-  allowRevert = false;
+  get allowRevert(): boolean {
+    return false;
+  }
 
   get formContents(): OpportunityFormComponentName {
     return "WorkflowsFormUsTnSuspensionOfDirectSupervision";

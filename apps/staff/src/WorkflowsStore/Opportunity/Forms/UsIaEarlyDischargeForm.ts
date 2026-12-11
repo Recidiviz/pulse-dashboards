@@ -235,14 +235,28 @@ export class UsIaEarlyDischargeForm extends FormBase<
   UsIaEarlyDischargeDraftData,
   UsIaEarlyDischargeOpportunity
 > {
+  get isV2(): boolean {
+    return !!this.rootStore.userStore.activeFeatureVariants
+      .usIaEarlyDischargeV2;
+  }
+
   get formContents(): OpportunityFormComponentName {
-    if (this.rootStore.userStore.activeFeatureVariants.usIaEarlyDischargeV2) {
+    if (this.isV2) {
       return "FormUsIaEarlyDischargeV2";
     }
     if (this.person.supervisionType === "PAROLE") {
       return "FormUsIaEarlyDischargeParole";
     }
     return "FormUsIaEarlyDischargeProbation";
+  }
+
+  /**
+   * V2 never allows revert. Narratives live only in the draft, so reverting
+   * would wipe narratives under review and the record of reports already
+   * sent to ICON.
+   */
+  get allowRevert(): boolean {
+    return !this.isV2;
   }
 
   getCurrentUserFromFormRecord() {
