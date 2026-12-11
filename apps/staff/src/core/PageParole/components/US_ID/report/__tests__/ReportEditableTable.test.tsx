@@ -157,7 +157,7 @@ describe("ReportEditableTable", () => {
 
     await user.click(
       within(rowFor("Forklift Safety")).getByRole("button", {
-        name: "Revert to Atlas",
+        name: "Revert to Atlas version",
       }),
     );
 

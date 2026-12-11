@@ -44,11 +44,13 @@ const PAST_ACTIONS_COLUMNS: ReadonlyArray<ReportRowColumn<PastActionFields>> = [
         onChange={(date) => onChange({ date })}
         label={label}
         disabled={disabled}
+        // A past action has already happened.
+        maxDate={new Date()}
       />
     ),
   },
   {
-    header: "Notes",
+    header: "Action",
     fields: ["notes"],
     display: ({ notes }) => notes,
     input: ({ values, onChange, label, disabled }) => (

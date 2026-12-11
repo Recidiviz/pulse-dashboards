@@ -41,34 +41,15 @@ describe("ReportDateInput", () => {
     expect(onChange).toHaveBeenCalledWith("2026-11-18");
   });
 
-  it("shows the picked date as MM/DD/YYYY, and clears it to null", async () => {
-    const user = userEvent.setup();
-    const onChange = vi.fn();
+  it("shows the picked date as MM/DD/YYYY, with no button to clear it", () => {
     render(
-      <ReportDateInput value="2025-02-18" onChange={onChange} label="Date" />,
+      <ReportDateInput value="2025-02-18" onChange={vi.fn()} label="Date" />,
     );
 
     expect(
       screen.getByRole("button", { name: "Date: 02/18/2025" }),
     ).toHaveTextContent("02/18/2025");
-    await user.click(screen.getByRole("button", { name: "Clear Date" }));
-
-    expect(onChange).toHaveBeenCalledWith(null);
-  });
-
-  it("has no clear button while disabled", () => {
-    render(
-      <ReportDateInput
-        value="2025-02-18"
-        onChange={vi.fn()}
-        label="Date"
-        disabled
-      />,
-    );
-
-    expect(
-      screen.queryByRole("button", { name: "Clear Date" }),
-    ).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button")).toHaveLength(1);
   });
 
   it("shows the picked date in the format it's given", () => {

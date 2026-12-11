@@ -222,9 +222,9 @@ type NewRow<Fields> = {
  *   list once the report listener drops it.
  * - For a section with rows from Atlas, such as Hearing History, a value the
  *   PHI changed on a row still in Atlas carries the Edited marker, whose
- *   Revert to Atlas calls onRevert. A row no longer in Atlas shows its saved
- *   label under it, with a note that the PHI's entries are saved and a Remove
- *   button in place of its remove button.
+ *   Revert to Atlas version calls onRevert. A row no longer in Atlas shows its
+ *   saved label under it, with a note that the PHI's entries are saved and a
+ *   Remove button in place of its remove button.
  *
  * In read mode, for the review page and commissioners, it shows the same
  * rows as plain text with no buttons, markers, or notes.

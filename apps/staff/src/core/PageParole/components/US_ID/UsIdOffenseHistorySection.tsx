@@ -91,7 +91,7 @@ export type OffenseInformationReport = {
   // EDIT or READ. The report presenter picks it.
   mode: ParoleBoardReportMode;
   section: ResolvedOffenseInformation;
-  // Saves the sentencing date the PHI picked, or null when they cleared it.
+  // Saves the sentencing date the PHI picked.
   onSaveSentencingDate: (
     row: InstantOffenseRow,
     value: string | null,

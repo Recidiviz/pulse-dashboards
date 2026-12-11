@@ -98,33 +98,6 @@ export const ReportDateButton = forwardRef<
   );
 });
 
-const ClearButton = styled.button.attrs({ type: "button" })`
-  ${reportLinkButtonStyles}
-  color: ${palette.slate60};
-`;
-
-/**
- * The button beside a report field's value that clears it, such as a picked
- * month or age.
- *
- * @param label - Names the field it clears for screen readers, such as
- *   "Last Use".
- * @param onClick - Clears the field.
- */
-export function ReportClearButton({
-  label,
-  onClick,
-}: {
-  label: string;
-  onClick: () => void;
-}) {
-  return (
-    <ClearButton aria-label={`Clear ${label}`} onClick={onClick}>
-      <Icon kind="Close" size={10} color="currentColor" />
-    </ClearButton>
-  );
-}
-
 /** A report dropdown's toggle, which shows the picked option and a caret. */
 export const ReportDropdownToggle = styled(DropdownToggle).attrs({
   showCaret: true,

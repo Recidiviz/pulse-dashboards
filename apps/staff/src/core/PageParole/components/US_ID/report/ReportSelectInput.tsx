@@ -15,23 +15,12 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { spacing } from "@recidiviz/design-system";
-import { rem } from "polished";
-import styled from "styled-components";
-
 import { Dropdown, DropdownMenuItem } from "~design-system";
 
 import {
-  ReportClearButton,
   ReportDropdownMenu,
   ReportDropdownToggle,
 } from "./reportFieldControls";
-
-const SelectRow = styled.div`
-  display: inline-flex;
-  align-items: center;
-  gap: ${rem(spacing.xs)};
-`;
 
 export type ReportSelectOption<Value extends string | number> = {
   value: Value;
@@ -42,11 +31,11 @@ export type ReportSelectOption<Value extends string | number> = {
  * Lets the PHI pick one option for a field on a report row, such as a
  * substance's Age of First Use. Unlike ReportDropdown, it saves nothing
  * itself: the row list saves the picked option along with the rest of the
- * row. Once an option is picked, a button beside it clears the field.
+ * row. Once an option is picked, the PHI can pick another but not go back to
+ * none.
  *
  * @param value - The picked option's value, or null when none is picked.
- * @param onChange - Receives the picked option's value, or null when the PHI
- *   clears it.
+ * @param onChange - Receives the picked option's value.
  * @param options - The options, in the order the menu lists them.
  * @param label - Names the field for screen readers, such as "Age of First
  *   Use".
@@ -63,7 +52,7 @@ export function ReportSelectInput<Value extends string | number>({
   placeholder = "Select",
 }: {
   value: Value | null;
-  onChange: (value: Value | null) => void;
+  onChange: (value: Value) => void;
   options: ReadonlyArray<ReportSelectOption<Value>>;
   label: string;
   disabled?: boolean;
@@ -72,28 +61,23 @@ export function ReportSelectInput<Value extends string | number>({
   const pickedLabel = options.find((option) => option.value === value)?.label;
 
   return (
-    <SelectRow>
-      <Dropdown>
-        <ReportDropdownToggle
-          aria-label={`${label}: ${pickedLabel ?? placeholder}`}
-          disabled={disabled}
-        >
-          {pickedLabel ?? placeholder}
-        </ReportDropdownToggle>
-        <ReportDropdownMenu ariaLabel={label}>
-          {options.map((option) => (
-            <DropdownMenuItem
-              key={option.value}
-              onClick={() => onChange(option.value)}
-            >
-              {option.label}
-            </DropdownMenuItem>
-          ))}
-        </ReportDropdownMenu>
-      </Dropdown>
-      {pickedLabel !== undefined && !disabled && (
-        <ReportClearButton label={label} onClick={() => onChange(null)} />
-      )}
-    </SelectRow>
+    <Dropdown>
+      <ReportDropdownToggle
+        aria-label={`${label}: ${pickedLabel ?? placeholder}`}
+        disabled={disabled}
+      >
+        {pickedLabel ?? placeholder}
+      </ReportDropdownToggle>
+      <ReportDropdownMenu ariaLabel={label}>
+        {options.map((option) => (
+          <DropdownMenuItem
+            key={option.value}
+            onClick={() => onChange(option.value)}
+          >
+            {option.label}
+          </DropdownMenuItem>
+        ))}
+      </ReportDropdownMenu>
+    </Dropdown>
   );
 }

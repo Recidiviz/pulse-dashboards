@@ -115,6 +115,14 @@ describe("UsIdPastActionsSection", () => {
     ]);
   });
 
+  it("calls the action's text Action", () => {
+    renderSection({ input: DEFAULT_INPUT });
+
+    expect(
+      screen.getByRole("columnheader", { name: "Action" }),
+    ).toBeInTheDocument();
+  });
+
   it("adds an action via the modal & saves the values", async () => {
     const user = userEvent.setup();
     const { onSave } = renderSection({});
@@ -125,7 +133,7 @@ describe("UsIdPastActionsSection", () => {
       within(dialog).getAllByRole("button", { name: /^Enter Date/ }),
     ).toHaveLength(1);
     await user.type(
-      within(dialog).getByRole("textbox", { name: "Notes" }),
+      within(dialog).getByRole("textbox", { name: "Action" }),
       "Test Notes",
     );
     await user.click(within(dialog).getByRole("button", { name: "Add" }));
@@ -134,6 +142,19 @@ describe("UsIdPastActionsSection", () => {
     expect(onSave).toHaveBeenCalledWith(expect.stringMatching(/^phi_\d{13}_/), {
       notes: "Test Notes",
     });
+  });
+
+  it("offers no month after the current one", async () => {
+    const user = userEvent.setup();
+    renderSection({});
+
+    await user.click(screen.getByRole("button", { name: "Add" }));
+    const dialog = screen.getByRole("dialog", { name: "Add Past Action" });
+    await user.click(
+      within(dialog).getByRole("button", { name: "Enter Date" }),
+    );
+
+    expect(screen.getByRole("button", { name: "Next year" })).toBeDisabled();
   });
 
   it("can edit rows with a new value", async () => {
@@ -145,7 +166,7 @@ describe("UsIdPastActionsSection", () => {
     );
 
     const dialog = screen.getByRole("dialog", { name: "Edit Past Action" });
-    const input = within(dialog).getByRole("textbox", { name: "Notes" });
+    const input = within(dialog).getByRole("textbox", { name: "Action" });
     await user.clear(input);
     await user.type(input, "Test Notes");
     await user.click(within(dialog).getByRole("button", { name: "Save" }));

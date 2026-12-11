@@ -64,6 +64,7 @@ const ModalHeader = styled.div`
 
 const ModalTitle = styled.h2`
   ${typography.Sans24}
+  font-weight: 500;
   color: ${palette.pine1};
   margin: 0;
 `;

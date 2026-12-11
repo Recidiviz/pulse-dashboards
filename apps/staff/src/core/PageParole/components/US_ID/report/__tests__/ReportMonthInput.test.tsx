@@ -41,33 +41,32 @@ describe("ReportMonthInput", () => {
     expect(onChange).toHaveBeenCalledWith("2026-03");
   });
 
-  it("shows the picked month, and clears it to null", async () => {
+  it("offers no month after maxDate's", async () => {
     const user = userEvent.setup();
-    const onChange = vi.fn();
     render(
-      <ReportMonthInput value="2015-03" onChange={onChange} label="Date" />,
+      <ReportMonthInput
+        value={null}
+        onChange={vi.fn()}
+        label="Date"
+        maxDate={new Date(2026, 10, 10)}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Enter Date" }));
+
+    expect(screen.getByText("Nov")).toHaveAttribute("aria-disabled", "false");
+    expect(screen.getByText("Dec")).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("button", { name: "Next year" })).toBeDisabled();
+  });
+
+  it("shows the picked month, with no button to clear it", () => {
+    render(
+      <ReportMonthInput value="2015-03" onChange={vi.fn()} label="Date" />,
     );
 
     expect(
       screen.getByRole("button", { name: "Date: Mar 2015" }),
     ).toHaveTextContent("Mar 2015");
-    await user.click(screen.getByRole("button", { name: "Clear Date" }));
-
-    expect(onChange).toHaveBeenCalledWith(null);
-  });
-
-  it("has no clear button while disabled", () => {
-    render(
-      <ReportMonthInput
-        value="2015-03"
-        onChange={vi.fn()}
-        label="Date"
-        disabled
-      />,
-    );
-
-    expect(
-      screen.queryByRole("button", { name: "Clear Date" }),
-    ).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button")).toHaveLength(1);
   });
 });

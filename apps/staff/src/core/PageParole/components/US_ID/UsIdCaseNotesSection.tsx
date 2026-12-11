@@ -32,7 +32,6 @@ import {
 } from "../../../../ParoleStore/report/caseNotes";
 import {
   CaseNote,
-  CaseNoteModal,
   NoteBody,
   NoteDate,
   NoteMeta,
@@ -54,6 +53,10 @@ import {
   SearchInput,
   SearchInputWrapper,
 } from "../ParoleListTableParts";
+import {
+  ParoleRecordModal,
+  ParoleRecordModalNarrative,
+} from "../ParoleRecordModal";
 import { formatDateLong, parseIsoDate } from "../shared";
 import { caseNoteMatchesQuery } from "./caseNoteSearch";
 import { usIdCaseNoteSource } from "./caseNoteSource";
@@ -150,7 +153,7 @@ const NOTE_PREVIEW_LINES = 3;
 /**
  * Clips the preview to NOTE_PREVIEW_LINES, so it matches the box it is drawn
  * in at any column width and reflows when that width changes. The full text
- * is one click away in CaseNoteModal.
+ * is one click away in the Case Note modal.
  */
 const ClampedNoteBody = styled(NoteBody)`
   display: -webkit-box;
@@ -533,11 +536,23 @@ export function UsIdCaseNotesSection({
         </>
       )}
 
-      <CaseNoteModal
+      <ParoleRecordModal
         isOpen={selectedNote !== undefined}
-        note={selectedNote}
+        title="Case Note"
         onRequestClose={() => setSelectedNote(undefined)}
-      />
+      >
+        {selectedNote && (
+          <>
+            <NoteMeta>
+              <UsIdNoteSource>{selectedNote.source}</UsIdNoteSource>
+              <NoteDate>{formatDateLong(selectedNote.date)}</NoteDate>
+            </NoteMeta>
+            <ParoleRecordModalNarrative>
+              {selectedNote.body}
+            </ParoleRecordModalNarrative>
+          </>
+        )}
+      </ParoleRecordModal>
       {report && (
         <UsIdSelectedCaseNotesModal
           isOpen={previewOpen}

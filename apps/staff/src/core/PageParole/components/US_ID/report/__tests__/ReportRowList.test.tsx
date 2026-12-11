@@ -566,12 +566,10 @@ describe("ReportRowList", () => {
       const { onSave } = renderList();
 
       const dialog = await openEditModal(user, 0);
-      await user.click(
-        within(dialog).getByRole("button", { name: "Clear Date" }),
-      );
+      await user.clear(within(dialog).getByRole("textbox", { name: "Notes" }));
       await user.click(within(dialog).getByRole("button", { name: "Save" }));
 
-      expect(onSave).toHaveBeenCalledWith(SENTENCED_ID, { date: null });
+      expect(onSave).toHaveBeenCalledWith(SENTENCED_ID, { notes: null });
     });
 
     it("keeps the PHI's entries out of FullStory, since the modal renders outside the page", async () => {
@@ -693,7 +691,9 @@ describe("ReportRowList", () => {
         rows: [CORRECTED_ATLAS_ROW],
       });
 
-      fireEvent.click(screen.getByRole("button", { name: "Revert to Atlas" }));
+      fireEvent.click(
+        screen.getByRole("button", { name: "Revert to Atlas version" }),
+      );
 
       expect(onRevert).toHaveBeenCalledWith(CORRECTED_ATLAS_ROW, "notes");
     });
@@ -705,7 +705,9 @@ describe("ReportRowList", () => {
       });
       onRevert.mockRejectedValue(new Error("offline"));
 
-      fireEvent.click(screen.getByRole("button", { name: "Revert to Atlas" }));
+      fireEvent.click(
+        screen.getByRole("button", { name: "Revert to Atlas version" }),
+      );
 
       expect(await screen.findByRole("alert")).toHaveTextContent(
         "Couldn't save.",

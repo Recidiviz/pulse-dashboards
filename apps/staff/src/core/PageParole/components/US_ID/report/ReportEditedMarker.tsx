@@ -75,7 +75,7 @@ export function editedDescription(
 /**
  * Marks a report value the PHI changed from Atlas's. The Edited marker's
  * tooltip says who changed it and what Atlas has now, and Revert to Atlas
- * deletes the PHI's value so Atlas's shows again.
+ * version deletes the PHI's value so Atlas's shows again.
  *
  * @param description - The tooltip text, from editedDescription.
  * @param onRevert - Reverts the value to Atlas's.
@@ -92,7 +92,7 @@ export function ReportEditedMarker({
       <TooltipTrigger contents={description} maxWidth={260}>
         <Marker aria-label={`Edited. ${description}`}>Edited</Marker>
       </TooltipTrigger>
-      <RevertButton onClick={onRevert}>Revert to Atlas</RevertButton>
+      <RevertButton onClick={onRevert}>Revert to Atlas version</RevertButton>
     </EditedRow>
   );
 }

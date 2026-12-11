@@ -154,7 +154,7 @@ function holdRowOrder(
  * In edit mode:
  * - Every row from Atlas or the PHI shows each column's control, which saves
  *   as the PHI changes it. Controls on a row from Atlas mark the values the
- *   PHI changed, with Revert to Atlas.
+ *   PHI changed, with Revert to Atlas version.
  * - Rows keep the order they had when editing began, so a save that changes
  *   what the section sorts by, such as a row's date, doesn't move the row.
  *   A row that arrives later goes after the row it follows in the section's

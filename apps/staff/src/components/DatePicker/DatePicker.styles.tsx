@@ -151,6 +151,12 @@ export const DatePickerWrapper = styled.div`
     border-color: ${palette.pine4};
     color: ${palette.pine4};
   }
+
+  .react-datepicker__month-text--disabled {
+    color: ${palette.slate30};
+    cursor: not-allowed;
+    pointer-events: none;
+  }
 `;
 
 export const CalendarHeader = styled.div`
@@ -227,11 +233,11 @@ export const CalendarMonthIconButton = styled.button.attrs({ type: "button" })`
     background-color 0.1s ease-in-out,
     transform 0.05s ease-in-out;
 
-  &:hover {
+  &:hover:not(:disabled) {
     background: ${palette.slate10};
   }
 
-  &:active {
+  &:active:not(:disabled) {
     background: ${palette.slate20};
     transform: scale(0.95);
   }
@@ -239,6 +245,11 @@ export const CalendarMonthIconButton = styled.button.attrs({ type: "button" })`
   &:focus-visible {
     outline: 2px solid ${palette.signal.links};
     outline-offset: 1px;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
   }
 
   svg {

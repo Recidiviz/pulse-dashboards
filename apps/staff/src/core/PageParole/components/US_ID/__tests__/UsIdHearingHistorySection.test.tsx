@@ -285,7 +285,9 @@ describe("UsIdHearingHistorySection with the PHI report", () => {
       "Edited. Changed by phi@us_id.gov on November 18, 2026. Atlas shows Deny Parole & Pass to FTRD.",
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Revert to Atlas" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Revert to Atlas version" }),
+    );
 
     expect(onRevert).toHaveBeenCalledWith(section.rows[1], "outcome");
   });

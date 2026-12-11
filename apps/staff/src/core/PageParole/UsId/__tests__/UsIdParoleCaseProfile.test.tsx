@@ -497,7 +497,7 @@ describe("UsIdParoleCaseProfile with the PHI report", () => {
       screen.queryByRole("button", { name: "Victim: Select" }),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Clear Sentencing Date" }),
+      screen.queryByRole("button", { name: /^Sentencing Date: / }),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Facility Notes" }),
@@ -787,7 +787,7 @@ describe("UsIdParoleCaseProfile with the PHI report", () => {
     );
   });
 
-  it("saves a cleared sentencing date to the offense's row, with its label", async () => {
+  it("saves a picked sentencing date to the offense's row, with its label", async () => {
     render(
       <MemoryRouter>
         <UsIdParoleCaseProfile
@@ -801,10 +801,12 @@ describe("UsIdParoleCaseProfile with the PHI report", () => {
       </MemoryRouter>,
     );
 
-    const [clearFirst] = await screen.findAllByRole("button", {
-      name: "Clear Sentencing Date",
+    const [pickFirst] = await screen.findAllByRole("button", {
+      name: /^Sentencing Date: /,
     });
-    fireEvent.click(clearFirst);
+    fireEvent.click(pickFirst);
+    // The 15th is in the month the picker opens on, whatever that month is.
+    fireEvent.click(screen.getByRole("gridcell", { name: /15th/ }));
 
     const [first] = CASE.offenseHistory.offenses;
     await waitFor(() =>
@@ -816,7 +818,7 @@ describe("UsIdParoleCaseProfile with the PHI report", () => {
           source: "ATLAS",
           atlasLabel: `${first.conviction} §${first.statute}, Case # ${first.docket}`,
         },
-        { sentencingDate: null },
+        { sentencingDate: expect.stringMatching(/^\d{4}-\d{2}-15$/) },
       ),
     );
   });

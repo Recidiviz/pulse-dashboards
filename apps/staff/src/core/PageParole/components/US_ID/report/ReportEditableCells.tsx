@@ -74,7 +74,7 @@ export type ReportCellProps<Value> = {
   field: ResolvedField<Value>;
   // Names the control for screen readers, such as the column's header.
   label: string;
-  // Saves the PHI's value, or null when they cleared it.
+  // Saves the value the PHI picked.
   onSave: (value: Value | null) => Promise<void>;
   // Deletes the PHI's value so Atlas's shows again.
   onRevert: () => Promise<void>;

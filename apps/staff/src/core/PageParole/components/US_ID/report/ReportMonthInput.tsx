@@ -15,55 +15,57 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { spacing } from "@recidiviz/design-system";
-import { rem } from "polished";
 import styled from "styled-components";
 
 import {
   DatePicker,
   MonthYearHeader,
 } from "../../../../../components/DatePicker";
-import { ReportClearButton, ReportDateButton } from "./reportFieldControls";
+import { ReportDateButton } from "./reportFieldControls";
 import { parseReportMonth, toReportMonth } from "./reportMonth";
 
-const MonthInputRow = styled.div`
+const MonthInputBox = styled.div`
   display: inline-flex;
   align-items: center;
-  gap: ${rem(spacing.xs)};
 `;
 
 /**
  * Lets the PHI pick a month and year, for a report field stored as YYYY-MM.
  * It shows "Enter Date" until a month is picked, then the month, such as
- * "Mar 2015", with a button that clears it.
+ * "Mar 2015". Once picked, the month can change but not go back to empty.
  *
  * @param value - The month as YYYY-MM, or null when none is picked.
- * @param onChange - Receives the picked month as YYYY-MM, or null when the
- *   PHI clears it.
+ * @param onChange - Receives the picked month as YYYY-MM.
  * @param label - Names the field for screen readers, such as "Date".
  * @param disabled - Whether the input is disabled, such as while a save is
  *   in flight.
+ * @param maxDate - The latest month the PHI can pick is the one this date
+ *   falls in, such as today for something that has already happened. Omit it
+ *   to allow any month.
  */
 export function ReportMonthInput({
   value,
   onChange,
   label,
   disabled = false,
+  maxDate,
 }: {
   value: string | null;
-  onChange: (month: string | null) => void;
+  onChange: (month: string) => void;
   label: string;
   disabled?: boolean;
+  maxDate?: Date;
 }) {
   return (
-    <MonthInputRow>
+    <MonthInputBox>
       <DatePicker
         selected={value ? parseReportMonth(value) : null}
-        onChange={(date: Date | null) =>
-          onChange(date ? toReportMonth(date) : null)
-        }
+        onChange={(date: Date | null) => {
+          if (date) onChange(toReportMonth(date));
+        }}
         showMonthYearPicker
         dateFormat="MMM yyyy"
+        maxDate={maxDate}
         shouldCloseOnSelect
         // The picker opens on click or Enter, not when focus lands on the
         // button, such as when Add focuses a new row's first input.
@@ -74,9 +76,6 @@ export function ReportMonthInput({
         )}
         customInput={<ReportDateButton label={label} />}
       />
-      {value && !disabled && (
-        <ReportClearButton label={label} onClick={() => onChange(null)} />
-      )}
-    </MonthInputRow>
+    </MonthInputBox>
   );
 }

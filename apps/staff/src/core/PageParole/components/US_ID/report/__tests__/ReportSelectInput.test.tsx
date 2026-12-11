@@ -42,15 +42,12 @@ function renderSelect({
 }
 
 describe("ReportSelectInput", () => {
-  it("shows the placeholder and no clear button until an option is picked", () => {
+  it("shows the placeholder until an option is picked", () => {
     renderSelect({});
 
     expect(
       screen.getByRole("button", { name: "Age of First Use: Select" }),
     ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Clear Age of First Use" }),
-    ).not.toBeInTheDocument();
   });
 
   it("passes on the value of the option the PHI picks", () => {
@@ -62,27 +59,20 @@ describe("ReportSelectInput", () => {
     expect(onChange).toHaveBeenCalledWith(16);
   });
 
-  it("shows the picked option, and clears it to null", () => {
-    const onChange = renderSelect({ value: 17 });
+  it("shows the picked option, with no button to clear it", () => {
+    renderSelect({ value: 17 });
 
     expect(
       screen.getByRole("button", { name: "Age of First Use: 17" }),
     ).toBeInTheDocument();
-    fireEvent.click(
-      screen.getByRole("button", { name: "Clear Age of First Use" }),
-    );
-
-    expect(onChange).toHaveBeenCalledWith(null);
+    expect(screen.getAllByRole("button")).toHaveLength(1);
   });
 
-  it("can't be changed or cleared while disabled", () => {
+  it("can't be changed while disabled", () => {
     renderSelect({ value: 17, disabled: true });
 
     expect(
       screen.getByRole("button", { name: "Age of First Use: 17" }),
     ).toBeDisabled();
-    expect(
-      screen.queryByRole("button", { name: "Clear Age of First Use" }),
-    ).not.toBeInTheDocument();
   });
 });

@@ -23,6 +23,7 @@ import styled from "styled-components";
 import { Button, Icon, palette } from "~design-system";
 
 import { DialogModal } from "../../../../DialogModal";
+import { ReportModalPrimaryButton } from "./ReportModalPrimaryButton";
 import { ReportRowColumn } from "./reportRowColumn";
 import {
   editedRowChanges,
@@ -56,6 +57,7 @@ const ModalHeader = styled.div`
 
 const ModalTitle = styled.h2`
   ${typography.Sans24}
+  font-weight: 500;
   color: ${palette.pine1};
   margin: 0;
 `;
@@ -105,14 +107,6 @@ const ModalFooter = styled.div`
 const CancelButton = styled(Button).attrs({ kind: "borderless" })`
   && {
     color: ${palette.slate70};
-  }
-`;
-
-const SaveButton = styled(Button).attrs({ shape: "block" })`
-  && {
-    min-width: ${rem(108)};
-    min-height: ${rem(44)};
-    padding: 0 ${rem(spacing.lg)};
   }
 `;
 
@@ -219,9 +213,9 @@ export function ReportRowModal<Fields>({
           <CancelButton onClick={close} disabled={saving}>
             Cancel
           </CancelButton>
-          <SaveButton type="submit" disabled={!canSave || saving}>
+          <ReportModalPrimaryButton type="submit" disabled={!canSave || saving}>
             {isNew ? "Add" : "Save"}
-          </SaveButton>
+          </ReportModalPrimaryButton>
         </ModalFooter>
       </form>
     </StyledDialogModal>

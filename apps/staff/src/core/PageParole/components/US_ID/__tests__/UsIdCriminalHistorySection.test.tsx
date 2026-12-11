@@ -122,6 +122,26 @@ describe("UsIdCriminalHistorySection", () => {
     expect(commentBox()).not.toBeInTheDocument();
   });
 
+  it("tells the PHI how to mark a crime's severity in edit mode", () => {
+    renderSection({});
+
+    expect(
+      screen.getByText(
+        "Use (F) to denote felonies and (U) to denote crimes with unknown severity. Everything else will be considered a misdemeanor.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("explains the severity marks to a reader in read mode", () => {
+    renderSection({ mode: "READ" });
+
+    expect(
+      screen.getByText(
+        "Crimes listed below are misdemeanors, unless noted with a (F) for felony or (U) for an unknown severity.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("shows the cases oldest date first, with the PHI's line breaks", () => {
     renderSection({ input: { rows: CASES } });
 

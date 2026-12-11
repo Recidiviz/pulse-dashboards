@@ -15,28 +15,24 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { spacing } from "@recidiviz/design-system";
-import { rem } from "polished";
 import styled from "styled-components";
 
 import { DatePicker } from "../../../../../components/DatePicker";
 import { parseReportDate, toReportDate } from "./reportDate";
-import { ReportClearButton, ReportDateButton } from "./reportFieldControls";
+import { ReportDateButton } from "./reportFieldControls";
 
-const DateInputRow = styled.div`
+const DateInputBox = styled.div`
   display: inline-flex;
   align-items: center;
-  gap: ${rem(spacing.xs)};
 `;
 
 /**
  * Lets the PHI pick a day, for a report field stored as YYYY-MM-DD. It shows
- * "Enter Date" until a day is picked, then the date, such as "02/18/2025",
- * with a button that clears it.
+ * "Enter Date" until a day is picked, then the date, such as "02/18/2025".
+ * Once picked, the date can change but not go back to empty.
  *
  * @param value - The date as YYYY-MM-DD, or null when none is picked.
- * @param onChange - Receives the picked date as YYYY-MM-DD, or null when the
- *   PHI clears it.
+ * @param onChange - Receives the picked date as YYYY-MM-DD.
  * @param label - Names the field for screen readers, such as "Date".
  * @param disabled - Whether the input is disabled, such as while a save is
  *   in flight.
@@ -52,18 +48,18 @@ export function ReportDateInput({
   dateFormat = "MM/dd/yyyy",
 }: {
   value: string | null;
-  onChange: (date: string | null) => void;
+  onChange: (date: string) => void;
   label: string;
   disabled?: boolean;
   dateFormat?: string;
 }) {
   return (
-    <DateInputRow>
+    <DateInputBox>
       <DatePicker
         selected={value ? parseReportDate(value) : null}
-        onChange={(date: Date | null) =>
-          onChange(date ? toReportDate(date) : null)
-        }
+        onChange={(date: Date | null) => {
+          if (date) onChange(toReportDate(date));
+        }}
         dateFormat={dateFormat}
         shouldCloseOnSelect
         // The picker opens on click or Enter, not when focus lands on the
@@ -72,9 +68,6 @@ export function ReportDateInput({
         disabled={disabled}
         customInput={<ReportDateButton label={label} />}
       />
-      {value && !disabled && (
-        <ReportClearButton label={label} onClick={() => onChange(null)} />
-      )}
-    </DateInputRow>
+    </DateInputBox>
   );
 }

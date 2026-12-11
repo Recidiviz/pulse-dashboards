@@ -32,9 +32,7 @@ const LABEL = "Sentencing Date";
  * An instant offense's Sentencing Date fact in the PHI report. It shows Atlas's
  * date until the PHI picks one, and the PHI's date after that, even if Atlas
  * changes its own. A date the PHI changed carries an Edited marker, whose
- * tooltip gives Atlas's current date, and a Revert to Atlas action. Clearing
- * the date is different from reverting it: a cleared date stays empty, while
- * a reverted one shows Atlas's date again.
+ * tooltip gives Atlas's current date, and a Revert to Atlas version action.
  *
  * Edit mode is a ReportDateCell, so the date and the marker work the way they
  * do in the report's tables. In read mode it shows the date as plain text,
@@ -42,7 +40,7 @@ const LABEL = "Sentencing Date";
  *
  * @param mode - EDIT or READ.
  * @param field - The offense's resolved sentencing date.
- * @param onSave - Saves the date the PHI picked, or null when they cleared it.
+ * @param onSave - Saves the date the PHI picked.
  * @param onRevert - Deletes the PHI's date so Atlas's shows again.
  * @param missing - Whether the date is empty, which read mode marks Missing.
  */

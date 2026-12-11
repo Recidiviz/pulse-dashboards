@@ -298,7 +298,7 @@ describe("UsIdProgrammingReportSection", () => {
 
     await user.click(
       within(rowFor("Thinking for a Change")).getByRole("button", {
-        name: "Revert to Atlas",
+        name: "Revert to Atlas version",
       }),
     );
 

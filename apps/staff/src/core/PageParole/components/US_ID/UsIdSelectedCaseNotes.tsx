@@ -21,7 +21,7 @@ import { useState } from "react";
 import styled from "styled-components";
 
 import { PAROLE_REPORT_CASE_NOTE_TAG } from "~datatypes";
-import { Button, palette } from "~design-system";
+import { palette } from "~design-system";
 
 import {
   CASE_NOTE_TAG_LABELS,
@@ -35,6 +35,7 @@ import { formatDateLong, parseIsoDate } from "../shared";
 import { usIdCaseNoteSource } from "./caseNoteSource";
 import { AUTOSAVE_FAILED_MESSAGE } from "./report/constants";
 import { NoLongerInAtlasNote } from "./report/NoLongerInAtlasNote";
+import { ReportModalPrimaryButton } from "./report/ReportModalPrimaryButton";
 
 const Groups = styled.div`
   display: flex;
@@ -221,7 +222,11 @@ export function UsIdSelectedCaseNotesModal({
       title="Selected Case Notes"
       onRequestClose={onRequestClose}
       width={960}
-      footer={<Button onClick={onRequestClose}>Close</Button>}
+      footer={
+        <ReportModalPrimaryButton onClick={onRequestClose}>
+          Close
+        </ReportModalPrimaryButton>
+      }
     >
       <ScrollingNotes>
         <UsIdSelectedCaseNotes section={section} onUntag={onUntag} />

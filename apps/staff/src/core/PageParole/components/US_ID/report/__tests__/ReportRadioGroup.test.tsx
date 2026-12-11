@@ -104,6 +104,23 @@ describe("ReportRadioGroup", () => {
     await act(async () => finishSave());
   });
 
+  // jsdom does no layout, so this checks the rule that stretches each label
+  // over its card rather than clicking the card's padding.
+  it("lets a click anywhere on an option's card pick it", () => {
+    renderGroup({});
+
+    const group = screen.getByRole("radiogroup");
+    expect(group).toHaveStyleRule("position", "relative", {
+      modifier: ".ds-radio",
+    });
+    expect(group).toHaveStyleRule("position", "absolute", {
+      modifier: ".ds-radio__label::after",
+    });
+    expect(group).toHaveStyleRule("inset", "0", {
+      modifier: ".ds-radio__label::after",
+    });
+  });
+
   it("shows an error, and goes back to the saved option, when the save fails", async () => {
     renderGroup({
       value: "NOT_CONTACTED",

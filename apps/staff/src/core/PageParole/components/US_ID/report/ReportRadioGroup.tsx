@@ -54,6 +54,7 @@ const OptionCards = styled(RadioGroup)`
 
   .ds-radio {
     ${typography.Sans14}
+    position: relative;
     box-sizing: border-box;
     width: 100%;
     padding: ${rem(spacing.md)};
@@ -67,10 +68,17 @@ const OptionCards = styled(RadioGroup)`
     background: ${palette.marble2};
   }
 
-  /* Makes the whole card clickable rather than just the option's text. */
   .ds-radio__label {
     flex: 1;
     margin-bottom: 0;
+  }
+
+  /* Stretches the label over the whole card, padding included, so a click
+     anywhere on the card picks the option. */
+  .ds-radio__label::after {
+    content: "";
+    position: absolute;
+    inset: 0;
   }
 `;
 

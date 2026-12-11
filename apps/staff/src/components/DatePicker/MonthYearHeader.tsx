@@ -24,16 +24,20 @@ import { CalendarHeader, CalendarMonthIconButton } from "./DatePicker.styles";
 /**
  * Year-only header for `<DatePicker showMonthYearPicker />` mode. Pair with
  * `dateFormat="MM/yyyy"` to render a picker that selects a calendar month.
+ * The arrows disable at the picker's minDate and maxDate years.
  */
 export function MonthYearHeader({
   date,
   decreaseYear,
   increaseYear,
+  prevYearButtonDisabled,
+  nextYearButtonDisabled,
 }: ReactDatePickerCustomHeaderProps) {
   return (
     <CalendarHeader>
       <CalendarMonthIconButton
         onClick={decreaseYear}
+        disabled={prevYearButtonDisabled}
         aria-label="Previous year"
       >
         <Icon
@@ -43,7 +47,11 @@ export function MonthYearHeader({
         />
       </CalendarMonthIconButton>
       <span>{date.getFullYear()}</span>
-      <CalendarMonthIconButton onClick={increaseYear} aria-label="Next year">
+      <CalendarMonthIconButton
+        onClick={increaseYear}
+        disabled={nextYearButtonDisabled}
+        aria-label="Next year"
+      >
         <Icon kind="Arrow" color={palette.pine3} />
       </CalendarMonthIconButton>
     </CalendarHeader>

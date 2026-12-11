@@ -32,18 +32,20 @@ const StyledDialogModal = styled(DialogModal)<{ $width: number }>`
   }
 `;
 
+const MODAL_GUTTER = rem(40);
+
 const ModalHeader = styled.div`
-  align-items: center;
-  border-bottom: 1px solid ${palette.slate20};
   display: flex;
+  align-items: flex-start;
   justify-content: space-between;
-  padding: ${rem(spacing.lg)} ${rem(40)};
+  gap: ${rem(spacing.md)};
+  padding: ${MODAL_GUTTER} ${MODAL_GUTTER} 0;
 `;
 
 const ModalTitle = styled.h2`
-  ${typography.Sans16}
-  color: ${palette.slate80};
+  ${typography.Sans24}
   font-weight: 500;
+  color: ${palette.pine1};
   margin: 0;
 `;
 
@@ -57,18 +59,20 @@ const CloseButton = styled.button.attrs({ type: "button" })`
   padding: 0;
 `;
 
-const ModalBody = styled.div`
+// The modal renders under document.body, outside the case profile's FullStory
+// exclusion, so it excludes the record itself.
+const ModalBody = styled.div.attrs({ className: "fs-exclude" })`
   display: flex;
   flex-direction: column;
   gap: ${rem(spacing.lg)};
-  padding: ${rem(spacing.xl)} ${rem(40)};
+  padding: ${rem(spacing.xl)} ${MODAL_GUTTER} ${MODAL_GUTTER};
 `;
 
 const ModalFooter = styled.div`
   display: flex;
   justify-content: flex-end;
-  padding: ${rem(spacing.md)} ${rem(40)};
-  border-top: 1px solid ${palette.slate20};
+  padding: ${rem(spacing.sm)} ${MODAL_GUTTER};
+  border-top: 1px solid ${palette.slate10};
 `;
 
 /** Full text of a record whose card clips it to a few lines. */
@@ -118,7 +122,7 @@ export function ParoleRecordModal({
       <ModalHeader>
         <ModalTitle id={titleId}>{title}</ModalTitle>
         <CloseButton onClick={onRequestClose} aria-label="Close">
-          <Icon kind="Close" size={20} />
+          <Icon kind="Close" size={16} />
         </CloseButton>
       </ModalHeader>
       {Boolean(children) && <ModalBody>{children}</ModalBody>}

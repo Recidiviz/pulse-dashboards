@@ -119,7 +119,9 @@ describe("ReportDateCell", () => {
       }),
     ).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Revert to Atlas" }));
+    await user.click(
+      screen.getByRole("button", { name: "Revert to Atlas version" }),
+    );
 
     expect(onRevert).toHaveBeenCalled();
     expect(onSave).not.toHaveBeenCalled();
@@ -353,7 +355,9 @@ describe("ReportTextCell", () => {
       }),
     ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Revert to Atlas" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Revert to Atlas version" }),
+    );
 
     expect(onRevert).toHaveBeenCalled();
   });
@@ -372,7 +376,9 @@ describe("ReportTextCell", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Revert to Atlas" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Revert to Atlas version" }),
+    );
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       AUTOSAVE_FAILED_MESSAGE,

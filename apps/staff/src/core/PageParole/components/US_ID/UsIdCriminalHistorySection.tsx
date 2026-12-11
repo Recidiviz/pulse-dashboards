@@ -154,6 +154,13 @@ export const CRIMINAL_HISTORY_COLUMNS: ReadonlyArray<
   },
 ];
 
+// The note under the heading. In edit mode it tells the PHI how to mark a
+// crime's severity; a reader of the report gets the same rule as a key.
+const SUBTITLE_BY_MODE: Record<ParoleBoardReportMode, string> = {
+  EDIT: "Use (F) to denote felonies and (U) to denote crimes with unknown severity. Everything else will be considered a misdemeanor.",
+  READ: "Crimes listed below are misdemeanors, unless noted with a (F) for felony or (U) for an unknown severity.",
+};
+
 /**
  * US_ID's Criminal History card: the resident's criminal history as the PHI
  * types it, one row per case, then the PHI's notes on detainers, warrants,
@@ -206,10 +213,7 @@ export function UsIdCriminalHistorySection({
     <Body>
       <Heading>
         <ParoleSectionTitle>Criminal History</ParoleSectionTitle>
-        <Subtitle>
-          Crimes listed below are misdemeanors, unless noted with a (F) for
-          felony or (U) for an unknown severity.
-        </Subtitle>
+        <Subtitle>{SUBTITLE_BY_MODE[mode]}</Subtitle>
       </Heading>
       <ReportRowList
         mode={mode}

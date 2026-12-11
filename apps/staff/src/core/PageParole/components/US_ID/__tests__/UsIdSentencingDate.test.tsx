@@ -85,7 +85,7 @@ describe("UsIdSentencingDate", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText("Edited")).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Revert to Atlas" }),
+      screen.queryByRole("button", { name: "Revert to Atlas version" }),
     ).not.toBeInTheDocument();
   });
 
@@ -128,22 +128,12 @@ describe("UsIdSentencingDate", () => {
       }),
     ).toHaveTextContent("Edited");
 
-    await user.click(screen.getByRole("button", { name: "Revert to Atlas" }));
+    await user.click(
+      screen.getByRole("button", { name: "Revert to Atlas version" }),
+    );
 
     expect(onRevert).toHaveBeenCalled();
     expect(onSave).not.toHaveBeenCalled();
-  });
-
-  it("clears the date to null rather than reverting it", async () => {
-    const user = userEvent.setup();
-    const { onRevert, onSave } = renderDate({ field: CORRECTED_DATE });
-
-    await user.click(
-      screen.getByRole("button", { name: "Clear Sentencing Date" }),
-    );
-
-    expect(onSave).toHaveBeenCalledWith(null);
-    expect(onRevert).not.toHaveBeenCalled();
   });
 
   it("says when Atlas has no date for a date the PHI set", () => {
@@ -159,7 +149,12 @@ describe("UsIdSentencingDate", () => {
     renderDate({ onSave: vi.fn().mockRejectedValue(new Error("offline")) });
 
     await user.click(
-      screen.getByRole("button", { name: "Clear Sentencing Date" }),
+      screen.getByRole("button", {
+        name: "Sentencing Date: November 17, 2022",
+      }),
+    );
+    await user.click(
+      screen.getByRole("gridcell", { name: /November 21st, 2022/ }),
     );
 
     await waitFor(() =>
@@ -176,7 +171,9 @@ describe("UsIdSentencingDate", () => {
       onRevert: vi.fn().mockRejectedValue(new Error("offline")),
     });
 
-    await user.click(screen.getByRole("button", { name: "Revert to Atlas" }));
+    await user.click(
+      screen.getByRole("button", { name: "Revert to Atlas version" }),
+    );
 
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent(

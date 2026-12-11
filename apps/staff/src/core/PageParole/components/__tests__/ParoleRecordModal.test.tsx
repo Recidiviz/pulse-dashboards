@@ -48,6 +48,18 @@ describe("ParoleRecordModal", () => {
     expect(onRequestClose).toHaveBeenCalled();
   });
 
+  it("excludes the record from FullStory", () => {
+    render(
+      <ParoleRecordModal isOpen title="Case Note" onRequestClose={vi.fn()}>
+        Resident reported to the office.
+      </ParoleRecordModal>,
+    );
+
+    expect(screen.getByText("Resident reported to the office.")).toHaveClass(
+      "fs-exclude",
+    );
+  });
+
   it("shows a footer when given one", () => {
     render(
       <ParoleRecordModal

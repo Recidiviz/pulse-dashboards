@@ -252,7 +252,7 @@ export function programDateChanges(
  * saved with the date. Otherwise that status would stay behind with no Edited
  * marker, and if Atlas later moved the program on, the row would show the old
  * status as the PHI's. A status the PHI changed from Atlas's stays, with its
- * own Revert to Atlas.
+ * own Revert to Atlas version.
  *
  * @param row - The program row as resolveProgramming returned it.
  * @param field - The field the PHI reverted.

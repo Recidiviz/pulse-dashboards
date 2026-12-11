@@ -61,6 +61,21 @@ describe("MonthYearHeader", () => {
     expect(increaseYear).toHaveBeenCalledTimes(1);
   });
 
+  test("disables a button the picker's date limits rule out", () => {
+    render(
+      <MonthYearHeader
+        {...makeHeaderProps({
+          prevYearButtonDisabled: false,
+          nextYearButtonDisabled: true,
+        })}
+      />,
+    );
+    expect(
+      screen.getByRole("button", { name: "Previous year" }),
+    ).not.toBeDisabled();
+    expect(screen.getByRole("button", { name: "Next year" })).toBeDisabled();
+  });
+
   test("both buttons expose accessible names", () => {
     render(<MonthYearHeader {...makeHeaderProps()} />);
     expect(screen.getByRole("button", { name: "Previous year" })).toBeVisible();
