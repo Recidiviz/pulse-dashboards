@@ -86,6 +86,34 @@
             }
           }
         }
+      },
+      "detail": {
+        "back": "Back",
+        "backToAllResources": "Back to all resources",
+        "sources": "Sources: Idaho Department of Correction",
+        "typeOfHousingHeading": "Type of housing",
+        "keyDetails": {
+          "heading": "Key details",
+          "labels": {
+            "whoCanStay": "Who can stay",
+            "acceptsRiders": "Accepts: riders",
+            "acceptsSexOffenses": "Accepts: sex offenses",
+            "faithBased": "Faith-based provider"
+          },
+          "whoCanStay": {
+            "men": "Men only",
+            "women": "Women only",
+            "coEd": "Co-ed",
+            "unspecified": "Unspecified"
+          },
+          "yes": "Yes",
+          "no": "No",
+          "disclaimer": "Organization details change often. Always confirm with your case manager."
+        },
+        "address": {
+          "heading": "Address details",
+          "city": "City"
+        }
       }
     }
   }

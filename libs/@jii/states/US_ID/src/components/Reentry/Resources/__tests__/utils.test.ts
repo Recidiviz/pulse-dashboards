@@ -17,7 +17,12 @@
 
 import { createI18nInstance, UsIdTFunction } from "~@jii/translation";
 
-import { getResourceChips, groupResourcesBySubcategory } from "../utils";
+import {
+  getKeyDetails,
+  getResourceChips,
+  groupResourcesBySubcategory,
+  sanitizeBackTarget,
+} from "../utils";
 import { makeResource } from "./testUtils";
 
 let t: UsIdTFunction;
@@ -85,5 +90,69 @@ describe("getResourceChips", () => {
     const chips = getResourceChips(["Co-ed", "Pets allowed"], t);
 
     expect(chips).toEqual(["Co-ed"]);
+  });
+});
+
+describe("getKeyDetails", () => {
+  const valuesByLabel = (resourceTags: string[]) =>
+    Object.fromEntries(
+      getKeyDetails(resourceTags, t).map(({ label, value }) => [label, value]),
+    );
+
+  test("shows each card as Yes or No from the resource's tags", () => {
+    expect(valuesByLabel(["Men", "Riders Accepted"])).toEqual({
+      "Who can stay": "Men only",
+      "Accepts: riders": "Yes",
+      "Accepts: sex offenses": "No",
+      "Faith-based provider": "No",
+    });
+
+    expect(
+      valuesByLabel(["Women", "Sex Offenders Accepted", "Faith-based"]),
+    ).toEqual({
+      "Who can stay": "Women only",
+      "Accepts: riders": "No",
+      "Accepts: sex offenses": "Yes",
+      "Faith-based provider": "Yes",
+    });
+  });
+
+  test("shows who can stay from the population tags", () => {
+    const whoCanStay = (resourceTags: string[]) =>
+      valuesByLabel(resourceTags)["Who can stay"];
+
+    expect(whoCanStay(["Men"])).toBe("Men only");
+    expect(whoCanStay(["Women"])).toBe("Women only");
+    expect(whoCanStay(["Co-ed"])).toBe("Co-ed");
+    expect(whoCanStay(["Riders Accepted"])).toBe("Unspecified");
+  });
+});
+
+describe("sanitizeBackTarget", () => {
+  test("accepts an internal path", () => {
+    expect(sanitizeBackTarget("/idaho/abc/reentry/resources")).toBe(
+      "/idaho/abc/reentry/resources",
+    );
+  });
+
+  test("rejects an absolute external URL", () => {
+    expect(sanitizeBackTarget("https://evil.example.com")).toBeNull();
+  });
+
+  test("rejects a protocol-relative URL", () => {
+    expect(sanitizeBackTarget("//evil.example.com")).toBeNull();
+  });
+
+  test("rejects a path that a browser reads as protocol-relative", () => {
+    expect(sanitizeBackTarget("/\\evil.example.com")).toBeNull();
+  });
+
+  test("rejects a javascript: URL", () => {
+    // eslint-disable-next-line no-script-url -- this is the exact value being tested and not live code
+    expect(sanitizeBackTarget("javascript:alert(1)")).toBeNull();
+  });
+
+  test("returns null for undefined", () => {
+    expect(sanitizeBackTarget(undefined)).toBeNull();
   });
 });

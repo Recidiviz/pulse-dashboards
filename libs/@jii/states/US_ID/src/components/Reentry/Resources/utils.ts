@@ -17,8 +17,8 @@
 
 import { UsIdTFunction } from "~@jii/translation";
 
-import { TAG_CHIPS } from "./constants";
-import { ResourceSummary } from "./types";
+import { TAG_CHIPS, TAGS } from "./constants";
+import { KeyDetail, ResourceSummary } from "./types";
 
 /**
  * Returns the resources in targetCategory grouped by subcategory, sorted by subcategory
@@ -74,4 +74,60 @@ export function getResourceChips(resourceTags: string[], t: UsIdTFunction) {
   return TAG_CHIPS.filter(({ tag }) => hasTag(resourceTags, tag)).map(
     ({ label }) => label(t),
   );
+}
+
+function getWhoCanStay(resourceTags: string[], t: UsIdTFunction) {
+  if (hasTag(resourceTags, TAGS.coEd))
+    return t(($) => $.reentry.resources.detail.keyDetails.whoCanStay.coEd);
+  if (hasTag(resourceTags, TAGS.men))
+    return t(($) => $.reentry.resources.detail.keyDetails.whoCanStay.men);
+  if (hasTag(resourceTags, TAGS.women))
+    return t(($) => $.reentry.resources.detail.keyDetails.whoCanStay.women);
+  return t(($) => $.reentry.resources.detail.keyDetails.whoCanStay.unspecified);
+}
+
+/** Returns the key detail cards for a resource, from its tags. */
+export function getKeyDetails(
+  resourceTags: string[],
+  t: UsIdTFunction,
+): KeyDetail[] {
+  const toYesOrNo = (tag: string) =>
+    hasTag(resourceTags, tag)
+      ? t(($) => $.reentry.resources.detail.keyDetails.yes)
+      : t(($) => $.reentry.resources.detail.keyDetails.no);
+
+  return [
+    {
+      label: t(($) => $.reentry.resources.detail.keyDetails.labels.whoCanStay),
+      value: getWhoCanStay(resourceTags, t),
+    },
+    {
+      label: t(
+        ($) => $.reentry.resources.detail.keyDetails.labels.acceptsRiders,
+      ),
+      value: toYesOrNo(TAGS.ridersAccepted),
+    },
+    {
+      label: t(
+        ($) => $.reentry.resources.detail.keyDetails.labels.acceptsSexOffenses,
+      ),
+      value: toYesOrNo(TAGS.sexOffendersAccepted),
+    },
+    {
+      label: t(($) => $.reentry.resources.detail.keyDetails.labels.faithBased),
+      value: toYesOrNo(TAGS.faithBased),
+    },
+  ];
+}
+
+/**
+ * Returns backTarget if it's an internal path, else null, so a malformed or
+ * malicious link can't send residents to another site.
+ */
+export function sanitizeBackTarget(backTarget: string | undefined) {
+  const isInternalPath =
+    backTarget?.startsWith("/") &&
+    !backTarget.startsWith("//") &&
+    !backTarget.includes("\\");
+  return isInternalPath ? backTarget : null;
 }

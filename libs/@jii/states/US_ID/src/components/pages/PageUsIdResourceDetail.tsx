@@ -15,13 +15,55 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { usePageTitle } from "~@jii/common-ui";
+import {
+  useTypedParams,
+  useTypedSearchParams,
+} from "react-router-typesafe-routes/dom";
+
+import { GoLink } from "~@jii/common-ui";
+import { State } from "~@jii/paths";
 import { useUsIdTranslations } from "~@jii/translation";
 
-// TODO(REE-227): Replace this placeholder with the house detail page.
+import { ResourceDetail } from "../Reentry/Resources/ResourceDetail/ResourceDetail";
+import {
+  HeaderRow,
+  Wrapper,
+} from "../Reentry/Resources/ResourceDetail/ResourceDetail.styles";
+import { sanitizeBackTarget } from "../Reentry/Resources/utils";
+import { SuspenseQueryBoundary } from "../Reentry/SuspenseQueryBoundary";
+
+const DetailRoute = State.Resident.UsIdReentry.Resources.CategoryResults.Detail;
+
 export function PageUsIdResourceDetail() {
   const { t } = useUsIdTranslations();
-  usePageTitle(t(($) => $.reentry.navBar.resourceExplorer));
+  const {
+    category,
+    resourceId: locationId,
+    ...residentParams
+  } = useTypedParams(DetailRoute);
+  const [{ backTarget }] = useTypedSearchParams(DetailRoute);
 
-  return <div>Hi, I'm the resource detail page</div>;
+  const categoryResultsPath =
+    State.Resident.UsIdReentry.Resources.CategoryResults.buildPath({
+      ...residentParams,
+      category,
+    });
+  const backPath = sanitizeBackTarget(backTarget) ?? categoryResultsPath;
+
+  return (
+    <Wrapper>
+      <HeaderRow>
+        <GoLink back to={backPath}>
+          {t(($) => $.reentry.resources.detail.back)}
+        </GoLink>
+      </HeaderRow>
+      <SuspenseQueryBoundary>
+        <ResourceDetail
+          locationId={locationId}
+          category={category}
+          backPath={backPath}
+        />
+      </SuspenseQueryBoundary>
+    </Wrapper>
+  );
 }

@@ -21,6 +21,8 @@ import type { JiiResidentAppRouterOutputs } from "~@jii/trpc-types";
 export type ResourceSummary =
   JiiResidentAppRouterOutputs["resident"]["resources"]["getCityOnlyResources"][number];
 
+export type KeyDetail = { label: string; value: string };
+
 export type FilterKey =
   | "subcategories"
   | "cities"

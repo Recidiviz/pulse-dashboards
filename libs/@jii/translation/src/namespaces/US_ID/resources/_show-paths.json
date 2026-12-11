@@ -86,6 +86,34 @@
             }
           }
         }
+      },
+      "detail": {
+        "back": "[US_ID]reentry.resources.detail.back",
+        "backToAllResources": "[US_ID]reentry.resources.detail.backToAllResources",
+        "sources": "[US_ID]reentry.resources.detail.sources",
+        "typeOfHousingHeading": "[US_ID]reentry.resources.detail.typeOfHousingHeading",
+        "keyDetails": {
+          "heading": "[US_ID]reentry.resources.detail.keyDetails.heading",
+          "labels": {
+            "whoCanStay": "[US_ID]reentry.resources.detail.keyDetails.labels.whoCanStay",
+            "acceptsRiders": "[US_ID]reentry.resources.detail.keyDetails.labels.acceptsRiders",
+            "acceptsSexOffenses": "[US_ID]reentry.resources.detail.keyDetails.labels.acceptsSexOffenses",
+            "faithBased": "[US_ID]reentry.resources.detail.keyDetails.labels.faithBased"
+          },
+          "whoCanStay": {
+            "men": "[US_ID]reentry.resources.detail.keyDetails.whoCanStay.men",
+            "women": "[US_ID]reentry.resources.detail.keyDetails.whoCanStay.women",
+            "coEd": "[US_ID]reentry.resources.detail.keyDetails.whoCanStay.coEd",
+            "unspecified": "[US_ID]reentry.resources.detail.keyDetails.whoCanStay.unspecified"
+          },
+          "yes": "[US_ID]reentry.resources.detail.keyDetails.yes",
+          "no": "[US_ID]reentry.resources.detail.keyDetails.no",
+          "disclaimer": "[US_ID]reentry.resources.detail.keyDetails.disclaimer"
+        },
+        "address": {
+          "heading": "[US_ID]reentry.resources.detail.address.heading",
+          "city": "[US_ID]reentry.resources.detail.address.city"
+        }
       }
     }
   }
