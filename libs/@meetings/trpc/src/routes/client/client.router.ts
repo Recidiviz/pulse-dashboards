@@ -222,7 +222,7 @@ export const clientRouter = router({
         throw new Error("Client not found or access denied");
       }
 
-      return enrichPersonWithMeetingInfo({ prisma, user, person: client });
+      return enrichPersonWithMeetingInfo({ user, person: client });
     }),
 
   submitCNIVote: auth0Procedure

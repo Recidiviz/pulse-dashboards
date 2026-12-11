@@ -28,7 +28,6 @@ import {
   humanReadableTitleCase,
 } from "~@meetings/app/shared/lib/format";
 import { BlockLink } from "~@meetings/app/shared/ui/BlockLink";
-import ProcessingErrorBanner from "~@meetings/app/shared/ui/ProcessingErrorBanner";
 import { Typography } from "~@meetings/app/shared/ui/Typography";
 
 import MeetingInProgressBar from "./MeetingInProgressBar";
@@ -48,10 +47,7 @@ export function PersonCardItem({
     useActiveMeetingStore();
   const hasActiveMeeting =
     !!activeMeetingId && recordingPerson?.personId === person.personId;
-  const hasValidationError =
-    !hasActiveMeeting && !!person.meetingDetails.validationErrorType;
   const hasLastMeeting =
-    !hasValidationError &&
     !!person.meetingDetails.id &&
     !!person.meetingDetails.lastCompletedMeetingTime;
 
@@ -93,11 +89,6 @@ export function PersonCardItem({
             endTime={null}
             person={{ ...person, personId: person.personId }}
             meetingId={activeMeetingId}
-          />
-        )}
-        {hasValidationError && (
-          <ProcessingErrorBanner
-            validationErrorType={person.meetingDetails.validationErrorType}
           />
         )}
         {hasLastMeeting && !hasActiveMeeting && (

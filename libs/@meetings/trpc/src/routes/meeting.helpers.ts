@@ -399,11 +399,9 @@ function extractActiveMeetingId({
   return activeMeeting?.id ?? null;
 }
 
-async function extractLastCompletedMeetingInfo({
-  prisma,
+function extractLastCompletedMeetingInfo({
   meetingsOrderedByDateDesc,
 }: {
-  prisma: PrismaClient;
   meetingsOrderedByDateDesc: PersonMeeting[];
 }) {
   const latestMeeting = meetingsOrderedByDateDesc.find(
@@ -415,39 +413,21 @@ async function extractLastCompletedMeetingInfo({
       id: null,
       lastCompletedMeetingTime: null,
       caseNote: null,
-      validationErrorType: null,
       staffEmail: null,
     };
   }
-
-  const latestPipelineRun = await prisma.notetakingPipelineRun.findFirst({
-    where: { meetingId: latestMeeting.id },
-    orderBy: { createdAt: "desc" },
-    select: { meetingId: true, errorDetails: true },
-  });
 
   return {
     id: latestMeeting.id,
     lastCompletedMeetingTime: latestMeeting.startTime,
     caseNote: latestMeeting?.caseNote ?? null,
-    validationErrorType: deriveValidationErrorType(
-      latestPipelineRun?.errorDetails,
-    ),
     staffEmail: latestMeeting.staffEmail,
   };
 }
 
-export async function enrichPersonWithMeetingInfo<
+export function enrichPersonWithMeetingInfo<
   T extends { meetings: PersonMeeting[] },
->({
-  prisma,
-  user,
-  person,
-}: {
-  prisma: PrismaClient;
-  user: AuthUser;
-  person: T;
-}) {
+>({ user, person }: { user: AuthUser; person: T }) {
   const { meetings, ...rest } = person;
   return {
     ...rest,
@@ -455,8 +435,7 @@ export async function enrichPersonWithMeetingInfo<
       user,
       meetingsOrderedByDateDesc: meetings,
     }),
-    meetingDetails: await extractLastCompletedMeetingInfo({
-      prisma,
+    meetingDetails: extractLastCompletedMeetingInfo({
       meetingsOrderedByDateDesc: meetings,
     }),
   };
@@ -580,10 +559,8 @@ export async function listPersonsWithMeetingInfo<
     return person;
   });
 
-  const data = await Promise.all(
-    persons.map((person) =>
-      enrichPersonWithMeetingInfo({ prisma, user, person }),
-    ),
+  const data = persons.map((person) =>
+    enrichPersonWithMeetingInfo({ user, person }),
   );
 
   return {

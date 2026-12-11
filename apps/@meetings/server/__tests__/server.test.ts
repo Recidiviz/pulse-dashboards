@@ -83,7 +83,6 @@ describe("server", () => {
           id: null,
           caseNote: null,
           lastCompletedMeetingTime: null,
-          validationErrorType: null,
           staffEmail: null,
         },
         staffEmails: [fakeStaff.email],

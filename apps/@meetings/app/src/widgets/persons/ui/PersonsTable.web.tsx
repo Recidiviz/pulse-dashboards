@@ -51,7 +51,6 @@ import {
   ResidentsStackParamList,
 } from "~@meetings/app/shared/config";
 import { getInitials } from "~@meetings/app/shared/lib/format";
-import ProcessingErrorBanner from "~@meetings/app/shared/ui/ProcessingErrorBanner";
 import { RecordingIndicator } from "~@meetings/app/shared/ui/RecordingIndicator";
 import { SortArrow } from "~@meetings/app/shared/ui/SortArrow";
 import {
@@ -374,52 +373,36 @@ export function PersonsTable({
                       {person.displayPersonExternalId}
                     </TooltipText>
                   </TableCell>
-                  {!isPersonInActiveMeeting &&
-                  person.meetingDetails.validationErrorType ? (
-                    <TableCell colSpan={2}>
-                      <ProcessingErrorBanner
-                        validationErrorType={
-                          person.meetingDetails.validationErrorType
-                        }
-                        className="h-[90%]"
-                      />
-                    </TableCell>
-                  ) : (
-                    <>
-                      <TableCell>
-                        <TooltipText triggerTextClassName="text-secondary">
-                          {person.primaryMetadata}
+                  <TableCell>
+                    <TooltipText triggerTextClassName="text-secondary">
+                      {person.primaryMetadata}
+                    </TooltipText>
+                  </TableCell>
+                  <TableCell>
+                    {isPersonInActiveMeeting ? (
+                      <View className="flex-row items-center pb-2">
+                        <RecordingIndicator
+                          isRecording={recorderState === "recording"}
+                        />
+                        <Typography className="px-2 text-secondary">
+                          In progress
+                        </Typography>
+                      </View>
+                    ) : (
+                      <View className="flex flex-col">
+                        <Typography
+                          variant="body-m-medium"
+                          className="text-secondary"
+                        >
+                          {upperFirst(person.lastMeeting)}
+                          {person.meetingDetails.staffEmail && " by"}
+                        </Typography>
+                        <TooltipText triggerTextClassName="text-base font-medium text-secondary">
+                          {person.meetingDetails.staffEmail}
                         </TooltipText>
-                      </TableCell>
-                      <TableCell>
-                        {isPersonInActiveMeeting && (
-                          <View className="flex-row items-center pb-2">
-                            <RecordingIndicator
-                              isRecording={recorderState === "recording"}
-                            />
-                            <Typography className="px-2 text-secondary">
-                              In progress
-                            </Typography>
-                          </View>
-                        )}
-                        {!isPersonInActiveMeeting &&
-                          !person.meetingDetails.validationErrorType && (
-                            <View className="flex flex-col">
-                              <Typography
-                                variant="body-m-medium"
-                                className="text-secondary"
-                              >
-                                {upperFirst(person.lastMeeting)}
-                                {person.meetingDetails.staffEmail && " by"}
-                              </Typography>
-                              <TooltipText triggerTextClassName="text-base font-medium text-secondary">
-                                {person.meetingDetails.staffEmail}
-                              </TooltipText>
-                            </View>
-                          )}
-                      </TableCell>
-                    </>
-                  )}
+                      </View>
+                    )}
+                  </TableCell>
 
                   <TableCell>
                     <View className="invisible size-5 items-center justify-center group-hover:visible">

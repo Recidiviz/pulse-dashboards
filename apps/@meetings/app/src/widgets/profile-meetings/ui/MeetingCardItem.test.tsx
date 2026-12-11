@@ -111,7 +111,6 @@ const person: Person = {
     id: null,
     lastCompletedMeetingTime: null,
     caseNote: null,
-    validationErrorType: null,
     staffEmail: null,
   },
   primaryMetadata: "test",

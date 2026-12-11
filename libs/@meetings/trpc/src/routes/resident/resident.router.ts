@@ -144,7 +144,7 @@ export const residentRouter = router({
         throw new Error("Resident not found");
       }
 
-      return enrichPersonWithMeetingInfo({ prisma, user, person: resident });
+      return enrichPersonWithMeetingInfo({ user, person: resident });
     }),
   list: auth0Procedure
     .input(listInputSchema)
