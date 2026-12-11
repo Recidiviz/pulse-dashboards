@@ -93,7 +93,7 @@
     "yaml": "^2.8.3"
   },
   "devDependencies": {
-    "@feature-sliced/steiger-plugin": "^0.5.7",
+    "@feature-sliced/steiger-plugin": "^0.8.2",
     "steiger": "^0.5.11"
   }
 }

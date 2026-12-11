@@ -7348,7 +7348,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@feature-sliced/steiger-plugin@npm:0.5.7, @feature-sliced/steiger-plugin@npm:^0.5.7":
+"@feature-sliced/filesystem@npm:^3.1.0":
+  version: 3.1.1
+  resolution: "@feature-sliced/filesystem@npm:3.1.1"
+  dependencies:
+    typescript: "npm:^5.8.3"
+  checksum: 10c0/59fe07aa0d8bce41bd03f0ad54f3434702a5dc5c6969a51fbc9a927f672a3011d38ecc4a1f1978de1902a9e836cccd8e7567858ce9bcdb771ec2a1cb87b7efcc
+  languageName: node
+  linkType: hard
+
+"@feature-sliced/steiger-plugin@npm:0.5.7":
   version: 0.5.7
   resolution: "@feature-sliced/steiger-plugin@npm:0.5.7"
   dependencies:
@@ -7359,6 +7368,19 @@ __metadata:
     precinct: "npm:^12.1.2"
     tsconfck: "npm:^3.1.4"
   checksum: 10c0/e44e5b55c6f94f60d7d0d450420971b6cf413d841ca95c04622fc36412b9e9ad6e2319463b1750dbb20ff1d4704855ab3f54c69f960d553d547aa414e753c3b9
+  languageName: node
+  linkType: hard
+
+"@feature-sliced/steiger-plugin@npm:^0.8.2":
+  version: 0.8.2
+  resolution: "@feature-sliced/steiger-plugin@npm:0.8.2"
+  dependencies:
+    "@feature-sliced/filesystem": "npm:^3.1.0"
+    fastest-levenshtein: "npm:^1.0.16"
+    pluralize: "npm:^8.0.0"
+    tsconfck: "npm:^3.1.6"
+    web-tree-sitter: "npm:^0.26.8"
+  checksum: 10c0/c2f35ae147d6fdadd70ed65aabee66ff1ad5b2b049502a369cc5f3ad9322884379b1030b2c0c58edcbb150d08f38a365979aae534916af67aef11399bd7b54e3
   languageName: node
   linkType: hard
 
@@ -11275,7 +11297,7 @@ __metadata:
     "@expo/fingerprint": "npm:0.21.10"
     "@expo/metro-runtime": "npm:~58.0.17"
     "@expo/ui": "npm:~58.0.28"
-    "@feature-sliced/steiger-plugin": "npm:^0.5.7"
+    "@feature-sliced/steiger-plugin": "npm:^0.8.2"
     "@intercom/intercom-react-native": "npm:^10.6.0"
     "@intercom/messenger-js-sdk": "npm:^0.0.11"
     "@monaco-editor/loader": "npm:1.7.0"
@@ -59880,7 +59902,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"tsconfck@npm:^3.0.3, tsconfck@npm:^3.1.4":
+"tsconfck@npm:^3.0.3, tsconfck@npm:^3.1.4, tsconfck@npm:^3.1.6":
   version: 3.1.6
   resolution: "tsconfck@npm:3.1.6"
   peerDependencies:
@@ -62073,6 +62095,13 @@ __metadata:
   version: 3.3.3
   resolution: "web-streams-polyfill@npm:3.3.3"
   checksum: 10c0/64e855c47f6c8330b5436147db1c75cb7e7474d924166800e8e2aab5eb6c76aac4981a84261dd2982b3e754490900b99791c80ae1407a9fa0dcff74f82ea3a7f
+  languageName: node
+  linkType: hard
+
+"web-tree-sitter@npm:^0.26.8":
+  version: 0.26.13
+  resolution: "web-tree-sitter@npm:0.26.13"
+  checksum: 10c0/1b58d5df10b06a66dae171144be37f2ec99bfdbd70f4f0d55bcbe44639170143ab0710c6ed10711661f4284d945439e4e67bbffeb7825f38daf2f76230cfcacb
   languageName: node
   linkType: hard
 

@@ -28,4 +28,11 @@ export default defineConfig([
       "fsd/public-api": "off",
     },
   },
+  {
+    // Static files (images, fonts, sounds)
+    files: ["./src/**/assets/**"],
+    rules: {
+      "fsd/segments-by-purpose": "off",
+    },
+  },
 ]);
