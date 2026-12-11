@@ -94,7 +94,7 @@ function PersonalHistory({
               fields: { ...current.fields, [field]: phiValue(value) },
             }))
           }
-          onSaveSubstance={async (rowId, changes) =>
+          onSaveSubstance={async ({ id }, changes) =>
             setInput((current) => {
               const changedFields = Object.fromEntries(
                 Object.entries(changes).map(([name, value]) => [
@@ -106,10 +106,10 @@ function PersonalHistory({
                 ...current,
                 rows: {
                   ...current.rows,
-                  [rowId]: {
+                  [id]: {
                     source: "PHI",
                     fields: {
-                      ...current.rows?.[rowId]?.fields,
+                      ...current.rows?.[id]?.fields,
                       ...changedFields,
                     },
                   },

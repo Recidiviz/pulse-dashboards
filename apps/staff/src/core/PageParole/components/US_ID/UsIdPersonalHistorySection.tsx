@@ -19,6 +19,7 @@ import { mapValues } from "lodash";
 
 import { ParoleBoardReportMode } from "../../../../ParoleStore/presenters/ParoleBoardReportPresenter";
 import {
+  blankSubstanceUseRow,
   PersonalHistoryFields,
   ResolvedPersonalHistory,
   SubstanceUseFields,
@@ -30,14 +31,18 @@ import {
   ParoleSubsection,
   ParoleSubsectionTitle,
 } from "../ParoleCaseProfileStyles";
+import {
+  ReportMonthCell,
+  ReportSelectCell,
+  ReportTextCell,
+} from "./report/ReportEditableCells";
+import {
+  ReportEditableColumn,
+  ReportEditableTable,
+} from "./report/ReportEditableTable";
 import { formatReportMonth } from "./report/reportMonth";
-import { ReportMonthInput } from "./report/ReportMonthInput";
-import { ReportRowColumn } from "./report/reportRowColumn";
-import { ReportRowList } from "./report/ReportRowList";
 import { ReportRowValues } from "./report/reportRowValues";
-import { ReportSelectInput } from "./report/ReportSelectInput";
 import { ReportTextBox, ReportTextBoxes } from "./report/ReportTextBoxes";
-import { ReportTextInput } from "./report/ReportTextInput";
 import { Removal } from "./report/useRemoveWithUndo";
 
 type Field = keyof PersonalHistoryFields;
@@ -72,68 +77,77 @@ const AGE_OPTIONS = Array.from({ length: 100 }, (_, index) => ({
   label: String(index + 1),
 }));
 
+// Every substance row is one the PHI added, so no cell has an Atlas value to
+// mark an edit against or to revert to.
+const NO_ATLAS_VALUE = {
+  marksEdits: false,
+  onRevert: () => Promise.resolve(),
+  describeAtlas: () => "",
+};
+
 // The Substance Use History table's columns, in the order the design shows
 // them.
 export const SUBSTANCE_USE_COLUMNS: ReadonlyArray<
-  ReportRowColumn<SubstanceUseFields>
+  ReportEditableColumn<SubstanceUseFields>
 > = [
   {
     header: "Substance",
-    fields: ["substance"],
-    display: ({ substance }) => substance,
-    input: ({ values, onChange, label, disabled }) => (
-      <ReportTextInput
-        value={values.substance}
-        onChange={(substance) => onChange({ substance })}
-        label={label}
+    field: "substance",
+    read: (row) => row.fields.substance.value,
+    edit: ({ row, save }) => (
+      <ReportTextCell
+        {...NO_ATLAS_VALUE}
+        field={row.fields.substance}
+        label="Substance"
+        onSave={(substance) => save({ substance })}
         maxLength={SUBSTANCE_USE_TEXT_MAX_LENGTH}
-        rows={1}
-        disabled={disabled}
       />
     ),
   },
   {
     header: "Age of First Use",
-    fields: ["ageOfFirstUse"],
     width: "11rem",
-    display: ({ ageOfFirstUse }) =>
-      ageOfFirstUse === null ? null : String(ageOfFirstUse),
-    input: ({ values, onChange, label, disabled }) => (
-      <ReportSelectInput
-        value={values.ageOfFirstUse}
-        onChange={(ageOfFirstUse) => onChange({ ageOfFirstUse })}
+    field: "ageOfFirstUse",
+    read: (row) => {
+      const age = row.fields.ageOfFirstUse.value;
+      return age === null ? null : String(age);
+    },
+    edit: ({ row, save }) => (
+      <ReportSelectCell
+        {...NO_ATLAS_VALUE}
+        field={row.fields.ageOfFirstUse}
+        label="Age of First Use"
         options={AGE_OPTIONS}
-        label={label}
-        disabled={disabled}
+        onSave={(ageOfFirstUse) => save({ ageOfFirstUse })}
       />
     ),
   },
   {
     header: "Last Use",
-    fields: ["lastUse"],
     width: "11rem",
-    display: ({ lastUse }) => lastUse && formatReportMonth(lastUse),
-    input: ({ values, onChange, label, disabled }) => (
-      <ReportMonthInput
-        value={values.lastUse}
-        onChange={(lastUse) => onChange({ lastUse })}
-        label={label}
-        disabled={disabled}
+    field: "lastUse",
+    read: (row) =>
+      row.fields.lastUse.value && formatReportMonth(row.fields.lastUse.value),
+    edit: ({ row, save }) => (
+      <ReportMonthCell
+        {...NO_ATLAS_VALUE}
+        field={row.fields.lastUse}
+        label="Last Use"
+        onSave={(lastUse) => save({ lastUse })}
       />
     ),
   },
   {
     header: "Heaviest Use",
-    fields: ["heaviestUse"],
-    display: ({ heaviestUse }) => heaviestUse,
-    input: ({ values, onChange, label, disabled }) => (
-      <ReportTextInput
-        value={values.heaviestUse}
-        onChange={(heaviestUse) => onChange({ heaviestUse })}
-        label={label}
+    field: "heaviestUse",
+    read: (row) => row.fields.heaviestUse.value,
+    edit: ({ row, save }) => (
+      <ReportTextCell
+        {...NO_ATLAS_VALUE}
+        field={row.fields.heaviestUse}
+        label="Heaviest Use"
+        onSave={(heaviestUse) => save({ heaviestUse })}
         maxLength={SUBSTANCE_USE_TEXT_MAX_LENGTH}
-        rows={1}
-        disabled={disabled}
       />
     ),
   },
@@ -144,14 +158,14 @@ export const SUBSTANCE_USE_COLUMNS: ReadonlyArray<
  * in one box each for their early life, relationships and children,
  * education, occupation, and military service. A table below them lists the
  * resident's substance use, one row per substance, and a last box holds the
- * resident's comments. Each box saves as the PHI types. The PHI adds a
- * substance in a new row in the table and saves it with the row's Save
- * button.
+ * resident's comments. Each box saves as the PHI types, and each value in the
+ * table saves as the PHI enters it. Add puts a blank row at the bottom of the
+ * table, which its first value creates.
  *
  * @param mode - EDIT or READ. The report presenter picks it.
  * @param history - The resolved Personal History section.
  * @param onSave - Saves one box's text, or null when the PHI emptied it.
- * @param onSaveSubstance - Saves a substance row's changed values. A new
+ * @param onSaveSubstance - Saves some of a substance row's values. A new
  *   row's first save creates it. A null value clears the field.
  * @param onRemoveSubstance - Starts removing a substance row and returns the
  *   write and its undo, as ParoleBoardReportPresenter.removeRow does.
@@ -170,7 +184,7 @@ export function UsIdPersonalHistorySection({
   history: ResolvedPersonalHistory;
   onSave: (field: Field, value: string | null) => Promise<void>;
   onSaveSubstance: (
-    rowId: string,
+    row: ResolvedRow<SubstanceUseFields>,
     changes: Partial<ReportRowValues<SubstanceUseFields>>,
   ) => Promise<void>;
   onRemoveSubstance: (row: ResolvedRow<SubstanceUseFields>) => Removal;
@@ -190,15 +204,17 @@ export function UsIdPersonalHistorySection({
       />
       <ParoleSubsection>
         <ParoleSubsectionTitle>Substance Use History</ParoleSubsectionTitle>
-        <ReportRowList
+        <ReportEditableTable
           mode={mode}
           rows={history.rows}
           columns={SUBSTANCE_USE_COLUMNS}
           itemName="Substance"
           emptyState="No substance use entered"
+          addLabel="Add"
+          newRow={blankSubstanceUseRow}
           onSave={onSaveSubstance}
+          onRevert={NO_ATLAS_VALUE.onRevert}
           onRemove={onRemoveSubstance}
-          addIn="INLINE"
           isMissing={isMissing}
         />
       </ParoleSubsection>

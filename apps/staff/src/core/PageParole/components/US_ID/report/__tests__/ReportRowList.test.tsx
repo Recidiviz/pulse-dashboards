@@ -58,14 +58,12 @@ function renderList({
   mode = "EDIT",
   rows = pastActionRows,
   columns = pastActionColumns,
-  addIn,
   reverts = false,
   isMissing,
 }: {
   mode?: ParoleBoardReportMode;
   rows?: ReadonlyArray<ResolvedRow<PastActionFields>>;
   columns?: ReadonlyArray<ReportRowColumn<PastActionFields>>;
-  addIn?: "MODAL" | "INLINE";
   // Whether the list gets onRevert, as a section with rows from Atlas does.
   reverts?: boolean;
   isMissing?: (field: keyof PastActionFields, rowId: string) => boolean;
@@ -102,7 +100,6 @@ function renderList({
       onSave={onSave}
       onRemove={onRemove}
       onRevert={reverts ? onRevert : undefined}
-      addIn={addIn}
       isMissing={isMissing}
     />
   );
@@ -182,7 +179,6 @@ const withDate = (
 // The list's Add button. While the Add modal is open, it has an Add button
 // too, so tests reach that one through the dialog.
 const addButton = () => screen.getAllByRole("button", { name: "Add" })[0];
-const saveButton = () => screen.getByRole("button", { name: "Save" });
 const addDialog = () => screen.getByRole("dialog", { name: "Add Past Action" });
 
 describe("ReportRowList", () => {
@@ -369,163 +365,6 @@ describe("ReportRowList", () => {
         SAVE_FAILED_MESSAGE,
       );
       expect(addDialog()).toBeInTheDocument();
-    });
-  });
-
-  describe("adding a row inline", () => {
-    it("opens a new row whose Save stays disabled until it has a value", async () => {
-      const user = userEvent.setup();
-      renderList({ addIn: "INLINE" });
-
-      await user.click(addButton());
-
-      expect(saveButton()).toBeDisabled();
-      expect(addButton()).toBeDisabled();
-      await user.type(screen.getByRole("textbox", { name: "Notes" }), "   ");
-      expect(saveButton()).toBeDisabled();
-      await user.type(
-        screen.getByRole("textbox", { name: "Notes" }),
-        "Paroled",
-      );
-      expect(saveButton()).toBeEnabled();
-    });
-
-    it("saves the new row's values under a new PHI row id, and keeps showing it", async () => {
-      const user = userEvent.setup();
-      const { onSave } = renderList({ addIn: "INLINE" });
-
-      await user.click(addButton());
-      await user.type(
-        screen.getByRole("textbox", { name: "Notes" }),
-        "  Moved to a new facility ",
-      );
-      await user.click(saveButton());
-
-      expect(onSave).toHaveBeenCalledWith(
-        expect.stringMatching(/^phi_\d{13}_[0-9a-f]{8}$/),
-        { notes: "Moved to a new facility" },
-      );
-      // The report listener hasn't sent the row back, since rows is
-      // unchanged, but the saved row still shows.
-      expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
-      expect(screen.getByText("Moved to a new facility")).toBeInTheDocument();
-      expect(addButton()).toBeEnabled();
-    });
-
-    it("discards the new row on Cancel without saving", async () => {
-      const user = userEvent.setup();
-      const { onSave } = renderList({ addIn: "INLINE" });
-
-      await user.click(addButton());
-      await user.type(screen.getByRole("textbox", { name: "Notes" }), "Draft");
-      await user.click(screen.getByRole("button", { name: "Cancel" }));
-
-      expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
-      expect(onSave).not.toHaveBeenCalled();
-    });
-
-    it("keeps the new row open, with an error, when the save fails", async () => {
-      const user = userEvent.setup();
-      const { onSave } = renderList({ addIn: "INLINE" });
-      onSave.mockRejectedValue(new Error("offline"));
-
-      await user.click(addButton());
-      await user.type(
-        screen.getByRole("textbox", { name: "Notes" }),
-        "Paroled",
-      );
-      await user.click(saveButton());
-
-      expect(screen.getByRole("alert")).toHaveTextContent(SAVE_FAILED_MESSAGE);
-      expect(screen.getByRole("textbox", { name: "Notes" })).toHaveValue(
-        "Paroled",
-      );
-    });
-
-    it("shows a row once while its save is in flight, though the listener already sent it", async () => {
-      const user = userEvent.setup();
-      const { onSave, sendRows } = renderList({ addIn: "INLINE" });
-      let finishSave: () => void = () => undefined;
-      onSave.mockReturnValue(
-        new Promise((resolve) => {
-          finishSave = () => resolve(undefined);
-        }),
-      );
-
-      await user.click(addButton());
-      await user.type(
-        screen.getByRole("textbox", { name: "Notes" }),
-        "Paroled",
-      );
-      await user.click(saveButton());
-      // Firestore sends the new row from its local copy before the save
-      // finishes.
-      const [newRowId] = onSave.mock.calls[0];
-      sendRows([
-        ...pastActionRows,
-        resolveSavedNewRow<PastActionFields>(
-          newRowId,
-          { date: null, notes: null },
-          { notes: "Paroled" },
-        ),
-      ]);
-
-      // Only saved rows have an Edit button, so the listener's copy of the
-      // new row would add a fourth.
-      const editButtons = () =>
-        screen.getAllByRole("button", { name: "Edit Past Action" });
-      expect(editButtons()).toHaveLength(pastActionRows.length);
-      expect(screen.getByRole("textbox", { name: "Notes" })).toHaveValue(
-        "Paroled",
-      );
-
-      await act(async () => finishSave());
-
-      expect(editButtons()).toHaveLength(pastActionRows.length + 1);
-      expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
-    });
-
-    it("keeps every change when a column's input changes two fields at once", async () => {
-      const user = userEvent.setup();
-      const fillBoth: ReportRowColumn<PastActionFields> = {
-        header: "Both",
-        fields: ["date", "notes"],
-        display: () => null,
-        input: ({ onChange }) => (
-          <button
-            type="button"
-            onClick={() => {
-              onChange({ date: "2020-01" });
-              onChange({ notes: "Released to parole" });
-            }}
-          >
-            Fill both
-          </button>
-        ),
-      };
-      const { onSave } = renderList({ addIn: "INLINE", columns: [fillBoth] });
-
-      await user.click(addButton());
-      await user.click(screen.getByRole("button", { name: "Fill both" }));
-      await user.click(saveButton());
-
-      expect(onSave).toHaveBeenCalledWith(expect.any(String), {
-        date: "2020-01",
-        notes: "Released to parole",
-      });
-    });
-
-    it("replaces the empty state with the new row", async () => {
-      const user = userEvent.setup();
-      renderList({ rows: [], addIn: "INLINE" });
-
-      expect(screen.getByText("No past actions")).toBeInTheDocument();
-      await user.click(addButton());
-
-      expect(screen.queryByText("No past actions")).not.toBeInTheDocument();
-      expect(
-        screen.getByRole("textbox", { name: "Notes" }),
-      ).toBeInTheDocument();
     });
   });
 

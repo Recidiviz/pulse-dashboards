@@ -145,51 +145,67 @@ describe("UsIdPersonalHistorySection", () => {
     );
   });
 
-  it("shows the substance rows in the order the PHI added them, with the age and month formatted", () => {
+  it("shows each substance row's values in its controls, in the order the PHI added them", () => {
     renderSection({ input: { rows: SUBSTANCE_ROWS } });
 
-    expect(tableRows()).toEqual([
-      ["Alcohol", "16", "Oct 2023", "Most weekends"],
-      [
-        "Methamphetamine",
-        MISSING_VALUE_TEXT,
-        MISSING_VALUE_TEXT,
-        MISSING_VALUE_TEXT,
-      ],
-    ]);
+    const [alcohol, meth] = screen.getAllByRole("row").slice(1);
+    expect(within(alcohol).getByLabelText("Substance")).toHaveValue("Alcohol");
+    expect(
+      within(alcohol).getByRole("button", { name: "Age of First Use: 16" }),
+    ).toBeInTheDocument();
+    expect(
+      within(alcohol).getByRole("button", { name: "Last Use: Oct 2023" }),
+    ).toBeInTheDocument();
+    expect(within(alcohol).getByLabelText("Heaviest Use")).toHaveValue(
+      "Most weekends",
+    );
+    expect(within(meth).getByLabelText("Substance")).toHaveValue(
+      "Methamphetamine",
+    );
+    expect(within(meth).getByLabelText("Heaviest Use")).toHaveValue("");
   });
 
-  it("adds a substance in a new row and saves the row's values together", async () => {
+  it("adds a substance in a new row, with no Save button, and saves each value as the PHI enters it", async () => {
     const { onSaveSubstance } = renderSection({});
     expect(screen.getByText("No substance use entered")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
-    fireEvent.change(screen.getByLabelText("Substance"), {
-      target: { value: "Alcohol" },
-    });
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+
+    const substance = screen.getByLabelText("Substance");
+    fireEvent.focus(substance);
+    fireEvent.change(substance, { target: { value: "Alcohol" } });
+    await act(() => vi.advanceTimersByTimeAsync(AUTOSAVE_DELAY_MS));
     fireEvent.click(
       screen.getByRole("button", { name: "Age of First Use: Select" }),
     );
-    fireEvent.click(screen.getByRole("menuitem", { name: "16" }));
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      fireEvent.click(screen.getByRole("menuitem", { name: "16" }));
     });
 
-    expect(onSaveSubstance).toHaveBeenCalledTimes(1);
-    expect(onSaveSubstance).toHaveBeenCalledWith(
-      expect.stringMatching(/^phi_\d{13}_/),
-      { substance: "Alcohol", ageOfFirstUse: 16 },
+    const newRow = expect.objectContaining({
+      id: expect.stringMatching(/^phi_\d{13}_/),
+      status: "ADDED_BY_PHI",
+    });
+    expect(onSaveSubstance.mock.calls).toEqual([
+      [newRow, { substance: "Alcohol" }],
+      [newRow, { ageOfFirstUse: 16 }],
+    ]);
+    expect(onSaveSubstance.mock.calls[0][0].id).toBe(
+      onSaveSubstance.mock.calls[1][0].id,
     );
   });
 
-  it("removes a substance row", () => {
+  it("removes a substance row", async () => {
     const { onRemoveSubstance } = renderSection({
       input: { rows: SUBSTANCE_ROWS },
     });
 
-    fireEvent.click(
-      screen.getAllByRole("button", { name: "Remove Substance" })[1],
-    );
+    await act(async () => {
+      fireEvent.click(
+        screen.getAllByRole("button", { name: "Remove Substance" })[1],
+      );
+    });
 
     expect(onRemoveSubstance).toHaveBeenCalledWith(
       expect.objectContaining({ id: METH_ID }),

@@ -32,6 +32,7 @@ import { ResolvedField } from "../../../../../ParoleStore/report/resolveSection"
 import { AUTOSAVE_FAILED_MESSAGE } from "./constants";
 import { ReportDateInput } from "./ReportDateInput";
 import { editedDescription, ReportEditedMarker } from "./ReportEditedMarker";
+import { ReportMonthInput } from "./ReportMonthInput";
 import { ReportSelectInput, ReportSelectOption } from "./ReportSelectInput";
 import { ReportTextInput } from "./ReportTextInput";
 import { useAutosavedText } from "./useAutosavedText";
@@ -158,13 +159,35 @@ export function ReportDateCell({
 }
 
 /**
- * A report row's choice from a list, such as a program's status, which saves
- * when the PHI picks an option.
+ * A report month, as YYYY-MM, such as a substance's Last Use, which saves when
+ * the PHI picks a month.
+ */
+export function ReportMonthCell({
+  children,
+  ...props
+}: ReportCellProps<string>) {
+  const { shown, pick, footer } = usePickedCell(props);
+  return (
+    <CellStack>
+      <ReportMonthInput
+        value={shown}
+        label={props.label}
+        onChange={(month) => pick(month)}
+      />
+      {children}
+      {footer}
+    </CellStack>
+  );
+}
+
+/**
+ * A report row's choice from a list, such as a program's status or a
+ * substance's Age of First Use, which saves when the PHI picks an option.
  *
  * @param options - The options, in the order the menu lists them.
  * @param placeholder - Shows before the PHI picks an option.
  */
-export function ReportSelectCell<Value extends string>({
+export function ReportSelectCell<Value extends string | number>({
   options,
   placeholder,
   children,

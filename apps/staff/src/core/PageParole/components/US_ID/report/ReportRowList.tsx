@@ -17,7 +17,7 @@
 
 import { spacing, typography } from "@recidiviz/design-system";
 import { rem } from "polished";
-import { Fragment, ReactNode, useEffect, useRef, useState } from "react";
+import { Fragment, ReactNode, useEffect, useState } from "react";
 import styled from "styled-components";
 
 import { Icon, palette } from "~design-system";
@@ -34,17 +34,15 @@ import { NoLongerInAtlasNote } from "./NoLongerInAtlasNote";
 import { editedDescription, ReportEditedMarker } from "./ReportEditedMarker";
 import {
   ReportAddButton,
-  ReportCompactButton,
   ReportIconButton,
   ReportRemoveRowButton,
 } from "./reportFieldControls";
 import { ReportMissingValue } from "./ReportMissingValue";
 import { ReportRowColumn } from "./reportRowColumn";
-import { ReportRowModal, SAVE_FAILED_MESSAGE } from "./ReportRowModal";
+import { ReportRowModal } from "./ReportRowModal";
 import {
   atlasRowValues,
   blankRowValues,
-  newRowChanges,
   ReportRowValues,
   resolveSavedNewRow,
   rowValues,
@@ -95,17 +93,6 @@ const ActionsCell = styled(Cell)`
   padding-right: 0;
   text-align: right;
   white-space: nowrap;
-`;
-
-// A new row's inputs sit above its Save and Cancel buttons, which take the
-// full width of the table rather than widening the actions column.
-const NewRowInputCell = styled(Cell)`
-  border-bottom: none;
-  padding-bottom: ${rem(spacing.sm)};
-`;
-
-const NewRowButtonsCell = styled(ActionsCell)`
-  padding-top: 0;
 `;
 
 const Actions = styled.div`
@@ -198,13 +185,6 @@ function atlasText<Fields>(
   return value === null ? "no value" : String(value);
 }
 
-type NewRow<Fields> = {
-  id: string;
-  values: ReportRowValues<Fields>;
-  saving: boolean;
-  failed: boolean;
-};
-
 /**
  * A list of report rows that the PHI adds, edits, and removes, such as Past
  * Actions. Its columns come from the section, and it takes rows and
@@ -212,10 +192,8 @@ type NewRow<Fields> = {
  *
  * In edit mode:
  * - Add opens a modal with an input for each column, such as "Add Past
- *   Action". With addIn INLINE, as for Substance Use, it opens a new row in
- *   the table instead, with Save and Cancel buttons. Either way the row
- *   exists only in the list until it's saved, so nothing writes an empty
- *   row, and saving stays disabled until the row has a value.
+ *   Action". The row exists only in the modal until it's saved, so nothing
+ *   writes an empty row, and saving stays disabled until the row has a value.
  * - Each saved row has an edit button, which opens it in a modal, and a
  *   remove button. Remove calls onRemove right away and shows an undo toast
  *   whose Undo button calls the undo onRemove returned. The row leaves the
@@ -243,8 +221,6 @@ type NewRow<Fields> = {
  *   Atlas, so Atlas's shows again. Without it, nothing carries the Edited
  *   marker, as in a section where the PHI adds every row.
  * @param addLabel - The Add button's text.
- * @param addIn - Where Add opens the new row: MODAL, the default, or INLINE
- *   in the table.
  * @param isMissing - Whether a row's field is required and empty, which read
  *   mode marks Missing in the field's column.
  */
@@ -258,7 +234,6 @@ export function ReportRowList<Fields>({
   onRemove,
   onRevert,
   addLabel = "Add",
-  addIn = "MODAL",
   isMissing,
 }: {
   mode: ParoleBoardReportMode;
@@ -273,11 +248,9 @@ export function ReportRowList<Fields>({
   onRemove: (row: ResolvedRow<Fields>) => Removal;
   onRevert?: (row: ResolvedRow<Fields>, field: keyof Fields) => Promise<void>;
   addLabel?: string;
-  addIn?: "MODAL" | "INLINE";
   isMissing?: (field: keyof Fields, rowId: string) => boolean;
 }) {
   const editable = mode === "EDIT";
-  const [newRow, setNewRow] = useState<NewRow<Fields>>();
   // The id of the row the Add modal is adding, while it's open.
   const [addingRowId, setAddingRowId] = useState<string>();
   // Rows saved from a new row that the report listener hasn't sent back yet.
@@ -286,7 +259,6 @@ export function ReportRowList<Fields>({
     ReadonlyArray<ResolvedRow<Fields>>
   >([]);
   const [editingRowId, setEditingRowId] = useState<string>();
-  const newRowRef = useRef<HTMLTableRowElement>(null);
 
   const { remove } = useRemoveWithUndo({
     removedMessage: `${itemName} removed`,
@@ -295,13 +267,8 @@ export function ReportRowList<Fields>({
   });
 
   const rowIds = new Set(rows.map((row) => row.id));
-  // While an inline row saves, the report listener already sends the row
-  // from Firestore's local copy, so the list leaves that copy out until the
-  // save finishes rather than showing the row twice.
-  const savingNewRowId = newRow?.saving ? newRow.id : undefined;
-  const visibleRows = rows.filter((row) => row.id !== savingNewRowId);
   const unsentSavedRows = savedNewRows.filter((row) => !rowIds.has(row.id));
-  const editingRow = visibleRows.find((row) => row.id === editingRowId);
+  const editingRow = rows.find((row) => row.id === editingRowId);
 
   // Drops a saved new row once the listener sends it back. Keeping it would
   // bring the row back if it were later removed. It also runs when a copy is
@@ -317,31 +284,9 @@ export function ReportRowList<Fields>({
     );
   }, [rows, savedNewRows]);
 
-  // Moves focus into a new row when Add opens it.
-  const newRowId = newRow?.id;
-  useEffect(() => {
-    if (!newRowId) return;
-    newRowRef.current
-      ?.querySelector<HTMLElement>("button, input, textarea, select")
-      ?.focus();
-  }, [newRowId]);
-
   const blankValues = blankRowValues(
     columns.flatMap((column) => column.fields),
   );
-
-  const addRow = () => {
-    if (addIn === "MODAL") {
-      setAddingRowId(newPhiRowId());
-      return;
-    }
-    setNewRow({
-      id: newPhiRowId(),
-      values: blankValues,
-      saving: false,
-      failed: false,
-    });
-  };
 
   // Saves a new row, then keeps showing it until the listener sends it back.
   const saveAddedRow = async (
@@ -353,18 +298,6 @@ export function ReportRowList<Fields>({
       ...current,
       resolveSavedNewRow(rowId, blankValues, changes),
     ]);
-  };
-
-  const saveNewRow = async (row: NewRow<Fields>) => {
-    const changes = newRowChanges(row.values);
-    if (Object.keys(changes).length === 0) return;
-    setNewRow({ ...row, saving: true, failed: false });
-    try {
-      await saveAddedRow(row.id, changes);
-      setNewRow(undefined);
-    } catch {
-      setNewRow({ ...row, saving: false, failed: true });
-    }
   };
 
   const cells = (row: ResolvedRow<Fields>) => {
@@ -407,8 +340,7 @@ export function ReportRowList<Fields>({
     });
   };
 
-  const isEmpty =
-    visibleRows.length === 0 && unsentSavedRows.length === 0 && !newRow;
+  const isEmpty = rows.length === 0 && unsentSavedRows.length === 0;
 
   return (
     <ListWrapper>
@@ -433,7 +365,7 @@ export function ReportRowList<Fields>({
             </tr>
           </thead>
           <tbody>
-            {visibleRows.map((row) => {
+            {rows.map((row) => {
               const noLongerInAtlas =
                 editable && row.status === "NO_LONGER_IN_ATLAS";
               return (
@@ -481,63 +413,13 @@ export function ReportRowList<Fields>({
                 {editable && <ActionsCell />}
               </tr>
             ))}
-            {editable && newRow && (
-              <Fragment key={newRow.id}>
-                <tr ref={newRowRef}>
-                  {columns.map((column) => (
-                    <NewRowInputCell key={column.header}>
-                      {column.input({
-                        values: newRow.values,
-                        onChange: (changes) =>
-                          setNewRow(
-                            (current) =>
-                              current && {
-                                ...current,
-                                values: { ...current.values, ...changes },
-                              },
-                          ),
-                        label: column.header,
-                        disabled: newRow.saving,
-                      })}
-                    </NewRowInputCell>
-                  ))}
-                  <NewRowInputCell />
-                </tr>
-                <tr>
-                  <NewRowButtonsCell colSpan={columns.length + 1}>
-                    <Actions>
-                      <ReportCompactButton
-                        kind="borderless"
-                        onClick={() => setNewRow(undefined)}
-                        disabled={newRow.saving}
-                      >
-                        Cancel
-                      </ReportCompactButton>
-                      <ReportCompactButton
-                        onClick={() => saveNewRow(newRow)}
-                        disabled={
-                          newRow.saving ||
-                          Object.keys(newRowChanges(newRow.values)).length === 0
-                        }
-                      >
-                        Save
-                      </ReportCompactButton>
-                    </Actions>
-                    {newRow.failed && (
-                      <ErrorText role="alert">{SAVE_FAILED_MESSAGE}</ErrorText>
-                    )}
-                  </NewRowButtonsCell>
-                </tr>
-              </Fragment>
-            )}
           </tbody>
         </Table>
       )}
       {editable && (
         <ReportAddButton
           label={addLabel}
-          onClick={addRow}
-          disabled={!!newRow}
+          onClick={() => setAddingRowId(newPhiRowId())}
         />
       )}
       {editable && editingRow && (

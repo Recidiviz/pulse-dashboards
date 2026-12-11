@@ -119,10 +119,10 @@ export const ReportDropdownMenu = styled(DropdownMenu).attrs({
 `;
 
 /**
- * A report row list's text button, such as Save or Cancel. The design-system
- * pill is roomier than the design draws these.
+ * The Add button's text button, which is smaller than the design-system pill,
+ * as the design draws it.
  */
-export const ReportCompactButton = styled(Button)`
+const ReportCompactButton = styled(Button)`
   && {
     min-width: 0;
     min-height: ${rem(32)};

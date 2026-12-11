@@ -20,15 +20,14 @@ import { ReactNode } from "react";
 import { ResolvedRow } from "../../../../../ParoleStore/report/resolveSection";
 import { ReportRowValues } from "./reportRowValues";
 
-/** What a column's input receives, on a new row or in a modal. */
+/** What a column's input receives in the Add or Edit modal. */
 export type ReportRowInputProps<Fields> = {
   values: ReportRowValues<Fields>;
   // Updates the row's unsaved values. Nothing saves until the PHI clicks
   // Save or Add.
   onChange: (changes: Partial<ReportRowValues<Fields>>) => void;
-  // The column's header. An input names itself with it for screen readers,
-  // since an inline row's inputs sit under the header rather than beside a
-  // label.
+  // The column's header, which the input names itself with for screen
+  // readers.
   label: string;
   // True while a save is in flight.
   disabled: boolean;

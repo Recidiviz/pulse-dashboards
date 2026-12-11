@@ -67,12 +67,10 @@ function toInput(valuesById: ValuesById): PastActionsInput {
 function PastActionsList({
   mode,
   startEmpty = false,
-  addIn,
   markMissing = false,
 }: {
   mode: ParoleBoardReportMode;
   startEmpty?: boolean;
-  addIn?: "MODAL" | "INLINE";
   markMissing?: boolean;
 }) {
   const [valuesById, setValuesById] = useState<ValuesById>(
@@ -109,7 +107,6 @@ function PastActionsList({
               setValuesById((current) => ({ ...current, [row.id]: removed })),
           };
         }}
-        addIn={addIn}
         isMissing={
           markMissing
             ? (field, rowId) => !valuesById[rowId]?.[field]
@@ -122,9 +119,6 @@ function PastActionsList({
 }
 
 export const EditMode = () => <PastActionsList mode="EDIT" />;
-
-/** Add opens a new row in the table, as Substance Use's does. */
-export const InlineAdd = () => <PastActionsList mode="EDIT" addIn="INLINE" />;
 
 export const ReadMode = () => <PastActionsList mode="READ" />;
 

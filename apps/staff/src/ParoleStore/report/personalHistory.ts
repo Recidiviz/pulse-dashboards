@@ -18,6 +18,7 @@
 import { PersonalHistoryInput } from "~datatypes";
 
 import {
+  ResolvedRow,
   ResolvedSection,
   resolveSection,
   SectionConfig,
@@ -99,4 +100,15 @@ export function resolvePersonalHistory(
   input: PersonalHistoryInput | undefined,
 ): ResolvedPersonalHistory {
   return resolveSection(personalHistoryConfig, undefined, input);
+}
+
+/**
+ * Returns a blank substance the PHI is adding, before it has any values.
+ *
+ * @param id - The row's new PHI row id.
+ */
+export function blankSubstanceUseRow(
+  id: string,
+): ResolvedRow<SubstanceUseFields> {
+  return resolvePersonalHistory({ rows: { [id]: { source: "PHI" } } }).rows[0];
 }

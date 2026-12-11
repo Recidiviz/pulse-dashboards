@@ -23,6 +23,7 @@ import { AUTOSAVE_FAILED_MESSAGE } from "../constants";
 import {
   ReportCheckboxCell,
   ReportDateCell,
+  ReportMonthCell,
   ReportRowFlushContext,
   ReportSelectCell,
   ReportTextCell,
@@ -148,7 +149,54 @@ describe("ReportDateCell", () => {
   });
 });
 
+describe("ReportMonthCell", () => {
+  it("saves the month the PHI picks, as YYYY-MM", async () => {
+    const user = userEvent.setup();
+    const { onSave, onRevert } = callbacks();
+    render(
+      <ReportMonthCell
+        field={phiField("2023-10", null)}
+        label="Last Use"
+        onSave={onSave}
+        onRevert={onRevert}
+        marksEdits={false}
+        describeAtlas={() => ""}
+      />,
+    );
+
+    await user.click(
+      screen.getByRole("button", { name: "Last Use: Oct 2023" }),
+    );
+    await user.click(screen.getByText("Mar"));
+
+    expect(onSave).toHaveBeenCalledWith("2023-03");
+  });
+});
+
 describe("ReportSelectCell", () => {
+  it("saves a number option, such as an age", async () => {
+    const user = userEvent.setup();
+    const { onSave, onRevert } = callbacks();
+    render(
+      <ReportSelectCell
+        field={phiField<number>(null, null)}
+        label="Age of First Use"
+        options={[15, 16].map((age) => ({ value: age, label: String(age) }))}
+        onSave={onSave}
+        onRevert={onRevert}
+        marksEdits={false}
+        describeAtlas={() => ""}
+      />,
+    );
+
+    await user.click(
+      screen.getByRole("button", { name: "Age of First Use: Select" }),
+    );
+    await user.click(screen.getByRole("menuitem", { name: "16" }));
+
+    expect(onSave).toHaveBeenCalledWith(16);
+  });
+
   it("saves the option the PHI picks", async () => {
     const user = userEvent.setup();
     const { onSave, onRevert } = callbacks();
