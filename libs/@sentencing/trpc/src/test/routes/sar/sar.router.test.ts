@@ -130,6 +130,10 @@ describe("SAR router", () => {
     return findEvents(sarId, SAREventType.Signed);
   }
 
+  function findUnlockedEvents(sarId: string) {
+    return findEvents(sarId, SAREventType.Unlocked);
+  }
+
   // The district supervisor that setUpAssigneesDistrictSupervisor creates.
   const districtSupervisor = {
     externalId: "district-supervisor-ext",
@@ -1163,6 +1167,14 @@ describe("SAR router", () => {
         lockedAt: null,
         isManuallyUnlocked: true,
       });
+      expect(await findUnlockedEvents(fakeSAR.id)).toEqual([
+        expect.objectContaining({
+          actorType: SAREventActorType.Staff,
+          staffId: districtSupervisor.externalId,
+          staffName: districtSupervisor.fullName,
+          staffRole: null,
+        }),
+      ]);
     });
 
     test("the assignee cannot lock a SAR without SAR access", async () => {
@@ -1197,12 +1209,38 @@ describe("SAR router", () => {
       expect(returned).toEqual(saved);
     });
 
-    test("should not set isManuallyUnlocked on a SAR that isn't locked", async () => {
+    test("logs an Unlocked event with the assignee's name and no role", async () => {
+      await makeCallerForStaff(fakeStaff.pseudonymizedId).sar.unlockSAR({
+        id: fakeLockedSAR.id,
+      });
+
+      expect(await findUnlockedEvents(fakeLockedSAR.id)).toEqual([
+        expect.objectContaining({
+          actorType: SAREventActorType.Staff,
+          staffId: fakeStaff.externalId,
+          staffName: fakeStaff.fullName,
+          staffRole: null,
+        }),
+      ]);
+    });
+
+    test("logs an Unlocked event for each unlock of a SAR locked again in between", async () => {
+      const caller = makeCallerForStaff(fakeStaff.pseudonymizedId);
+
+      await caller.sar.unlockSAR({ id: fakeLockedSAR.id });
+      await caller.sar.lockSAR({ id: fakeLockedSAR.id });
+      await caller.sar.unlockSAR({ id: fakeLockedSAR.id });
+
+      expect(await findUnlockedEvents(fakeLockedSAR.id)).toHaveLength(2);
+    });
+
+    test("should not set isManuallyUnlocked or log an event on a SAR that isn't locked", async () => {
       const returned = await makeCallerForStaff(
         fakeStaff.pseudonymizedId,
       ).sar.unlockSAR({ id: fakeSAR.id });
 
       expect(returned).toEqual({ lockedAt: null, isManuallyUnlocked: false });
+      expect(await findUnlockedEvents(fakeSAR.id)).toEqual([]);
     });
 
     test("a Recidiviz user can unlock any SAR", async () => {
@@ -1211,6 +1249,14 @@ describe("SAR router", () => {
       });
 
       expect((await findLockState(fakeLockedSAR.id)).lockedAt).toBeNull();
+      expect(await findUnlockedEvents(fakeLockedSAR.id)).toEqual([
+        expect.objectContaining({
+          actorType: SAREventActorType.Recidiviz,
+          staffId: null,
+          staffName: null,
+          staffRole: null,
+        }),
+      ]);
     });
 
     test.each([
@@ -1229,6 +1275,7 @@ describe("SAR router", () => {
       expect((await findLockState(fakeLockedSAR.id)).lockedAt).toEqual(
         fakeLockedSAR.lockedAt,
       );
+      expect(await findUnlockedEvents(fakeLockedSAR.id)).toEqual([]);
     });
 
     test("the assignee cannot unlock a SAR without SAR access", async () => {
@@ -1242,6 +1289,7 @@ describe("SAR router", () => {
       expect((await findLockState(fakeLockedSAR.id)).lockedAt).toEqual(
         fakeLockedSAR.lockedAt,
       );
+      expect(await findUnlockedEvents(fakeLockedSAR.id)).toEqual([]);
     });
 
     test("a caller without a staff id who isn't a Recidiviz user cannot unlock a SAR", async () => {
@@ -1253,6 +1301,7 @@ describe("SAR router", () => {
       expect((await findLockState(fakeLockedSAR.id)).lockedAt).toEqual(
         fakeLockedSAR.lockedAt,
       );
+      expect(await findUnlockedEvents(fakeLockedSAR.id)).toEqual([]);
     });
   });
 

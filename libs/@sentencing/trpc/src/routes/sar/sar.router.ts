@@ -155,10 +155,12 @@ type SARLockContext = {
   hasSARRouteAccess: boolean;
 };
 
-// Matches the SAR with this id if the caller can lock or unlock it. Staff
-// need SAR access and must be its assignee or their supervisor. A caller
-// without a staff id must be a Recidiviz user. Anyone else gets FORBIDDEN,
-// including a PO who can read the SAR only because it's archived in OPII.
+// Matches the SAR with this id if the caller can lock or unlock it, and
+// returns the caller's Staff row, which is undefined for a Recidiviz user.
+// Staff need SAR access and must be its assignee or their supervisor. A
+// caller without a staff id must be a Recidiviz user. Anyone else gets
+// FORBIDDEN, including a PO who can read the SAR only because it's archived
+// in OPII.
 async function lockableSARWhere(
   {
     prisma,
@@ -167,29 +169,48 @@ async function lockableSARWhere(
     hasSARRouteAccess,
   }: SARLockContext,
   id: string,
-): Promise<Prisma.SentencingAssessmentReportWhereInput> {
+): Promise<{
+  where: Prisma.SentencingAssessmentReportWhereInput;
+  staff: StaffInfo | undefined;
+}> {
   if (!staffPseudonymizedId) {
     if (!isRecidivizUser) throw sarLockForbiddenError();
-    return { id };
+    return { where: { id }, staff: undefined };
   }
   if (!hasSARRouteAccess) throw sarLockForbiddenError();
-  return { id, ...(await sarAccessFilter(prisma, staffPseudonymizedId)) };
+  const staff = await fetchCallerStaff(prisma, staffPseudonymizedId);
+  return { where: { id, ...sarStaffAccessFilter(staff) }, staff };
 }
 
-// Changes the SAR from fromState to lockState and returns its lock state. If
-// nothing changed, the SAR was already in lockState or the caller can't
-// lock it, so this reads it back to tell which, and throws FORBIDDEN in the
-// second case.
+// Changes the SAR from fromState to lockState and returns its lock state.
+// Given an eventType, it logs that event by the caller in the same
+// transaction, and only when the SAR actually changed. If nothing changed,
+// the SAR was already in lockState or the caller can't lock it, so this
+// reads it back to tell which, and throws FORBIDDEN in the second case.
 async function setSARLockState(
   ctx: SARLockContext,
   id: string,
   fromState: Prisma.SentencingAssessmentReportWhereInput,
   lockState: { lockedAt: Date | null; isManuallyUnlocked: boolean },
+  eventType?: SAREventType,
 ) {
-  const where = await lockableSARWhere(ctx, id);
-  const { count } = await ctx.prisma.sentencingAssessmentReport.updateMany({
-    where: { ...where, ...fromState },
-    data: lockState,
+  const { where, staff } = await lockableSARWhere(ctx, id);
+  const count = await ctx.prisma.$transaction(async (tx) => {
+    const { count } = await tx.sentencingAssessmentReport.updateMany({
+      where: { ...where, ...fromState },
+      data: lockState,
+    });
+    if (count > 0 && eventType) {
+      await tx.sAREvent.create({
+        data: {
+          type: eventType,
+          ...sarEventActor(ctx.isRecidivizUser, staff, null),
+          sentencingAssessmentReportId: id,
+        },
+        select: { id: true },
+      });
+    }
+    return count;
   });
   if (count > 0) return lockState;
 
@@ -742,17 +763,21 @@ export const sarRouter = router({
       }),
     ),
 
-  // Unlocks the SAR so the user can update and edit it, and returns its lock
-  // state. isManuallyUnlocked tells the app to show the message for a report
-  // the user unlocked, and keeps the import from locking it again from MO's
-  // completion date. See lockableSARWhere for who can unlock it.
+  // Unlocks the SAR so the user can update and edit it, logs an Unlocked
+  // event, and returns its lock state. isManuallyUnlocked tells the app to
+  // show the message for a report the user unlocked, and keeps the import
+  // from locking it again from MO's completion date. See lockableSARWhere for
+  // who can unlock it.
   unlockSAR: baseProcedure
     .input(getSARByIDInputSchema)
     .mutation(({ input: { id }, ctx }) =>
-      setSARLockState(ctx, id, LOCKED_SAR_WHERE, {
-        lockedAt: null,
-        isManuallyUnlocked: true,
-      }),
+      setSARLockState(
+        ctx,
+        id,
+        LOCKED_SAR_WHERE,
+        { lockedAt: null, isManuallyUnlocked: true },
+        SAREventType.Unlocked,
+      ),
     ),
   // Logs an Opened event when someone opens the SAR's report page. Anyone who
   // can read the SAR can open it, so locked and archived reports log opens
