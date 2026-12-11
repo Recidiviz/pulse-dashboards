@@ -133,6 +133,22 @@ export const DownloadButton = styled.button`
   }
 `;
 
+export const DownloadedButton = styled(DownloadButton)`
+  background: ${palette.slate05};
+  border: 1px solid ${palette.slate20};
+  color: ${palette.slate60};
+  font-weight: 400;
+
+  &:disabled {
+    opacity: 1;
+    cursor: default;
+  }
+
+  svg path {
+    fill: ${palette.slate60};
+  }
+`;
+
 export const SectionCard = styled.div`
   ${flexColumn}
   background: ${palette.white};

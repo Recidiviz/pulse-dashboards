@@ -121,7 +121,8 @@ export type FeatureVariant =
   | "editCountyFields"
   | "mandatoryMinimum"
   | "SARBuilder"
-  | "SARActivityLog";
+  | "SARActivityLog"
+  | "SARLocking";
 
 export type FeatureVariantValue = {
   activeDate?: Date;

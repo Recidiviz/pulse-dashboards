@@ -18,6 +18,7 @@
 import { TRPCClientError } from "@trpc/client";
 import { vi } from "vitest";
 
+import { Staff } from "../../api";
 import { SARDetailsFixture, StaffInfoFixture } from "../../api/offlineFixtures";
 import { SentencingStore } from "../../datastores/SentencingStore";
 import { createMockSentencingStore } from "../../utils/test";
@@ -42,6 +43,21 @@ export function createSARDetailsPresenter() {
   );
 
   return { sentencingStore, presenter };
+}
+
+/**
+ * Loads the staff fixture as the signed-in user, as the SAR fixture's assignee
+ * unless overrides say otherwise. Call before the presenter hydrates.
+ */
+export function signInAs(
+  sentencingStore: SentencingStore,
+  overrides: Partial<Staff> = {},
+) {
+  vi.mocked(sentencingStore.apiClient.getStaffInfo).mockResolvedValue({
+    ...StaffInfoFixture,
+    pseudonymizedId: SARDetailsFixture[sarId].staff?.pseudonymizedId ?? "",
+    ...overrides,
+  });
 }
 
 /** Returns the error the tRPC client throws when the server rejects a call with code. */

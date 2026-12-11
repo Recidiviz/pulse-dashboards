@@ -1579,6 +1579,7 @@ describe("feature variants", () => {
       {
         "SARActivityLog": {},
         "SARBuilder": {},
+        "SARLocking": {},
         "TEST": {},
         "actionStrategies": {},
         "caseNoteSearch": {},
@@ -1679,6 +1680,7 @@ describe("feature variants", () => {
         "EXTRA_FV": {},
         "SARActivityLog": {},
         "SARBuilder": {},
+        "SARLocking": {},
         "TEST": {},
         "actionStrategies": {},
         "caseNoteSearch": {},
@@ -1778,6 +1780,7 @@ describe("feature variants", () => {
       {
         "SARActivityLog": {},
         "SARBuilder": {},
+        "SARLocking": {},
         "actionStrategies": {},
         "caseNoteSearch": {},
         "caseOverview": {},

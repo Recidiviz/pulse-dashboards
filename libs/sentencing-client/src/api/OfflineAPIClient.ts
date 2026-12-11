@@ -141,6 +141,14 @@ export class OfflineAPIClient {
     return;
   }
 
+  async lockSAR(_id: string) {
+    return { lockedAt: new Date(), isManuallyUnlocked: false };
+  }
+
+  async unlockSAR(_id: string) {
+    return { lockedAt: null, isManuallyUnlocked: true };
+  }
+
   // Employment History CRUD stubs for offline mode
   async createEmploymentHistory(input: {
     sarId: string;

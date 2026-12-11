@@ -101,6 +101,7 @@ import { CRIMINAL_HISTORY_DEFAULT, DOMAIN_TO_SUMMARY_FIELD } from "./constants";
 import { OffenderAssessmentPresenter } from "./OffenderAssessmentPresenter";
 import { PriorTreatmentHistoryPresenter } from "./PriorTreatmentHistoryPresenter";
 import { SARActivityPresenter } from "./SARActivityPresenter";
+import { SARLockPresenter } from "./SARLockPresenter";
 import { SARSignaturePresenter } from "./SARSignaturePresenter";
 
 // Type for SAR metadata structure
@@ -189,6 +190,7 @@ export class SARDetailsPresenter implements Hydratable {
   signatures: SARSignaturePresenter;
 
   activity: SARActivityPresenter;
+  lock: SARLockPresenter;
 
   constructor(
     public readonly sentencingStore: SentencingStore,
@@ -205,6 +207,7 @@ export class SARDetailsPresenter implements Hydratable {
     );
     this.signatures = new SARSignaturePresenter(this);
     this.activity = new SARActivityPresenter(this);
+    this.lock = new SARLockPresenter(this);
     this.hydrator = new HydratesFromSource({
       expectPopulated: [
         () => {

@@ -25,6 +25,7 @@ import {
   formatJudgeAndDivision,
   nonBlankText,
 } from "../../utils/utils";
+import CheckIcon from "../assets/check-icon.svg?react";
 import DownloadIcon from "../assets/download-icon.svg?react";
 import { CHARGE_FIELD_LABELS } from "../constants";
 import { SARSection } from "../SARDetails/constants";
@@ -33,7 +34,6 @@ import { useStore } from "../StoreProvider/StoreProvider";
 import { ESignatureSection } from "./ESignatureSection";
 import { InsightsSummaryPanel } from "./InsightsSummaryPanel";
 import { MissingBadge } from "./MissingBadge";
-import { downloadSARPdf } from "./SARPdfTemplate";
 import * as Styled from "./Summary.styles";
 import { SummaryOffenderAssessment } from "./SummaryOffenderAssessment";
 import { SummaryPriorTreatmentHistory } from "./SummaryPriorTreatmentHistory";
@@ -211,28 +211,6 @@ export const Summary: React.FC<SummaryProps> = observer(function Summary({
     sarData?.institutionalStrategyRecommendation,
   );
 
-  const fileName = `Sentencing Assessment Report - ${presenter.SARAttributes.client?.fullName ?? ""}`;
-  const [isDownloading, setIsDownloading] = React.useState(false);
-
-  const handleClickToDownload = async () => {
-    if (isDownloading || !sarData) return;
-    setIsDownloading(true);
-    // Track the click intent before the async export so failures are still captured.
-    presenter.activity.downloadClicked();
-    try {
-      await downloadSARPdf(
-        sarData,
-        activeFeatureVariants,
-        presenter.insightResponse,
-        fileName,
-      );
-    } catch (e) {
-      console.error("SAR PDF export failed:", e);
-    } finally {
-      setIsDownloading(false);
-    }
-  };
-
   return (
     <Styled.SummaryReportWrapper>
       <Styled.SummaryWrapper>
@@ -246,14 +224,21 @@ export const Summary: React.FC<SummaryProps> = observer(function Summary({
                 directly.
               </Styled.DownloadSubtitle>
             </Styled.DownloadHeaderText>
-            <Styled.DownloadButton
-              disabled={!isReadyForDownload || isDownloading}
-              aria-label="Download SAR report"
-              onClick={handleClickToDownload}
-            >
-              <DownloadIcon />
-              Download
-            </Styled.DownloadButton>
+            {presenter.lock.showDownloaded ? (
+              <Styled.DownloadedButton disabled>
+                <CheckIcon />
+                Downloaded
+              </Styled.DownloadedButton>
+            ) : (
+              <Styled.DownloadButton
+                disabled={!presenter.lock.canDownload}
+                aria-label="Download SAR report"
+                onClick={presenter.lock.downloadAndLock}
+              >
+                <DownloadIcon />
+                Download
+              </Styled.DownloadButton>
+            )}
           </Styled.DownloadHeader>
 
           {showCaseInformation && (

@@ -16,10 +16,9 @@
 // =============================================================================
 
 import { TRPCClientError } from "@trpc/client";
-import { runInAction } from "mobx";
 import toast from "react-hot-toast";
 
-import { SARDetailsFixture, StaffInfoFixture } from "../../api/offlineFixtures";
+import { SARDetailsFixture } from "../../api/offlineFixtures";
 import { SentencingStore } from "../../datastores/SentencingStore";
 import {
   SAR_LOCKED_TOAST_ID,
@@ -29,6 +28,7 @@ import {
   createSARDetailsPresenter,
   mockSARLocksAfterLoad,
   sarId,
+  signInAs,
   trpcError,
 } from "./sarPresenterTestUtils";
 
@@ -52,38 +52,33 @@ describe("isAssigneesDistrictSupervisor", () => {
   it.each([
     [
       "is true for a supervisor of the assignee's district",
-      {},
-      assignee?.districtId,
+      {
+        pseudonymizedId: "SUPERVISOR",
+        supervisedDistrictId: assignee?.districtId ?? null,
+      },
       true,
     ],
     [
       "is false for a supervisor of another district",
-      {},
-      "OTHER-DISTRICT",
+      { pseudonymizedId: "SUPERVISOR", supervisedDistrictId: "OTHER-DISTRICT" },
       false,
     ],
-    ["is false for staff who supervise no district", {}, null, false],
+    [
+      "is false for staff who supervise no district",
+      { pseudonymizedId: "OTHER-PO" },
+      false,
+    ],
     [
       "is false for the assignee",
-      { pseudonymizedId: assignee?.pseudonymizedId },
-      assignee?.districtId,
+      { supervisedDistrictId: assignee?.districtId ?? null },
       false,
     ],
-  ] as const)(
-    "%s",
-    async (_, staffOverrides, supervisedDistrictId, expected) => {
-      await presenter.hydrate();
-      runInAction(() => {
-        sentencingStore.staffStore.staffInfo = {
-          ...StaffInfoFixture,
-          ...staffOverrides,
-          supervisedDistrictId: supervisedDistrictId ?? null,
-        };
-      });
+  ] as const)("%s", async (_, staffOverrides, expected) => {
+    signInAs(sentencingStore, staffOverrides);
+    await presenter.hydrate();
 
-      expect(presenter.signatures.isAssigneesDistrictSupervisor).toBe(expected);
-    },
-  );
+    expect(presenter.signatures.isAssigneesDistrictSupervisor).toBe(expected);
+  });
 });
 
 describe("signing", () => {

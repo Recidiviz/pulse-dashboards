@@ -57,6 +57,9 @@ export const DECLINED_SAR_REPORT_SECTIONS = [
 // Autosave delay for all SAR form fields
 export const SAR_AUTOSAVE_DELAY = 500; // 500ms
 
+// Width of the SAR builder's main content column and the banners above it
+export const MAIN_CONTENT_WIDTH = "50rem";
+
 /**
  * Sentence-type sort order for the donut/legend.
  */

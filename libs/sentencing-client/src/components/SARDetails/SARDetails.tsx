@@ -28,7 +28,6 @@ import { useNavigate, useParams } from "react-router-dom";
 import { SentencingStore } from "../../datastores/SentencingStore";
 import { SARDetailsPresenter } from "../../presenters/SARDetailsPresenter";
 import { sarUrl } from "../../utils/routing";
-import { formatDisplayDate } from "../../utils/utils";
 import { CaseInformation } from "../CaseInformation/CaseInformation";
 import { PartialSentencingReportCard } from "../Dashboard/PartialSentencingReport/PartialSentencingReportCard";
 import { EmptySection } from "../EmptySection/EmptySection";
@@ -44,6 +43,7 @@ import { Summary } from "../Summary/Summary";
 import { SARSection, SARSectionName } from "./constants";
 import * as Styled from "./SARDetails.styles";
 import { SARHeader } from "./SARHeader";
+import { SARLockBanner } from "./SARLockBanner";
 import { SARSideNavigation } from "./SARSideNavigation";
 
 const SARSectionContent: React.FC<{
@@ -205,15 +205,7 @@ const SARDetailsWithPresenter = observer(function SARDetailsWithPresenter({
             />
           ) : (
             <>
-              {presenter.SARData?.completionDate && (
-                <Styled.ArchivedBanner>
-                  This report can no longer be edited because a Completed date
-                  of {formatDisplayDate(presenter.SARData.completionDate)} was
-                  entered in OPII. If the SAR is still in progress, remove the
-                  Completed date in OPII or ask clerical to remove it. The
-                  report will return to Active within 48 hours.
-                </Styled.ArchivedBanner>
-              )}
+              <SARLockBanner presenter={presenter} />
 
               <SARSectionContent
                 key={currentSection}

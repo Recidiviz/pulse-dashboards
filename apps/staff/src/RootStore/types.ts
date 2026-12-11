@@ -208,6 +208,7 @@ export type FeatureVariant =
   | "splitParoleProbationOutcomes"
   | "SARBuilder"
   | "SARActivityLog"
+  | "SARLocking"
 
   // HOME CONTACT ROUTE PLANNER
   | "HCRPAddMoreClients"
@@ -335,6 +336,7 @@ export const allFeatureVariants: FeatureVariantMapping = {
   crcLikeBeds: {},
   SARBuilder: {},
   SARActivityLog: {},
+  SARLocking: {},
   splitParoleProbationOutcomes: {},
   supervisorHomepageReviewCard: {},
   insightsSupervisorOpportunityNotifications: {},
@@ -497,6 +499,7 @@ export const defaultRecidivizUserFeatureVariantsActive: Partial<FeatureVariantMa
         hideDenialRevert: { activeTenants: ["US_AZ"] },
         SARBuilder: { activeTenants: ["US_MO"] },
         SARActivityLog: { activeTenants: ["US_MO"] },
+        SARLocking: { activeTenants: ["US_MO"] },
         sentenceProgressV2: { activeTenants: ["US_ND"] },
         hideWorkflowsOpportunities: undefined,
         hideWorkflowsResidentsPage: { activeTenants: ["US_NC"] },

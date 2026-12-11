@@ -292,6 +292,7 @@ async function addSARClientsAndReports(
 
     // Create the SAR with imported data including ORAS assessment
     const reportType = faker.helpers.arrayElement(["SAR", "PSR"]);
+    const completionDate = faker.datatype.boolean() ? faker.date.past() : null;
     const sar = await prisma.sentencingAssessmentReport.create({
       data: {
         externalId: faker.string.uuid(),
@@ -305,9 +306,8 @@ async function addSARClientsAndReports(
         dateRequested: faker.date.recent(),
         dueDate: faker.date.future(),
         courtDate: faker.datatype.boolean() ? faker.date.future() : null,
-        completionDate: faker.datatype.boolean()
-          ? faker.date.past()
-          : undefined,
+        completionDate,
+        lockedAt: completionDate,
         address: faker.location.streetAddress(),
         reportType,
         isReportTypeLocked: reportType === "SAR",

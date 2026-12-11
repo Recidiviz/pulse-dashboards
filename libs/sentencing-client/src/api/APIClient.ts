@@ -265,6 +265,20 @@ export class APIClient {
     return await this.trpcClient.sar.recordSAROpened.mutate({ id });
   }
 
+  async lockSAR(id: string) {
+    if (!this.trpcClient)
+      return Promise.reject({ message: "No tRPC client initialized" });
+
+    return await this.trpcClient.sar.lockSAR.mutate({ id });
+  }
+
+  async unlockSAR(id: string) {
+    if (!this.trpcClient)
+      return Promise.reject({ message: "No tRPC client initialized" });
+
+    return await this.trpcClient.sar.unlockSAR.mutate({ id });
+  }
+
   async getCommunityOpportunities(isDemoMode = false): Promise<Opportunities> {
     if (!this.trpcClient)
       return Promise.reject({ message: "No tRPC client initialized" });

@@ -20,6 +20,7 @@ import styled from "styled-components";
 import { palette } from "~design-system";
 
 import { Banner } from "../shared/styles/Banner";
+import { MAIN_CONTENT_WIDTH } from "./constants";
 
 export const PageContainer = styled.div`
   height: 100vh;
@@ -51,7 +52,7 @@ export const ReportBuilderLayout = styled.div`
 export const SectionContainer = styled.div`
   display: flex;
   flex-direction: column;
-  width: 50rem;
+  width: ${MAIN_CONTENT_WIDTH};
   height: fit-content;
   padding-bottom: 1.5rem;
   gap: 1.5rem;
@@ -60,7 +61,7 @@ export const SectionContainer = styled.div`
 export const MainContent = styled.div`
   display: flex;
   flex-direction: column;
-  width: 50rem;
+  width: ${MAIN_CONTENT_WIDTH};
   height: fit-content;
   background: ${palette.white};
   border-radius: 0.625rem;
@@ -71,6 +72,6 @@ export const MainContent = styled.div`
   gap: 32px;
 `;
 
-export const ArchivedBanner = styled(Banner)`
-  width: 50rem;
+export const ReportBanner = styled(Banner)`
+  width: ${MAIN_CONTENT_WIDTH};
 `;
