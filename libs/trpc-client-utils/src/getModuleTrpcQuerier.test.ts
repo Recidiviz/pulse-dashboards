@@ -19,18 +19,18 @@ import { QueryClient } from "@tanstack/react-query";
 import type { Mock } from "vitest";
 
 import {
+  getModuleTrpcQuerier,
   initModuleTrpcClients,
   moduleQueryKey,
-  useModuleTrpcQuerier,
-} from "./useModuleTrpcQuerier";
+} from "./getModuleTrpcQuerier";
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, gcTime: 0 } },
 });
 
-describe("useModuleTrpcQuerier", () => {
+describe("getModuleTrpcQuerier", () => {
   it("throws if settings are not initialized", () => {
-    expect(() => useModuleTrpcQuerier("UserSettings")).toThrowError(
+    expect(() => getModuleTrpcQuerier("UserSettings")).toThrowError(
       "Settings uninitialized. Call initModuleTrpcClients() first.",
     );
   });
@@ -49,25 +49,25 @@ describe("useModuleTrpcQuerier", () => {
     });
 
     it("creates a singleton client for a module", () => {
-      const clientA = useModuleTrpcQuerier("UserSettings");
-      const clientB = useModuleTrpcQuerier("UserSettings");
+      const clientA = getModuleTrpcQuerier("UserSettings");
+      const clientB = getModuleTrpcQuerier("UserSettings");
 
       expect(clientA).toBe(clientB);
     });
 
     it("creates a different clients for each module", () => {
-      const clientA = useModuleTrpcQuerier("UserSettings");
-      const clientB = useModuleTrpcQuerier("Calendar");
+      const clientA = getModuleTrpcQuerier("UserSettings");
+      const clientB = getModuleTrpcQuerier("Calendar");
 
       expect(clientA).not.toBe(clientB);
     });
 
     it("creates different singletons for local and remote servers", () => {
-      const localA = useModuleTrpcQuerier("UserSettings", true);
-      const localB = useModuleTrpcQuerier("UserSettings", true);
+      const localA = getModuleTrpcQuerier("UserSettings", true);
+      const localB = getModuleTrpcQuerier("UserSettings", true);
 
-      const remoteA = useModuleTrpcQuerier("UserSettings", false);
-      const remoteB = useModuleTrpcQuerier("UserSettings", false);
+      const remoteA = getModuleTrpcQuerier("UserSettings", false);
+      const remoteB = getModuleTrpcQuerier("UserSettings", false);
 
       expect(localA).toBe(localB);
       expect(remoteA).toBe(remoteB);
@@ -80,7 +80,7 @@ describe("useModuleTrpcQuerier", () => {
       (url: unknown, init?: RequestInit) => Promise<Response>
     >;
     let stateCode: string | undefined;
-    let querier: ReturnType<typeof useModuleTrpcQuerier<"Classification">>;
+    let querier: ReturnType<typeof getModuleTrpcQuerier<"Classification">>;
 
     beforeEach(async () => {
       fetchMock = vi.fn(async () =>
@@ -92,7 +92,7 @@ describe("useModuleTrpcQuerier", () => {
 
       // Fresh module state, so no client cached by an earlier test is reused
       vi.resetModules();
-      const fresh = await import("./useModuleTrpcQuerier");
+      const fresh = await import("./getModuleTrpcQuerier");
       fresh.initModuleTrpcClients({
         url: "https://modules.example.test",
         queryClient,
@@ -103,7 +103,7 @@ describe("useModuleTrpcQuerier", () => {
         },
         getCurrentTenantId: () => stateCode,
       });
-      querier = fresh.useModuleTrpcQuerier("Classification");
+      querier = fresh.getModuleTrpcQuerier("Classification");
     });
 
     afterEach(() => {

@@ -20,11 +20,34 @@ type FeatureVariant = string;
 // TODO: hoist TenantIds out of staff app
 export type TenantId =
   | "RECIDIVIZ"
+  | "CSG"
+  | "US_AR"
   | "US_AZ"
+  | "US_CA"
   | "US_CO"
+  | "US_IA"
+  | "US_ID"
   | "US_MI"
+  | "US_MO"
+  | "US_NC"
+  | "US_ND"
+  | "US_NE"
   | "US_NV"
-  | "US_TN";
+  | "US_NY"
+  | "US_OR"
+  | "US_PA"
+  | "US_TN"
+  | "US_TX"
+  | "US_UT";
+
+export type ModuleUserInfo = {
+  stateCode: Uppercase<TenantId>;
+  isRecidivizUser: boolean;
+  allowedTenants: TenantId[];
+  featureVariants: Partial<Record<string, unknown>>;
+  email: string;
+  routes: Record<string, boolean>;
+};
 
 export type ModuleRegistryRecord = {
   moduleName: string;
@@ -36,11 +59,3 @@ export type ModuleRegistryRecord = {
   // Only FVs listed here are passed on to the module
   featureVariants: FeatureVariant[];
 };
-
-export type ModuleNames<Registry extends ModuleRegistryRecord[]> =
-  Registry extends [
-    infer Record extends ModuleRegistryRecord,
-    ...infer Rest extends ModuleRegistryRecord[],
-  ]
-    ? Record["moduleName"] | ModuleNames<Rest>
-    : never;

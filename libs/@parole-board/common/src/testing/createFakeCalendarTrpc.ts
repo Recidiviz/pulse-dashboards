@@ -67,7 +67,7 @@ function proceduresLink(
 
 /**
  * Builds a calendar client that never reaches the network. Its querier is
- * built the way useModuleTrpcQuerier("Calendar") builds the staff host's,
+ * built the way getModuleTrpcQuerier("Calendar") builds the staff host's,
  * so its query keys carry the same "Calendar" prefix. Without
  * procedures every request fails, so a data hook an example or test forgot
  * to inject or fake fails loudly instead of waiting forever. Render the hooks

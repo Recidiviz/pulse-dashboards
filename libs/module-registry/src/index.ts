@@ -16,5 +16,6 @@
 // =============================================================================
 
 // export public library API here
+export * from "./isModuleEnabledForUser";
 export * from "./registry";
 export type * from "./types";

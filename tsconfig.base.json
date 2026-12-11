@@ -114,11 +114,20 @@
       "~@modules/UserSettings/router": [
         "./libs/@modules/UserSettings/router/src/index.ts"
       ],
+      "~@modules/UserSettings/staff-components": [
+        "./libs/@modules/UserSettings/staff-components/src/index.ts"
+      ],
       "~@modules/UsTnReclassification/prisma": [
         "./libs/@modules/UsTnReclassification/prisma/src/index.ts"
       ],
       "~@modules/UsTnReclassification/router": [
         "./libs/@modules/UsTnReclassification/router/src/index.ts"
+      ],
+      "~@modules/UsTnReclassification/staff-components": [
+        "./libs/@modules/UsTnReclassification/staff-components/src/index.ts"
+      ],
+      "~@modules-frontend/staff-slots": [
+        "./libs/@modules-frontend/staff-slots/src/index.ts"
       ],
       "~@modules-server/trpc-base": [
         "./libs/@modules-server/trpc-base/src/index.ts"

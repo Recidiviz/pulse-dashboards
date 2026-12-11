@@ -20,7 +20,7 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
 import { getPrismaClient } from "~@modules/TimeCalculation/prisma";
-import type { AuthUser } from "~@modules-server/trpc-base";
+import type { ModuleUserInfo } from "~module-registry";
 
 import { createResidentRouter } from "./residents.router";
 import type { ResidentSource } from "./residents.types";
@@ -37,7 +37,7 @@ afterEach(() => {
 
 // All people here are synthetic.
 
-const nvStaff: AuthUser = {
+const nvStaff: ModuleUserInfo = {
   email: "NV.Officer@example.com",
   isRecidivizUser: false,
   featureVariants: {},
@@ -46,7 +46,7 @@ const nvStaff: AuthUser = {
   routes: { timeCalculation: true },
 };
 
-const recidivizStaff: AuthUser = {
+const recidivizStaff: ModuleUserInfo = {
   email: "staff@recidiviz.org",
   isRecidivizUser: true,
   featureVariants: {},
@@ -85,7 +85,7 @@ const testRouter = createResidentRouter({
 
 const log = { info: vi.fn(), warn: vi.fn() };
 
-function callerFor(user: AuthUser, stateCode: string) {
+function callerFor(user: ModuleUserInfo, stateCode: string) {
   return testRouter.createCaller({
     req: {
       headers: { tenantid: stateCode },

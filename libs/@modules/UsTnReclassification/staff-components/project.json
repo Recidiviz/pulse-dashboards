@@ -1,0 +1,19 @@
+{
+  "name": "@modules/UsTnReclassification/staff-components",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/@modules/UsTnReclassification/staff-components/src",
+  "projectType": "library",
+  "tags": ["scope:client"],
+  "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "commands": [
+          "tsc -p ./tsconfig.lib.json",
+          "tsc -p ./tsconfig.spec.json"
+        ],
+        "cwd": "{projectRoot}"
+      }
+    }
+  }
+}

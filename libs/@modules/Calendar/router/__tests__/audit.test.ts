@@ -18,7 +18,8 @@
 import { TRPCError } from "@trpc/server";
 import type { FastifyReply, FastifyRequest } from "fastify";
 
-import { type AuthUser, router } from "~@modules-server/trpc-base";
+import { router } from "~@modules-server/trpc-base";
+import type { ModuleUserInfo } from "~module-registry";
 
 import { calendarAuditLogger, userHashOf } from "../src/audit";
 import {
@@ -57,13 +58,13 @@ function emailOf(user: TokenUser): string {
 }
 
 /** The context's user for a token, as the Modules context derives it. */
-function toAuthUser(user: TokenUser): AuthUser {
+function toAuthUser(user: TokenUser): ModuleUserInfo {
   const {
     stateCode,
     allowedStates = [],
     routes = {},
   } = user["https://dashboard.recidiviz.org/app_metadata"];
-  const state = stateCode.toUpperCase() as AuthUser["stateCode"];
+  const state = stateCode.toUpperCase() as ModuleUserInfo["stateCode"];
   const isRecidivizUser = state === "RECIDIVIZ";
   return {
     email: emailOf(user),

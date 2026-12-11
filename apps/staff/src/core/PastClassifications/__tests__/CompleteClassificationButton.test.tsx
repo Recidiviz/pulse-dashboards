@@ -20,7 +20,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Mock } from "vitest";
 
-import { useModuleTrpcQuerier } from "~trpc-client-utils";
+import { getModuleTrpcQuerier } from "~trpc-client-utils";
 
 import { Opportunity } from "../../../WorkflowsStore";
 import { CompleteClassificationButton } from "../CompleteClassificationButton";
@@ -36,7 +36,7 @@ vi.mock("../completion", async (importOriginal) => ({
 }));
 
 const useCompleteClassificationMock = useCompleteClassification as Mock;
-const useModuleTrpcQuerierMock = useModuleTrpcQuerier as Mock;
+const getModuleTrpcQuerierMock = getModuleTrpcQuerier as Mock;
 
 const completion = {
   personExternalId: "000001",
@@ -190,7 +190,7 @@ describe("CompleteClassificationButton", () => {
       actualUseCompleteClassification,
     );
     const save = vi.fn();
-    useModuleTrpcQuerierMock.mockReturnValue({
+    getModuleTrpcQuerierMock.mockReturnValue({
       complete: { mutationOptions: () => ({ mutationFn: save }) },
       listForResident: {
         pathKey: () => [["Classification", "listForResident"]],

@@ -17,17 +17,17 @@
 
 import type { CreateFastifyContextOptions } from "@trpc/server/adapters/fastify";
 
-import { TenantId } from "~module-registry";
+import { ModuleUserInfo, TenantId } from "~module-registry";
 import { verifyAuth0Token } from "~server-setup-plugin";
 
 import { activeFeatureVariants } from "./featureVariants";
 import { requireStateCodeHeader } from "./requireTenantIdHeader";
-import type { Auth0User, AuthUser, ModuleProcedureContext } from "./types";
+import type { Auth0User, ModuleProcedureContext } from "./types";
 
 export function formatAndVerifyUser(
   user: Auth0User,
   tenantId: string,
-): AuthUser | undefined {
+): ModuleUserInfo | undefined {
   const {
     stateCode: userStateLower,
     allowedStates = [],

@@ -17,7 +17,7 @@
 
 import { TRPCError } from "@trpc/server";
 
-import type { AuthUser } from "~@modules-server/trpc-base";
+import type { ModuleUserInfo } from "~module-registry";
 
 import { moduleRouter } from "../src/router";
 import {
@@ -29,7 +29,7 @@ import {
 
 // Each refusal happens before a database is opened, so these need none.
 
-function callerFor(user: AuthUser) {
+function callerFor(user: ModuleUserInfo) {
   return moduleRouter.createCaller(contextFor(user, "US_MI"));
 }
 

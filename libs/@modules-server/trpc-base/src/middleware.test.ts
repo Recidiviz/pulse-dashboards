@@ -22,12 +22,37 @@ import { beforeAll } from "vitest";
 
 import { protectedModuleRouteMiddleware } from "~@modules-server/trpc-base/middleware";
 import { baseProcedure } from "~@modules-server/trpc-base/procedures";
+import type { ModuleProcedureContext } from "~@modules-server/trpc-base/types";
 import type {
-  AuthUser,
-  ModuleProcedureContext,
-} from "~@modules-server/trpc-base/types";
+  ModuleName,
+  ModuleRegistryRecord,
+  ModuleUserInfo,
+} from "~module-registry";
 
 import { router } from "./init";
+
+// The mocked registry serves these access rules for made-up module names
+const accessRules = vi.hoisted(
+  () =>
+    ({
+      TestModuleMi: { enabledTenants: ["US_MI"] },
+      TestModuleTn: {
+        enabledTenants: ["US_TN"],
+        gatingFeatureVariant: "gatingFV_TN",
+      },
+      TestModuleCo: { enabledTenants: ["US_CO"] },
+      TestModuleRecidiviz: { enabledTenants: ["RECIDIVIZ"] },
+      SentryModuleName: { enabledTenants: ["RECIDIVIZ"] },
+    }) satisfies Record<
+      string,
+      Pick<ModuleRegistryRecord, "enabledTenants" | "gatingFeatureVariant">
+    >,
+);
+
+vi.mock("../../../module-registry/src/registry", () => ({
+  getModuleRegistryRecord: (module: keyof typeof accessRules) =>
+    accessRules[module],
+}));
 
 const { testkit, sentryTransport } = sentryTestkit();
 
@@ -35,41 +60,40 @@ const testRouter = router({
   miProtected: baseProcedure
     .use(protectedModuleRouteMiddleware)
     .meta({
-      moduleName: "TestModuleMi",
-      enabledTenants: ["US_MI"],
+      moduleName: "TestModuleMi" as ModuleName,
+      ...accessRules.TestModuleMi,
       featureVariants: [],
     })
     .query(({ ctx }) => ctx.user),
   tnProtected: baseProcedure
     .use(protectedModuleRouteMiddleware)
     .meta({
-      moduleName: "TestModuleTn",
-      enabledTenants: ["US_TN"],
-      gatingFeatureVariant: "gatingFV_TN",
+      moduleName: "TestModuleTn" as ModuleName,
+      ...accessRules.TestModuleTn,
       featureVariants: [],
     })
     .query(({ ctx }) => ctx.user),
   coProtected: baseProcedure
     .use(protectedModuleRouteMiddleware)
     .meta({
-      moduleName: "TestModuleCo",
-      enabledTenants: ["US_CO"],
+      moduleName: "TestModuleCo" as ModuleName,
+      ...accessRules.TestModuleCo,
       featureVariants: [],
     })
     .query(({ ctx }) => ctx.user),
   recidivizProtected: baseProcedure
     .use(protectedModuleRouteMiddleware)
     .meta({
-      moduleName: "TestModuleRecidiviz",
-      enabledTenants: ["RECIDIVIZ"],
+      moduleName: "TestModuleRecidiviz" as ModuleName,
+      ...accessRules.TestModuleRecidiviz,
       featureVariants: [],
     })
     .query(({ ctx }) => ctx.user),
   recidivizProtectedWithFVs: baseProcedure
     .use(protectedModuleRouteMiddleware)
     .meta({
-      moduleName: "TestModuleRecidiviz",
-      enabledTenants: ["RECIDIVIZ"],
+      moduleName: "TestModuleRecidiviz" as ModuleName,
+      ...accessRules.TestModuleRecidiviz,
       featureVariants: ["FV1", "FV2"],
     })
     .query(({ ctx }) => ctx.user.featureVariants),
@@ -77,15 +101,15 @@ const testRouter = router({
   sentryModuleProcedure: baseProcedure
     .use(protectedModuleRouteMiddleware)
     .meta({
-      moduleName: "SentryModuleName",
-      enabledTenants: ["RECIDIVIZ"],
+      moduleName: "SentryModuleName" as ModuleName,
+      ...accessRules.SentryModuleName,
       featureVariants: [],
     })
     .query(({ ctx }) => ctx.user),
   sentryModuleErrorProcedure: baseProcedure
     .meta({
-      moduleName: "SentryModuleName",
-      enabledTenants: ["RECIDIVIZ"],
+      moduleName: "SentryModuleName" as ModuleName,
+      ...accessRules.SentryModuleName,
       featureVariants: [],
     })
     .query(() => {
@@ -93,7 +117,7 @@ const testRouter = router({
     }),
 });
 
-const tnUser: AuthUser = {
+const tnUser: ModuleUserInfo = {
   email: "TN.Staff@example.com",
   isRecidivizUser: false,
   featureVariants: {},
@@ -102,7 +126,7 @@ const tnUser: AuthUser = {
   routes: { workflowsFacilities: true },
 };
 
-const miUser: AuthUser = {
+const miUser: ModuleUserInfo = {
   email: "MI.Staff@example.com",
   isRecidivizUser: false,
   featureVariants: {},
@@ -111,7 +135,7 @@ const miUser: AuthUser = {
   routes: { workflowsFacilities: true },
 };
 
-const recidivizUser: AuthUser = {
+const recidivizUser: ModuleUserInfo = {
   email: "recidiviz-user@example.com",
   isRecidivizUser: true,
   featureVariants: {},
@@ -136,7 +160,7 @@ function callerForCtx(
   return testRouter.createCaller(callerCtx);
 }
 
-function callerForUser(user: AuthUser, tenantIdHeader?: string) {
+function callerForUser(user: ModuleUserInfo, tenantIdHeader?: string) {
   return callerForCtx({ isAuth0Authorized: true, user }, tenantIdHeader);
 }
 
@@ -239,7 +263,7 @@ describe("addSentryProcedureMetricsMiddleware", () => {
   });
 });
 
-describe("enforceTenantIdGatingMiddleware", () => {
+describe("enforceModuleAccessMiddleware tenant checks", () => {
   it("throws when tenantId from header is not in meta.enabledTenants", async () => {
     await expect(
       callerForUser(miUser, "US_OZ").miProtected(),
@@ -283,7 +307,7 @@ describe("enforceTenantIdGatingMiddleware", () => {
   });
 });
 
-describe("enforceGatingFeatureVariantMiddleware", () => {
+describe("enforceModuleAccessMiddleware gating feature variant", () => {
   it("throws if gatingFeatureVariant is set and user does not have it", async () => {
     await expect(
       callerForUser(tnUser, "US_TN").tnProtected(),

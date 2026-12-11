@@ -19,8 +19,8 @@ import { TRPCError } from "@trpc/server";
 import type { FastifyReply, FastifyRequest } from "fastify";
 
 import { getPrismaClient } from "~@modules/TimeCalculation/prisma";
-import type { AuthUser } from "~@modules-server/trpc-base";
 import { router } from "~@modules-server/trpc-base";
+import type { ModuleUserInfo } from "~module-registry";
 
 import {
   timeCalculationAccessProcedure,
@@ -42,7 +42,7 @@ beforeEach(() => {
 
 // All staff here are synthetic.
 
-const azStaff: AuthUser = {
+const azStaff: ModuleUserInfo = {
   email: "az.officer@example.com",
   isRecidivizUser: false,
   featureVariants: {},
@@ -51,21 +51,21 @@ const azStaff: AuthUser = {
   routes: { timeCalculation: true },
 };
 
-const nvStaff: AuthUser = {
+const nvStaff: ModuleUserInfo = {
   ...azStaff,
   email: "nv.officer@example.com",
   stateCode: "US_NV",
   allowedTenants: ["US_NV"],
 };
 
-const coStaff: AuthUser = {
+const coStaff: ModuleUserInfo = {
   ...azStaff,
   email: "co.officer@example.com",
   stateCode: "US_CO",
   allowedTenants: ["US_CO"],
 };
 
-const recidivizStaff: AuthUser = {
+const recidivizStaff: ModuleUserInfo = {
   email: "staff@recidiviz.org",
   isRecidivizUser: true,
   featureVariants: {},
@@ -86,7 +86,7 @@ const testRouter = router({
 });
 
 /** A tRPC context for a request with the given token and TenantId header. */
-function contextFor(user: AuthUser | undefined, stateCode?: string) {
+function contextFor(user: ModuleUserInfo | undefined, stateCode?: string) {
   const headers: Record<string, string> = {};
   if (stateCode !== undefined) headers["tenantid"] = stateCode;
   return {
@@ -98,7 +98,7 @@ function contextFor(user: AuthUser | undefined, stateCode?: string) {
   };
 }
 
-function callerFor(user: AuthUser | undefined, stateCode?: string) {
+function callerFor(user: ModuleUserInfo | undefined, stateCode?: string) {
   return testRouter.createCaller(contextFor(user, stateCode));
 }
 

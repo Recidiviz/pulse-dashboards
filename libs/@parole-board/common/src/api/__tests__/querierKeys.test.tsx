@@ -64,7 +64,7 @@ describe("the module querier's prefixed keys", () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
-    // Built the way useModuleTrpcQuerier("Calendar") builds the staff host's.
+    // Built the way getModuleTrpcQuerier("Calendar") builds the staff host's.
     const querier = createTRPCOptionsProxy<CalendarRouter, { keyPrefix: true }>(
       {
         client: createTRPCClient<CalendarRouter>({

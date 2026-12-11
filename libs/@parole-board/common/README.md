@@ -44,7 +44,7 @@ The hooks call Colorado's Public Calendar API, which the Modules server's `Calen
 
 A PUBLISHED month is locked: the server answers every entry write to it with PRECONDITION_FAILED until an editor clicks Edit month. Every write except create returns the month as it is after the write, and the hook stores it as that month's query data before `mutateAsync` resolves, so nothing refetches after a success. A failure that means the editor's copy is stale (`STALE_CALENDAR_CODES`: CONFLICT, NOT_FOUND and PRECONDITION_FAILED) or an unknown one refetches only that month, and publish's CONFLICT also refetches its preview, so the screen snaps back to the server's state; BAD_REQUEST refetches nothing. Create returns no months, so it refetches the month lists, Add month's choices and the months it created. `editorErrorMessage(error, fallback)` returns the server's message when it was written for editors (CONFLICT, NOT_FOUND, PRECONDITION_FAILED and BAD_REQUEST other than input validation) and `fallback` otherwise, and `getCalendarErrorMessage(error)` falls back to a generic message; mutations and queries send every other error to the host's `reportError`. Queries never retry an error written for editors, since the answer won't change (`calendarRetry`).
 
-The staff host's `calendarTrpc` is the `Calendar.usCo.paroleBoard` branch of `useModuleTrpcQuerier("Calendar")` from `~trpc-client-utils`, which sends the user's token and the staff app's current tenant as the `TenantId` header; the server checks that header against the state of the route it serves. Its query keys start with the `"Calendar"` prefix, and `createFakeCalendarTrpc` builds the same shape, so tests and examples use the same keys. The hooks use the `QueryClientProvider` they render under; in the staff app that is its one shared `QueryClient`, as for staff's other tRPC clients, and `calendarTrpc.queryClient` is that same client.
+The staff host's `calendarTrpc` is the `Calendar.usCo.paroleBoard` branch of `getModuleTrpcQuerier("Calendar")` from `~trpc-client-utils`, which sends the user's token and the staff app's current tenant as the `TenantId` header; the server checks that header against the state of the route it serves. Its query keys start with the `"Calendar"` prefix, and `createFakeCalendarTrpc` builds the same shape, so tests and examples use the same keys. The hooks use the `QueryClientProvider` they render under; in the staff app that is its one shared `QueryClient`, as for staff's other tRPC clients, and `calendarTrpc.queryClient` is that same client.
 
 ## Loading and errors
 
@@ -90,7 +90,7 @@ const host: ParoleBoardHost = {
   // createParoleBoardAnalytics lives in the same staff folder.
   analyticsStore: createParoleBoardAnalytics(rootStore.analyticsStore),
   calendarTrpc: {
-    querier, // useModuleTrpcQuerier("Calendar").usCo.paroleBoard
+    querier, // getModuleTrpcQuerier("Calendar").usCo.paroleBoard
     queryClient, // the staff app's singleton
   },
   reportError: (error) => captureException(error),
@@ -101,7 +101,7 @@ const host: ParoleBoardHost = {
 <UsCoParoleCalendarAdmin host={host} />;
 ```
 
-The staff app builds the host in the admin tool's lazily loaded chunk, so the client and the rest of these libraries stay out of its main bundle. There, `UsCoParoleCalendarAdminWithHost` gets the querier from `useModuleTrpcQuerier` in a component and passes it to `createParoleBoardHost`. Without `VITE_MODULE_BACKEND_URL` it shows the offline or not-configured message and never builds the querier. `ParoleBoardAnalytics` declares one method per admin calendar event; the staff adapter `createParoleBoardAnalytics` sends each to `AnalyticsStore.track` under its `frontend.pb_public_calendar_*` name. Event metadata holds months, counts, kind codes and public location codes only, never emails, ids or free text, because it goes to Segment.
+The staff app builds the host in the admin tool's lazily loaded chunk, so the client and the rest of these libraries stay out of its main bundle. There, `UsCoParoleCalendarAdminWithHost` gets the querier from `getModuleTrpcQuerier` in a component and passes it to `createParoleBoardHost`. Without `VITE_MODULE_BACKEND_URL` it shows the offline or not-configured message and never builds the querier. `ParoleBoardAnalytics` declares one method per admin calendar event; the staff adapter `createParoleBoardAnalytics` sends each to `AnalyticsStore.track` under its `frontend.pb_public_calendar_*` name. Event metadata holds months, counts, kind codes and public location codes only, never emails, ids or free text, because it goes to Segment.
 
 ## Tests, lint and examples
 

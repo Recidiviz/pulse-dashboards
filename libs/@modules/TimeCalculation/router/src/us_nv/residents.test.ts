@@ -17,7 +17,7 @@
 
 import type { FastifyReply, FastifyRequest } from "fastify";
 
-import type { AuthUser } from "~@modules-server/trpc-base";
+import type { ModuleUserInfo } from "~module-registry";
 
 import { usNvFixtureResidents } from "./fixtures/residents";
 import {
@@ -40,7 +40,7 @@ vi.mock("@google-cloud/storage", () => ({
 }));
 
 // The staff member is synthetic.
-const nvStaff: AuthUser = {
+const nvStaff: ModuleUserInfo = {
   email: "nv.officer@example.com",
   isRecidivizUser: false,
   featureVariants: {},

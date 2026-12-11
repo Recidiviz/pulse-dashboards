@@ -17,7 +17,7 @@
 
 import { useMutation } from "@tanstack/react-query";
 
-import { useModuleTrpcQuerier } from "~trpc-client-utils";
+import { getModuleTrpcQuerier } from "~trpc-client-utils";
 
 import { useFeatureVariants } from "../../../../components/StoreProvider";
 import { UsTnReclassification2026FormV2 } from "../../../../WorkflowsStore/Opportunity/Forms/UsTnReclassification2026FormV2";
@@ -27,7 +27,7 @@ import { useOpportunityFormContext } from "../../OpportunityFormContext";
 export function UsTnReclassSubmitButton() {
   const { usTnCafSubmissionButton } = useFeatureVariants();
   const form = useOpportunityFormContext() as UsTnReclassification2026FormV2;
-  const trpcQuerier = useModuleTrpcQuerier("UsTnReclassification");
+  const trpcQuerier = getModuleTrpcQuerier("UsTnReclassification");
   const mutation = useMutation(
     trpcQuerier.saveForm.mutationOptions({
       onSuccess: (data) => {

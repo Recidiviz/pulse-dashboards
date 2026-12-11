@@ -19,6 +19,8 @@ import * as Sentry from "@sentry/node";
 import { TRPCError } from "@trpc/server";
 import { cloneDeep, pick } from "lodash-es";
 
+import { isModuleEnabledForUser, TenantId } from "~module-registry";
+
 import { t } from "./init";
 
 export const addSentryProcedureMetricsMiddleware = t.middleware((opts) => {
@@ -56,8 +58,8 @@ export const enforceAuth0Middleware = t.middleware(async (opts) => {
   });
 });
 
-// middleware to check that header is an allowed tenant and that user matches header or is allowed to access it
-const enforceTenantIdGatingMiddleware = enforceAuth0Middleware.unstable_pipe(
+// Blocks users who cannot use the module in the tenant named by the request header
+const enforceModuleAccessMiddleware = enforceAuth0Middleware.unstable_pipe(
   (opts) => {
     const {
       meta,
@@ -66,7 +68,12 @@ const enforceTenantIdGatingMiddleware = enforceAuth0Middleware.unstable_pipe(
     } = opts;
     if (meta === undefined) throw new Error("Fix this procedure definition");
 
-    // Recidiviz is never an active tenant, so special-case its check against enabledTenants
+    // TODO: chase the tenantId type back to where it's set
+    if (!isModuleEnabledForUser(meta.moduleName, user, tenantId as TenantId)) {
+      throw new TRPCError({ code: "FORBIDDEN" });
+    }
+
+    // Recidiviz-only modules run as the RECIDIVIZ tenant, whatever state the header names
     // @ts-expect-error checking for inclusion
     if (user.isRecidivizUser && meta.enabledTenants.includes("RECIDIVIZ")) {
       return next({
@@ -76,42 +83,12 @@ const enforceTenantIdGatingMiddleware = enforceAuth0Middleware.unstable_pipe(
       });
     }
 
-    // Block access if the module does not support this tenant
-    // @ts-expect-error checking for inclusion
-    if (!meta.enabledTenants.includes(tenantId)) {
-      throw new TRPCError({ code: "FORBIDDEN" });
-    }
-
-    // Block access if the requesting user does not have access to the requested tenant
-    // @ts-expect-error checking for inclusion
-    if (!user.allowedTenants.includes(tenantId)) {
-      throw new TRPCError({ code: "FORBIDDEN" });
-    }
-
     return next();
   },
 );
 
-const enforceGatingFeatureVariantMiddleware =
-  enforceTenantIdGatingMiddleware.unstable_pipe((opts) => {
-    const {
-      meta,
-      next,
-      ctx: { user },
-    } = opts;
-    if (meta === undefined) throw new Error("Fix this procedure definition");
-
-    const { gatingFeatureVariant } = meta;
-
-    if (gatingFeatureVariant && !user.featureVariants[gatingFeatureVariant]) {
-      throw new TRPCError({ code: "FORBIDDEN" });
-    }
-
-    return next();
-  });
-
 export const protectedModuleRouteMiddleware =
-  enforceGatingFeatureVariantMiddleware.unstable_pipe((opts) => {
+  enforceModuleAccessMiddleware.unstable_pipe((opts) => {
     // Only pass along feature variants declared in the ModuleRegistry
     const {
       next,

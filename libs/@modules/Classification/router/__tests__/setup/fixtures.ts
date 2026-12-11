@@ -19,14 +19,14 @@ import { randomUUID } from "node:crypto";
 
 import type { FastifyReply, FastifyRequest } from "fastify";
 
-import type { AuthUser } from "~@modules-server/trpc-base";
 import { usMiMaleLevelBreakdowns } from "~datatypes";
+import type { ModuleUserInfo } from "~module-registry";
 
 import type { CompleteInput } from "../../src/schema";
 
 // All people, staff and answers here are synthetic.
 
-export const miStaff: AuthUser = {
+export const miStaff: ModuleUserInfo = {
   email: "MI.Supervisor@example.com",
   isRecidivizUser: false,
   featureVariants: {},
@@ -35,18 +35,18 @@ export const miStaff: AuthUser = {
   routes: { workflowsFacilities: true },
 };
 
-export const otherMiStaff: AuthUser = {
+export const otherMiStaff: ModuleUserInfo = {
   ...miStaff,
   email: "mi.counselor@example.com",
 };
 
-export const tnStaff: AuthUser = {
+export const tnStaff: ModuleUserInfo = {
   ...miStaff,
   email: "tn.counselor@example.com",
   stateCode: "US_TN",
 };
 
-export const recidivizStaff: AuthUser = {
+export const recidivizStaff: ModuleUserInfo = {
   email: "staff@recidiviz.org",
   isRecidivizUser: true,
   featureVariants: {},
@@ -56,7 +56,10 @@ export const recidivizStaff: AuthUser = {
 };
 
 /** A tRPC context for a request with the given token and StateCode header. */
-export function contextFor(user: AuthUser | undefined, stateCode?: string) {
+export function contextFor(
+  user: ModuleUserInfo | undefined,
+  stateCode?: string,
+) {
   const headers: Record<string, string> = {};
   if (stateCode !== undefined) headers["tenantid"] = stateCode;
   return {

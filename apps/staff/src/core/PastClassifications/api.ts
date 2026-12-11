@@ -19,7 +19,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { isTRPCClientError } from "@trpc/client";
 import { format } from "date-fns";
 
-import { useModuleTrpcQuerier } from "~trpc-client-utils";
+import { getModuleTrpcQuerier } from "~trpc-client-utils";
 
 // React Query's own default for queries in the browser.
 const MAX_RETRIES = 3;
@@ -46,7 +46,7 @@ export function isNotFoundError(error: unknown): boolean {
 
 /** Suspends on a resident's completed classifications, newest first. */
 export function usePastClassificationList(personExternalId: string) {
-  const querier = useModuleTrpcQuerier("Classification");
+  const querier = getModuleTrpcQuerier("Classification");
   return useSuspenseQuery(
     querier.listForResident.queryOptions(
       { personExternalId },
@@ -62,7 +62,7 @@ export type PastClassification = ReturnType<
 
 /** Suspends on one completed classification, including its formData. */
 export function usePastClassification(id: string) {
-  const querier = useModuleTrpcQuerier("Classification");
+  const querier = getModuleTrpcQuerier("Classification");
   return useSuspenseQuery(
     querier.getById.queryOptions(
       { id },

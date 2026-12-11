@@ -23,14 +23,14 @@ import {
   UsCoParoleCalendarAdmin,
 } from "~@parole-board/us-co";
 import { isDemoMode, isOfflineMode } from "~client-env-utils";
-import { useModuleTrpcQuerier } from "~trpc-client-utils";
+import { getModuleTrpcQuerier } from "~trpc-client-utils";
 
 import { useRootStore } from "../../../components/StoreProvider";
 import { createParoleBoardHost } from "./createParoleBoardHost";
 
 function LiveAdmin() {
   const rootStore = useRootStore();
-  const querier = useModuleTrpcQuerier("Calendar").usCo.paroleBoard;
+  const querier = getModuleTrpcQuerier("Calendar").usCo.paroleBoard;
   const host = useMemo(
     () => createParoleBoardHost(rootStore, querier),
     [rootStore, querier],

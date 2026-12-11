@@ -20,8 +20,8 @@ import { Mock } from "vitest";
 
 import type { ParoleBoardHost } from "~@parole-board/common";
 import {
+  getModuleTrpcQuerier,
   initModuleTrpcClients,
-  useModuleTrpcQuerier,
 } from "~trpc-client-utils";
 
 import { useRootStore } from "../../../../components/StoreProvider";
@@ -41,7 +41,7 @@ vi.mock("~@parole-board/us-co", async (importOriginal) => ({
 }));
 vi.mock("~trpc-client-utils", async (importOriginal) => ({
   ...(await importOriginal<typeof import("~trpc-client-utils")>()),
-  useModuleTrpcQuerier: vi.fn(),
+  getModuleTrpcQuerier: vi.fn(),
 }));
 vi.mock("../../../../components/StoreProvider", () => ({
   useRootStore: vi.fn(),
@@ -73,8 +73,8 @@ beforeEach(async () => {
     await vi.importActual<typeof import("~trpc-client-utils")>(
       "~trpc-client-utils",
     );
-  vi.mocked(useModuleTrpcQuerier).mockImplementation(
-    actual.useModuleTrpcQuerier,
+  vi.mocked(getModuleTrpcQuerier).mockImplementation(
+    actual.getModuleTrpcQuerier,
   );
   vi.stubEnv("VITE_IS_OFFLINE", "false");
   vi.stubEnv("VITE_AUTH_ENV", "staging");
@@ -89,7 +89,7 @@ describe("UsCoParoleCalendarAdminWithHost", () => {
     render(<UsCoParoleCalendarAdminWithHost />);
 
     expect(screen.getByText(OFFLINE_MESSAGE)).toBeInTheDocument();
-    expect(useModuleTrpcQuerier).not.toHaveBeenCalled();
+    expect(getModuleTrpcQuerier).not.toHaveBeenCalled();
     expect(adminProps).toHaveLength(0);
   });
 
@@ -99,7 +99,7 @@ describe("UsCoParoleCalendarAdminWithHost", () => {
     render(<UsCoParoleCalendarAdminWithHost />);
 
     expect(screen.getByText(NOT_CONFIGURED_MESSAGE)).toBeInTheDocument();
-    expect(useModuleTrpcQuerier).not.toHaveBeenCalled();
+    expect(getModuleTrpcQuerier).not.toHaveBeenCalled();
     expect(adminProps).toHaveLength(0);
   });
 

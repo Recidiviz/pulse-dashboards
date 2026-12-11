@@ -32,6 +32,7 @@ import useLogout from "../../hooks/useLogout";
 import CoreStoreProvider from "../CoreStoreProvider";
 import MobileNavigation from "../MobileNavigation";
 import PageTemplate from "../PageTemplate";
+import { AdminPanel } from "./AdminPanel";
 import FeatureVariantsList from "./FeatureVariantsList";
 import { ImpersonationForm } from "./ImpersonationForm";
 import { TypesenseSection } from "./Typesense";
@@ -97,6 +98,7 @@ function Profile() {
             )}
           </div>
           <StateSelection />
+          {userStore.isRecidivizUser && <AdminPanel />}
           {showFeatureVariants && <FeatureVariantSelection />}
           {userStore.isRecidivizUser && !isDemoMode() && <TypesenseSection />}
           <div>

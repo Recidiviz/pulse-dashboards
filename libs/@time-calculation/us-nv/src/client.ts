@@ -22,7 +22,7 @@ import type {
   ResidentDetailClient,
   ResidentSearchClient,
 } from "~@time-calculation/common";
-import { useModuleTrpcQuerier } from "~trpc-client-utils";
+import { getModuleTrpcQuerier } from "~trpc-client-utils";
 
 import type {
   UsNvResidentDetail,
@@ -44,7 +44,7 @@ export type UsNvApiClient = ResidentSearchClient<
  * The client stays the same across renders.
  */
 export function useUsNvApiClient(): UsNvApiClient {
-  const querier = useModuleTrpcQuerier("TimeCalculation");
+  const querier = getModuleTrpcQuerier("TimeCalculation");
   const queryClient = useQueryClient();
   return useMemo(
     () => ({

@@ -15,7 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import type { ModuleNames, ModuleRegistryRecord } from "./types";
+import type { ModuleRegistryRecord } from "./types";
 
 const moduleRegistry = [
   {
@@ -54,14 +54,19 @@ const moduleRegistry = [
   },
 ] as const satisfies ModuleRegistryRecord[];
 
-export type ModuleName = ModuleNames<typeof moduleRegistry>;
+type ModuleRegistryEntry = (typeof moduleRegistry)[number];
+
+export type ModuleName = ModuleRegistryEntry["moduleName"];
+
+export type ModuleRegistryRecordFor<M extends ModuleName> =
+  ModuleRegistryRecord & Extract<ModuleRegistryEntry, { moduleName: M }>;
 
 const registryByName = Object.fromEntries(
   moduleRegistry.map((r) => [r.moduleName, r]),
-);
+) as { [M in ModuleName]: ModuleRegistryRecordFor<M> };
 
-export function getModuleRegistryRecord(
-  module: ModuleName,
-): ModuleRegistryRecord {
+export function getModuleRegistryRecord<M extends ModuleName>(
+  module: M,
+): ModuleRegistryRecordFor<M> {
   return registryByName[module];
 }

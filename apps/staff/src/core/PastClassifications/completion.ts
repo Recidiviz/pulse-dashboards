@@ -19,7 +19,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { inferRouterInputs } from "@trpc/server";
 
 import type { RouterByModule } from "~@modules-server/trpc-types";
-import { useModuleTrpcQuerier } from "~trpc-client-utils";
+import { getModuleTrpcQuerier } from "~trpc-client-utils";
 
 import { Opportunity } from "../../WorkflowsStore";
 
@@ -53,7 +53,7 @@ export function toAssessmentDate(date: Date): Date {
  * the same idempotencyKey after a failure never saves a second copy.
  */
 export function useCompleteClassification(opportunity: Opportunity) {
-  const querier = useModuleTrpcQuerier("Classification");
+  const querier = getModuleTrpcQuerier("Classification");
   const queryClient = useQueryClient();
   const { mutateAsync } = useMutation(querier.complete.mutationOptions());
 

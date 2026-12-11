@@ -20,14 +20,14 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import React from "react";
 import { Mock } from "vitest";
 
-import { useModuleTrpcQuerier } from "~trpc-client-utils";
+import { getModuleTrpcQuerier } from "~trpc-client-utils";
 
 import { Opportunity } from "../../../WorkflowsStore";
 import { toAssessmentDate, useCompleteClassification } from "../completion";
 
 vi.mock("~trpc-client-utils");
 
-const useModuleTrpcQuerierMock = useModuleTrpcQuerier as Mock;
+const getModuleTrpcQuerierMock = getModuleTrpcQuerier as Mock;
 
 const idempotencyKey = "00000000-0000-4000-8000-000000000000";
 
@@ -44,7 +44,7 @@ const completion = {
 const variables = { buildCompletion: () => completion, idempotencyKey };
 
 function setup(save: Mock) {
-  useModuleTrpcQuerierMock.mockReturnValue({
+  getModuleTrpcQuerierMock.mockReturnValue({
     complete: { mutationOptions: () => ({ mutationFn: save }) },
     listForResident: { pathKey: () => [["Classification", "listForResident"]] },
   });

@@ -17,6 +17,7 @@
 
 import React, { useContext } from "react";
 
+import { ModuleHostContext } from "~@modules-frontend/staff-slots";
 import { OpportunityType } from "~datatypes";
 
 import OpportunitiesFilterStore from "../../FilterStore/OpportunitiesFilterStore";
@@ -102,4 +103,30 @@ export function useOpportunityConfigurations(
   const { opportunities } =
     useRootStore().workflowsRootStore.opportunityConfigurationStore;
   return opportunityType ? opportunities[opportunityType] : opportunities;
+}
+
+export function useModuleInfo(): ModuleHostContext {
+  const {
+    currentTenantId,
+    userStore: {
+      isRecidivizUser,
+      availableStateCodes,
+      stateCode,
+      activeFeatureVariants,
+      userEmail,
+      userAppMetadata,
+    },
+  } = useRootStore();
+
+  return {
+    tenantId: currentTenantId,
+    user: {
+      isRecidivizUser,
+      allowedTenants: isRecidivizUser ? availableStateCodes : [stateCode],
+      featureVariants: activeFeatureVariants,
+      email: userEmail ?? "",
+      stateCode,
+      routes: userAppMetadata?.routes ?? {},
+    },
+  };
 }

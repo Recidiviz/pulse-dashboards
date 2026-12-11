@@ -18,7 +18,7 @@
 import { TRPCError } from "@trpc/server";
 
 import { getPrismaClient } from "~@modules/Classification/prisma";
-import type { AuthUser } from "~@modules-server/trpc-base";
+import type { ModuleUserInfo } from "~module-registry";
 
 import { moduleRouter } from "../../src/router";
 import {
@@ -34,7 +34,7 @@ import { resetClassificationTables } from "../setup/resetClassificationTables";
 
 const prisma = getPrismaClient("US_MI");
 
-function callerFor(user: AuthUser | undefined, stateCode = "US_MI") {
+function callerFor(user: ModuleUserInfo | undefined, stateCode = "US_MI") {
   return moduleRouter.createCaller(contextFor(user, stateCode));
 }
 

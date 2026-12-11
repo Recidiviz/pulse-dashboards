@@ -29,6 +29,7 @@ import type {
   ModuleWithRouter,
   RouterByModule,
 } from "~@modules-server/trpc-types";
+import type { ModuleName } from "~module-registry";
 
 import { subrouteScopedLink } from "./subrouteScopedLink";
 
@@ -47,17 +48,27 @@ type ModuleRouter = TRPCBuiltRouter<
   Record<never, never> // but the procedures can be anything
 >;
 
+type RouterForModule = RouterByModule &
+  Record<Exclude<ModuleName, ModuleWithRouter>, ModuleRouter>; // Modules without routers get empty clients
+
 type BackendLocation = "local" | "deployed";
-type ModuleTrpcClient<Module extends ModuleWithRouter> = TRPCOptionsProxy<
-  RouterByModule[Module],
+/**
+ * Tags a querier with the module it was created for. Routers with the same shape would
+ * otherwise produce interchangeable querier types, even though each querier sends its
+ * requests to its own module's routes. Type-only; no such property exists at runtime.
+ */
+declare const moduleBrand: unique symbol;
+
+export type ModuleTrpcClient<Module extends ModuleName> = TRPCOptionsProxy<
+  RouterForModule[Module],
   { keyPrefix: true }
->;
+> & { readonly [moduleBrand]?: Module };
 
 // Store settings and previously generated clients
 // This factory is a singleton per app, so we only need once global instance of these as well
 let SETTINGS: ModuleTrpcSettings;
 const MODULE_CLIENTS: {
-  [Module in ModuleWithRouter]?: Partial<
+  [Module in ModuleName]?: Partial<
     Record<BackendLocation, ModuleTrpcClient<Module>>
   >;
 } = {};
@@ -70,13 +81,11 @@ export function initModuleTrpcClients(settings: ModuleTrpcSettings) {
  * Key prefix of every query in a module, equal to its querier's pathKey(),
  * available without creating a client.
  */
-export function moduleQueryKey(
-  moduleName: ModuleWithRouter,
-): [[ModuleWithRouter]] {
+export function moduleQueryKey(moduleName: ModuleName): [[ModuleName]] {
   return [[moduleName]];
 }
 
-export function useModuleTrpcQuerier<Module extends ModuleWithRouter>(
+export function getModuleTrpcQuerier<Module extends ModuleName>(
   moduleName: Module,
   useLocalInstance = false,
 ): ModuleTrpcClient<Module> {
@@ -92,7 +101,7 @@ export function useModuleTrpcQuerier<Module extends ModuleWithRouter>(
   if (MODULE_CLIENTS[moduleName]?.[location])
     return MODULE_CLIENTS[moduleName][location];
 
-  const baseClient = createTRPCClient<RouterByModule[Module]>({
+  const baseClient = createTRPCClient<RouterForModule[Module]>({
     links: [
       subrouteScopedLink(moduleName),
       httpBatchLink<ModuleRouter>({
@@ -111,8 +120,8 @@ export function useModuleTrpcQuerier<Module extends ModuleWithRouter>(
     ],
   });
 
-  const proxyClient = createTRPCOptionsProxy<
-    RouterByModule[Module],
+  const proxyClient: ModuleTrpcClient<Module> = createTRPCOptionsProxy<
+    RouterForModule[Module],
     { keyPrefix: true }
   >({
     client: baseClient,
