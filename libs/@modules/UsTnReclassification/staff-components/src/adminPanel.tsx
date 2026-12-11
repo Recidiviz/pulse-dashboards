@@ -15,10 +15,12 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { ModuleComponent } from "~@modules-frontend/staff-slots";
+import { SlotComponent } from "~@modules-frontend/staff-slots";
 
-export const AdminPanel: ModuleComponent<"UsTnReclassification"> = ({
-  querier,
-}) => {
+export const AdminPanel: SlotComponent<
+  "UsTnReclassification",
+  "adminPanel",
+  "Component"
+> = ({ querier }) => {
   return <h1>Hello from TN reclass</h1>;
 };

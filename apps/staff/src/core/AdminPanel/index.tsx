@@ -15,21 +15,4 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { observer } from "mobx-react-lite";
-
-import { useModuleInfo } from "../../components/StoreProvider";
-import { getSlotRegistrations } from "../../modules/slotRegistry";
-
-export const AdminPanel = observer(function AdminPanel() {
-  const moduleInfo = useModuleInfo();
-
-  if (!import.meta.env.VITE_MODULE_BACKEND_URL) return null;
-
-  return getSlotRegistrations(
-    "adminPanel",
-    moduleInfo,
-    ({ module, definition: { component: Component }, context }) => {
-      return <Component {...context} key={module} />;
-    },
-  );
-});
+export { default } from "./AdminPanel";

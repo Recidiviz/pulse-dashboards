@@ -15,10 +15,9 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { ModuleName } from "~module-registry";
+import type React from "react";
 
-import { ModuleComponent } from "../types";
-
-export type AdminPanelSlot<Module extends ModuleName> = {
-  component: ModuleComponent<Module>;
+export type AdminPanelSlotSpec = {
+  title: string;
+  Component: React.ComponentType;
 };

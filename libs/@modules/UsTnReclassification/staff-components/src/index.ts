@@ -21,6 +21,7 @@ import { AdminPanel } from "./adminPanel";
 
 export const usTnReclassificationManifest = {
   adminPanel: {
-    component: AdminPanel,
+    title: "TN Reclassification",
+    Component: AdminPanel,
   },
 } satisfies StaffSlotsForModule<"UsTnReclassification">;

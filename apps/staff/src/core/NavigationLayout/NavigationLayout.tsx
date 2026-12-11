@@ -615,6 +615,21 @@ function AccountLink({ enabled }: OptionalLinkProps) {
   );
 }
 
+function AdminPanelLink({ enabled }: OptionalLinkProps) {
+  const { isMobile } = useIsMobile(true);
+
+  if (!enabled) return null;
+
+  return (
+    <DropdownMenuItem>
+      <NavLink to="/adminPanel" role="menuitem">
+        {isMobile && <Icon kind={IconSVG.PencilRuler} width={20} />}
+        Admin Panel
+      </NavLink>
+    </DropdownMenuItem>
+  );
+}
+
 function WorkflowsSystemLinks() {
   const { isMobile } = useIsMobile(true);
 
@@ -818,6 +833,12 @@ export const NavigationLayout: React.FC<NavigationLayoutProps> = observer(
     const quickLinks = (
       <>
         <AccountLink enabled />
+        <AdminPanelLink
+          enabled={
+            userStore.isRecidivizUser &&
+            !!import.meta.env.VITE_MODULE_BACKEND_URL
+          }
+        />
         {!isPsiStaff && (
           <MethodologyLink
             currentTenantId={currentTenantId}

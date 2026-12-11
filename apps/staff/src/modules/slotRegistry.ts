@@ -15,12 +15,19 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import { observer } from "mobx-react-lite";
+
 import { userSettingsManifest } from "~@modules/UserSettings/staff-components";
 import { usTnReclassificationManifest } from "~@modules/UsTnReclassification/staff-components";
 import { createSlotRegistry } from "~@modules-frontend/staff-slots";
 
+import { useModuleInfo } from "../components/StoreProvider";
+
 // Add module manifests here to plug them into slots implemented in the staff app
-export const { getSlotRegistrations } = createSlotRegistry({
-  UserSettings: userSettingsManifest,
-  UsTnReclassification: usTnReclassificationManifest,
-});
+export const { useSlotRegistrations } = createSlotRegistry(
+  {
+    UserSettings: userSettingsManifest,
+    UsTnReclassification: usTnReclassificationManifest,
+  },
+  { useHostContext: useModuleInfo, wrapComponent: observer },
+);

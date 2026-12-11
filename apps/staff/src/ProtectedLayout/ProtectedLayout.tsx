@@ -27,6 +27,7 @@ import {
 
 import Loading from "../components/Loading";
 import { useRootStore, useUserStore } from "../components/StoreProvider";
+import AdminPanel from "../core/AdminPanel";
 import DashboardLayout from "../core/DashboardLayout";
 import Profile from "../core/Profile";
 import useAuth from "../hooks/useAuth";
@@ -73,6 +74,7 @@ const ProtectedLayout = observer(function ProtectedLayout() {
   return (
     <Routes>
       <Route path="/profile" element={<Profile />} />
+      <Route path="/adminPanel" element={<AdminPanel />} />
       <Route path="/" element={<RedirectHome />} />
       <Route path="/*" element={<DashboardLayout />} />
       <Route path={LANTERN_PATH} element={<LanternLayout />} />

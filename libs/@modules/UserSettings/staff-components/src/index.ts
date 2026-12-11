@@ -21,6 +21,7 @@ import { AdminPanel } from "./adminPanel";
 
 export const userSettingsManifest = {
   adminPanel: {
-    component: AdminPanel,
+    title: "User Settings",
+    Component: AdminPanel,
   },
 } satisfies StaffSlotsForModule<"UserSettings">;

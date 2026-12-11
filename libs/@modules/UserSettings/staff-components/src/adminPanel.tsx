@@ -17,17 +17,18 @@
 
 import { useQuery } from "@tanstack/react-query";
 
-import { ModuleComponent } from "~@modules-frontend/staff-slots";
+import { SlotComponent } from "~@modules-frontend/staff-slots";
 
-export const AdminPanel: ModuleComponent<"UserSettings"> = ({
-  querier,
-  user,
-}) => {
+export const AdminPanel: SlotComponent<
+  "UserSettings",
+  "adminPanel",
+  "Component"
+> = ({ querier, user }) => {
   const { data, isPending } = useQuery(querier.stub.queryOptions());
   const status = isPending ? "loading" : data;
   return (
     <h1>
-      Howdy {user.email}! Your current toe status is: {status}
+      Howdy {user.email}! Data from the backend: {status}
     </h1>
   );
 };

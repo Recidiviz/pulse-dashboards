@@ -15,15 +15,57 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import { render, renderHook, screen } from "@testing-library/react";
+import React from "react";
+import { expectTypeOf } from "vitest";
+
 import type { ModuleUserInfo, TenantId } from "~module-registry";
 
 import { createSlotRegistry } from "./createSlotRegistry";
+import type { AdminPanelSlotSpec } from "./slots/adminPanel";
+import type { ModuleHostContext } from "./types";
 
-const { getSlotRegistrations } = createSlotRegistry({
-  UserSettings: { adminPanel: { component: () => null } },
-  UsTnReclassification: { adminPanel: { component: () => null } },
-  Calendar: {},
-});
+let hostContext: ModuleHostContext;
+
+const { useSlotRegistrations } = createSlotRegistry(
+  {
+    UserSettings: {
+      adminPanel: {
+        title: "User Settings",
+        Component: ({ user }) => React.createElement("p", null, user.email),
+      },
+    },
+    UsTnReclassification: {
+      adminPanel: {
+        title: ({ tenantId }) => `Reclassification for ${tenantId}`,
+        Component: () => null,
+      },
+    },
+    Calendar: {},
+  },
+  { useHostContext: () => hostContext },
+);
+
+expectTypeOf<
+  ReturnType<typeof useSlotRegistrations<"adminPanel">>[number]
+>().toEqualTypeOf<
+  {
+    module: "UserSettings" | "UsTnReclassification" | "Calendar";
+  } & AdminPanelSlotSpec
+>();
+
+createSlotRegistry(
+  {
+    UserSettings: {
+      adminPanel: {
+        title: "User Settings",
+        // @ts-expect-error a capitalized slot key must hold a component
+        Component: "not a component",
+      },
+    },
+  },
+  { useHostContext: () => hostContext },
+);
 
 const RECORDS = {
   UserSettings: {
@@ -56,15 +98,16 @@ vi.mock("~trpc-client-utils", () => ({
   getModuleTrpcQuerier: vi.fn(),
 }));
 
+function adminPanels(user: ModuleUserInfo, tenantId: TenantId | undefined) {
+  hostContext = { user, tenantId };
+  return renderHook(() => useSlotRegistrations("adminPanel")).result.current;
+}
+
 function adminPanelModules(
   user: ModuleUserInfo,
   tenantId: TenantId | undefined,
 ) {
-  return getSlotRegistrations(
-    "adminPanel",
-    { user, tenantId },
-    ({ module }) => module,
-  );
+  return adminPanels(user, tenantId).map(({ module }) => module);
 }
 
 const tnUser: ModuleUserInfo = {
@@ -122,5 +165,31 @@ describe("createSlotRegistry", () => {
     expect(
       adminPanelModules({ ...tnUser, featureVariants: {} }, "US_TN"),
     ).toEqual([]);
+  });
+
+  it("resolves fields that a module computes from its context", () => {
+    expect(
+      adminPanels(recidivizUser, "US_TN").map(({ title }) => title),
+    ).toEqual(["User Settings", "Reclassification for US_TN"]);
+  });
+
+  it("renders components with their module context", () => {
+    const [{ Component }] = adminPanels(recidivizUser, "US_TN");
+    render(React.createElement(Component));
+    expect(screen.getByText("staff@recidiviz.org")).toBeDefined();
+  });
+
+  it("returns the same component across renders", () => {
+    const first = adminPanels(recidivizUser, "US_TN")[0].Component;
+    expect(adminPanels(recidivizUser, "US_TN")[0].Component).toBe(first);
+  });
+
+  it("keeps the module context when host props share its keys", () => {
+    const [{ Component }] = adminPanels(recidivizUser, "US_TN");
+    const hostProps = { user: { email: "host@example.com" } };
+    // The spec gives Component no props, so the cast stands in for a host that passes them anyway
+    const Untyped = Component as React.ComponentType<typeof hostProps>;
+    render(React.createElement(Untyped, hostProps));
+    expect(screen.getByText("staff@recidiviz.org")).toBeDefined();
   });
 });
