@@ -27,6 +27,7 @@ import { useResourceFilters } from "../../../../hooks/useResourceFilters";
 import { useResources } from "../../../../hooks/useResources";
 import { AppliedFilters } from "../AppliedFilters/AppliedFilters";
 import { FilterSheet } from "../FilterSheet/FilterSheet";
+import { SearchButton } from "../SearchButton/SearchButton";
 import { groupResourcesBySubcategory } from "../utils";
 import {
   AccordionList,
@@ -35,6 +36,7 @@ import {
   PageHeader,
   PageSubtitle,
   ResourceCount,
+  TitleRow,
   Wrapper,
 } from "./ResourceList.styles";
 import { SubcategorySection } from "./SubcategorySection";
@@ -87,7 +89,10 @@ export const ResourceList = () => {
   return (
     <Wrapper>
       <PageHeader>
-        <Heading>{t(($) => $.reentry.resources.list.pageTitle)}</Heading>
+        <TitleRow>
+          <Heading>{t(($) => $.reentry.resources.list.pageTitle)}</Heading>
+          <SearchButton />
+        </TitleRow>
         <PageSubtitle>
           {t(($) => $.reentry.resources.list.subtitle)}
         </PageSubtitle>

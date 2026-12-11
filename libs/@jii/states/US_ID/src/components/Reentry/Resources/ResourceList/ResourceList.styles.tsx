@@ -35,6 +35,13 @@ export const PageHeader = styled.div`
   gap: ${rem(spacing.sm)};
 `;
 
+export const TitleRow = styled.div`
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: ${rem(spacing.md)};
+`;
+
 export const Heading = styled.h1`
   ${typography.Serif24}
 

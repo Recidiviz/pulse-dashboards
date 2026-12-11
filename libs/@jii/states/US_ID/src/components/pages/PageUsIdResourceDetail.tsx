@@ -29,6 +29,7 @@ import {
   HeaderRow,
   Wrapper,
 } from "../Reentry/Resources/ResourceDetail/ResourceDetail.styles";
+import { SearchButton } from "../Reentry/Resources/SearchButton/SearchButton";
 import { sanitizeBackTarget } from "../Reentry/Resources/utils";
 import { SuspenseQueryBoundary } from "../Reentry/SuspenseQueryBoundary";
 
@@ -56,6 +57,7 @@ export function PageUsIdResourceDetail() {
         <GoLink back to={backPath}>
           {t(($) => $.reentry.resources.detail.back)}
         </GoLink>
+        <SearchButton />
       </HeaderRow>
       <SuspenseQueryBoundary>
         <ResourceDetail

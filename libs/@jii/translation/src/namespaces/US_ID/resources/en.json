@@ -114,6 +114,17 @@
           "heading": "Address details",
           "city": "City"
         }
+      },
+      "search": {
+        "trigger": "Search",
+        "ariaLabel": "Search housing",
+        "placeholder": "Search housing by name",
+        "clear": "Clear text",
+        "close": "Close",
+        "noMatches": "No resources match “{{query}}”.",
+        "backToList": "Back to all housing",
+        "resultCount_one": "{{count}} result found",
+        "resultCount_other": "{{count}} results found"
       }
     }
   }

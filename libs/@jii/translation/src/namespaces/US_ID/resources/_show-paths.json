@@ -114,6 +114,17 @@
           "heading": "[US_ID]reentry.resources.detail.address.heading",
           "city": "[US_ID]reentry.resources.detail.address.city"
         }
+      },
+      "search": {
+        "trigger": "[US_ID]reentry.resources.search.trigger",
+        "ariaLabel": "[US_ID]reentry.resources.search.ariaLabel",
+        "placeholder": "[US_ID]reentry.resources.search.placeholder",
+        "clear": "[US_ID]reentry.resources.search.clear",
+        "close": "[US_ID]reentry.resources.search.close",
+        "noMatches": "[US_ID]reentry.resources.search.noMatches",
+        "backToList": "[US_ID]reentry.resources.search.backToList",
+        "resultCount_one": "[US_ID]reentry.resources.search.resultCount_one",
+        "resultCount_other": "[US_ID]reentry.resources.search.resultCount_other"
       }
     }
   }
