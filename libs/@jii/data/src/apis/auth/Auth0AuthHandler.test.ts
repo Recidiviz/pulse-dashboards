@@ -122,7 +122,7 @@ test("get firebase token", async () => {
   vi.spyOn(handler.authClient, "getTokenSilently").mockResolvedValue(
     mockAuth0Token,
   );
-  // @ts-expect-error minimal stub
+  // minimal stub; the full client type is not worth reproducing here
   vi.mocked(createTRPCClient).mockReturnValue({
     auth: {
       auth0ToFirebaseToken: {
@@ -131,7 +131,7 @@ test("get firebase token", async () => {
         },
       },
     },
-  });
+  } as unknown as ReturnType<typeof createTRPCClient>);
   await handler.getFirebaseToken();
 
   const httpLinkOpts = vi.mocked(httpLink).mock.lastCall?.[0];
