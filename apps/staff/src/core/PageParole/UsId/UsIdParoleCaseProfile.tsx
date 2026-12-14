@@ -21,7 +21,7 @@ import { ReactNode, useEffect, useState } from "react";
 import styled, { css } from "styled-components";
 
 import { ParoleCase } from "~datatypes";
-import { Button, palette, spacing, typography } from "~design-system";
+import { Button, Icon, palette, spacing, typography } from "~design-system";
 import {
   Hydratable,
   hydrationFailure,
@@ -139,7 +139,10 @@ const ReportLoadFailedBanner = styled.div.attrs({ role: "alert" })`
   padding: ${rem(16)};
 `;
 
-const PrevButton = styled(Button).attrs({ kind: "secondary", shape: "block" })`
+const ContinueEditingButton = styled(Button).attrs({
+  kind: "secondary",
+  shape: "block",
+})`
   && {
     min-width: ${rem(108)};
     min-height: ${rem(44)};
@@ -179,7 +182,7 @@ const SharedColumnStickyHeader = styled.div`
   background: ${palette.marble3};
 `;
 const SharedColumnHeaderContent = styled.div<{ $isNavStuck: boolean }>`
-  padding: ${rem(spacing.lg)};
+  padding: ${rem(12)} ${rem(spacing.lg)};
   background-color: ${PAROLE_CARD_BACKGROUND_COLOR};
   border-radius: ${PAROLE_CARD_CORNER_RADIUS} ${PAROLE_CARD_CORNER_RADIUS} 0px
     0px;
@@ -209,6 +212,12 @@ const PublishSection = styled.div`
   flex-direction: row;
   justify-content: space-between;
   align-items: center;
+`;
+
+const MissingFieldsSubtitle = styled.div`
+  display: flex;
+  flex-direction: row;
+  gap: ${rem(spacing.xs)};
 `;
 
 const UsIdParoleCaseProfileContents = observer(
@@ -267,12 +276,14 @@ const UsIdParoleCaseProfileContents = observer(
     const reviewModeControls =
       mode === "EDIT" ? (
         <ReviewButtonsContainer>
-          <PrevButton
-            onClick={() => setInReviewMode(false)}
-            disabled={!effectiveInReview}
-          >
-            Previous
-          </PrevButton>
+          {effectiveInReview && (
+            <ContinueEditingButton
+              onClick={() => setInReviewMode(false)}
+              disabled={!effectiveInReview}
+            >
+              Continue Editing
+            </ContinueEditingButton>
+          )}
           <ReviewButton
             onClick={() => setInReviewMode(true)}
             disabled={effectiveInReview}
@@ -548,6 +559,15 @@ const UsIdParoleCaseProfileContents = observer(
       "signature",
       "title",
     );
+    const missingFieldsWarning = (
+      <MissingFieldsSubtitle>
+        <Icon kind="Alert" size={16} color={palette.data.gold1} aria-hidden />
+        <span>Complete all sections to download report.</span>
+      </MissingFieldsSubtitle>
+    );
+    const publishCopy =
+      'Clicking "Publish Report" will share this report with Commissioners.';
+
     const reviewModeLayout = (
       <>
         <SectionAnchor id={publishSectionId}>
@@ -559,8 +579,9 @@ const UsIdParoleCaseProfileContents = observer(
                   <div>
                     <ParoleSectionTitle>Publish Report</ParoleSectionTitle>
                     <ParoleSubsectionCaption>
-                      Clicking "Publish Report" will share this report with
-                      Commissioners
+                      {presenter.canPublish
+                        ? publishCopy
+                        : missingFieldsWarning}
                     </ParoleSubsectionCaption>
                   </div>
                   <UsIdPublishReportButton
@@ -598,6 +619,10 @@ const UsIdParoleCaseProfileContents = observer(
       </>
     );
 
+    const exitCopy = "Exit any time, your progress is auto-saved.";
+    const navCaption = presenter.report?.updatedBy
+      ? exitCopy + `\nLast edited by: ${presenter.report?.updatedBy}`
+      : exitCopy;
     return (
       <ParoleCaseProfileLayout
         sidebar={
@@ -605,11 +630,7 @@ const UsIdParoleCaseProfileContents = observer(
             caseDetail={caseDetail}
             sections={sections}
             navSectionControls={reviewModeControls}
-            navCaption={
-              mode === "EDIT"
-                ? "Exit any time, your progress is auto-saved."
-                : undefined
-            }
+            navCaption={mode === "EDIT" ? navCaption : undefined}
           >
             <UsIdParoleSidebar
               caseDetail={caseDetail}

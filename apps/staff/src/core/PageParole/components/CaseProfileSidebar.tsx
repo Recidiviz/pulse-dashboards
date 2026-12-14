@@ -136,6 +136,7 @@ const NavCaption = styled.p`
   color: ${palette.slate80};
   margin: ${rem(18)} 0 0;
   padding: 0 ${PAROLE_SIDEBAR_PADDING_HORIZONTAL};
+  white-space: pre-line;
 `;
 
 const PaddedFullWidthHr = styled(FullWidthHr)`

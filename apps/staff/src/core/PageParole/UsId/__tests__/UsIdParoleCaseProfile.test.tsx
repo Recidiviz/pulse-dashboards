@@ -317,6 +317,21 @@ describe("UsIdParoleCaseProfile with the PHI report", () => {
     ).toBeInTheDocument();
   });
 
+  it("does not show a last edited by label until the report has been updated", async () => {
+    render(
+      <MemoryRouter>
+        <UsIdParoleCaseProfile
+          caseDetail={{ ...CASE, recordId: "us_id_000001" }}
+          config={US_ID_CONFIG.paroleConfig}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(
+      screen.queryByText("Last edited by:", { exact: false }),
+    ).not.toBeInTheDocument();
+  });
+
   it("lists the resident's alerts in the sidebar", async () => {
     render(
       <MemoryRouter>
@@ -343,22 +358,43 @@ describe("UsIdParoleCaseProfile with the PHI report", () => {
     );
     await screen.findByRole("button", { name: "Personal History" });
 
-    expect(
-      screen.getByRole("button", { name: "Previous" }),
-    ).toBeInTheDocument();
     const reviewButton = screen.getByRole("button", { name: "Review Report" });
 
     expect(
-      screen.queryByText(
-        'Clicking "Publish Report" will share this report with Commissioners',
-      ),
+      screen.queryByText("Complete all sections to download report."),
     ).not.toBeInTheDocument();
 
     await user.click(reviewButton);
     expect(
-      screen.getByText(
-        'Clicking "Publish Report" will share this report with Commissioners',
-      ),
+      screen.getByText("Complete all sections to download report."),
+    ).toBeInTheDocument();
+
+    const publishAnchor = container.querySelector("#publish-report-section");
+    expect(publishAnchor).not.toEqual(null);
+    expect(scrolledTo).toContainEqual(publishAnchor);
+  });
+
+  it("only renders the 'continue editing' button after clicking the review button", async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <MemoryRouter>
+        <UsIdParoleCaseProfile
+          caseDetail={{ ...CASE, recordId: "us_id_000001" }}
+          config={US_ID_CONFIG.paroleConfig}
+        />
+      </MemoryRouter>,
+    );
+    await screen.findByRole("button", { name: "Personal History" });
+
+    const reviewButton = screen.getByRole("button", { name: "Review Report" });
+
+    expect(
+      screen.queryByRole("button", { name: "Continue Editing" }),
+    ).not.toBeInTheDocument();
+
+    await user.click(reviewButton);
+    expect(
+      screen.getByRole("button", { name: "Continue Editing" }),
     ).toBeInTheDocument();
 
     const publishAnchor = container.querySelector("#publish-report-section");
@@ -547,7 +583,7 @@ describe("UsIdParoleCaseProfile with the PHI report", () => {
     expect(within(stg).queryByText("Missing")).not.toBeInTheDocument();
   });
 
-  it("returns to editing from Previous", async () => {
+  it("returns to editing from Continue Editing button", async () => {
     const user = userEvent.setup();
     render(
       <MemoryRouter>
@@ -564,7 +600,7 @@ describe("UsIdParoleCaseProfile with the PHI report", () => {
     await screen.findByLabelText("Institutional Work History");
 
     await user.click(screen.getByRole("button", { name: "Review Report" }));
-    await user.click(screen.getByRole("button", { name: "Previous" }));
+    await user.click(screen.getByRole("button", { name: "Continue Editing" }));
 
     expect(
       screen.queryByRole("button", { name: "Publish Report" }),
@@ -572,7 +608,9 @@ describe("UsIdParoleCaseProfile with the PHI report", () => {
     expect(
       screen.getByLabelText("Institutional Work History"),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
+    expect(
+      screen.queryByRole("button", { name: "Continue Editing" }),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Review Report" })).toBeEnabled();
   });
 
@@ -942,7 +980,7 @@ describe("UsIdParoleCaseProfile for the commissioner report view", () => {
     await screen.findByRole("button", { name: "Offense Information" });
 
     expect(
-      screen.queryByRole("button", { name: "Previous" }),
+      screen.queryByRole("button", { name: "Continue Editing" }),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Review Report" }),
@@ -1170,6 +1208,67 @@ describe("UsIdParoleCaseProfile with a complete, signed report", () => {
     mockPhiReports(IN_PROGRESS, completeReport(CASE));
   });
 
+  it("displays the publish report copy once the report is completed", async () => {
+    const user = userEvent.setup();
+    const publishParoleBoardReport = vi.fn().mockResolvedValue(undefined);
+    mockPhiReports(IN_PROGRESS, completeReport(CASE), {
+      publishParoleBoardReport,
+    });
+    render(
+      <MemoryRouter>
+        <UsIdParoleCaseProfile
+          caseDetail={{
+            ...CASE,
+            recordId: "us_id_000001",
+            hearingDate: "2026-12-01",
+          }}
+          config={US_ID_CONFIG.paroleConfig}
+        />
+      </MemoryRouter>,
+    );
+
+    await user.click(
+      await screen.findByRole("button", { name: "Review Report" }),
+    );
+
+    expect(
+      screen.queryByText("Complete all sections to download report."),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Clicking "Publish Report" will share this report with Commissioners.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("displays the edited by label for a report that has been updated", async () => {
+    const user = userEvent.setup();
+    const publishParoleBoardReport = vi.fn().mockResolvedValue(undefined);
+    mockPhiReports(IN_PROGRESS, completeReport(CASE), {
+      publishParoleBoardReport,
+    });
+    render(
+      <MemoryRouter>
+        <UsIdParoleCaseProfile
+          caseDetail={{
+            ...CASE,
+            recordId: "us_id_000001",
+            hearingDate: "2026-12-01",
+          }}
+          config={US_ID_CONFIG.paroleConfig}
+        />
+      </MemoryRouter>,
+    );
+
+    await user.click(
+      await screen.findByRole("button", { name: "Review Report" }),
+    );
+
+    expect(
+      screen.getByText("Last edited by: phi@example.", { exact: false }),
+    ).toBeInTheDocument();
+  });
+
   it("publishes the report, with a snapshot of every section, once the PHI confirms", async () => {
     const user = userEvent.setup();
     const publishParoleBoardReport = vi.fn().mockResolvedValue(undefined);
@@ -1391,7 +1490,7 @@ describe("UsIdParoleCaseProfile with a submitted PHI report", () => {
       screen.queryByRole("button", { name: "Review Report" }),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Previous" }),
+      screen.queryByRole("button", { name: "Continue Editing" }),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Publish Report" }),
