@@ -40,7 +40,12 @@ import {
   TitleRow,
   ToggleButton,
 } from "./sentenceCardStyles";
-import { DetailColumn, DetailColumns, StatusBadge } from "./SentenceDetails";
+import {
+  caseNumberOf,
+  DetailColumn,
+  DetailColumns,
+  StatusBadge,
+} from "./SentenceDetails";
 
 /**
  * The fewest sentences an aggregate has before its pill shows a count, such as
@@ -157,9 +162,9 @@ function Credits({
 /**
  * Sentences NDOC aggregates and serves as one term, in a single card. Opened,
  * it shows the case and current-law dates the sentences share, and each
- * sentence's terms and offense. When SHOW_CREDITS is on, its caption also says
- * credits apply to the total, and opened it shows the credits applied to the
- * whole.
+ * sentence's case number, terms and offense. When SHOW_CREDITS is on, its
+ * caption also says credits apply to the total, and opened it shows the
+ * credits applied to the whole.
  *
  * @param sentences The aggregate's sentences, in order.
  */
@@ -173,13 +178,6 @@ export function AggregateCard({
   const [isOpen, setIsOpen] = useState(false);
   const numbers = sentences.map((sentence) => sentence.sequenceNumber);
   const label = numbers.join(" + ");
-  const caseNumbers = [
-    ...new Set(
-      sentences
-        .map((sentence) => sentence.caseNumber)
-        .filter((caseNumber): caseNumber is string => caseNumber !== null),
-    ),
-  ];
   // The aggregate starts when its earliest sentence does.
   const [beginDate = null] = sentences
     .map((sentence) => sentence.beginDate)
@@ -206,10 +204,6 @@ export function AggregateCard({
             term{SHOW_CREDITS && " · credits apply to the total"}
           </Caption>
         </Offense>
-        <CaseNumber>
-          Case #{" "}
-          {formatOrDash(caseNumbers.length ? caseNumbers.join(", ") : null)}
-        </CaseNumber>
         <ToggleButton
           type="button"
           aria-expanded={isOpen}
@@ -264,6 +258,11 @@ export function AggregateCard({
                     </OffenseName>
                     {caption && <Caption>{caption}</Caption>}
                   </Offense>
+                  {/* An aggregate's sentences can come from different cases,
+                      so each shows its own. */}
+                  <CaseNumber>
+                    Case # {formatOrDash(caseNumberOf(sentence))}
+                  </CaseNumber>
                 </Summary>
                 <SentenceBody sentence={sentence} />
               </Part>

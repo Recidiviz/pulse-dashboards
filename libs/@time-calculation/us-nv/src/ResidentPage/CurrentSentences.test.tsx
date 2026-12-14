@@ -93,8 +93,44 @@ async function openAll() {
   });
 }
 
-function sectionHeading(name: string) {
-  return screen.getByRole("heading", { level: 4, name });
+function caseSection(name: string) {
+  return screen.getByRole("region", { name });
+}
+
+/** Returns the line under a case's title that counts its sentences. */
+function caseSummary(caseName: string) {
+  return within(caseSection(caseName)).getByText(/^\d+ sentences?$/)
+    .textContent;
+}
+
+/** Returns the names of a case's sentence and aggregate cards, in order. */
+function cardNames(caseName: string) {
+  return within(caseSection(caseName))
+    .getAllByRole("article")
+    .map((card) => card.getAttribute("aria-label"));
+}
+
+/** Returns the case number shown for each sentence of the open aggregate 1 + 2. */
+function memberCaseNumbers() {
+  return ["Sentence 1", "Sentence 2"].map(
+    (name) =>
+      within(screen.getByRole("group", { name })).getByText(/^Case #/)
+        .textContent,
+  );
+}
+
+/** Returns a copy of the sentence moved into the case of another sentence. */
+function inCaseOf(sentence: UsNvSentence, other: UsNvSentence): UsNvSentence {
+  return {
+    ...sentence,
+    caseNumber: other.caseNumber,
+    offenderCaseId: other.offenderCaseId,
+  };
+}
+
+/** Returns a copy of the sentence in no known case. */
+function inNoCase(sentence: UsNvSentence): UsNvSentence {
+  return { ...sentence, caseNumber: null, offenderCaseId: null };
 }
 
 function termsOf(sentenceCard: HTMLElement) {
@@ -108,18 +144,335 @@ describe("CurrentSentences", () => {
     credits.isShown = false;
   });
 
-  it("groups sentences by status, counting an aggregate as one sentence", () => {
+  it("counts an aggregate as one sentence of its case", () => {
     render(<CurrentSentences sentences={sentences} aggregates={aggregates} />);
 
     expect(
       screen.getByRole("heading", { level: 3, name: "Current sentences" }),
     ).toBeInTheDocument();
-    expect(sectionHeading("Active 1 sentence")).toBeInTheDocument();
-    expect(sectionHeading("Discharged 1 sentence")).toBeInTheDocument();
+    expect(caseSummary("Case TEST-CASE-10")).toBe("1 sentence");
+  });
+
+  it("puts each case's sentences in their own section, titled with its case number", () => {
+    render(<CurrentSentences sentences={sentences} aggregates={aggregates} />);
+
     expect(
-      screen.getByText("3. Possession of a controlled substance"),
+      screen
+        .getAllByRole("region", { name: /^Case / })
+        .map((section) => section.getAttribute("aria-label")),
+    ).toEqual(["Case TEST-CASE-10", "Case TEST-CASE-08"]);
+    expect(
+      screen
+        .getAllByRole("heading", { level: 4 })
+        .map((heading) => heading.textContent),
+    ).toEqual(["Case # TEST-CASE-10", "Case # TEST-CASE-08"]);
+    expect(cardNames("Case TEST-CASE-10")).toEqual(["Sentences 1 + 2"]);
+  });
+
+  it("shows every case's cards, with no toggle for the case", () => {
+    render(<CurrentSentences sentences={sentences} aggregates={aggregates} />);
+
+    expect(
+      screen.queryByRole("button", { name: /^Case #/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(caseSection("Case TEST-CASE-08")).getByRole("button", {
+        name: "Show details for Sentence 3",
+      }),
+    ).toBeVisible();
+  });
+
+  it("lists a discharged sentence among its case's cards with its badge", () => {
+    render(<CurrentSentences sentences={sentences} aggregates={aggregates} />);
+
+    expect(
+      within(
+        within(caseSection("Case TEST-CASE-08")).getByRole("article", {
+          name: "Sentence 3",
+        }),
+      ).getByText("Discharged"),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: /^Discharged/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("adds a landmark region for each case and none for its statuses", () => {
+    const [first, second, third] = sentences;
+    render(
+      <CurrentSentences
+        sentences={[
+          first,
+          second,
+          third,
+          { ...third, sequenceNumber: 4, status: "ACTIVE" },
+        ]}
+        aggregates={aggregates}
+      />,
+    );
+
+    expect(
+      screen
+        .getAllByRole("region")
+        .map((region) => region.getAttribute("aria-label")),
+    ).toEqual([null, "Case TEST-CASE-10", "Case TEST-CASE-08"]);
+  });
+
+  it("lists a case's cards in sequence number order, whatever their status", () => {
+    const [first, second, third] = sentences;
+    render(
+      <CurrentSentences
+        sentences={[
+          {
+            ...third,
+            sequenceNumber: 5,
+            status: "ACTIVE",
+            caseNumber: first.caseNumber,
+            offenderCaseId: first.offenderCaseId,
+          },
+          third,
+          {
+            ...third,
+            sequenceNumber: 4,
+            status: "PENDING",
+            caseNumber: first.caseNumber,
+            offenderCaseId: first.offenderCaseId,
+          },
+          second,
+          first,
+        ]}
+        aggregates={aggregates}
+      />,
+    );
+
+    expect(cardNames("Case TEST-CASE-10")).toEqual([
+      "Sentences 1 + 2",
+      "Sentence 4",
+      "Sentence 5",
+    ]);
+    expect(
+      ["Sentence 4", "Sentence 5"].map(
+        (name) =>
+          within(screen.getByRole("article", { name })).getByText(
+            /^(Active|Pending)$/,
+          ).textContent,
+      ),
+    ).toEqual(["Pending", "Active"]);
+  });
+
+  it("labels a case's list of one sentence Sentence and of more Sentences", () => {
+    const [first, second, third] = sentences;
+    render(
+      <CurrentSentences
+        sentences={[
+          first,
+          second,
+          third,
+          inCaseOf({ ...third, sequenceNumber: 4 }, first),
+        ]}
+        aggregates={aggregates}
+      />,
+    );
+
+    expect(
+      within(caseSection("Case TEST-CASE-10")).getByText("Sentences"),
+    ).toBeInTheDocument();
+    expect(
+      within(caseSection("Case TEST-CASE-08")).getByText("Sentence"),
     ).toBeInTheDocument();
   });
+
+  it("shows a collapsed sentence's number and offense, then its caption, badge and toggle", () => {
+    render(<CurrentSentences sentences={sentences} aggregates={aggregates} />);
+
+    expect(
+      screen.getByRole("article", { name: "Sentence 3" }),
+    ).toHaveTextContent(
+      /^3\. Possession of a controlled substanceNOC 51127 · NRS 453\.336Discharged\+$/,
+    );
+  });
+
+  it("puts an aggregate whose sentences span cases in its first sentence's case", () => {
+    const [first, second, third] = sentences;
+    render(
+      <CurrentSentences
+        sentences={[first, inCaseOf(second, third), third]}
+        aggregates={aggregates}
+      />,
+    );
+
+    expect(
+      screen
+        .getAllByRole("region", { name: /^Case / })
+        .map((section) => section.getAttribute("aria-label")),
+    ).toEqual(["Case TEST-CASE-10", "Case TEST-CASE-08"]);
+    expect(cardNames("Case TEST-CASE-10")).toEqual(["Sentences 1 + 2"]);
+  });
+
+  it("doesn't title a case with the number of another case's sentence in its aggregate", () => {
+    const [first, second, third] = sentences;
+    render(
+      <CurrentSentences
+        sentences={[
+          { ...first, caseNumber: null },
+          inCaseOf(second, third),
+          third,
+        ]}
+        aggregates={aggregates}
+      />,
+    );
+
+    expect(
+      screen
+        .getAllByRole("heading", { level: 4 })
+        .map((heading) => heading.textContent),
+    ).toEqual(["Case (number missing)", "Case # TEST-CASE-08"]);
+    expect(cardNames("Case (number missing)")).toEqual(["Sentences 1 + 2"]);
+  });
+
+  it("puts every sentence in one section when no sentence has a case ID", () => {
+    render(
+      <CurrentSentences
+        sentences={sentences.map(inNoCase)}
+        aggregates={aggregates}
+      />,
+    );
+
+    expect(
+      screen.queryByRole("region", { name: /^Case / }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(caseSection("No case number")).getByRole("heading", {
+        level: 4,
+        name: "No case number",
+      }),
+    ).toBeInTheDocument();
+    expect(cardNames("No case number")).toEqual([
+      "Sentences 1 + 2",
+      "Sentence 3",
+    ]);
+  });
+
+  it("puts the sentences with no case ID in a last section of their own", () => {
+    const [first, second, third] = sentences;
+    render(
+      <CurrentSentences
+        sentences={[inNoCase(first), inNoCase(second), third]}
+        aggregates={aggregates}
+      />,
+    );
+
+    expect(
+      screen
+        .getAllByRole("region", { name: /^(Case |No case number)/ })
+        .map((section) => section.getAttribute("aria-label")),
+    ).toEqual(["Case TEST-CASE-08", "No case number"]);
+    expect(cardNames("No case number")).toEqual(["Sentences 1 + 2"]);
+  });
+
+  it.each([null, "", " "])(
+    "titles a case whose case number is %j Case (number missing), in its own section",
+    (caseNumber) => {
+      const [first, second, third] = sentences;
+      render(
+        <CurrentSentences
+          sentences={[first, second, { ...third, caseNumber }]}
+          aggregates={aggregates}
+        />,
+      );
+
+      expect(
+        screen
+          .getAllByRole("heading", { level: 4 })
+          .map((heading) => heading.textContent),
+      ).toEqual(["Case # TEST-CASE-10", "Case (number missing)"]);
+      expect(cardNames("Case (number missing)")).toEqual(["Sentence 3"]);
+      expect(caseSummary("Case (number missing)")).toBe("1 sentence");
+      expect(screen.queryByText("No case number")).not.toBeInTheDocument();
+    },
+  );
+
+  it("groups sentences by case ID, not by case number", () => {
+    const [first, second, third] = sentences;
+    render(
+      <CurrentSentences
+        sentences={[first, second, { ...third, caseNumber: first.caseNumber }]}
+        aggregates={aggregates}
+      />,
+    );
+
+    expect(
+      screen
+        .getAllByRole("region", { name: /^Case / })
+        .map((section) => section.getAttribute("aria-label")),
+    ).toEqual(["Case TEST-CASE-10", "Case TEST-CASE-10"]);
+  });
+
+  it.each([null, ""])(
+    "titles a case with the first case number its sentences have, skipping %j",
+    (missingCaseNumber) => {
+      const [first, second, third] = sentences;
+      render(
+        <CurrentSentences
+          sentences={[
+            { ...first, caseNumber: missingCaseNumber },
+            { ...second, caseNumber: "TEST-CASE-98" },
+            {
+              ...third,
+              caseNumber: "TEST-CASE-99",
+              offenderCaseId: first.offenderCaseId,
+            },
+          ]}
+          aggregates={aggregates}
+        />,
+      );
+
+      expect(
+        screen
+          .getAllByRole("heading", { level: 4 })
+          .map((heading) => heading.textContent),
+      ).toEqual(["Case # TEST-CASE-98"]);
+      expect(cardNames("Case TEST-CASE-98")).toEqual([
+        "Sentences 1 + 2",
+        "Sentence 3",
+      ]);
+    },
+  );
+
+  it("never shows a sentence's case ID", () => {
+    render(<CurrentSentences sentences={sentences} aggregates={aggregates} />);
+
+    expect(screen.queryByText(/TEST-CASE-ID/)).not.toBeInTheDocument();
+  });
+
+  it.each([null, ""])(
+    "groups by case number when no sentence has the case ID key, putting %j in no case",
+    (missingCaseNumber) => {
+      const [first, second, third] = sentences.map((sentence) => {
+        const copy: Partial<UsNvSentence> = { ...sentence };
+        delete copy.offenderCaseId;
+        return copy as UsNvSentence;
+      });
+      render(
+        <CurrentSentences
+          sentences={[
+            first,
+            second,
+            { ...third, sequenceNumber: 4, caseNumber: missingCaseNumber },
+            third,
+          ]}
+          aggregates={aggregates}
+        />,
+      );
+
+      expect(
+        screen
+          .getAllByRole("region", { name: /^(Case|No case number)/ })
+          .map((section) => section.getAttribute("aria-label")),
+      ).toEqual(["Case TEST-CASE-10", "Case TEST-CASE-08", "No case number"]);
+      expect(cardNames("No case number")).toEqual(["Sentence 4"]);
+    },
+  );
 
   it("counts each enhancement of an aggregate's sentences as its own sentence", () => {
     const [enhancement] = enhancedSentences[0].enhancements;
@@ -142,44 +495,25 @@ describe("CurrentSentences", () => {
       />,
     );
 
-    expect(sectionHeading("Active 2 sentences")).toBeInTheDocument();
+    expect(caseSummary("Case TEST-CASE-10")).toBe("2 sentences");
   });
 
-  it("puts a sentence with an unknown status in its own section", () => {
+  it.each([
+    ["UNKNOWN", "Unknown status"],
+    ["OVERTURNED", "Overturned"],
+  ] as const)("badges a sentence with status %s", (status, badge) => {
     render(
       <CurrentSentences
-        sentences={[{ ...enhancedSentences[0], status: "UNKNOWN" }]}
+        sentences={[{ ...sentences[2], status }]}
         aggregates={[]}
       />,
     );
 
-    expect(sectionHeading("Unknown status 2 sentences")).toBeInTheDocument();
-  });
-
-  it("puts an overturned sentence in its own section with its badge", () => {
-    render(
-      <CurrentSentences
-        sentences={[{ ...sentences[2], status: "OVERTURNED" }]}
-        aggregates={[]}
-      />,
-    );
-
-    expect(sectionHeading("Overturned 1 sentence")).toBeInTheDocument();
     expect(
       within(screen.getByRole("article", { name: "Sentence 3" })).getByText(
-        "Overturned",
+        badge,
       ),
     ).toBeInTheDocument();
-  });
-
-  it("shows a collapsed sentence's number and offense, then its caption, badge and toggle", () => {
-    render(<CurrentSentences sentences={sentences} aggregates={aggregates} />);
-
-    expect(
-      screen.getByRole("article", { name: "Sentence 3" }),
-    ).toHaveTextContent(
-      /^3\. Possession of a controlled substanceNOC 51127 · NRS 453\.336DischargedCase # TEST-CASE-08\+$/,
-    );
   });
 
   it("shows an aggregate in one card with its controlling banner", () => {
@@ -198,9 +532,7 @@ describe("CurrentSentences", () => {
         "2 sentences served as one combined term · credits apply to the total",
       ),
     ).toBeInTheDocument();
-    expect(
-      within(aggregate).getByText("Case # TEST-CASE-10"),
-    ).toBeInTheDocument();
+    expect(within(aggregate).queryByText(/^Case #/)).not.toBeInTheDocument();
   });
 
   it("shows what an aggregate's sentences share, and the credits applied to them", async () => {
@@ -263,29 +595,6 @@ describe("CurrentSentences", () => {
 
     const aggregate = screen.getByRole("article", { name: "Sentences 1 + 2" });
     expect(within(aggregate).queryAllByRole("region")).toEqual([]);
-  });
-
-  it.each([
-    [["TEST-CASE-10", null], "Case # TEST-CASE-10"],
-    [["TEST-CASE-10", "TEST-CASE-98"], "Case # TEST-CASE-10, TEST-CASE-98"],
-    [[null, null], "Case # —"],
-  ])("lists an aggregate's case numbers %j as %s", (caseNumbers, expected) => {
-    render(
-      <CurrentSentences
-        sentences={sentences.map((sentence, index) =>
-          index < 2
-            ? { ...sentence, caseNumber: caseNumbers[index] }
-            : sentence,
-        )}
-        aggregates={aggregates}
-      />,
-    );
-
-    expect(
-      within(
-        screen.getByRole("article", { name: "Sentences 1 + 2" }),
-      ).getByText(expected),
-    ).toBeInTheDocument();
   });
 
   it.each([
@@ -389,6 +698,38 @@ describe("CurrentSentences", () => {
     ]);
   });
 
+  it("shows the case number of each of an aggregate's sentences from different cases", async () => {
+    const [first, second, third] = sentences;
+    render(
+      <CurrentSentences
+        sentences={[first, inCaseOf(second, third), third]}
+        aggregates={aggregates}
+      />,
+    );
+
+    await openAll();
+    expect(memberCaseNumbers()).toEqual([
+      "Case # TEST-CASE-10",
+      "Case # TEST-CASE-08",
+    ]);
+  });
+
+  it.each([null, ""])(
+    "shows a dash for an aggregate's sentence whose case number is %j",
+    async (caseNumber) => {
+      const [first, second, third] = sentences;
+      render(
+        <CurrentSentences
+          sentences={[first, { ...second, caseNumber }, third]}
+          aggregates={aggregates}
+        />,
+      );
+
+      await openAll();
+      expect(memberCaseNumbers()).toEqual(["Case # TEST-CASE-10", "Case # —"]);
+    },
+  );
+
   it("gathers an aggregate's sentences where its first sentence appears", () => {
     const [first, second] = sentences;
     render(
@@ -444,7 +785,15 @@ describe("CurrentSentences", () => {
           : { years: 0, months: 0, days: 0 };
       render(
         <CurrentSentences
-          sentences={[{ ...sentences[2], sentenceType, minTerm, maxTerm }]}
+          sentences={[
+            {
+              ...sentences[2],
+              status: "ACTIVE",
+              sentenceType,
+              minTerm,
+              maxTerm,
+            },
+          ]}
           aggregates={[]}
         />,
       );
@@ -502,7 +851,7 @@ describe("CurrentSentences", () => {
     async (sentencedDate, expected) => {
       render(
         <CurrentSentences
-          sentences={[{ ...sentences[2], sentencedDate }]}
+          sentences={[{ ...sentences[2], status: "ACTIVE", sentencedDate }]}
           aggregates={[]}
         />,
       );
@@ -547,35 +896,21 @@ describe("CurrentSentences", () => {
     ).toBeInTheDocument();
   });
 
-  it("sections and badges an aggregate by its own status", () => {
+  it.each([
+    ["PENDING", "Pending"],
+    ["OVERTURNED", "Overturned"],
+  ] as const)("badges an aggregate by its own status %s", (status, badge) => {
     render(
       <CurrentSentences
         sentences={sentences.slice(0, 2)}
-        aggregates={[{ ...aggregates[0], status: "PENDING" }]}
+        aggregates={[{ ...aggregates[0], status }]}
       />,
     );
 
-    expect(sectionHeading("Pending 1 sentence")).toBeInTheDocument();
     expect(
       within(
         screen.getByRole("article", { name: "Sentences 1 + 2" }),
-      ).getByText("Pending"),
-    ).toBeInTheDocument();
-  });
-
-  it("puts an overturned aggregate in the Overturned section", () => {
-    render(
-      <CurrentSentences
-        sentences={sentences.slice(0, 2)}
-        aggregates={[{ ...aggregates[0], status: "OVERTURNED" }]}
-      />,
-    );
-
-    expect(sectionHeading("Overturned 1 sentence")).toBeInTheDocument();
-    expect(
-      within(
-        screen.getByRole("article", { name: "Sentences 1 + 2" }),
-      ).getByText("Overturned"),
+      ).getByText(badge),
     ).toBeInTheDocument();
   });
 
@@ -583,7 +918,7 @@ describe("CurrentSentences", () => {
     render(<CurrentSentences sentences={enhancedSentences} aggregates={[]} />);
 
     await openAll();
-    expect(sectionHeading("Active 2 sentences")).toBeInTheDocument();
+    expect(caseSummary("Case TEST-CASE-11")).toBe("2 sentences");
     const enhancement = screen.getByRole("article", { name: "Enhancement 2" });
     expect(
       within(enhancement).getByText("2. Use of a deadly weapon"),

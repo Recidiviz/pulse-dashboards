@@ -93,6 +93,14 @@ export function formatOffenseCaption(sentence: Sentence | Enhancement): string {
     .join(" · ");
 }
 
+/**
+ * Returns a sentence's case number, or null when it has none. We're missing
+ * some case numbers for recent sentences in ingest.
+ */
+export function caseNumberOf(sentence: Sentence): string | null {
+  return sentence.caseNumber?.trim() || null;
+}
+
 /** Lays out a sentence's detail columns side by side. */
 export const DetailColumns = styled.div`
   display: grid;

@@ -136,6 +136,7 @@ describe("ResidentPage", () => {
           offenseCode: null,
           statute: null,
           caseNumber: null,
+          offenderCaseId: null,
           beginDate: null,
           sentencedDate: null,
           enhancements: [],
@@ -145,7 +146,7 @@ describe("ResidentPage", () => {
     });
 
     await screen.findByRole("heading", { name: "Janice Smith" });
-    expect(screen.getByText("Case # —")).toBeInTheDocument();
+    expect(screen.getByText("No case number")).toBeInTheDocument();
     expect(screen.queryByText(/^NOC /)).not.toBeInTheDocument();
   });
 

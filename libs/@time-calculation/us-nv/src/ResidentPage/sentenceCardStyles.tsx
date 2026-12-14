@@ -43,7 +43,7 @@ export const ControllingBanner = styled.div`
   text-transform: uppercase;
 `;
 
-/** The row a collapsed Card shows: its title, its case number, its toggle. */
+/** The row a collapsed Card shows: its title, then its toggle. */
 export const Summary = styled.div`
   align-items: flex-start;
   display: flex;
@@ -95,6 +95,7 @@ export const InlineCaption = styled(Caption)`
   margin-top: 0;
 `;
 
+/** A sentence's case number, beside its offense in an aggregate's card. */
 export const CaseNumber = styled.span`
   ${typography.Sans12}
 

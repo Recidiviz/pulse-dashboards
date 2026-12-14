@@ -161,13 +161,19 @@ const baseSentenceSchema = z.object({
   offenseCode: z.string().nullable(),
   /** Null while statutes aren't in the sentence data. */
   statute: z.string().nullable(),
-  /** Null while case numbers aren't in the sentence data. */
+  /**
+   * The case number NDOC records for the sentence's case, such as a court case
+   * number. The page titles each case's card with it. Null when the sentence
+   * data has none, as before NDOC's case numbers reach it.
+   */
   caseNumber: z.string().nullable(),
   /**
    * NDOC's internal ID for the sentence's case, OFFSENTENCES.OFFENDERCASESID.
-   * The page never shows it. Null when we do not have a case ID for it.
-   * Optional to accept data from a version of the modules server that doesn't
-   * yet pass this value; the optional can be removed once every version does.
+   * The page groups sentences into one card per case by it and never shows it.
+   * Null when we do not have a case ID for it. Optional to accept data from a
+   * version of the modules server that doesn't yet pass this value, in which
+   * case the page groups by caseNumber; the optional can be removed once every
+   * version does.
    */
   // TODO(NV-210): Remove .optional() once the frontend and Modules Backend are
   // in sync.

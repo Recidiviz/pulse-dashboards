@@ -25,7 +25,6 @@ import { EnhancementCard } from "./EnhancementCard";
 import {
   Body,
   Card,
-  CaseNumber,
   ControllingBanner,
   InlineCaption,
   Offense,
@@ -77,8 +76,9 @@ export function formatSentenceCaption(sentence: Sentence): string {
 }
 
 /**
- * One sentence, collapsed to its number, offense, caption, status and case
- * number until opened to show its terms and the enhancements that add to it.
+ * One sentence, collapsed to its number, offense, caption and status until
+ * opened to show its terms and the enhancements that add to it. Its case shows
+ * its case number.
  */
 export function SentenceCard({ sentence }: { sentence: Sentence }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -100,7 +100,6 @@ export function SentenceCard({ sentence }: { sentence: Sentence }) {
             <StatusBadge status={sentence.status} />
           </TitleRow>
         </Offense>
-        <CaseNumber>Case # {formatOrDash(sentence.caseNumber)}</CaseNumber>
         <ToggleButton
           type="button"
           aria-expanded={isOpen}

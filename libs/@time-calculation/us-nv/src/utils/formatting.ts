@@ -29,11 +29,7 @@ import type {
 type ListDate = UsNvResidentSummary["paroleEligibilityDate"];
 type CalculationStatus = UsNvResidentSummary["calculationStatus"];
 
-/**
- * Each sentence status's label, which titles the status's section of the
- * current sentences and badges its sentences. The sections are listed in this
- * order.
- */
+/** Each sentence status's label, shown in the status badge of each card. */
 export const SENTENCE_STATUS_LABELS: Record<UsNvSentenceStatus, string> = {
   ACTIVE: "Active",
   PENDING: "Pending",
