@@ -30,6 +30,7 @@ type SubcategorySectionProps = {
   category: string;
   subcategory: string;
   resources: ResourceSummary[];
+  defaultOpen: boolean;
   getDetailPath: (resourceId: number) => string;
 };
 
@@ -37,6 +38,7 @@ export const SubcategorySection: FC<SubcategorySectionProps> = ({
   category,
   subcategory,
   resources,
+  defaultOpen,
   getDetailPath,
 }) => {
   const { t } = useUsIdTranslations();
@@ -57,6 +59,7 @@ export const SubcategorySection: FC<SubcategorySectionProps> = ({
             isOpen,
           })
         }
+        defaultOpen={defaultOpen}
       >
         <ResourceCardList>
           {resources.map((resource) => (

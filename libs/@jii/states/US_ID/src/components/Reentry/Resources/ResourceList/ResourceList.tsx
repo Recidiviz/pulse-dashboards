@@ -76,6 +76,9 @@ export const ResourceList = () => {
     `${categoryResultsPath}${location.search}`,
   );
 
+  const hasSingleSubcategory =
+    groupResourcesBySubcategory(resources, category).length === 1;
+
   const getDetailPath = (resourceId: number) => {
     const path =
       State.Resident.UsIdReentry.Resources.CategoryResults.Detail.buildPath({
@@ -124,6 +127,7 @@ export const ResourceList = () => {
                   subcategory={subcategory}
                   resources={subcategoryResources}
                   getDetailPath={getDetailPath}
+                  defaultOpen={hasSingleSubcategory}
                 />
               ),
             )}
