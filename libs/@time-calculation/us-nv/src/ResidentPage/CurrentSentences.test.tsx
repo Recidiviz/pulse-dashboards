@@ -22,6 +22,14 @@ import { residentDetailFixture } from "../fixtures";
 import { UsNvSentence } from "../types";
 import { CurrentSentences } from "./CurrentSentences";
 
+// Lets each test choose whether credits show, whatever SHOW_CREDITS is set to.
+const credits = vi.hoisted(() => ({ isShown: false }));
+vi.mock("../constants", () => ({
+  get SHOW_CREDITS() {
+    return credits.isShown;
+  },
+}));
+
 const { sentences, aggregates } = residentDetailFixture;
 
 const enhancedSentences: UsNvSentence[] = [
@@ -94,6 +102,10 @@ function termsOf(sentenceCard: HTMLElement) {
 }
 
 describe("CurrentSentences", () => {
+  afterEach(() => {
+    credits.isShown = false;
+  });
+
   it("groups sentences by status, counting an aggregate as one sentence", () => {
     render(<CurrentSentences sentences={sentences} aggregates={aggregates} />);
 
@@ -159,6 +171,7 @@ describe("CurrentSentences", () => {
   });
 
   it("shows an aggregate in one card with its controlling banner", () => {
+    credits.isShown = true;
     render(<CurrentSentences sentences={sentences} aggregates={aggregates} />);
 
     const aggregate = screen.getByRole("article", { name: "Sentences 1 + 2" });
@@ -179,6 +192,7 @@ describe("CurrentSentences", () => {
   });
 
   it("shows what an aggregate's sentences share, and the credits applied to them", async () => {
+    credits.isShown = true;
     render(<CurrentSentences sentences={sentences} aggregates={aggregates} />);
 
     await openAll();
@@ -208,6 +222,28 @@ describe("CurrentSentences", () => {
       "35% · 1,917 days",
       "Not reduced",
     ]);
+  });
+
+  it("hides the credits applied to an aggregate while credits are hidden", async () => {
+    render(<CurrentSentences sentences={sentences} aggregates={aggregates} />);
+
+    await openAll();
+    const aggregate = screen.getByRole("article", { name: "Sentences 1 + 2" });
+    expect(
+      within(aggregate).getByText("2 sentences served as one combined term"),
+    ).toBeInTheDocument();
+    expect(
+      within(aggregate).queryByText(/credits apply to the total/),
+    ).not.toBeInTheDocument();
+    expect(
+      within(aggregate).queryByRole("group", {
+        name: "Credits applied to Sentences 1 + 2",
+      }),
+    ).not.toBeInTheDocument();
+    expect(within(aggregate).queryByText("Merit")).not.toBeInTheDocument();
+    expect(
+      within(aggregate).queryByText("SB 413 · NRS 209.4467"),
+    ).not.toBeInTheDocument();
   });
 
   it("adds no landmark regions inside an open aggregate", () => {
@@ -246,6 +282,7 @@ describe("CurrentSentences", () => {
   ])(
     "rounds an SB 413 credit percent of %s",
     async (offMaxTermPercent, expected) => {
+      credits.isShown = true;
       const [aggregate] = aggregates;
       render(
         <CurrentSentences
@@ -269,6 +306,7 @@ describe("CurrentSentences", () => {
   );
 
   it("shows a dash for each shared detail or credit an aggregate doesn't have", async () => {
+    credits.isShown = true;
     const [aggregate] = aggregates;
     render(
       <CurrentSentences

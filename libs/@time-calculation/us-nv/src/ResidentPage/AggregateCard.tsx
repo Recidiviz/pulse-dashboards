@@ -23,6 +23,7 @@ import { formatIsoDate } from "~@time-calculation/common";
 import { palette, spacing, typography } from "~design-system";
 import { pluralize } from "~utils";
 
+import { SHOW_CREDITS } from "../constants";
 import { UsNvAggregate as Aggregate, UsNvSentence as Sentence } from "../types";
 import { formatDays, formatOrDash } from "../utils/formatting";
 import { formatSentenceCaption, SentenceBody } from "./SentenceCard";
@@ -138,8 +139,10 @@ function Credits({
 
 /**
  * Sentences NDOC aggregates and serves as one term, in a single card. Opened,
- * it shows the case and current-law dates the sentences share, each
- * sentence's terms and offense, and the credits applied to the whole.
+ * it shows the case and current-law dates the sentences share, and each
+ * sentence's terms and offense. When SHOW_CREDITS is on, its caption also says
+ * credits apply to the total, and opened it shows the credits applied to the
+ * whole.
  *
  * @param sentences The aggregate's sentences, in order.
  */
@@ -180,7 +183,7 @@ export function AggregateCard({
           </TitleRow>
           <Caption>
             {pluralize(sentences.length, "sentence")} served as one combined
-            term · credits apply to the total
+            term{SHOW_CREDITS && " · credits apply to the total"}
           </Caption>
         </Offense>
         <CaseNumber>
@@ -246,7 +249,7 @@ export function AggregateCard({
               </Part>
             );
           })}
-          <Credits aggregate={aggregate} label={label} />
+          {SHOW_CREDITS && <Credits aggregate={aggregate} label={label} />}
         </Body>
       )}
     </Card>
