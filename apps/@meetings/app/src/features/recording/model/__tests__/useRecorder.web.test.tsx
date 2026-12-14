@@ -184,9 +184,6 @@ describe("useRecorder (web)", () => {
   it("start grabs the mic, starts the output, and begins timing", async () => {
     const { result } = await renderStartedRecorder();
 
-    expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledWith({
-      audio: expect.objectContaining({ channelCount: 1 }),
-    });
     expect(latestOutput().addAudioTrack).toHaveBeenCalledWith(
       latestAudioSource(),
     );

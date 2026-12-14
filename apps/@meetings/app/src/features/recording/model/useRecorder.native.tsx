@@ -52,7 +52,7 @@ const RECORDING_CONFIG: RecordingConfig = {
   // compressed m4a.
   output: {
     primary: { enabled: false },
-    compressed: { enabled: true, format: "aac", bitrate: 128000 },
+    compressed: { enabled: true, format: "aac", bitrate: 48_000 },
   },
   ios: {
     audioSession: {

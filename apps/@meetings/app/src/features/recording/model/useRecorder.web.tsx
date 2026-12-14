@@ -18,6 +18,7 @@
 import { registerAacEncoder } from "@mediabunny/aac-encoder";
 import * as Sentry from "@sentry/react-native";
 import {
+  AudioSample,
   BufferTarget,
   canEncodeAudio,
   MediaStreamAudioTrackSource,
@@ -63,6 +64,54 @@ function finalizeDiagnostics(source: MediaStreamAudioTrackSource | null) {
   };
 }
 
+/**
+ * Recorded audio was coming in as L-channel only on stereo-recorded setups which
+ * can result in artificially-low sound volume. MediaBunny can support this downmixing
+ * through the "transform" property of MediaStreamAudioTrackSource... but it results in
+ * crackling audio on recorded streams, at this time. SO, this function takes an audio sample
+ * and downmixes it manually which does not result in the crackle as it doesn't have to go
+ * through MediaBunny's (currently) broken resampler.
+ *
+ * @param sample The audio sample coming in
+ * @returns A downmixed mono sample
+ */
+const downmixToMono = (sample: AudioSample): AudioSample => {
+  if (sample.numberOfChannels === 1) {
+    return sample;
+  }
+
+  const audioFrames = sample.numberOfFrames;
+  const monoFrames = new Float32Array(audioFrames);
+  const tmpFrames = new Float32Array(audioFrames);
+
+  // Get each channel (R/L) of audio and add them together on to our mono (C) channel
+  for (let ch = 0; ch < sample.numberOfChannels; ch++) {
+    sample.copyTo(tmpFrames, { planeIndex: ch, format: "f32-planar" });
+
+    // Now, thanks to the 'f32-planar' format, the sample's frames look like this: [0.0021, -0.0012, ...]
+    // The number is a measure of how much movement the microphone's diaphragm moved in a span
+    // of time (determined by sample rate). This lets us do simple summation to combine our
+    // audio tracks!
+    for (let i = 0; i < audioFrames; i++) {
+      monoFrames[i] += tmpFrames[i];
+    }
+  }
+
+  // Summation of audio data has increased the volume of our single-track, so lets
+  // average it back out
+  for (let i = 0; i < audioFrames; i++) {
+    monoFrames[i] /= sample.numberOfChannels;
+  }
+
+  return new AudioSample({
+    data: monoFrames,
+    format: "f32",
+    numberOfChannels: 1,
+    sampleRate: sample.sampleRate,
+    timestamp: sample.timestamp,
+  });
+};
+
 export function useRecorder({
   config,
 }: AudioRecorderProps = {}): AudioRecorder {
@@ -86,7 +135,6 @@ export function useRecorder({
     return navigator.mediaDevices.getUserMedia({
       audio: {
         sampleRate: 44100,
-        channelCount: 1,
         noiseSuppression: false,
         echoCancellation: false,
         autoGainControl: false,
@@ -183,7 +231,8 @@ export function useRecorder({
     const audioTrack = stream.getAudioTracks()[0];
     const audioSource = new MediaStreamAudioTrackSource(audioTrack, {
       codec: "aac",
-      quality: new Quality({ bitrate: 128_000 }),
+      quality: new Quality({ bitrate: 48_000 }),
+      transform: { process: downmixToMono }, // Downmix stereo audio into mono
       onEncodedPacket: (packet, meta) => {
         // during packet encoding is our only hook into recording duration
         recordedSecondsRef.current = packet.timestamp + packet.duration;
