@@ -139,6 +139,17 @@ function termsOf(sentenceCard: HTMLElement) {
     .map((value) => value.textContent);
 }
 
+/**
+ * Returns the release dates a card shows for its own sentence or aggregate:
+ * the current-law PED and PEXD, then the SB 413 PED and PEXD.
+ */
+function releaseDatesOf(card: HTMLElement) {
+  const [releaseDates] = within(card).getAllByRole("group", {
+    name: "Release dates",
+  });
+  return termsOf(releaseDates);
+}
+
 describe("CurrentSentences", () => {
   afterEach(() => {
     credits.isShown = false;
@@ -546,14 +557,18 @@ describe("CurrentSentences", () => {
 
     await openAll();
     const aggregate = screen.getByRole("article", { name: "Sentences 1 + 2" });
-    expect(termsOf(aggregate).slice(0, 7)).toEqual([
+    expect(termsOf(aggregate).slice(0, 5)).toEqual([
       "Clark",
       "01/22/2024",
       "03/05/2024",
       "—",
       "03/12/2024",
+    ]);
+    expect(releaseDatesOf(aggregate)).toEqual([
       "07/02/2027",
       "07/16/2036",
+      "07/16/2029",
+      "07/26/2037",
     ]);
     expect(within(aggregate).queryByText("CEXD")).not.toBeInTheDocument();
     expect(
@@ -647,6 +662,8 @@ describe("CurrentSentences", () => {
             maxDischargeDate: null,
             currentLawCredits: null,
             sb413Credits: null,
+            preSb413Dates: undefined,
+            sb413Dates: null,
           },
         ]}
       />,
@@ -654,15 +671,14 @@ describe("CurrentSentences", () => {
 
     await openAll();
     const card = screen.getByRole("article", { name: "Sentences 1 + 2" });
-    expect(termsOf(card).slice(0, 7)).toEqual([
+    expect(termsOf(card).slice(0, 5)).toEqual([
       "—",
       "—",
       "—",
       "—",
       "03/12/2024",
-      "—",
-      "—",
     ]);
+    expect(releaseDatesOf(card)).toEqual(["—", "—", "—", "—"]);
     expect(
       termsOf(
         within(card).getByRole("group", {
@@ -817,6 +833,177 @@ describe("CurrentSentences", () => {
     },
   );
 
+  describe("release dates", () => {
+    async function renderOpenSentence3(overrides: Partial<UsNvSentence>) {
+      render(
+        <CurrentSentences
+          sentences={[{ ...sentences[2], status: "ACTIVE", ...overrides }]}
+          aggregates={[]}
+        />,
+      );
+      await click(
+        screen.getByRole("button", { name: "Show details for Sentence 3" }),
+      );
+      return screen.getByRole("article", { name: "Sentence 3" });
+    }
+
+    it("shows a sentence's own PED and PEXD under current law and SB 413", async () => {
+      const card = await renderOpenSentence3({});
+
+      const releaseDates = within(card).getByRole("group", {
+        name: "Release dates",
+      });
+      expect(within(releaseDates).getByText("Current law")).toBeInTheDocument();
+      expect(within(releaseDates).getByText("SB 413")).toBeInTheDocument();
+      expect(
+        within(releaseDates)
+          .getAllByRole("term")
+          .map((label) => label.textContent),
+      ).toEqual([
+        "Parole eligibility (PED)",
+        "Max discharge (PEXD)",
+        "Parole eligibility (PED)",
+        "Max discharge (PEXD)",
+      ]);
+      expect(releaseDatesOf(card)).toEqual([
+        "03/12/2025",
+        "03/12/2027",
+        "01/15/2025",
+        "06/20/2026",
+      ]);
+    });
+
+    it("says a date the sentence's type rules out is not applicable", async () => {
+      const notApplicable = {
+        date: null,
+        isNotApplicable: true,
+        derivation: null,
+      };
+      const card = await renderOpenSentence3({
+        sentenceType: "LIFE",
+        preSb413Dates: {
+          paroleEligibilityDate: {
+            date: "2033-01-01",
+            isNotApplicable: false,
+            derivation: null,
+          },
+          maxDischargeDate: notApplicable,
+        },
+        sb413Dates: {
+          paroleEligibilityDate: {
+            date: "2030-07-10",
+            isNotApplicable: false,
+            derivation: null,
+          },
+          maxDischargeDate: notApplicable,
+        },
+      });
+
+      expect(releaseDatesOf(card)).toEqual([
+        "01/01/2033",
+        "Not applicable",
+        "07/10/2030",
+        "Not applicable",
+      ]);
+    });
+
+    it("shows dashes when SB 413 dates couldn't be calculated", async () => {
+      const card = await renderOpenSentence3({ sb413Dates: null });
+
+      expect(releaseDatesOf(card)).toEqual([
+        "03/12/2025",
+        "03/12/2027",
+        "—",
+        "—",
+      ]);
+    });
+
+    it.each(["ACTIVE", "PENDING"] as const)(
+      "shows release dates for a sentence that is %s",
+      async (status) => {
+        const card = await renderOpenSentence3({ status });
+
+        expect(releaseDatesOf(card)).toEqual([
+          "03/12/2025",
+          "03/12/2027",
+          "01/15/2025",
+          "06/20/2026",
+        ]);
+      },
+    );
+
+    it.each(["DISCHARGED", "OVERTURNED", "UNKNOWN"] as const)(
+      "shows no release dates for a sentence that is %s, even when the residents file has them",
+      async (status) => {
+        const card = await renderOpenSentence3({ status });
+
+        expect(
+          within(card).queryByRole("group", { name: "Release dates" }),
+        ).not.toBeInTheDocument();
+        expect(within(card).queryByText("03/12/2027")).not.toBeInTheDocument();
+      },
+    );
+
+    it("shows an active aggregate's release dates once, and none for its sentences, even when the residents file has them", async () => {
+      const { preSb413Dates, sb413Dates } = sentences[2];
+      render(
+        <CurrentSentences
+          sentences={sentences.map((sentence) =>
+            sentence.sequenceNumber <= 2
+              ? { ...sentence, preSb413Dates, sb413Dates }
+              : sentence,
+          )}
+          aggregates={aggregates}
+        />,
+      );
+
+      await openAll();
+      const card = screen.getByRole("article", { name: "Sentences 1 + 2" });
+      expect(
+        within(card).getAllByRole("group", { name: "Release dates" }),
+      ).toHaveLength(1);
+      for (const name of ["Sentence 1", "Sentence 2"]) {
+        expect(
+          within(screen.getByRole("group", { name })).queryByRole("group", {
+            name: "Release dates",
+          }),
+        ).not.toBeInTheDocument();
+      }
+      expect(within(card).queryByText("03/12/2027")).not.toBeInTheDocument();
+      expect(within(card).queryByText("06/20/2026")).not.toBeInTheDocument();
+    });
+
+    it("shows no release dates in a discharged aggregate, for it or its sentences", async () => {
+      const [aggregate] = aggregates;
+      render(
+        <CurrentSentences
+          sentences={sentences.map((sentence) =>
+            sentence.sequenceNumber <= 2
+              ? { ...sentence, status: "DISCHARGED" }
+              : sentence,
+          )}
+          aggregates={[{ ...aggregate, status: "DISCHARGED" }]}
+        />,
+      );
+
+      await openAll();
+      const card = screen.getByRole("article", { name: "Sentences 1 + 2" });
+      expect(
+        within(card).queryAllByRole("group", { name: "Release dates" }),
+      ).toEqual([]);
+    });
+
+    it("shows dashes when the residents file has no per-sentence dates", async () => {
+      // A Modules Backend older than these dates drops them from the response.
+      const card = await renderOpenSentence3({
+        preSb413Dates: undefined,
+        sb413Dates: undefined,
+      });
+
+      expect(releaseDatesOf(card)).toEqual(["—", "—", "—", "—"]);
+    });
+  });
+
   describe("begin date", () => {
     async function beginDateOf(overrides: Partial<UsNvSentence>) {
       const sentence = { ...sentences[1], ...overrides };
@@ -880,6 +1067,8 @@ describe("CurrentSentences", () => {
       screen.getByRole("button", { name: "Show details for Sentence 3" }),
     );
 
+    // Sentence 3 is discharged, so its offense details come last, with no
+    // release dates after them.
     expect(
       termsOf(screen.getByRole("article", { name: "Sentence 3" })).slice(-4),
     ).toEqual(["—", "—", "—", "02/20/2024"]);

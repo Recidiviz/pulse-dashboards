@@ -120,6 +120,34 @@ const regimeDatesSchema = z.object({
   maxDischargeDate: trackedDateSchema,
 });
 
+/**
+ * A sentence's or an aggregate's own PED and PEXD under one law. A date its
+ * own sentence type rules out is not applicable.
+ */
+const sentenceDatesSchema = z.object({
+  paroleEligibilityDate: trackedDateSchema,
+  maxDischargeDate: trackedDateSchema,
+});
+
+/**
+ * A sentence's or an aggregate's own dates under current law and under SB
+ * 413. Optional, so a residents file written before these dates existed still
+ * parses, and the page shows a dash in their place. Both are null for a
+ * sentence or aggregate that isn't active or pending, so every date is
+ * projected, and for a sentence inside an aggregate, since the page shows only
+ * the aggregate's dates.
+ */
+const sentenceRegimeDatesSchema = z.object({
+  /** OSM's dates. */
+  preSb413Dates: sentenceDatesSchema.nullable().optional(),
+  /**
+   * Calculated by Recidiviz. The PED is the sentence's own, before adjusting
+   * for overlapping sentences. Null when the resident's SB 413 dates couldn't
+   * be calculated.
+   */
+  sb413Dates: sentenceDatesSchema.nullable().optional(),
+});
+
 // TODO(NV-127): When it exists, add a check to keep this in sync with the backend.
 /** A term as the court ordered it, such as 1 year 6 months. */
 const termSchema = z.object({
@@ -220,6 +248,7 @@ const sentenceSchema = baseSentenceSchema.extend({
   enhancements: z.array(
     baseSentenceSchema.extend({ enhancements: z.array(z.never()) }),
   ),
+  ...sentenceRegimeDatesSchema.shape,
 });
 
 /** Sentences NDOC aggregates and serves as one. */
@@ -245,9 +274,17 @@ const aggregateSchema = z.object({
   sentencingDate: isoDateSchema.nullable(),
   /** The aggregate's RETRO date as OSM shows it. */
   retroDate: isoDateSchema.nullable(),
-  /** The aggregate's parole eligibility date under current law, from OSM. */
+  // TODO(NV-218): Remove paroleEligibilityDate and maxDischargeDate once
+  // nothing reads them, before the residents file stops writing them.
+  /**
+   * The aggregate's parole eligibility date under current law, from OSM. The
+   * page reads preSb413Dates instead.
+   */
   paroleEligibilityDate: isoDateSchema.nullable(),
-  /** The aggregate's max discharge date under current law, from OSM. */
+  /**
+   * The aggregate's max discharge date under current law, from OSM. The page
+   * reads preSb413Dates instead.
+   */
   maxDischargeDate: isoDateSchema.nullable(),
   /** The credits OSM applies to the aggregate under current law. */
   currentLawCredits: z
@@ -270,6 +307,7 @@ const aggregateSchema = z.object({
       offMinTermDays: z.number().int().nonnegative(),
     })
     .nullable(),
+  ...sentenceRegimeDatesSchema.shape,
 });
 
 /** Everything the Nevada resident page shows for one resident. */

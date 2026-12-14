@@ -45,6 +45,7 @@ import {
   DetailColumn,
   DetailColumns,
   distinctSentencedDates,
+  ReleaseDates,
   StatusBadge,
 } from "./SentenceDetails";
 
@@ -174,10 +175,10 @@ function formatSentencedDates(sentences: Sentence[]): string {
 
 /**
  * Sentences NDOC aggregates and serves as one term, in a single card. Opened,
- * it shows the case and current-law dates the sentences share, and each
- * sentence's case number, terms and offense. When SHOW_CREDITS is on, its
- * caption also says credits apply to the total, and opened it shows the
- * credits applied to the whole.
+ * it shows the case and dates the sentences share, the aggregate's release
+ * dates under both laws, and each sentence's case number, terms and offense.
+ * When SHOW_CREDITS is on, its caption also says credits apply to the total,
+ * and opened it shows the credits applied to the whole.
  *
  * @param sentences The aggregate's sentences, in order.
  * @param includeSentencedDate Whether its caption and each sentence's caption
@@ -252,17 +253,10 @@ export function AggregateCard({
               rows={[
                 ["RETRO", formatIsoDate(aggregate.retroDate)],
                 ["Sentence begins (SBD)", formatIsoDate(beginDate)],
-                [
-                  "Parole eligibility (PED)",
-                  formatIsoDate(aggregate.paroleEligibilityDate),
-                ],
-                [
-                  "Max discharge (PEXD)",
-                  formatIsoDate(aggregate.maxDischargeDate),
-                ],
               ]}
             />
           </DetailColumns>
+          <ReleaseDates sentence={aggregate} />
           {sentences.map((sentence) => {
             const caption = formatSentenceCaption(sentence, {
               includeSentencedDate,
@@ -286,7 +280,7 @@ export function AggregateCard({
                     Case # {formatOrDash(caseNumberOf(sentence))}
                   </CaseNumber>
                 </Summary>
-                <SentenceBody sentence={sentence} />
+                <SentenceBody sentence={sentence} includeReleaseDates={false} />
               </Part>
             );
           })}

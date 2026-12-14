@@ -154,6 +154,8 @@ export const residentDetailFixture: UsNvResidentDetail = {
       offenseGroup: "Property",
       offenseDate: "2023-08-19",
       enhancements: [],
+      preSb413Dates: null,
+      sb413Dates: null,
     },
     {
       sequenceNumber: 2,
@@ -177,6 +179,8 @@ export const residentDetailFixture: UsNvResidentDetail = {
       offenseGroup: "Property",
       offenseDate: "2023-08-19",
       enhancements: [],
+      preSb413Dates: null,
+      sb413Dates: null,
     },
     {
       sequenceNumber: 3,
@@ -200,6 +204,32 @@ export const residentDetailFixture: UsNvResidentDetail = {
       offenseGroup: null,
       offenseDate: null,
       enhancements: [],
+      // A residents file written before finished sentences' dates were left out
+      // still has them. The page hides them.
+      preSb413Dates: {
+        paroleEligibilityDate: {
+          date: "2025-03-12",
+          isNotApplicable: false,
+          derivation: null,
+        },
+        maxDischargeDate: {
+          date: "2027-03-12",
+          isNotApplicable: false,
+          derivation: null,
+        },
+      },
+      sb413Dates: {
+        paroleEligibilityDate: {
+          date: "2025-01-15",
+          isNotApplicable: false,
+          derivation: null,
+        },
+        maxDischargeDate: {
+          date: "2026-06-20",
+          isNotApplicable: false,
+          derivation: null,
+        },
+      },
     },
   ],
   aggregates: [
@@ -224,6 +254,30 @@ export const residentDetailFixture: UsNvResidentDetail = {
         offMaxTermPercent: 35,
         offMaxTermDays: 1917,
         offMinTermDays: 0,
+      },
+      preSb413Dates: {
+        paroleEligibilityDate: {
+          date: "2027-07-02",
+          isNotApplicable: false,
+          derivation: null,
+        },
+        maxDischargeDate: {
+          date: "2036-07-16",
+          isNotApplicable: false,
+          derivation: null,
+        },
+      },
+      sb413Dates: {
+        paroleEligibilityDate: {
+          date: "2029-07-16",
+          isNotApplicable: false,
+          derivation: null,
+        },
+        maxDischargeDate: {
+          date: "2037-07-26",
+          isNotApplicable: false,
+          derivation: null,
+        },
       },
     },
   ],

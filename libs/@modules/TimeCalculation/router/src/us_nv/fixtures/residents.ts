@@ -153,6 +153,8 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         offenseGroup: null,
         offenseDate: null,
         enhancements: [],
+        preSb413Dates: null,
+        sb413Dates: null,
       },
       {
         sequenceNumber: 2,
@@ -184,6 +186,8 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         offenseGroup: null,
         offenseDate: null,
         enhancements: [],
+        preSb413Dates: null,
+        sb413Dates: null,
       },
       {
         sequenceNumber: 3,
@@ -215,6 +219,8 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         offenseGroup: null,
         offenseDate: null,
         enhancements: [],
+        preSb413Dates: null,
+        sb413Dates: null,
       },
     ],
     aggregates: [
@@ -231,6 +237,30 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         maxDischargeDate: null,
         currentLawCredits: null,
         sb413Credits: null,
+        preSb413Dates: {
+          paroleEligibilityDate: {
+            date: "2027-07-02",
+            isNotApplicable: false,
+            derivation: null,
+          },
+          maxDischargeDate: {
+            date: "2036-07-16",
+            isNotApplicable: false,
+            derivation: null,
+          },
+        },
+        sb413Dates: {
+          paroleEligibilityDate: {
+            date: "2029-07-16",
+            isNotApplicable: false,
+            derivation: null,
+          },
+          maxDischargeDate: {
+            date: "2037-07-26",
+            isNotApplicable: false,
+            derivation: null,
+          },
+        },
       },
     ],
   },
@@ -354,6 +384,8 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
             enhancements: [],
           },
         ],
+        preSb413Dates: null,
+        sb413Dates: null,
       },
       {
         sequenceNumber: 7,
@@ -385,6 +417,8 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         offenseGroup: null,
         offenseDate: null,
         enhancements: [],
+        preSb413Dates: null,
+        sb413Dates: null,
       },
       {
         sequenceNumber: 8,
@@ -416,6 +450,8 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         offenseGroup: null,
         offenseDate: null,
         enhancements: [],
+        preSb413Dates: null,
+        sb413Dates: null,
       },
       {
         sequenceNumber: 9,
@@ -448,6 +484,30 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         offenseGroup: null,
         offenseDate: null,
         enhancements: [],
+        preSb413Dates: {
+          paroleEligibilityDate: {
+            date: "2031-09-11",
+            isNotApplicable: false,
+            derivation: null,
+          },
+          maxDischargeDate: {
+            date: "2043-05-06",
+            isNotApplicable: false,
+            derivation: null,
+          },
+        },
+        sb413Dates: {
+          paroleEligibilityDate: {
+            date: "2031-02-10",
+            isNotApplicable: false,
+            derivation: null,
+          },
+          maxDischargeDate: {
+            date: "2041-11-20",
+            isNotApplicable: false,
+            derivation: null,
+          },
+        },
       },
       {
         sequenceNumber: 1,
@@ -508,6 +568,8 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
             enhancements: [],
           },
         ],
+        preSb413Dates: null,
+        sb413Dates: null,
       },
       {
         sequenceNumber: 2,
@@ -539,6 +601,8 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         offenseGroup: null,
         offenseDate: null,
         enhancements: [],
+        preSb413Dates: null,
+        sb413Dates: null,
       },
       {
         sequenceNumber: 4,
@@ -570,6 +634,8 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         offenseGroup: null,
         offenseDate: null,
         enhancements: [],
+        preSb413Dates: null,
+        sb413Dates: null,
       },
       {
         sequenceNumber: 5,
@@ -601,6 +667,8 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         offenseGroup: null,
         offenseDate: null,
         enhancements: [],
+        preSb413Dates: null,
+        sb413Dates: null,
       },
     ],
     aggregates: [
@@ -617,6 +685,30 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         maxDischargeDate: null,
         currentLawCredits: null,
         sb413Credits: null,
+        preSb413Dates: {
+          paroleEligibilityDate: {
+            date: "2030-09-11",
+            isNotApplicable: false,
+            derivation: null,
+          },
+          maxDischargeDate: {
+            date: "2048-05-18",
+            isNotApplicable: false,
+            derivation: null,
+          },
+        },
+        sb413Dates: {
+          paroleEligibilityDate: {
+            date: "2030-09-11",
+            isNotApplicable: false,
+            derivation: null,
+          },
+          maxDischargeDate: {
+            date: "2055-07-11",
+            isNotApplicable: false,
+            derivation: null,
+          },
+        },
       },
     ],
   },
@@ -798,6 +890,19 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         offenseGroup: null,
         offenseDate: null,
         enhancements: [],
+        preSb413Dates: {
+          paroleEligibilityDate: {
+            date: "2027-01-09",
+            isNotApplicable: false,
+            derivation: null,
+          },
+          maxDischargeDate: {
+            date: "2031-01-09",
+            isNotApplicable: false,
+            derivation: null,
+          },
+        },
+        sb413Dates: null,
       },
       {
         sequenceNumber: 4,
@@ -830,6 +935,19 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         offenseGroup: null,
         offenseDate: null,
         enhancements: [],
+        preSb413Dates: {
+          paroleEligibilityDate: {
+            date: "2027-08-21",
+            isNotApplicable: false,
+            derivation: null,
+          },
+          maxDischargeDate: {
+            date: "2030-08-21",
+            isNotApplicable: false,
+            derivation: null,
+          },
+        },
+        sb413Dates: null,
       },
       {
         sequenceNumber: 2,
@@ -862,6 +980,19 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         offenseGroup: null,
         offenseDate: null,
         enhancements: [],
+        preSb413Dates: {
+          paroleEligibilityDate: {
+            date: "2029-02-14",
+            isNotApplicable: false,
+            derivation: null,
+          },
+          maxDischargeDate: {
+            date: "2033-02-14",
+            isNotApplicable: false,
+            derivation: null,
+          },
+        },
+        sb413Dates: null,
       },
       {
         sequenceNumber: 3,
@@ -893,6 +1024,8 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         offenseGroup: null,
         offenseDate: null,
         enhancements: [],
+        preSb413Dates: null,
+        sb413Dates: null,
       },
     ],
     aggregates: [],
@@ -1283,6 +1416,30 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         offenseGroup: null,
         offenseDate: null,
         enhancements: [],
+        preSb413Dates: {
+          paroleEligibilityDate: {
+            date: null,
+            isNotApplicable: true,
+            derivation: null,
+          },
+          maxDischargeDate: {
+            date: null,
+            isNotApplicable: true,
+            derivation: null,
+          },
+        },
+        sb413Dates: {
+          paroleEligibilityDate: {
+            date: null,
+            isNotApplicable: true,
+            derivation: null,
+          },
+          maxDischargeDate: {
+            date: null,
+            isNotApplicable: true,
+            derivation: null,
+          },
+        },
       },
       {
         sequenceNumber: 1,
@@ -1314,6 +1471,8 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         offenseGroup: null,
         offenseDate: null,
         enhancements: [],
+        preSb413Dates: null,
+        sb413Dates: null,
       },
     ],
     aggregates: [],
@@ -1410,6 +1569,30 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         offenseGroup: null,
         offenseDate: null,
         enhancements: [],
+        preSb413Dates: {
+          paroleEligibilityDate: {
+            date: "2024-09-03",
+            isNotApplicable: false,
+            derivation: null,
+          },
+          maxDischargeDate: {
+            date: null,
+            isNotApplicable: true,
+            derivation: null,
+          },
+        },
+        sb413Dates: {
+          paroleEligibilityDate: {
+            date: "2023-11-28",
+            isNotApplicable: false,
+            derivation: null,
+          },
+          maxDischargeDate: {
+            date: null,
+            isNotApplicable: true,
+            derivation: null,
+          },
+        },
       },
       {
         sequenceNumber: 2,
@@ -1442,6 +1625,30 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         offenseGroup: null,
         offenseDate: null,
         enhancements: [],
+        preSb413Dates: {
+          paroleEligibilityDate: {
+            date: "2029-04-17",
+            isNotApplicable: false,
+            derivation: null,
+          },
+          maxDischargeDate: {
+            date: "2032-04-17",
+            isNotApplicable: false,
+            derivation: null,
+          },
+        },
+        sb413Dates: {
+          paroleEligibilityDate: {
+            date: null,
+            isNotApplicable: true,
+            derivation: null,
+          },
+          maxDischargeDate: {
+            date: null,
+            isNotApplicable: true,
+            derivation: null,
+          },
+        },
       },
     ],
     aggregates: [],

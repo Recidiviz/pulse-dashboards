@@ -17,6 +17,7 @@
 
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { omit } from "lodash";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
 import { useUsNvApiClient } from "../client";
@@ -148,6 +149,35 @@ describe("ResidentPage", () => {
     await screen.findByRole("heading", { name: "Janice Smith" });
     expect(screen.getByText("No case number")).toBeInTheDocument();
     expect(screen.queryByText(/^NOC /)).not.toBeInTheDocument();
+  });
+
+  it("shows dashes for sentence release dates a residents file doesn't have", async () => {
+    // A Modules Backend older than per-sentence dates drops their keys, so the
+    // page gets sentences and aggregates without them.
+    const withoutDates = <T extends object>(item: T): T =>
+      omit(item, ["preSb413Dates", "sb413Dates"]) as T;
+    renderResident({
+      ...residentDetailFixture,
+      sentences: residentDetailFixture.sentences.map(withoutDates),
+      aggregates: residentDetailFixture.aggregates.map(withoutDates),
+    });
+
+    await screen.findByRole("heading", { name: "Janice Smith" });
+    await userEvent.click(
+      screen.getByRole("button", { name: "Show details for Sentences 1 + 2" }),
+    );
+
+    const releaseDates = within(
+      screen.getByRole("article", { name: "Sentences 1 + 2" }),
+    )
+      .getAllByRole("group", { name: "Release dates" })
+      .map((group) =>
+        within(group)
+          .getAllByRole("definition")
+          .map((value) => value.textContent),
+      );
+    // Only the aggregate shows release dates, not its sentences.
+    expect(releaseDates).toEqual([["—", "—", "—", "—"]]);
   });
 
   it("compares pre-SB 413 dates with SB 413 dates", async () => {

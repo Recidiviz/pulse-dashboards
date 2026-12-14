@@ -38,19 +38,34 @@ import {
   DetailColumns,
   formatOffenseCaption,
   OffenseDetails,
+  ReleaseDates,
   sentencedDateOf,
   SentenceTerms,
   StatusBadge,
 } from "./SentenceDetails";
 
-/** A sentence's terms and offense details, then its enhancements' cards. */
-export function SentenceBody({ sentence }: { sentence: Sentence }) {
+/**
+ * A sentence's terms and offense details, its release dates under both laws if
+ * includeReleaseDates is true, then its enhancements' cards.
+ *
+ * @param includeReleaseDates Whether to show the sentence's release dates. A
+ * sentence inside an aggregate leaves them out, since the person serves it on
+ * the aggregate's dates.
+ */
+export function SentenceBody({
+  sentence,
+  includeReleaseDates,
+}: {
+  sentence: Sentence;
+  includeReleaseDates: boolean;
+}) {
   return (
     <>
       <DetailColumns>
         <SentenceTerms sentence={sentence} />
         <OffenseDetails sentence={sentence} />
       </DetailColumns>
+      {includeReleaseDates && <ReleaseDates sentence={sentence} />}
       {sentence.enhancements.map((enhancement) => (
         <EnhancementCard
           key={enhancement.sequenceNumber}
@@ -131,7 +146,7 @@ export function SentenceCard({
       </Summary>
       {isOpen && (
         <Body>
-          <SentenceBody sentence={sentence} />
+          <SentenceBody sentence={sentence} includeReleaseDates />
         </Body>
       )}
     </Card>

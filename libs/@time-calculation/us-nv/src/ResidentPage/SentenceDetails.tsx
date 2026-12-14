@@ -16,12 +16,14 @@
 // =============================================================================
 
 import { darken, rem, rgba } from "polished";
+import { useId } from "react";
 import styled from "styled-components";
 
 import { formatIsoDate } from "~@time-calculation/common";
 import { palette, spacing, typography } from "~design-system";
 
 import {
+  UsNvAggregate as Aggregate,
   UsNvEnhancement as Enhancement,
   UsNvSentence as Sentence,
   UsNvSentenceStatus as SentenceStatus,
@@ -147,6 +149,19 @@ const RowValue = styled.dd`
   text-align: right;
 `;
 
+function DetailRows({ rows }: { rows: Array<[label: string, value: string]> }) {
+  return (
+    <Rows>
+      {rows.map(([label, value]) => (
+        <Row key={label}>
+          <RowLabel>{label}</RowLabel>
+          <RowValue>{value}</RowValue>
+        </Row>
+      ))}
+    </Rows>
+  );
+}
+
 /** A titled column of labeled values, such as a sentence's terms. */
 export function DetailColumn({
   title,
@@ -158,15 +173,97 @@ export function DetailColumn({
   return (
     <div>
       <ColumnTitle>{title}</ColumnTitle>
-      <Rows>
-        {rows.map(([label, value]) => (
-          <Row key={label}>
-            <RowLabel>{label}</RowLabel>
-            <RowValue>{value}</RowValue>
-          </Row>
-        ))}
-      </Rows>
+      <DetailRows rows={rows} />
     </div>
+  );
+}
+
+const ReleaseDatesBlock = styled.div.attrs({ role: "group" })`
+  display: flex;
+  flex-direction: column;
+`;
+
+const RegimeTitle = styled.span`
+  ${typography.Sans14}
+
+  color: ${palette.pine1};
+  display: block;
+  font-weight: 600;
+  margin-bottom: ${rem(spacing.sm)};
+`;
+
+type SentenceDates = NonNullable<Sentence["preSb413Dates"]>;
+
+/**
+ * Returns how a sentence's release dates show one date: "Not applicable" when
+ * the sentence's type rules the date out, or a dash when there's no date, as
+ * when the residents file predates per-sentence dates.
+ */
+function formatSentenceDate(
+  trackedDate: SentenceDates[keyof SentenceDates] | undefined,
+): string {
+  if (trackedDate?.isNotApplicable) return "Not applicable";
+  return formatIsoDate(trackedDate?.date ?? null);
+}
+
+/** One regime's column of a sentence's release dates. */
+function RegimeDatesColumn({
+  title,
+  dates,
+}: {
+  title: string;
+  dates: SentenceDates | null | undefined;
+}) {
+  return (
+    <div>
+      <RegimeTitle>{title}</RegimeTitle>
+      <DetailRows
+        rows={[
+          [
+            "Parole eligibility (PED)",
+            formatSentenceDate(dates?.paroleEligibilityDate),
+          ],
+          ["Max discharge (PEXD)", formatSentenceDate(dates?.maxDischargeDate)],
+        ]}
+      />
+    </div>
+  );
+}
+
+/**
+ * The statuses of sentences the person is serving or has yet to serve, the
+ * only ones whose release dates are all projected.
+ */
+const STATUSES_WITH_RELEASE_DATES: ReadonlySet<SentenceStatus> = new Set([
+  "ACTIVE",
+  "PENDING",
+]);
+
+/**
+ * A sentence's or an aggregate's own PED and PEXD under current law, from OSM,
+ * and under SB 413, calculated by Recidiviz, side by side. Shows nothing
+ * unless the sentence is active or pending, even when the residents
+ * file has dates for it, since a finished sentence's dates can be the day the
+ * person stopped serving it rather than a projection.
+ */
+export function ReleaseDates({
+  sentence,
+}: {
+  sentence: Pick<
+    Sentence | Aggregate,
+    "status" | "preSb413Dates" | "sb413Dates"
+  >;
+}) {
+  const titleId = useId();
+  if (!STATUSES_WITH_RELEASE_DATES.has(sentence.status)) return null;
+  return (
+    <ReleaseDatesBlock aria-labelledby={titleId}>
+      <ColumnTitle id={titleId}>Release dates</ColumnTitle>
+      <DetailColumns>
+        <RegimeDatesColumn title="Current law" dates={sentence.preSb413Dates} />
+        <RegimeDatesColumn title="SB 413" dates={sentence.sb413Dates} />
+      </DetailColumns>
+    </ReleaseDatesBlock>
   );
 }
 
