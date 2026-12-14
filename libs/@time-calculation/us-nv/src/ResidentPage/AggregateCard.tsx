@@ -42,6 +42,23 @@ import {
 } from "./sentenceCardStyles";
 import { DetailColumn, DetailColumns, StatusBadge } from "./SentenceDetails";
 
+/**
+ * The fewest sentences an aggregate has before its pill shows a count, such as
+ * "12 Aggregated", in place of every sentence number.
+ */
+const MIN_SENTENCES_FOR_COUNT_LABEL = 5;
+
+/**
+ * Returns the label of an aggregate's pill: its sentence numbers joined by "+",
+ * such as "6+7+8", or a count, such as "12 Aggregated", once the numbers would
+ * make the pill too long.
+ */
+function formatAggregatePillLabel(sequenceNumbers: number[]): string {
+  return sequenceNumbers.length >= MIN_SENTENCES_FOR_COUNT_LABEL
+    ? `${sequenceNumbers.length} Aggregated`
+    : sequenceNumbers.join("+");
+}
+
 const AggregatePill = styled(Sequence)`
   border-radius: ${rem(999)};
   padding: 0 ${rem(spacing.sm)};
@@ -175,7 +192,10 @@ export function AggregateCard({
         <ControllingBanner>Controlling sentence</ControllingBanner>
       )}
       <Summary>
-        <AggregatePill aria-hidden>{numbers.join("+")}</AggregatePill>
+        {/* Hidden because the title beside it names every sentence. */}
+        <AggregatePill aria-hidden>
+          {formatAggregatePillLabel(numbers)}
+        </AggregatePill>
         <Offense>
           <TitleRow>
             <OffenseName>Aggregated · Sentences {label}</OffenseName>
