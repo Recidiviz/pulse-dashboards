@@ -26,11 +26,27 @@ export const usAzResidentsConfig: ResidentsConfig = {
     additionalLanguages: [],
   },
   enabledResidentFacilityFlags: {
+    DOUGLAS: {
+      usAzIonReferral: parseISO("2026-12-16T05:00:00-07:00"),
+    },
+    EYMAN: {
+      usAzIonReferral: parseISO("2026-12-16T05:00:00-07:00"),
+    },
+    PHOENIX: {
+      usAzIonReferral: parseISO("2026-12-16T05:00:00-07:00"),
+    },
     PERRYVILLE: {
       usAzIonReferral: parseISO("2026-09-25T05:00:00-07:00"),
       usAzTprEligibility: parseISO("2026-11-24T05:00:00-07:00"),
     },
+    TUCSON: {
+      usAzIonReferral: parseISO("2026-12-16T05:00:00-07:00"),
+    },
+    WINSLOW: {
+      usAzIonReferral: parseISO("2026-12-16T05:00:00-07:00"),
+    },
     YUMA: {
+      usAzIonReferral: parseISO("2026-12-16T05:00:00-07:00"),
       usAzTprEligibility: parseISO("2026-12-03T05:00:00-07:00"),
     },
   },

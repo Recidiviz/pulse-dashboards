@@ -1,6 +1,8 @@
 ION is a website that helps you get ready for release. You can use it on the computers in your Unit's Library. It works a little like a dating site, but for reentry — you make a profile, search for Service Provider organizations on the outside that can help you, and exchange messages with them. You can start using ION up to 11 months before your release date, and you keep the same account after you go home.
 
-See your Unit Librarian or Peer Support Specialist to get started. If you can't get to the Unit Library, ask your COIII to help you sign up.
+See your Unit Librarian or Peer Support Specialist to get started. If you can't use a Unit Library computer yourself, ask your COIII to help you sign up.
+
+**If you're in intake:** ION isn't available during intake. Once you move to your unit after intake, you can sign up at most facilities.
 
 ## How can ION help me?
 
@@ -42,7 +44,7 @@ Fill it out, then bring the finished worksheet with you when you go to the Unit 
 
 Talk with your Peer Support Specialist, Unit Librarian, or COIII to set up a time. Every unit does this a little differently, so they can tell you how it works where you are.
 
-### What if I can't get to the Unit Library?
+### What if I can't use a Unit Library computer?
 
 Ask your COIII to help you sign up. You can also choose to share your username and password with someone you trust on the outside. They can log in for you, look for providers, and message them. Talk with them often about what they find.
 

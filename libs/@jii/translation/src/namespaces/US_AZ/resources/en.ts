@@ -758,7 +758,7 @@ If you refuse to sign your Conditions of Supervision at your SED, you stay in pr
   },
   ion: {
     banner: {
-      message: `**You can now sign up for the Inside Out Network (ION).** Find and message organizations on the outside that help with housing, jobs, healthcare, and more. See your Peer Support Specialist, Unit Librarian, or COIII to sign up at your Unit Library.`,
+      message: `**You can now sign up for the Inside Out Network (ION).** Find and message organizations on the outside that help with housing, jobs, healthcare, and more. See your Peer Support Specialist, Unit Librarian, or COIII to sign up at your Unit Library. If you can’t use a library computer yourself, ask your COIII for help.`,
       linkText: "Learn more",
     },
     infoPage: {
