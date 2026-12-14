@@ -79,6 +79,7 @@ exports.onExecutePreUserRegistration = async (event, api) => {
     US_ND: ["nd.gov"],
     US_NY: ["doccs.ny.gov"],
     US_NE: ["nebraska.gov"],
+    US_NV: ["doc.nv.gov"],
     US_OR: ["doc.oregon.gov", "clackamas.us", "deschutes.org"],
     US_PA: ["pa.gov"],
     US_TN: ["tn.gov", "corecivic.com"],
