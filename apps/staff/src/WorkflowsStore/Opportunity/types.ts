@@ -18,7 +18,7 @@
 import { DocumentData } from "firebase/firestore";
 
 import { OpportunityType } from "~datatypes";
-import { Hydratable } from "~hydration-utils";
+import { Hydratable, HydrationState } from "~hydration-utils";
 
 import { DenialConfirmationModalName } from "../../core/OpportunityDenial/DenialConfirmationModals";
 import { StatusPalette } from "../../core/utils/workflowsUtils";
@@ -397,6 +397,9 @@ export interface OpportunityManagerInterface extends Hydratable {
   incomingOpportunityTypes: OpportunityType[];
   ineligibleOpportunityTypes: OpportunityType[];
   setSelectedOpportunityTypes: (opportunityTypes: OpportunityType[]) => void;
+  hydrate: () => Promise<void>;
+  hydrateTypes: (opportunityTypes: OpportunityType[]) => Promise<void>;
+  hydrationStateFor: (opportunityTypes: OpportunityType[]) => HydrationState;
 }
 
 export type RevertConfirmationCopy = {

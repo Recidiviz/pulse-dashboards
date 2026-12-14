@@ -67,7 +67,9 @@ describe("which people the page hydrates", () => {
       opportunityManager: {
         incomingOpportunityTypes,
         hydrationState: { status: "needs hydration" },
+        hydrationStateFor: vi.fn(() => ({ status: "needs hydration" })),
         hydrate: vi.fn().mockResolvedValue(undefined),
+        hydrateTypes: vi.fn().mockResolvedValue(undefined),
       },
     };
   }
@@ -91,9 +93,18 @@ describe("which people the page hydrates", () => {
 
     await presenterFor([surfaced, other]).populateCaseloads();
 
-    // The surfaced person still loads every type, not just this page's.
-    expect(surfaced.opportunityManager.hydrate).toHaveBeenCalledTimes(1);
-    expect(other.opportunityManager.hydrate).not.toHaveBeenCalled();
+    expect(
+      surfaced.opportunityManager.hydrateTypes,
+    ).toHaveBeenCalledExactlyOnceWith(["type1"]);
+    expect(other.opportunityManager.hydrateTypes).not.toHaveBeenCalled();
+  });
+
+  it("loads only the page's types, not every type a person has", async () => {
+    const surfaced = personWith(["type1", "type2"]);
+
+    await presenterFor([surfaced]).populateCaseloads();
+
+    expect(surfaced.opportunityManager.hydrate).not.toHaveBeenCalled();
   });
 
   it("also hydrates the people the linked overdue type could surface", async () => {
@@ -104,7 +115,9 @@ describe("which people the page hydrates", () => {
       linkedOverdueOpportunityType: "overdueType",
     }).populateCaseloads();
 
-    expect(overdue.opportunityManager.hydrate).toHaveBeenCalledTimes(1);
+    expect(
+      overdue.opportunityManager.hydrateTypes,
+    ).toHaveBeenCalledExactlyOnceWith(["type1", "overdueType"]);
   });
 });
 
@@ -133,7 +146,9 @@ describe("people marked submitted while ineligible", () => {
       opportunityManager: {
         incomingOpportunityTypes: [] as string[],
         hydrationState: { status: "needs hydration" },
+        hydrationStateFor: vi.fn(() => ({ status: "needs hydration" })),
         hydrate: vi.fn().mockResolvedValue(undefined),
+        hydrateTypes: vi.fn().mockResolvedValue(undefined),
       },
     };
   }
@@ -176,8 +191,8 @@ describe("people marked submitted while ineligible", () => {
     finishLookup();
     await populated;
 
-    expect(submitted.opportunityManager.hydrate).toHaveBeenCalledTimes(1);
-    expect(untouched.opportunityManager.hydrate).not.toHaveBeenCalled();
+    expect(submitted.opportunityManager.hydrateTypes).toHaveBeenCalledTimes(1);
+    expect(untouched.opportunityManager.hydrateTypes).not.toHaveBeenCalled();
   });
 
   it("does not look up submitted updates when the configuration is off", async () => {

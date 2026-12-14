@@ -15,12 +15,20 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import { captureMessage } from "@sentry/react";
+
 import { OpportunityType } from "~datatypes";
 import { HydrationState } from "~hydration-utils";
 
 import { JusticeInvolvedPerson } from "../../types";
 import { WorkflowsStore } from "../../WorkflowsStore";
-import { CaseloadOpportunitiesPresenter } from "../CaseloadOpportunitiesPresenter";
+import {
+  CaseloadOpportunitiesPresenter,
+  FAILED_PERSON_RETRY_DELAY_MS,
+  MAX_REPORTED_PSEUDONYMIZED_IDS,
+} from "../CaseloadOpportunitiesPresenter";
+
+vi.mock("@sentry/react");
 
 let workflowsStore: WorkflowsStore;
 let presenter: CaseloadOpportunitiesPresenter;
@@ -343,5 +351,229 @@ describe("the caseload subscriptions", () => {
     presenterFor([withQuery]).hydrate();
 
     expect(withQuery.hydrate).toHaveBeenCalledOnce();
+  });
+});
+
+describe("people whose opportunities failed to load", () => {
+  /** A person whose manager reports the given state until a test changes it. */
+  function personIn(status: HydrationState, pseudonymizedId = "pseudo-1") {
+    const opportunityManager = {
+      hydrationState: status,
+      incomingOpportunityTypes: ["type1"],
+      hydrate: vi.fn().mockResolvedValue(undefined),
+    };
+    return {
+      opportunityManager,
+      pseudonymizedId,
+    } as unknown as JusticeInvolvedPerson & {
+      opportunityManager: typeof opportunityManager;
+    };
+  }
+
+  function presenterFor(persons: JusticeInvolvedPerson[]) {
+    return new CaseloadOpportunitiesPresenter({
+      caseloadPersons: persons,
+      hydrationState: { status: "hydrated" },
+    } as unknown as WorkflowsStore);
+  }
+
+  const failed = { status: "failed", error: new Error("throttled") } as const;
+
+  beforeEach(() => {
+    vi.spyOn(
+      CaseloadOpportunitiesPresenter.prototype,
+      "isDebug",
+      "get",
+    ).mockReturnValue(false);
+    vi.mocked(captureMessage).mockClear();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("leave the rest of the list hydrated", () => {
+    const presenter = presenterFor([
+      personIn({ status: "hydrated" }),
+      personIn(failed),
+    ]);
+
+    expect(presenter.hydrationState).toEqual({ status: "hydrated" });
+  });
+
+  it("fail the view when nobody loaded", () => {
+    const presenter = presenterFor([personIn(failed), personIn(failed)]);
+
+    expect(presenter.hydrationState).toEqual({
+      status: "failed",
+      error: expect.any(AggregateError),
+    });
+  });
+
+  it("are retried once, after a delay", async () => {
+    vi.useFakeTimers();
+    const loaded = personIn({ status: "hydrated" });
+    const throttled = personIn(failed);
+    const presenter = presenterFor([loaded, throttled]);
+
+    const populated = presenter.populateCaseloads();
+    await vi.advanceTimersByTimeAsync(FAILED_PERSON_RETRY_DELAY_MS - 1);
+    expect(throttled.opportunityManager.hydrate).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(1);
+    await populated;
+    expect(throttled.opportunityManager.hydrate).toHaveBeenCalledTimes(2);
+    expect(loaded.opportunityManager.hydrate).not.toHaveBeenCalled();
+  });
+
+  it("keep the view hydrated while they are retried", async () => {
+    vi.useFakeTimers();
+    const throttled = personIn(failed);
+    const presenter = presenterFor([
+      personIn({ status: "hydrated" }),
+      throttled,
+    ]);
+
+    const populated = presenter.populateCaseloads();
+    await vi.advanceTimersByTimeAsync(0);
+    throttled.opportunityManager.hydrationState = { status: "loading" };
+
+    expect(presenter.hydrationState).toEqual({ status: "hydrated" });
+    await vi.advanceTimersByTimeAsync(FAILED_PERSON_RETRY_DELAY_MS);
+    await populated;
+  });
+
+  it("keep the view loading while everyone is retried", async () => {
+    vi.useFakeTimers();
+    const throttled = personIn(failed);
+    const presenter = presenterFor([throttled]);
+
+    const populated = presenter.populateCaseloads();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(presenter.hydrationState).toEqual({ status: "loading" });
+    await vi.advanceTimersByTimeAsync(FAILED_PERSON_RETRY_DELAY_MS);
+    await populated;
+  });
+
+  it("are retried in batches", async () => {
+    vi.useFakeTimers();
+    let finishFirstRetry!: () => void;
+    const first = personIn(failed);
+    first.opportunityManager.hydrate
+      .mockResolvedValueOnce(undefined)
+      .mockReturnValueOnce(
+        new Promise<void>((resolve) => {
+          finishFirstRetry = resolve;
+        }),
+      );
+    const second = personIn(failed);
+    const presenter = presenterFor([first, second]);
+    vi.spyOn(presenter, "oppHydrationThreshold", "get").mockReturnValue(1);
+
+    const populated = presenter.populateCaseloads();
+    await vi.advanceTimersByTimeAsync(FAILED_PERSON_RETRY_DELAY_MS);
+    expect(first.opportunityManager.hydrate).toHaveBeenCalledTimes(2);
+    expect(second.opportunityManager.hydrate).toHaveBeenCalledTimes(1);
+
+    finishFirstRetry();
+    await populated;
+    expect(second.opportunityManager.hydrate).toHaveBeenCalledTimes(2);
+  });
+
+  it("are left to the run already retrying them", async () => {
+    vi.useFakeTimers();
+    const throttled = personIn(failed);
+    const presenter = presenterFor([throttled]);
+    const halfDelay = FAILED_PERSON_RETRY_DELAY_MS / 2;
+
+    const firstRun = presenter.populateCaseloads();
+    await vi.advanceTimersByTimeAsync(halfDelay);
+    await presenter.populateCaseloads();
+    expect(throttled.opportunityManager.hydrate).toHaveBeenCalledTimes(1);
+    expect(presenter.hydrationState).toEqual({ status: "loading" });
+
+    await vi.advanceTimersByTimeAsync(halfDelay);
+    await firstRun;
+    expect(throttled.opportunityManager.hydrate).toHaveBeenCalledTimes(2);
+    expect(captureMessage).toHaveBeenCalledOnce();
+    expect(presenter.hydrationState).toEqual({
+      status: "failed",
+      error: expect.any(AggregateError),
+    });
+  });
+
+  it("stop being retried when the retry rejects", async () => {
+    vi.useFakeTimers();
+    const throttled = personIn(failed);
+    throttled.opportunityManager.hydrate
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error("listener crashed"));
+    const presenter = presenterFor([throttled]);
+
+    const populated = presenter.populateCaseloads();
+    await vi.advanceTimersByTimeAsync(FAILED_PERSON_RETRY_DELAY_MS);
+    await populated;
+
+    expect(presenter.hydrationState).toEqual({
+      status: "failed",
+      error: expect.any(AggregateError),
+    });
+  });
+
+  it("are reported to Sentry by pseudonymized ID when the retry fails too", async () => {
+    vi.useFakeTimers();
+    const presenter = presenterFor([
+      personIn({ status: "hydrated" }, "pseudo-loaded"),
+      personIn(failed, "pseudo-a"),
+      personIn(failed, "pseudo-b"),
+    ]);
+
+    const populated = presenter.populateCaseloads();
+    await vi.advanceTimersByTimeAsync(FAILED_PERSON_RETRY_DELAY_MS);
+    await populated;
+
+    expect(captureMessage).toHaveBeenCalledOnce();
+    expect(captureMessage).toHaveBeenCalledWith(expect.any(String), {
+      level: "warning",
+      extra: { count: 2, pseudonymizedIds: ["pseudo-a", "pseudo-b"] },
+    });
+  });
+
+  it("are listed in Sentry only up to a cap, with the full count", async () => {
+    vi.useFakeTimers();
+    const total = MAX_REPORTED_PSEUDONYMIZED_IDS + 10;
+    const presenter = presenterFor(
+      Array.from({ length: total }, (_, i) => personIn(failed, `pseudo-${i}`)),
+    );
+
+    const populated = presenter.populateCaseloads();
+    await vi.advanceTimersByTimeAsync(FAILED_PERSON_RETRY_DELAY_MS);
+    await populated;
+
+    const [, { extra }] = vi.mocked(captureMessage).mock.calls[0] as [
+      string,
+      { extra: { count: number; pseudonymizedIds: string[] } },
+    ];
+    expect(extra.count).toBe(total);
+    expect(extra.pseudonymizedIds).toHaveLength(MAX_REPORTED_PSEUDONYMIZED_IDS);
+  });
+
+  it("are not reported when the retry works", async () => {
+    vi.useFakeTimers();
+    const throttled = personIn(failed);
+    throttled.opportunityManager.hydrate
+      .mockResolvedValueOnce(undefined)
+      .mockImplementationOnce(async () => {
+        throttled.opportunityManager.hydrationState = { status: "hydrated" };
+      });
+    const presenter = presenterFor([throttled]);
+
+    const populated = presenter.populateCaseloads();
+    await vi.advanceTimersByTimeAsync(FAILED_PERSON_RETRY_DELAY_MS);
+    await populated;
+
+    expect(captureMessage).not.toHaveBeenCalled();
+    expect(presenter.hydrationState).toEqual({ status: "hydrated" });
   });
 });

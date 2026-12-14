@@ -15,27 +15,41 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { computed, makeObservable } from "mobx";
+import { captureMessage } from "@sentry/react";
+import { computed, makeObservable, observable, runInAction } from "mobx";
 
 import { isTestEnv } from "~client-env-utils";
+import { OpportunityType } from "~datatypes";
 import {
   compositeHydrationState,
   Hydratable,
   HydrationState,
-  isHydrated,
 } from "~hydration-utils";
 
 import { JusticeInvolvedPerson } from "../types";
 import { WorkflowsStore } from "../WorkflowsStore";
 
+// Gives Firestore time to recover from throttling before the one retry of
+// people whose opportunities failed to load.
+export const FAILED_PERSON_RETRY_DELAY_MS = 5000;
+
+// Sentry truncates large extra data, so a report lists at most this many
+// people alongside the full count.
+export const MAX_REPORTED_PSEUDONYMIZED_IDS = 50;
+
 // TODO: (#6695) [Workflows] Colocate the presenters on Workflows with their components
 export class CaseloadOpportunitiesPresenter implements Hydratable {
+  // People whose failed load is being retried. They stay out of the list, and
+  // out of any other run, until the retry ends.
+  private retryingPersons: ReadonlySet<JusticeInvolvedPerson> = new Set();
+
   constructor(protected workflowsStore: WorkflowsStore) {
-    makeObservable(this, {
+    makeObservable<CaseloadOpportunitiesPresenter, "retryingPersons">(this, {
       selectedSearchIds: computed,
       opportunitiesByType: computed,
       activeOpportunityTypes: computed,
       opportunityType: computed,
+      retryingPersons: observable.ref,
     });
   }
 
@@ -98,6 +112,36 @@ export class CaseloadOpportunitiesPresenter implements Hydratable {
   }
 
   /**
+   * The opportunity types this view loads for each person, or undefined to
+   * load all of them.
+   */
+  protected get typesToHydrate(): OpportunityType[] | undefined {
+    return undefined;
+  }
+
+  private personHydrationState(person: JusticeInvolvedPerson): HydrationState {
+    const types = this.typesToHydrate;
+    return types
+      ? person.opportunityManager.hydrationStateFor(types)
+      : person.opportunityManager.hydrationState;
+  }
+
+  private hydratePerson(person: JusticeInvolvedPerson): Promise<void> {
+    const types = this.typesToHydrate;
+    return types
+      ? person.opportunityManager.hydrateTypes(types)
+      : person.opportunityManager.hydrate();
+  }
+
+  private typeCountToHydrate(person: JusticeInvolvedPerson): number {
+    const types = this.typesToHydrate;
+    const incoming = person.opportunityManager.incomingOpportunityTypes;
+    return types
+      ? incoming.filter((type) => types.includes(type)).length
+      : incoming.length;
+  }
+
+  /**
    * The subscriptions that load caseloadPersons. Until their first snapshot
    * arrives there are no persons to hydrate, which would otherwise read as
    * hydrated. One without a dataSource has no selection to query and never
@@ -111,38 +155,101 @@ export class CaseloadOpportunitiesPresenter implements Hydratable {
 
   async populateCaseloads() {
     const unhydratedPersons = this.personsToHydrate.filter(
-      (person) => !isHydrated(person.opportunityManager),
+      (person) =>
+        !this.retryingPersons.has(person) &&
+        this.personHydrationState(person).status !== "hydrated",
     );
+    await this.hydrateInBatches(unhydratedPersons);
+    await this.retryFailedPersons();
+  }
 
-    // Batched hydration
+  /**
+   * Hydrates the given people a batch at a time, each batch holding about
+   * oppHydrationThreshold opportunity types, because Firestore throttles a
+   * client that opens too many requests at once.
+   */
+  private async hydrateInBatches(
+    persons: JusticeInvolvedPerson[],
+  ): Promise<void> {
     let batchStartIndex = 0,
       i = 0,
       opportunityCount = 0;
-    while (i <= unhydratedPersons.length) {
+    while (i <= persons.length) {
       // Kick off hydration once we've hit the threshold or when we've reached the end
       // of the persons list.
       if (
         opportunityCount >= this.oppHydrationThreshold ||
-        i === unhydratedPersons.length
+        i === persons.length
       ) {
         // We have to use await to batch the requests.
         // eslint-disable-next-line no-await-in-loop
-        await Promise.all(
-          unhydratedPersons
+        await Promise.allSettled(
+          persons
             .slice(batchStartIndex, i)
-            .map((person) => person.opportunityManager.hydrate()),
+            .map((person) => this.hydratePerson(person)),
         );
-        if (i === unhydratedPersons.length) break;
+        if (i === persons.length) break;
 
         // Reset batching info
         opportunityCount = 0;
         batchStartIndex = i;
       }
-      const currPerson = unhydratedPersons[i];
-      opportunityCount +=
-        currPerson.opportunityManager.incomingOpportunityTypes.length;
+      opportunityCount += this.typeCountToHydrate(persons[i]);
       i++;
     }
+  }
+
+  /**
+   * Retries, once and after a delay, each person whose opportunities failed to
+   * load, and reports to Sentry anyone who still fails and so stays off the
+   * list. Firestore throttles a client that opens too many requests at once,
+   * so most of these succeed the second time.
+   */
+  private async retryFailedPersons(): Promise<void> {
+    const failed = this.personsToHydrate.filter(
+      (person) =>
+        !this.retryingPersons.has(person) &&
+        this.personHydrationState(person).status === "failed",
+    );
+    if (!failed.length) return;
+
+    this.setRetrying(failed, true);
+    try {
+      // TODO(TN-3859): Cancel the retry when the page unmounts.
+      await new Promise((resolve) =>
+        setTimeout(resolve, FAILED_PERSON_RETRY_DELAY_MS),
+      );
+      await this.hydrateInBatches(failed);
+    } finally {
+      this.setRetrying(failed, false);
+    }
+
+    const stillFailing = failed.filter(
+      (person) => this.personHydrationState(person).status === "failed",
+    );
+    // TODO(TN-3858): Tell the staff member that these people couldn't be loaded.
+    if (stillFailing.length) {
+      captureMessage("People left off a caseload after their retry failed", {
+        level: "warning",
+        extra: {
+          count: stillFailing.length,
+          pseudonymizedIds: stillFailing
+            .slice(0, MAX_REPORTED_PSEUDONYMIZED_IDS)
+            .map((person) => person.pseudonymizedId),
+        },
+      });
+    }
+  }
+
+  private setRetrying(persons: JusticeInvolvedPerson[], retrying: boolean) {
+    runInAction(() => {
+      const next = new Set(this.retryingPersons);
+      persons.forEach((person) => {
+        if (retrying) next.add(person);
+        else next.delete(person);
+      });
+      this.retryingPersons = next;
+    });
   }
 
   hydrate() {
@@ -162,13 +269,43 @@ export class CaseloadOpportunitiesPresenter implements Hydratable {
   }
 
   get hydrationState(): HydrationState {
-    return this.isDebug
-      ? { status: "hydrated" }
-      : compositeHydrationState([
-          this.workflowsStore,
-          ...this.caseloadSubscriptionsToHydrate,
-          ...this.personsToHydrate.map((person) => person.opportunityManager),
-        ]);
+    if (this.isDebug) return { status: "hydrated" };
+
+    const caseloadState = compositeHydrationState([
+      this.workflowsStore,
+      ...this.caseloadSubscriptionsToHydrate,
+    ]);
+    if (caseloadState.status !== "hydrated") return caseloadState;
+    return this.personsHydrationState;
+  }
+
+  /**
+   * Combines the people's hydration states, leaving out anyone whose load
+   * failed so the rest of the list still shows. The view fails only when
+   * nobody loaded, and waits while everyone left is being retried.
+   */
+  private get personsHydrationState(): HydrationState {
+    const people = this.personsToHydrate;
+    const retrying = people.filter((person) =>
+      this.retryingPersons.has(person),
+    );
+    const states = people
+      .filter((person) => !this.retryingPersons.has(person))
+      .map((person) => this.personHydrationState(person));
+    const errors = states.flatMap((state) =>
+      state.status === "failed" ? [state.error] : [],
+    );
+    const settled = states.filter((state) => state.status !== "failed");
+
+    if (!settled.length && retrying.length) return { status: "loading" };
+    if (!settled.length && errors.length)
+      return { status: "failed", error: new AggregateError(errors) };
+    return compositeHydrationState(
+      settled.map((hydrationState) => ({
+        hydrationState,
+        hydrate: () => undefined,
+      })),
+    );
   }
 
   // =========================
