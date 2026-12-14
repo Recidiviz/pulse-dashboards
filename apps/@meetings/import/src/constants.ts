@@ -32,10 +32,12 @@ export const CLIENTS_FILE_NAME = "clients.json";
 export const RESIDENTS_FILE_NAME = "residents.json";
 // See view_id from https://github.com/Recidiviz/recidiviz-data/blob/main/recidiviz/calculator/query/state/views/meetings/staff.py
 export const STAFF_FILE_NAME = "staff.json";
-// TODO(#OBT-48016): Link to product view after it's been created.
+// See view_id from https://github.com/Recidiviz/recidiviz-data/blob/main/recidiviz/calculator/query/state/views/meetings/case_note_insights_employment_summary.py
 export const CNI_EMPLOYMENT_FILE_NAME =
   "case_note_insights_employment_summary.json";
+// See view_id from https://github.com/Recidiviz/recidiviz-data/blob/main/recidiviz/calculator/query/state/views/meetings/case_note_insights_housing_summary.py
 export const CNI_HOUSING_FILE_NAME = "case_note_insights_housing_summary.json";
+// See view_id from https://github.com/Recidiviz/recidiviz-data/blob/main/recidiviz/calculator/query/state/views/meetings/case_note_insights_payments_summary.py
 export const CNI_PAYMENTS_FILE_NAME =
   "case_note_insights_payments_summary.json";
 
