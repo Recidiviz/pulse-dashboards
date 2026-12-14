@@ -23,7 +23,7 @@ export default defineConfig(() => ({
   root: __dirname,
   cacheDir: "../../../node_modules/.vite/libs/@reentry/frontend-shared",
 
-  plugins: [tsconfigPaths()],
+  plugins: [tsconfigPaths({ projectDiscovery: "lazy" })],
   test: {
     passWithNoTests: true,
     name: "@reentry/frontend-shared",

@@ -23,7 +23,7 @@ export default defineConfig(() => ({
   root: __dirname,
   cacheDir: "../../node_modules/.vite/libs/firestore-config",
 
-  plugins: [tsconfigPaths()],
+  plugins: [tsconfigPaths({ projectDiscovery: "lazy" })],
 
   // for the unit tests we have to force Vitest to use the CommonJS version of the library,
   // because the unit test SDK bindings are outdated;

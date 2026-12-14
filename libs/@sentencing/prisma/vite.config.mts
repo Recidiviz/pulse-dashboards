@@ -25,7 +25,7 @@ export default defineConfig(({ mode }) => ({
   root: __dirname,
   cacheDir: "../../../node_modules/.vite/libs/@sentencing/prisma",
 
-  plugins: [tsconfigPaths()],
+  plugins: [tsconfigPaths({ projectDiscovery: "lazy" })],
   test: {
     passWithNoTests: true,
     name: "@sentencing/prisma",

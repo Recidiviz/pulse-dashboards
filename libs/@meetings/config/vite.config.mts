@@ -22,7 +22,7 @@ import tsconfigPaths from "vite-tsconfig-paths";
 export default defineConfig(() => ({
   root: __dirname,
   cacheDir: "../../../node_modules/.vite/libs/@meetings/config",
-  plugins: [tsconfigPaths()],
+  plugins: [tsconfigPaths({ projectDiscovery: "lazy" })],
   test: {
     passWithNoTests: true,
     name: "@meetings/config",

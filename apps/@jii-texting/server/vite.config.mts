@@ -25,7 +25,7 @@ export default defineConfig(({ mode }) => ({
   root: __dirname,
   cacheDir: "../../../node_modules/.vite/apps/@jii-texting/server",
 
-  plugins: [tsconfigPaths()],
+  plugins: [tsconfigPaths({ projectDiscovery: "lazy" })],
   test: {
     passWithNoTests: true,
     name: "@jii-texting/server",

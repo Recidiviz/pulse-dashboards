@@ -29,6 +29,6 @@ export default defineConfig(() => ({
         plugins: ["babel-plugin-styled-components"],
       },
     }),
-    tsconfigPaths(),
+    tsconfigPaths({ projectDiscovery: "lazy" }),
   ],
 }));

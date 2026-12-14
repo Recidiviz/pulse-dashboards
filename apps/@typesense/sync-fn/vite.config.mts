@@ -21,7 +21,7 @@ import tsconfigPaths from "vite-tsconfig-paths";
 export default defineConfig(() => ({
   root: __dirname,
   cacheDir: "../../../node_modules/.vite/apps/@typesense/sync-fn",
-  plugins: [tsconfigPaths()],
+  plugins: [tsconfigPaths({ projectDiscovery: "lazy" })],
   test: {
     mockReset: true,
     unstubEnvs: true,

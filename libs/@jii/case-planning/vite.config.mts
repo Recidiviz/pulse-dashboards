@@ -25,7 +25,7 @@ export default defineConfig(() => ({
   cacheDir: "../../../node_modules/.vite/libs/@jii/case-planning",
   plugins: [
     react({ babel: { plugins: ["babel-plugin-macros"] } }),
-    tsconfigPaths(),
+    tsconfigPaths({ projectDiscovery: "lazy" }),
     nxCopyAssetsPlugin(["*.md"]),
   ],
   test: {

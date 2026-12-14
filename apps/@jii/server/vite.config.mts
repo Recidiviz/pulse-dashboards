@@ -23,7 +23,7 @@ export default defineConfig(() => ({
   root: __dirname,
   cacheDir: "../../../node_modules/.vite/apps/@jii/server",
 
-  plugins: [tsconfigPaths()],
+  plugins: [tsconfigPaths({ projectDiscovery: "lazy" })],
   test: {
     passWithNoTests: true,
     mockReset: true,

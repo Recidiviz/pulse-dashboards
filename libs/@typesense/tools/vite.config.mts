@@ -22,7 +22,10 @@ import tsconfigPaths from "vite-tsconfig-paths";
 export default defineConfig(() => ({
   root: __dirname,
   cacheDir: "../../../node_modules/.vite/libs/@typesense/tools",
-  plugins: [tsconfigPaths(), nxCopyAssetsPlugin(["*.md"])],
+  plugins: [
+    tsconfigPaths({ projectDiscovery: "lazy" }),
+    nxCopyAssetsPlugin(["*.md"]),
+  ],
   test: {
     mockReset: true,
     unstubEnvs: true,

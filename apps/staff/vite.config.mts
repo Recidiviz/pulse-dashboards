@@ -67,12 +67,12 @@ export default defineConfig(() => ({
     }),
     macros(),
     svgr(),
-    tsconfigPaths(),
+    tsconfigPaths({ projectDiscovery: "lazy" }),
     splitVendorChunkPlugin(),
   ],
 
   worker: {
-    plugins: () => [comlink(), tsconfigPaths()],
+    plugins: () => [comlink(), tsconfigPaths({ projectDiscovery: "lazy" })],
   },
 
   build: {

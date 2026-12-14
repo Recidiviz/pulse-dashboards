@@ -53,5 +53,5 @@ export default defineConfig(({ mode }) => ({
         ? loadEnv(mode, join(workspaceRoot, "apps/@jii-texting/server"), "")
         : undefined,
   },
-  plugins: [tsconfigPaths()],
+  plugins: [tsconfigPaths({ projectDiscovery: "lazy" })],
 }));

@@ -29,7 +29,7 @@ export default defineConfig(() => ({
         plugins: ["babel-plugin-macros", "babel-plugin-styled-components"],
       },
     }),
-    tsconfigPaths(),
+    tsconfigPaths({ projectDiscovery: "lazy" }),
   ],
 
   test: {

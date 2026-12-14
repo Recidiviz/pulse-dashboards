@@ -25,7 +25,7 @@ export default defineConfig(({ mode }) => ({
   root: __dirname,
   cacheDir: "../../node_modules/.vite/apps/@jii-texting/import",
 
-  plugins: [tsconfigPaths()],
+  plugins: [tsconfigPaths({ projectDiscovery: "lazy" })],
   test: {
     passWithNoTests: true,
     setupFiles: ["src/test/setup/index.ts", "src/setupTests.ts"],

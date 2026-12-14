@@ -49,7 +49,7 @@ export default defineConfig(({ command }) => {
           plugins: ["babel-plugin-macros", "babel-plugin-styled-components"],
         },
       }),
-      tsconfigPaths(),
+      tsconfigPaths({ projectDiscovery: "lazy" }),
     ],
 
     build: {

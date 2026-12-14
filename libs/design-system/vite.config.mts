@@ -29,12 +29,12 @@ export default defineConfig(() => ({
         plugins: ["babel-plugin-macros", "babel-plugin-styled-components"],
       },
     }),
-    tsconfigPaths(),
+    tsconfigPaths({ projectDiscovery: "lazy" }),
     nxCopyAssetsPlugin(["*.md"]),
   ],
   // Uncomment this if you are using workers.
   // worker: {
-  //  plugins: [ tsconfigPaths() ],
+  //  plugins: [ tsconfigPaths({ projectDiscovery: "lazy" }) ],
   // },
   test: {
     passWithNoTests: true,

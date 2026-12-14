@@ -22,10 +22,13 @@ import tsconfigPaths from "vite-tsconfig-paths";
 export default defineConfig(() => ({
   root: __dirname,
   cacheDir: "../../node_modules/.vite/libs/firebase-auth",
-  plugins: [tsconfigPaths(), nxCopyAssetsPlugin(["*.md"])],
+  plugins: [
+    tsconfigPaths({ projectDiscovery: "lazy" }),
+    nxCopyAssetsPlugin(["*.md"]),
+  ],
   // Uncomment this if you are using workers.
   // worker: {
-  //  plugins: [ tsconfigPaths() ],
+  //  plugins: [ tsconfigPaths({ projectDiscovery: "lazy" }) ],
   // },
   test: {
     mockReset: true,

@@ -24,7 +24,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode || "test", process.cwd(), "");
 
   return {
-    plugins: [tsconfigPaths()],
+    plugins: [tsconfigPaths({ projectDiscovery: "lazy" })],
     test: {
       globals: true,
       include: ["integration-tests/**/*.{test,spec}.{ts,tsx}"],

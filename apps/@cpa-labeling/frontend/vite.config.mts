@@ -30,7 +30,7 @@ export default defineConfig(({ mode }) => ({
       : {},
   cacheDir: "../../../node_modules/.vite/apps/@cpa-labeling/frontend",
 
-  plugins: [react(), tsconfigPaths()],
+  plugins: [react(), tsconfigPaths({ projectDiscovery: "lazy" })],
 
   server: {
     port: 5173,

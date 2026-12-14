@@ -24,7 +24,10 @@ import tsconfigPaths from "vite-tsconfig-paths";
 export default defineConfig(({ mode }) => ({
   root: __dirname,
   cacheDir: "../../../node_modules/.vite/apps/@jii/import",
-  plugins: [tsconfigPaths(), nxCopyAssetsPlugin(["*.md"])],
+  plugins: [
+    tsconfigPaths({ projectDiscovery: "lazy" }),
+    nxCopyAssetsPlugin(["*.md"]),
+  ],
   test: {
     restoreMocks: true,
     unstubEnvs: true,

@@ -22,7 +22,7 @@ export default defineConfig(() => ({
   root: __dirname,
   cacheDir: "../../../../node_modules/.vite/libs/@modules/Calendar/rules",
 
-  plugins: [tsconfigPaths()],
+  plugins: [tsconfigPaths({ projectDiscovery: "lazy" })],
 
   test: {
     // No globalSetup that pins TZ to UTC, so running the tests under another TZ
