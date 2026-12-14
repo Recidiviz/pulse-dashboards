@@ -33,10 +33,11 @@ export function formatFullName(fullName: {
  * dates, without constructing a Date so no time zone can shift the day. A
  * missing date prints as a dash.
  *
- * @param isoDate A YYYY-MM-DD string, or null when no date applies.
+ * @param isoDate A YYYY-MM-DD string, or null when no date applies. It is
+ *   undefined when a server on an older schema drops the field.
  */
-export function formatIsoDate(isoDate: string | null): string {
-  if (isoDate === null) return "—";
+export function formatIsoDate(isoDate: string | null | undefined): string {
+  if (isoDate == null) return "—";
   const [year, month, day] = isoDate.split("-");
   return `${month}/${day}/${year}`;
 }

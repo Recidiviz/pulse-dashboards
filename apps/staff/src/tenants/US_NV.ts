@@ -27,6 +27,11 @@ const US_NV_CONFIG = {
   navigation: {
     timeCalculation: [],
   },
+  // Turns the Time Calculation page on for every Nevada user. A state user
+  // also needs the timeCalculation route permission from the admin panel.
+  featureVariants: {
+    timeCalculationModule: {},
+  },
 } satisfies TenantConfig<"US_NV">;
 
 export default US_NV_CONFIG;

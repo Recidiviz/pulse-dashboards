@@ -660,10 +660,11 @@ export default class UserStore {
     )
       return false;
 
-    // The Time Calculation page has no resident data outside offline mode
-    // until the API serves it, so this variant keeps it hidden, from Recidiviz
-    // users too. Dropping the route here hides the nav link and blocks the URL
-    // in one place. TODO(OBT-57308): Remove once the API serves residents.
+    // The API doesn't serve US_AZ's residents yet, so this variant keeps the
+    // Time Calculation page hidden there, from Recidiviz users too. US_NV turns
+    // it on in its tenant config. Dropping the route here hides the nav link
+    // and blocks the URL in one place. TODO(OBT-57308): Remove once the API
+    // serves US_AZ's residents.
     if (
       route === DASHBOARD_VIEWS.timeCalculation &&
       !this.activeFeatureVariants.timeCalculationModule

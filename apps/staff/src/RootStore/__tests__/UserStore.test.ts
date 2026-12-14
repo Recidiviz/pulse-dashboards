@@ -2288,31 +2288,46 @@ describe("impersonateUser", () => {
   });
 });
 
+async function authorizeTimeCalculationUser({
+  tenantId,
+  appMetadata,
+  tenantFeatureVariants = {},
+}: {
+  tenantId: TenantId;
+  appMetadata: Record<string, unknown>;
+  tenantFeatureVariants?: Record<string, unknown>;
+}) {
+  mockIsAuthenticated.mockResolvedValue(true);
+  mockGetUser.mockResolvedValue({
+    email_verified: true,
+    [metadataField]: appMetadata,
+  });
+  const store = new UserStore({
+    authSettings: testAuthSettings,
+    rootStore: {
+      currentTenantId: tenantId,
+      firestoreStore: {
+        authenticate: vi.fn(),
+      },
+      tenantStore: {
+        tenantFeatureVariants,
+      },
+    } as unknown as typeof RootStore,
+  });
+  await store.authorize(mockHandleUrl);
+  return store;
+}
+
 describe("Time Calculation route-based access (US_AZ)", () => {
-  async function authorizeUser(
+  const authorizeUser = (
     appMetadata: Record<string, unknown>,
     tenantFeatureVariants: Record<string, unknown> = {},
-  ) {
-    mockIsAuthenticated.mockResolvedValue(true);
-    mockGetUser.mockResolvedValue({
-      email_verified: true,
-      [metadataField]: appMetadata,
+  ) =>
+    authorizeTimeCalculationUser({
+      tenantId: "US_AZ",
+      appMetadata,
+      tenantFeatureVariants,
     });
-    const store = new UserStore({
-      authSettings: testAuthSettings,
-      rootStore: {
-        currentTenantId: "US_AZ",
-        firestoreStore: {
-          authenticate: vi.fn(),
-        },
-        tenantStore: {
-          tenantFeatureVariants,
-        },
-      } as unknown as typeof RootStore,
-    });
-    await store.authorize(mockHandleUrl);
-    return store;
-  }
 
   test("hides the page from a Recidiviz user, who has every route, without the timeCalculationModule feature variant", async () => {
     const store = await authorizeUser({ stateCode: "RECIDIVIZ" });
@@ -2345,5 +2360,35 @@ describe("Time Calculation route-based access (US_AZ)", () => {
     });
 
     expect(store.userAllowedNavigation?.timeCalculation).toBeUndefined();
+  });
+});
+
+describe("Time Calculation route-based access (US_NV)", () => {
+  const authorizeUser = (appMetadata: Record<string, unknown>) =>
+    authorizeTimeCalculationUser({
+      tenantId: "US_NV",
+      appMetadata,
+      tenantFeatureVariants: TENANT_CONFIGS.US_NV.featureVariants,
+    });
+
+  test("shows the page to a state user with the timeCalculation route and no variant of their own", async () => {
+    const store = await authorizeUser({
+      stateCode: "US_NV",
+      routes: { timeCalculation: true },
+    });
+
+    expect(store.userAllowedNavigation?.timeCalculation).toEqual([]);
+  });
+
+  test("hides the page from a state user without the timeCalculation route", async () => {
+    const store = await authorizeUser({ stateCode: "US_NV" });
+
+    expect(store.userAllowedNavigation?.timeCalculation).toBeUndefined();
+  });
+
+  test("shows the page to a Recidiviz user with no variant of their own", async () => {
+    const store = await authorizeUser({ stateCode: "RECIDIVIZ" });
+
+    expect(store.userAllowedNavigation?.timeCalculation).toEqual([]);
   });
 });

@@ -30,6 +30,10 @@ describe("formatIsoDate", () => {
     expect(formatIsoDate("2029-07-16")).toBe("07/16/2029");
     expect(formatIsoDate(null)).toBe("—");
   });
+
+  it("prints an undefined date as a dash instead of throwing", () => {
+    expect(formatIsoDate(undefined)).toBe("—");
+  });
 });
 
 describe("daysBetween", () => {

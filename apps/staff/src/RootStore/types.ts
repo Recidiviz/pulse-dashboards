@@ -462,10 +462,13 @@ export const defaultRecidivizUserFeatureVariantsActive: Partial<FeatureVariantMa
         // it turns the read-only Parole Board case profile into an editor. Opt
         // in per user via the admin panel to work on it.
         usIdParoleBoardReports: undefined,
-        // On in offline mode, where the Time Calculation page reads fixtures.
-        // Off elsewhere until the API serves residents; opt in per user via the
-        // admin panel to work on it. TODO(OBT-57308): Remove once it does.
-        timeCalculationModule: isOfflineMode() ? {} : undefined,
+        // On in offline mode, where the Time Calculation page reads fixtures,
+        // and for US_NV, whose residents the API serves. Off for US_AZ until
+        // the API serves its residents; opt in per user via the admin panel to
+        // work on it. TODO(OBT-57308): Remove once it does.
+        timeCalculationModule: isOfflineMode()
+          ? {}
+          : { activeTenants: ["US_NV"] },
         outcomesModule: {
           activeTenants: ["US_AZ", "US_CA", "US_ID", "US_MI", "US_TN"],
         },
