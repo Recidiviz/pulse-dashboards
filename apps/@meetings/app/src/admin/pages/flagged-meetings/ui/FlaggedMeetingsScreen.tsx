@@ -25,6 +25,10 @@ import type {
   StaffEmailTask,
 } from "~@meetings/app/admin/api/flaggedMeetings";
 import { isNeedsReview } from "~@meetings/app/admin/entities/flagged-meeting-review";
+import {
+  FilterDropdown,
+  type FilterOption,
+} from "~@meetings/app/admin/ui/FilterDropdown";
 import { SegmentedControl } from "~@meetings/app/admin/ui/SegmentedControl";
 import { Tabs } from "~@meetings/app/admin/ui/Tabs";
 import { AdminLayout } from "~@meetings/app/admin/widgets/admin-sidebar";
@@ -48,7 +52,6 @@ import {
 } from "../lib/filterFlaggedMeetings";
 import { useDebouncedValue } from "../lib/useDebouncedValue";
 import { useFlaggedMeetingsTabStore } from "../model/tabStore";
-import { FilterDropdown, type FilterOption } from "./FilterDropdown";
 import { FlaggedMeetingsTable } from "./FlaggedMeetingsTable";
 import { LoadErrorPanel } from "./LoadErrorPanel";
 import { StaffEmailsTable } from "./StaffEmailsTable";

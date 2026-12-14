@@ -60,17 +60,21 @@ export const demoMeetingsRouter = router({
         startTime: true,
         meetingType: true,
         staffEmail: true,
+        postMeetingProcessingStatus: true,
         client: personName,
         resident: personName,
       },
     });
-    return meetings.map(({ client, resident, ...meeting }) => {
-      const person = client ?? resident;
-      return {
-        ...meeting,
-        personName: person ? `${person.givenNames} ${person.surname}` : null,
-      };
-    });
+    return meetings.map(
+      ({ client, resident, postMeetingProcessingStatus, ...meeting }) => {
+        const person = client ?? resident;
+        return {
+          ...meeting,
+          personName: person ? `${person.givenNames} ${person.surname}` : null,
+          processingFailed: postMeetingProcessingStatus.endsWith("_ERROR"),
+        };
+      },
+    );
   }),
 
   /** Deletes a US_DEMO meeting, but never a built-in sample, and everything stored for it. */

@@ -17,7 +17,7 @@
 
 import clsx from "clsx";
 import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import ChevronDownIcon from "react-native-heroicons/outline/ChevronDownIcon";
 import ChevronUpIcon from "react-native-heroicons/outline/ChevronUpIcon";
 
@@ -72,32 +72,37 @@ export function FilterDropdown<T extends string>({
             onPress={() => setOpen(false)}
             className="fixed inset-0 z-40"
           />
-          <View className="absolute left-0 top-9 z-50 min-w-[220px] rounded-lg border border-subtle bg-primary p-1 shadow-lg">
-            {options.map((option) => (
-              <Pressable
-                key={option.value}
-                accessibilityRole="menuitem"
-                onPress={() => {
-                  onChange(option.value);
-                  setOpen(false);
-                }}
-                className="gap-0.5 rounded p-2.5 hover:bg-hover"
-              >
-                <Typography
-                  variant={
-                    option.value === value ? "body-s-medium" : "body-s-regular"
-                  }
-                  className="!text-primary"
+          <View className="absolute left-0 top-9 z-50 min-w-[220px] rounded-lg border border-subtle bg-primary shadow-lg">
+            {/* Long lists, such as every creator, scroll instead of running off the page. */}
+            <ScrollView className="max-h-80" contentContainerClassName="p-1">
+              {options.map((option) => (
+                <Pressable
+                  key={option.value}
+                  accessibilityRole="menuitem"
+                  onPress={() => {
+                    onChange(option.value);
+                    setOpen(false);
+                  }}
+                  className="gap-0.5 rounded p-2.5 hover:bg-hover"
                 >
-                  {option.label}
-                </Typography>
-                {option.subtitle && (
-                  <Typography variant="caption-s-regular">
-                    {option.subtitle}
+                  <Typography
+                    variant={
+                      option.value === value
+                        ? "body-s-medium"
+                        : "body-s-regular"
+                    }
+                    className="!text-primary"
+                  >
+                    {option.label}
                   </Typography>
-                )}
-              </Pressable>
-            ))}
+                  {option.subtitle && (
+                    <Typography variant="caption-s-regular">
+                      {option.subtitle}
+                    </Typography>
+                  )}
+                </Pressable>
+              ))}
+            </ScrollView>
           </View>
         </>
       )}

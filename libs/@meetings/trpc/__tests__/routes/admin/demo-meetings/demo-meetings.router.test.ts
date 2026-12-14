@@ -193,6 +193,21 @@ describe("demoMeetings router", () => {
     expect(logged).not.toContain(ADMIN_EMAIL);
   });
 
+  test("marks the meetings whose processing failed", async () => {
+    await createMeeting("demo-meeting-failed", {
+      postMeetingProcessingStatus:
+        PostMeetingProcessingStatus.TRANSCRIPTION_ERROR,
+    });
+    await createMeeting("demo-meeting-ok", {
+      postMeetingProcessingStatus: PostMeetingProcessingStatus.COMPLETED,
+    });
+
+    const listed = await testTRPCClient.v1.demoMeetings.list.query();
+    expect(
+      Object.fromEntries(listed.map((m) => [m.id, m.processingFailed])),
+    ).toEqual({ "demo-meeting-failed": true, "demo-meeting-ok": false });
+  });
+
   test("rejects a meeting that is not in US_DEMO", async () => {
     await createMeeting("ne-meeting-1", {
       clientId: fakeClients[0].personId,
