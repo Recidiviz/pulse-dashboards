@@ -20,7 +20,7 @@ import { FC } from "react";
 import { useTypedParams } from "react-router-typesafe-routes/dom";
 
 import { State } from "~@jii/paths";
-import { ProgramCatalog, useProgramCatalogV2 } from "~@jii/program-catalog";
+import { ProgramCatalog } from "~@jii/program-catalog";
 
 export const UsArProgramCatalog: FC<{ bannerStickyOffset?: number }> = ({
   bannerStickyOffset,
@@ -38,7 +38,6 @@ export const UsArProgramCatalog: FC<{ bannerStickyOffset?: number }> = ({
         { backTarget: "programs" },
       )}
       bannerStickyOffset={bannerStickyOffset}
-      v2Data={useProgramCatalogV2()}
     />
   );
 };

@@ -51,11 +51,6 @@ await $`DATABASE_URL=${getLocalDatabaseUrl("postgres")} yarn prisma ${prismaArgs
   .stdio("ignore")
   .pipe(process.stdout);
 
-// bail on operations that should actually only be run once
-if (prismaCmd === "migrate dev" && extraArgs.includes("--create-only")) {
-  process.exit(0);
-}
-
 // try doing this in parallel
 await Promise.all(
   getEnabledStates().map(async (state) => {
