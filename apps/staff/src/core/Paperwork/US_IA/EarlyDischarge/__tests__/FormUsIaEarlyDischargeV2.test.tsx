@@ -29,10 +29,15 @@ vi.mock("../../../FormContainer", async (importOriginal) => ({
   FormContainer: ({
     additionalHeaderButtons,
     children,
+    heading,
+    headingId,
     menuActions = [],
     printable,
   }: FormHeaderProps) => (
     <div data-printable={String(!!printable)}>
+      <div id={headingId} tabIndex={-1}>
+        {heading}
+      </div>
       {additionalHeaderButtons}
       {menuActions.map(({ label, onClick }) => (
         <button key={label} onClick={onClick}>
@@ -76,13 +81,33 @@ vi.mock("../FormOrderStep", () => ({
   ),
 }));
 vi.mock("../SubmitForApprovalModal", () => ({
-  SubmitForApprovalModal: ({ isOpen }: { isOpen: boolean }) =>
-    isOpen ? <div role="dialog" aria-label="Submit for approval" /> : null,
+  SubmitForApprovalModal: ({
+    isOpen,
+    onSubmitted,
+  }: {
+    isOpen: boolean;
+    onSubmitted: () => void;
+  }) =>
+    isOpen ? (
+      <div role="dialog" aria-label="Submit for approval">
+        <button onClick={onSubmitted}>Finish submitting</button>
+      </div>
+    ) : null,
 }));
 
 vi.mock("../ApproveAndSubmitModal", () => ({
-  ApproveAndSubmitModal: ({ isOpen }: { isOpen: boolean }) =>
-    isOpen ? <div role="dialog" aria-label="Approve and submit" /> : null,
+  ApproveAndSubmitModal: ({
+    isOpen,
+    onSendFinished,
+  }: {
+    isOpen: boolean;
+    onSendFinished: () => void;
+  }) =>
+    isOpen ? (
+      <div role="dialog" aria-label="Approve and submit">
+        <button onClick={onSendFinished}>Finish approving</button>
+      </div>
+    ) : null,
 }));
 
 const SUBMIT = "Submit for supervisor approval";
@@ -185,6 +210,15 @@ describe("FormUsIaEarlyDischargeV2", () => {
     expect(
       screen.getByRole("dialog", { name: "Submit for approval" }),
     ).toBeInTheDocument();
+  });
+
+  it("moves focus to the form heading after the report is submitted", async () => {
+    renderForm();
+    await pressSubmit();
+
+    fireEvent.click(screen.getByRole("button", { name: "Finish submitting" }));
+
+    expect(screen.getByText("Early Discharge from Probation")).toHaveFocus();
   });
 
   it("tells the charges step, instead of opening the confirmation, when no charge is selected", async () => {
@@ -314,6 +348,18 @@ describe("FormUsIaEarlyDischargeV2", () => {
     expect(
       screen.getByRole("dialog", { name: "Approve and submit" }),
     ).toBeInTheDocument();
+  });
+
+  it("moves focus to the form heading after the report is approved", async () => {
+    renderForm({
+      charges: { C1: { iconSubmissionStatus: "SUPERVISOR_REVIEW" } },
+      canApproveReport: true,
+    });
+    await pressApprove();
+
+    fireEvent.click(screen.getByRole("button", { name: "Finish approving" }));
+
+    expect(screen.getByText("Early Discharge from Probation")).toHaveFocus();
   });
 
   it("tells the order step, instead of opening the approval confirmation, when a narrative in review is empty", async () => {

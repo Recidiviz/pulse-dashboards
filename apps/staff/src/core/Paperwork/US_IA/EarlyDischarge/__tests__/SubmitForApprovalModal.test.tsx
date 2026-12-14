@@ -45,6 +45,7 @@ function setup(
   submitForSupervisorReview: () => Promise<void> = vi
     .fn()
     .mockResolvedValue(undefined),
+  onSubmitted: () => void = vi.fn(),
 ) {
   const selectedChargesByJurisdiction = new Map([
     ["POLK", [charge("POLK", "C1"), charge("POLK", "C2")]],
@@ -65,11 +66,21 @@ function setup(
   const onClose = vi.fn();
 
   const { rerender } = render(
-    <SubmitForApprovalModal isOpen onClose={onClose} form={form} />,
+    <SubmitForApprovalModal
+      isOpen
+      onClose={onClose}
+      onSubmitted={onSubmitted}
+      form={form}
+    />,
   );
   const setOpen = (isOpen: boolean) =>
     rerender(
-      <SubmitForApprovalModal isOpen={isOpen} onClose={onClose} form={form} />,
+      <SubmitForApprovalModal
+        isOpen={isOpen}
+        onClose={onClose}
+        onSubmitted={onSubmitted}
+        form={form}
+      />,
     );
 
   return { form, onClose, submitForSupervisorReview, setOpen };
@@ -110,7 +121,14 @@ function setupWithStatuses(
   });
   Object.defineProperty(form, "currentOfficerDetails", { value: {} });
 
-  render(<SubmitForApprovalModal isOpen onClose={vi.fn()} form={form} />);
+  render(
+    <SubmitForApprovalModal
+      isOpen
+      onClose={vi.fn()}
+      onSubmitted={vi.fn()}
+      form={form}
+    />,
+  );
   return { submitForSupervisorReview: opportunity.submitForSupervisorReview };
 }
 
@@ -284,5 +302,53 @@ describe("SubmitForApprovalModal", () => {
 
     expect(onClose).toHaveBeenCalled();
     expect(submitForSupervisorReview).not.toHaveBeenCalled();
+  });
+});
+
+describe("SubmitForApprovalModal focus after closing", () => {
+  let opener: HTMLButtonElement;
+  let heading: HTMLHeadingElement;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    // The modal hands focus back to whatever had it when it opened.
+    opener = document.body.appendChild(document.createElement("button"));
+    opener.focus();
+    heading = document.body.appendChild(document.createElement("h1"));
+    heading.tabIndex = -1;
+  });
+
+  afterEach(() => {
+    opener.remove();
+    heading.remove();
+    vi.useRealTimers();
+  });
+
+  async function closeAndSettle(setOpen: (isOpen: boolean) => void) {
+    setOpen(false);
+    await act(() => vi.runAllTimersAsync());
+  }
+
+  it("runs onSubmitted after it has closed from a successful submit, so focus stays where onSubmitted puts it", async () => {
+    const { setOpen } = setup(undefined, () => heading.focus());
+    await pressSubmit();
+
+    await closeAndSettle(setOpen);
+
+    expect(heading).toHaveFocus();
+  });
+
+  it("doesn't call onSubmitted when it closes after a failed submit", async () => {
+    const onSubmitted = vi.fn();
+    const { setOpen } = setup(
+      vi.fn().mockRejectedValue(new Error("offline")),
+      onSubmitted,
+    );
+    await pressSubmit();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    await closeAndSettle(setOpen);
+
+    expect(onSubmitted).not.toHaveBeenCalled();
   });
 });

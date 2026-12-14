@@ -17,7 +17,7 @@
 
 import * as Sentry from "@sentry/react";
 import { observer } from "mobx-react-lite";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { pluralize } from "~utils";
 
@@ -39,25 +39,38 @@ const TITLE_ID = "us-ia-ed-submit-for-approval-title";
 type SubmitForApprovalModalProps = {
   isOpen: boolean;
   onClose: () => void;
+  onSubmitted: () => void;
   form: UsIaEarlyDischargeForm;
 };
 
 export const SubmitForApprovalModal = observer(function SubmitForApprovalModal({
   isOpen,
   onClose,
+  onSubmitted,
   form,
 }: SubmitForApprovalModalProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [failed, setFailed] = useState(false);
+  const submitted = useRef(false);
   const { opportunity, selectedChargesByJurisdiction, selectedChargeCount } =
     form;
   const { person } = opportunity;
 
   // Reset on open rather than on close, because a write still running when the
-  // modal closes sets its failure afterward.
+  // modal closes sets its result afterward.
   useEffect(() => {
-    if (isOpen) setFailed(false);
+    if (isOpen) {
+      setFailed(false);
+      submitted.current = false;
+    }
   }, [isOpen]);
+
+  // Runs once the modal has finished closing, because the modal hands focus
+  // back to the Submit button as it closes and would undo any focus moved
+  // before then.
+  const handleAfterClose = () => {
+    if (submitted.current) onSubmitted();
+  };
 
   const submit = async () => {
     setIsSubmitting(true);
@@ -69,6 +82,7 @@ export const SubmitForApprovalModal = observer(function SubmitForApprovalModal({
           .map((charge) => charge.chargeExternalId),
         form.currentOfficerDetails,
       );
+      submitted.current = true;
       onClose();
     } catch (e) {
       Sentry.captureException(e);
@@ -82,6 +96,7 @@ export const SubmitForApprovalModal = observer(function SubmitForApprovalModal({
     <StyledModal
       isOpen={isOpen}
       onRequestClose={onClose}
+      onAfterClose={handleAfterClose}
       aria={{ labelledby: TITLE_ID }}
     >
       <ModalSection>

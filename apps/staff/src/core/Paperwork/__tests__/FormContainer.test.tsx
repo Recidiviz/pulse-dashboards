@@ -130,6 +130,15 @@ describe("FormContainer", () => {
     setup();
     expect(screen).toBeDefined();
   });
+
+  it("gives the heading the given id and makes it focusable", () => {
+    setup({ headingId: "form-heading" });
+
+    const heading = screen.getByText("Degrassi High School Application");
+    expect(heading).toHaveAttribute("id", "form-heading");
+    heading.focus();
+    expect(heading).toHaveFocus();
+  });
 });
 
 describe("FormContainer actions menu", () => {

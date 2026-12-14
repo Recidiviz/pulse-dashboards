@@ -54,3 +54,5 @@ export function officerIdErrorId(jurisdiction: string): string {
 
 /** The id of Step 1, which holds the charge checkboxes. */
 export const CHARGES_STEP_ID = "us-ia-ed-charges-step";
+
+export const FORM_HEADING_ID = "us-ia-ed-form-heading";

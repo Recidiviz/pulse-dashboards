@@ -16,7 +16,7 @@
 // =============================================================================
 
 import { observer } from "mobx-react-lite";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import styled from "styled-components";
 
 import { Loading } from "~design-system";
@@ -60,18 +60,21 @@ function failureMessage(jurisdictions: string[]) {
 type ApproveAndSubmitModalProps = {
   isOpen: boolean;
   onClose: () => void;
+  onSendFinished: () => void;
   form: UsIaEarlyDischargeForm;
 };
 
 export const ApproveAndSubmitModal = observer(function ApproveAndSubmitModal({
   isOpen,
   onClose,
+  onSendFinished,
   form,
 }: ApproveAndSubmitModalProps) {
   const { opportunity } = form;
   const { person } = opportunity;
   const [isSending, setIsSending] = useState(false);
   const [failedJurisdictions, setFailedJurisdictions] = useState<string[]>([]);
+  const closedAfterSend = useRef(false);
   const shown = opportunity.chargesInReviewByJurisdiction;
   // A jurisdiction the backend couldn't queue is marked FAILURE and leaves
   // review, and its block says to enter it by hand. Only the rest can be
@@ -87,13 +90,27 @@ export const ApproveAndSubmitModal = observer(function ApproveAndSubmitModal({
   useEffect(() => {
     if (nothingToRetry) {
       setFailedJurisdictions([]);
+      closedAfterSend.current = true;
       onClose();
     }
   }, [nothingToRetry, onClose]);
 
+  // Reset on open rather than after close, because reopening the modal before
+  // it finishes closing skips that close's onAfterClose.
+  useEffect(() => {
+    if (isOpen) closedAfterSend.current = false;
+  }, [isOpen]);
+
   const handleClose = () => {
     setFailedJurisdictions([]);
     onClose();
+  };
+
+  // Runs once the modal has finished closing, because the modal hands focus
+  // back to the Approve button as it closes and would undo any focus moved
+  // before then.
+  const handleAfterClose = () => {
+    if (closedAfterSend.current) onSendFinished();
   };
 
   const approve = async () => {
@@ -101,8 +118,10 @@ export const ApproveAndSubmitModal = observer(function ApproveAndSubmitModal({
     setFailedJurisdictions([]);
     try {
       const failedToSend = await opportunity.approveAndSubmitToIcon();
-      if (failedToSend.length === 0) onClose();
-      else setFailedJurisdictions(failedToSend);
+      if (failedToSend.length === 0) {
+        closedAfterSend.current = true;
+        onClose();
+      } else setFailedJurisdictions(failedToSend);
     } finally {
       setIsSending(false);
     }
@@ -112,6 +131,7 @@ export const ApproveAndSubmitModal = observer(function ApproveAndSubmitModal({
     <StyledModal
       isOpen={isOpen}
       onRequestClose={handleClose}
+      onAfterClose={handleAfterClose}
       shouldCloseOnEsc={!isSending}
       shouldCloseOnOverlayClick={!isSending}
       aria={{ labelledby: TITLE_ID }}

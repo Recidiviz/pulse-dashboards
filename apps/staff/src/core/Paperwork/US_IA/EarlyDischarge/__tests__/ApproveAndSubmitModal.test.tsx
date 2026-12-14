@@ -34,6 +34,7 @@ function setup(
   approveAndSubmitToIcon: () => Promise<string[]> = vi
     .fn()
     .mockResolvedValue([]),
+  onSendFinished: () => void = vi.fn(),
 ) {
   // Observable, so a test can change what's in review mid-request the way a
   // Firestore update would.
@@ -55,11 +56,21 @@ function setup(
   const onClose = vi.fn();
 
   const { rerender } = render(
-    <ApproveAndSubmitModal isOpen onClose={onClose} form={form} />,
+    <ApproveAndSubmitModal
+      isOpen
+      onClose={onClose}
+      onSendFinished={onSendFinished}
+      form={form}
+    />,
   );
   const setOpen = (isOpen: boolean) =>
     rerender(
-      <ApproveAndSubmitModal isOpen={isOpen} onClose={onClose} form={form} />,
+      <ApproveAndSubmitModal
+        isOpen={isOpen}
+        onClose={onClose}
+        onSendFinished={onSendFinished}
+        form={form}
+      />,
     );
 
   return { form, onClose, approveAndSubmitToIcon, inReview, setOpen };
@@ -254,5 +265,69 @@ describe("ApproveAndSubmitModal", () => {
     act(() => runInAction(() => inReview.delete("POLK")));
 
     expect(onClose).toHaveBeenCalled();
+  });
+});
+
+describe("ApproveAndSubmitModal focus after closing", () => {
+  let opener: HTMLButtonElement;
+  let heading: HTMLHeadingElement;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    // The modal hands focus back to whatever had it when it opened.
+    opener = document.body.appendChild(document.createElement("button"));
+    opener.focus();
+    heading = document.body.appendChild(document.createElement("h1"));
+    heading.tabIndex = -1;
+  });
+
+  afterEach(() => {
+    opener.remove();
+    heading.remove();
+    vi.useRealTimers();
+  });
+
+  async function closeAndSettle(setOpen: (isOpen: boolean) => void) {
+    setOpen(false);
+    await act(() => vi.runAllTimersAsync());
+  }
+
+  it("runs onSendFinished after it has closed from a send where every jurisdiction went through, so focus stays where onSendFinished puts it", async () => {
+    const { setOpen } = setup(undefined, () => heading.focus());
+    await pressConfirm();
+
+    await closeAndSettle(setOpen);
+
+    expect(heading).toHaveFocus();
+  });
+
+  it("runs onSendFinished after it closes itself because no jurisdiction that didn't send is still in review", async () => {
+    const approveAndSubmitToIcon = vi.fn(async () => {
+      runInAction(() => inReview.clear());
+      return ["POLK", "SCOTT"];
+    });
+    const { inReview, onClose, setOpen } = setup(approveAndSubmitToIcon, () =>
+      heading.focus(),
+    );
+    await pressConfirm();
+    expect(onClose).toHaveBeenCalled();
+
+    await closeAndSettle(setOpen);
+
+    expect(heading).toHaveFocus();
+  });
+
+  it("doesn't call onSendFinished when it's canceled with a jurisdiction left to retry", async () => {
+    const onSendFinished = vi.fn();
+    const { setOpen } = setup(
+      vi.fn().mockResolvedValue(["POLK"]),
+      onSendFinished,
+    );
+    await pressConfirm();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    await closeAndSettle(setOpen);
+
+    expect(onSendFinished).not.toHaveBeenCalled();
   });
 });

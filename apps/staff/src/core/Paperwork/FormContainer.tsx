@@ -293,6 +293,8 @@ export type FormHeaderProps = {
   agencyName: string;
   dataProviso?: string;
   heading: string;
+  /** Makes the heading focusable under this id, so the form can move focus to it. */
+  headingId?: string;
   isMissingContent?: boolean;
   onClickDownload: () => Promise<void>;
   downloadTooltip?: string;
@@ -322,6 +324,7 @@ export const FormContainer = observer(function FormContainer({
   downloadButtonLabel,
   hideDownloadButton,
   heading,
+  headingId,
   isMissingContent,
   onClickDownload,
   downloadTooltip,
@@ -455,7 +458,13 @@ export const FormContainer = observer(function FormContainer({
       <FormHeaderBar $printable={printable}>
         <FormHeaderSection>
           <div>
-            <FormHeading $printable={printable}>{heading}</FormHeading>
+            <FormHeading
+              $printable={printable}
+              id={headingId}
+              tabIndex={headingId ? -1 : undefined}
+            >
+              {heading}
+            </FormHeading>
             {!hideLastEditedMessage && (
               <LastEditedMessage $printable={printable}>
                 <FormLastEdited

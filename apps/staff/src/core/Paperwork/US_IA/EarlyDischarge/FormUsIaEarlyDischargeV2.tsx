@@ -29,7 +29,12 @@ import { ApproveAndSubmitModal } from "./ApproveAndSubmitModal";
 import { FormChargesStep } from "./FormChargesStep";
 import { FormOrderStep } from "./FormOrderStep";
 import { SubmitForApprovalModal } from "./SubmitForApprovalModal";
-import { CHARGES_STEP_ID, narrativeFieldId, officerIdErrorId } from "./utils";
+import {
+  CHARGES_STEP_ID,
+  FORM_HEADING_ID,
+  narrativeFieldId,
+  officerIdErrorId,
+} from "./utils";
 
 export const FormUsIaEarlyDischargeV2 = observer(
   function FormUsIaEarlyDischargeV2({
@@ -101,6 +106,10 @@ export const FormUsIaEarlyDischargeV2 = observer(
         setShowApproveModal(true);
       }
     };
+    // The button that opened the modal is gone once the report is sent, so
+    // without this, focus would fall to the page body.
+    const focusHeading = () =>
+      document.getElementById(FORM_HEADING_ID)?.focus();
     const handlePrintClick = () => {
       if (form?.hasJurisdictionBlocks) window.print();
       else showEmptySelection("print");
@@ -123,6 +132,7 @@ export const FormUsIaEarlyDischargeV2 = observer(
     return (
       <FormContainer
         heading={heading}
+        headingId={FORM_HEADING_ID}
         agencyName="IDOC"
         opportunity={opportunity}
         hideDownloadButton
@@ -138,6 +148,7 @@ export const FormUsIaEarlyDischargeV2 = observer(
           <SubmitForApprovalModal
             isOpen={showSubmitModal}
             onClose={() => setShowSubmitModal(false)}
+            onSubmitted={focusHeading}
             form={form}
           />
         )}
@@ -145,6 +156,7 @@ export const FormUsIaEarlyDischargeV2 = observer(
           <ApproveAndSubmitModal
             isOpen={showApproveModal}
             onClose={() => setShowApproveModal(false)}
+            onSendFinished={focusHeading}
             form={form}
           />
         )}
