@@ -59,6 +59,7 @@ exports.onExecutePostLogin = async (event, api) => {
         [event.secrets.US_UT_CONNECTION_ID]: "us_ut",
         [event.secrets.US_MO_CONNECTION_ID]: "us_mo",
         [event.secrets.US_NC_CONNECTION_ID]: "us_nc",
+        [event.secrets.US_NV_CONNECTION_ID]: "us_nv",
       };
     }
 
