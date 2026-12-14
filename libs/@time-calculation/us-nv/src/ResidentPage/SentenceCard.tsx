@@ -24,13 +24,12 @@ import { formatOrDash } from "../utils/formatting";
 import { EnhancementCard } from "./EnhancementCard";
 import {
   Body,
-  Caption,
   Card,
   CaseNumber,
   ControllingBanner,
+  InlineCaption,
   Offense,
   OffenseName,
-  Sequence,
   Summary,
   TitleRow,
   ToggleButton,
@@ -63,7 +62,7 @@ export function SentenceBody({ sentence }: { sentence: Sentence }) {
 }
 
 /**
- * Returns the line under a sentence's offense: its code, its statute, and how
+ * Returns the line beside a sentence's offense: its code, its statute, and how
  * many enhancements add to it.
  */
 export function formatSentenceCaption(sentence: Sentence): string {
@@ -78,8 +77,8 @@ export function formatSentenceCaption(sentence: Sentence): string {
 }
 
 /**
- * One sentence, collapsed to its offense, status, and case number until
- * opened to show its terms and the enhancements that add to it.
+ * One sentence, collapsed to its number, offense, caption, status and case
+ * number until opened to show its terms and the enhancements that add to it.
  */
 export function SentenceCard({ sentence }: { sentence: Sentence }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -91,15 +90,15 @@ export function SentenceCard({ sentence }: { sentence: Sentence }) {
         <ControllingBanner>Controlling sentence</ControllingBanner>
       )}
       <Summary>
-        <Sequence aria-hidden>{sentence.sequenceNumber}</Sequence>
         <Offense>
           <TitleRow>
             <OffenseName>
+              {sentence.sequenceNumber}.{" "}
               {formatOrDash(sentence.offenseDescription)}
             </OffenseName>
+            {caption && <InlineCaption>{caption}</InlineCaption>}
             <StatusBadge status={sentence.status} />
           </TitleRow>
-          {caption && <Caption>{caption}</Caption>}
         </Offense>
         <CaseNumber>Case # {formatOrDash(sentence.caseNumber)}</CaseNumber>
         <ToggleButton

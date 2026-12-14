@@ -117,7 +117,7 @@ describe("CurrentSentences", () => {
     expect(sectionHeading("Active 1 sentence")).toBeInTheDocument();
     expect(sectionHeading("Discharged 1 sentence")).toBeInTheDocument();
     expect(
-      screen.getByText("Possession of a controlled substance"),
+      screen.getByText("3. Possession of a controlled substance"),
     ).toBeInTheDocument();
   });
 
@@ -170,6 +170,16 @@ describe("CurrentSentences", () => {
         "Overturned",
       ),
     ).toBeInTheDocument();
+  });
+
+  it("shows a collapsed sentence's number and offense, then its caption, badge and toggle", () => {
+    render(<CurrentSentences sentences={sentences} aggregates={aggregates} />);
+
+    expect(
+      screen.getByRole("article", { name: "Sentence 3" }),
+    ).toHaveTextContent(
+      /^3\. Possession of a controlled substanceNOC 51127 · NRS 453\.336DischargedCase # TEST-CASE-08\+$/,
+    );
   });
 
   it("shows an aggregate in one card with its controlling banner", () => {

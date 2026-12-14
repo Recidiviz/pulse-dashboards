@@ -60,8 +60,8 @@ const Count = styled.span`
 const Groups = styled.div`
   display: flex;
   flex-direction: column;
-  gap: ${rem(12)};
-  margin-top: ${rem(10)};
+  gap: ${rem(spacing.md)};
+  margin-top: ${rem(spacing.md)};
 `;
 
 /** One unaggregated sentence, or the sentences of one aggregate. */

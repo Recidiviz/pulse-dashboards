@@ -43,7 +43,7 @@ export const ControllingBanner = styled.div`
   text-transform: uppercase;
 `;
 
-/** The row a collapsed Card shows: sequence number, offense, case, toggle. */
+/** The row a collapsed Card shows: its title, its case number, its toggle. */
 export const Summary = styled.div`
   align-items: flex-start;
   display: flex;
@@ -74,20 +74,25 @@ export const TitleRow = styled.div`
   align-items: center;
   display: flex;
   flex-wrap: wrap;
-  gap: ${rem(spacing.sm)};
+  gap: ${rem(spacing.xs)} ${rem(spacing.sm)};
 `;
 
 export const OffenseName = styled.span`
   ${typography.Sans16}
 
-  color: ${palette.pine1};
+  color: ${palette.pine2};
 `;
 
 export const Caption = styled.div`
   ${typography.Sans12}
 
-  color: ${palette.slate80};
+  color: ${palette.slate85};
   margin-top: ${rem(spacing.xs)};
+`;
+
+/** A Caption that sits in a TitleRow, between the title and the badge. */
+export const InlineCaption = styled(Caption)`
+  margin-top: 0;
 `;
 
 export const CaseNumber = styled.span`

@@ -22,6 +22,7 @@ import { palette, spacing, typography } from "~design-system";
 
 import { UsNvEnhancement as Enhancement } from "../types";
 import { formatOrDash } from "../utils/formatting";
+import { Caption, OffenseName } from "./sentenceCardStyles";
 import {
   formatOffenseCaption,
   SentenceTerms,
@@ -60,17 +61,8 @@ const TitleRow = styled.div`
   justify-content: space-between;
 `;
 
-const Title = styled.span`
-  ${typography.Sans16}
-
-  color: ${palette.pine1};
-`;
-
-const Caption = styled.div`
-  ${typography.Sans12}
-
+const CaptionRow = styled(Caption)`
   align-items: center;
-  color: ${palette.slate80};
   display: flex;
   flex-wrap: wrap;
   gap: ${rem(spacing.sm)};
@@ -106,16 +98,16 @@ export function EnhancementCard({
     <Nested>
       <Card aria-label={`Enhancement ${enhancement.sequenceNumber}`}>
         <TitleRow>
-          <Title>
+          <OffenseName>
             {enhancement.sequenceNumber}.{" "}
             {formatOrDash(enhancement.offenseDescription)}
-          </Title>
+          </OffenseName>
           <UppercaseLabel>Enhancement</UppercaseLabel>
         </TitleRow>
-        <Caption>
+        <CaptionRow>
           {formatOffenseCaption(enhancement)}
           <StatusBadge status={enhancement.status} />
-        </Caption>
+        </CaptionRow>
         <Relation>
           Adds to Sentence {sentenceNumber} and {runs}
         </Relation>
