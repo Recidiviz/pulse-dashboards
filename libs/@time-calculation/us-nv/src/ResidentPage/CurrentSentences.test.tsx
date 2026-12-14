@@ -38,7 +38,8 @@ const enhancedSentences: UsNvSentence[] = [
     offenseDescription: "Robbery",
     offenseCode: "50137",
     statute: "NRS 200.380",
-    caseNumber: "C-24-386641-1",
+    caseNumber: "TEST-CASE-11",
+    offenderCaseId: "TEST-CASE-ID-11",
     minTerm: { years: 2, months: 0, days: 0 },
     maxTerm: { years: 6, months: 0, days: 0 },
     sentenceType: "OTHER",
@@ -59,7 +60,8 @@ const enhancedSentences: UsNvSentence[] = [
         offenseDescription: "Use of a deadly weapon",
         offenseCode: "50000",
         statute: "NRS 193.165",
-        caseNumber: "C-24-386641-1",
+        caseNumber: "TEST-CASE-11",
+        offenderCaseId: "TEST-CASE-ID-11",
         minTerm: { years: 1, months: 0, days: 0 },
         maxTerm: { years: 4, months: 0, days: 0 },
         sentenceType: "OTHER",
@@ -187,7 +189,7 @@ describe("CurrentSentences", () => {
       ),
     ).toBeInTheDocument();
     expect(
-      within(aggregate).getByText("Case # C-23-381044-1"),
+      within(aggregate).getByText("Case # TEST-CASE-10"),
     ).toBeInTheDocument();
   });
 
@@ -254,8 +256,8 @@ describe("CurrentSentences", () => {
   });
 
   it.each([
-    [["C-23-381044-1", null], "Case # C-23-381044-1"],
-    [["C-23-381044-1", "C-23-381044-2"], "Case # C-23-381044-1, C-23-381044-2"],
+    [["TEST-CASE-10", null], "Case # TEST-CASE-10"],
+    [["TEST-CASE-10", "TEST-CASE-98"], "Case # TEST-CASE-10, TEST-CASE-98"],
     [[null, null], "Case # —"],
   ])("lists an aggregate's case numbers %j as %s", (caseNumbers, expected) => {
     render(

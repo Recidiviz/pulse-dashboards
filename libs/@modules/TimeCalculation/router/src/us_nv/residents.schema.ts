@@ -163,6 +163,15 @@ const baseSentenceSchema = z.object({
   statute: z.string().nullable(),
   /** Null while case numbers aren't in the sentence data. */
   caseNumber: z.string().nullable(),
+  /**
+   * NDOC's internal ID for the sentence's case, OFFSENTENCES.OFFENDERCASESID.
+   * The page never shows it. Null when we do not have a case ID for it.
+   * Optional to accept data from a version of the modules server that doesn't
+   * yet pass this value; the optional can be removed once every version does.
+   */
+  // TODO(NV-210): Remove .optional() once the frontend and Modules Backend are
+  // in sync.
+  offenderCaseId: z.string().nullable().optional(),
   minTerm: termSchema,
   maxTerm: termSchema,
   /** Null when the sentence data has none, which the calculator can't use. */

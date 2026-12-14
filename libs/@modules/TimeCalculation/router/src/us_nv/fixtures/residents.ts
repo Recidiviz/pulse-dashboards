@@ -128,7 +128,8 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         offenseDescription: "Burglary",
         offenseCode: "50402",
         statute: "NRS 205.060",
-        caseNumber: "C-23-381044-1",
+        caseNumber: "TEST-CASE-10",
+        offenderCaseId: "TEST-CASE-ID-10",
         minTerm: {
           years: 4,
           months: 0,
@@ -158,7 +159,8 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         offenseDescription: "Grand larceny",
         offenseCode: "50461",
         statute: "NRS 205.220",
-        caseNumber: "C-23-381044-1",
+        caseNumber: "TEST-CASE-10",
+        offenderCaseId: "TEST-CASE-ID-10",
         minTerm: {
           years: 2,
           months: 0,
@@ -188,7 +190,8 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         offenseDescription: "Possession of a controlled substance",
         offenseCode: "51127",
         statute: "NRS 453.336",
-        caseNumber: "C-22-366210-1",
+        caseNumber: "TEST-CASE-08",
+        offenderCaseId: "TEST-CASE-ID-08",
         minTerm: {
           years: 1,
           months: 6,
@@ -297,7 +300,8 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         offenseDescription: "Assault with a deadly weapon",
         offenseCode: "50201",
         statute: "NRS 200.471",
-        caseNumber: "C-24-391220-1",
+        caseNumber: "TEST-CASE-14",
+        offenderCaseId: "TEST-CASE-ID-14",
         minTerm: {
           years: 3,
           months: 0,
@@ -326,7 +330,8 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
             offenseDescription: "Victim 60 years of age or older",
             offenseCode: "50001",
             statute: "NRS 193.167",
-            caseNumber: "C-24-391220-1",
+            caseNumber: "TEST-CASE-14",
+            offenderCaseId: "TEST-CASE-ID-14",
             minTerm: {
               years: 1,
               months: 0,
@@ -355,7 +360,8 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         offenseDescription: "Coercion",
         offenseCode: "50421",
         statute: "NRS 207.190",
-        caseNumber: "C-24-391220-1",
+        caseNumber: "TEST-CASE-14",
+        offenderCaseId: "TEST-CASE-ID-14",
         minTerm: {
           years: 2,
           months: 0,
@@ -385,7 +391,8 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         offenseDescription: "Attempted escape",
         offenseCode: "52310",
         statute: "NRS 212.090",
-        caseNumber: "C-24-391220-1",
+        caseNumber: "TEST-CASE-14",
+        offenderCaseId: "TEST-CASE-ID-14",
         minTerm: {
           years: 1,
           months: 6,
@@ -416,7 +423,8 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
           "Ownership or possession of a firearm by a prohibited person",
         offenseCode: "52301",
         statute: "NRS 202.360",
-        caseNumber: "C-24-391220-1",
+        caseNumber: "TEST-CASE-14",
+        offenderCaseId: "TEST-CASE-ID-14",
         minTerm: {
           years: 1,
           months: 0,
@@ -446,7 +454,8 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         offenseDescription: "Robbery",
         offenseCode: "50137",
         statute: "NRS 200.380",
-        caseNumber: "C-11-271840-1",
+        caseNumber: "TEST-CASE-01",
+        offenderCaseId: "TEST-CASE-ID-01",
         minTerm: {
           years: 6,
           months: 0,
@@ -475,7 +484,8 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
             offenseDescription: "Use of a deadly weapon",
             offenseCode: "50000",
             statute: "NRS 193.165",
-            caseNumber: "C-11-271840-1",
+            caseNumber: "TEST-CASE-01",
+            offenderCaseId: "TEST-CASE-ID-01",
             minTerm: {
               years: 3,
               months: 0,
@@ -504,7 +514,8 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         offenseDescription: "Conspiracy to commit robbery",
         offenseCode: "50147",
         statute: "NRS 199.480",
-        caseNumber: "C-11-271840-1",
+        caseNumber: "TEST-CASE-01",
+        offenderCaseId: "TEST-CASE-ID-01",
         minTerm: {
           years: 1,
           months: 0,
@@ -534,7 +545,8 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         offenseDescription: "Battery by a prisoner",
         offenseCode: "50217",
         statute: "NRS 200.481",
-        caseNumber: "C-16-310552-1",
+        caseNumber: "TEST-CASE-02",
+        offenderCaseId: "TEST-CASE-ID-02",
         minTerm: {
           years: 2,
           months: 0,
@@ -564,7 +576,8 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         offenseDescription: "Possession of a controlled substance",
         offenseCode: "51127",
         statute: "NRS 453.336",
-        caseNumber: "C-19-342001-1",
+        caseNumber: "TEST-CASE-06",
+        offenderCaseId: "TEST-CASE-ID-06",
         minTerm: {
           years: 1,
           months: 0,
@@ -652,7 +665,8 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         offenseDescription: "Burglary of a business",
         offenseCode: "50413",
         statute: "NRS 205.060",
-        caseNumber: "C-25-402177-1",
+        caseNumber: "TEST-CASE-17",
+        offenderCaseId: "TEST-CASE-ID-17",
         minTerm: {
           years: 1,
           months: 6,
@@ -682,7 +696,8 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         offenseDescription: "Possession of stolen property",
         offenseCode: "50463",
         statute: "NRS 205.275",
-        caseNumber: "C-25-402177-1",
+        caseNumber: "TEST-CASE-17",
+        offenderCaseId: "TEST-CASE-ID-17",
         minTerm: {
           years: 1,
           months: 0,
@@ -758,7 +773,8 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         offenseDescription: "Trafficking in a controlled substance",
         offenseCode: "51140",
         statute: "NRS 453.3385",
-        caseNumber: "C-19-339870-1",
+        caseNumber: "TEST-CASE-05",
+        offenderCaseId: "TEST-CASE-ID-05",
         minTerm: {
           years: 10,
           months: 0,
@@ -788,7 +804,9 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         offenseDescription: "Battery by a prisoner",
         offenseCode: "50217",
         statute: "NRS 200.481",
-        caseNumber: "C-24-390067-1",
+        // A case NDOC has an ID for but no case number.
+        caseNumber: null,
+        offenderCaseId: "TEST-CASE-ID-13",
         minTerm: {
           years: 5,
           months: 0,
@@ -819,7 +837,8 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
           "Ownership or possession of a firearm by a prohibited person",
         offenseCode: "52301",
         statute: "NRS 202.360",
-        caseNumber: "C-19-339870-1",
+        caseNumber: "TEST-CASE-05",
+        offenderCaseId: "TEST-CASE-ID-05",
         minTerm: {
           years: 3,
           months: 0,
@@ -849,7 +868,8 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         offenseDescription: "Possession of a controlled substance",
         offenseCode: "51127",
         statute: "NRS 453.336",
-        caseNumber: "C-17-318442-1",
+        caseNumber: "TEST-CASE-03",
+        offenderCaseId: "TEST-CASE-ID-03",
         minTerm: {
           years: 1,
           months: 0,
@@ -964,7 +984,8 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         offenseDescription: "Fraudulent use of a credit card",
         offenseCode: "50510",
         statute: "NRS 205.760",
-        caseNumber: "C-24-388104-1",
+        caseNumber: "TEST-CASE-12",
+        offenderCaseId: "TEST-CASE-ID-12",
         minTerm: {
           years: 1,
           months: 0,
@@ -994,7 +1015,8 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         offenseDescription: "Burglary",
         offenseCode: "50402",
         statute: "NRS 205.060",
-        caseNumber: "C-24-388104-1",
+        caseNumber: "TEST-CASE-12",
+        offenderCaseId: "TEST-CASE-ID-12",
         minTerm: {
           years: 2,
           months: 0,
@@ -1109,7 +1131,8 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         offenseDescription: "DUI, third offense",
         offenseCode: "51310",
         statute: "NRS 484C.400",
-        caseNumber: "C-25-398812-1",
+        caseNumber: "TEST-CASE-15",
+        offenderCaseId: "TEST-CASE-ID-15",
         minTerm: {
           years: 2,
           months: 0,
@@ -1139,7 +1162,8 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         offenseDescription: "Possession of a controlled substance",
         offenseCode: "51127",
         statute: "NRS 453.336",
-        caseNumber: "C-25-398812-1",
+        caseNumber: "TEST-CASE-15",
+        offenderCaseId: "TEST-CASE-ID-15",
         minTerm: {
           years: 1,
           months: 0,
@@ -1234,7 +1258,8 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         offenseDescription: "Murder, first degree",
         offenseCode: "50461",
         statute: "NRS 200.030",
-        caseNumber: "C-25-401290-1",
+        caseNumber: "TEST-CASE-16",
+        offenderCaseId: "TEST-CASE-ID-16",
         minTerm: {
           years: 0,
           months: 0,
@@ -1264,7 +1289,8 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         offenseDescription: "Burglary",
         offenseCode: "50402",
         statute: "NRS 205.060",
-        caseNumber: "C-19-337015-1",
+        caseNumber: "TEST-CASE-04",
+        offenderCaseId: "TEST-CASE-ID-04",
         minTerm: {
           years: 1,
           months: 6,
@@ -1359,7 +1385,8 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         offenseDescription: "Murder, second degree",
         offenseCode: "50219",
         statute: "NRS 200.030",
-        caseNumber: "C-23-379904-1",
+        caseNumber: "TEST-CASE-09",
+        offenderCaseId: "TEST-CASE-ID-09",
         minTerm: {
           years: 2,
           months: 0,
@@ -1390,7 +1417,8 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
           "Ownership or possession of a firearm by a prohibited person",
         offenseCode: "52301",
         statute: "NRS 202.360",
-        caseNumber: "C-23-379904-1",
+        caseNumber: "TEST-CASE-09",
+        offenderCaseId: "TEST-CASE-ID-09",
         minTerm: {
           years: 1,
           months: 0,
@@ -1465,7 +1493,8 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         offenseDescription: "Burglary of a business",
         offenseCode: "50413",
         statute: "NRS 205.060",
-        caseNumber: "C-26-402233-1",
+        caseNumber: "TEST-CASE-18",
+        offenderCaseId: "TEST-CASE-ID-18",
         minTerm: {
           years: 1,
           months: 0,
@@ -1495,7 +1524,8 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         offenseDescription: "Fraudulent use of a credit card",
         offenseCode: "50510",
         statute: "NRS 205.760",
-        caseNumber: "C-26-402233-1",
+        caseNumber: "TEST-CASE-18",
+        offenderCaseId: "TEST-CASE-ID-18",
         minTerm: {
           years: 1,
           months: 0,
@@ -1589,7 +1619,8 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         offenseDescription: "Trafficking in a controlled substance",
         offenseCode: "51140",
         statute: "NRS 453.3385",
-        caseNumber: "C-22-361507-1",
+        caseNumber: "TEST-CASE-07",
+        offenderCaseId: "TEST-CASE-ID-07",
         minTerm: {
           years: 4,
           months: 0,
@@ -1683,7 +1714,8 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
         offenseDescription: "Robbery",
         offenseCode: "50137",
         statute: "NRS 200.380",
-        caseNumber: "C-24-386641-1",
+        caseNumber: "TEST-CASE-11",
+        offenderCaseId: "TEST-CASE-ID-11",
         minTerm: {
           years: 2,
           months: 0,
@@ -1712,7 +1744,8 @@ export const usNvFixtureResidents: UsNvResidentDetail[] = [
             offenseDescription: "Use of a deadly weapon",
             offenseCode: "50000",
             statute: "NRS 193.165",
-            caseNumber: "C-24-386641-1",
+            caseNumber: "TEST-CASE-11",
+            offenderCaseId: "TEST-CASE-ID-11",
             minTerm: {
               years: 1,
               months: 0,

@@ -125,7 +125,7 @@ describe("formatTerm", () => {
 
 describe("formatOrDash", () => {
   it.each([
-    ["C-24-386641-1", "C-24-386641-1"],
+    ["TEST-CASE-11", "TEST-CASE-11"],
     [null, "—"],
   ])("prints %j as %s", (value, expected) => {
     expect(formatOrDash(value)).toBe(expected);
