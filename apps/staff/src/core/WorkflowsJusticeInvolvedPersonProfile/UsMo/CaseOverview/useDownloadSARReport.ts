@@ -88,7 +88,7 @@ export function useDownloadSARReport() {
     }
   };
 
-  /** Track a "Go to SAR Builder" click on a not-yet-archived row. The link
+  /** Track a "Go to SAR Builder" click on a row that isn't Complete and locked. The link
    * itself does the navigation; this only records the intent, kept here so all
    * Reports-section analytics live in one place alongside the download event. */
   const trackBuilderLinkClick = (sar: SARByClient): void => {

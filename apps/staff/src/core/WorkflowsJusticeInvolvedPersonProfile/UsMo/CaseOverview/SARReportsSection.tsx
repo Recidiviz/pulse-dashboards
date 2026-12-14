@@ -15,21 +15,17 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { format } from "date-fns";
 import React from "react";
 
 import {
   CaseStatusToDisplay,
-  getSARCompletionState,
   SARByClient,
   SARsByClient,
 } from "~sentencing-client";
+import { formatDate } from "~utils";
 
 import { SARReportAction } from "./SARReportAction";
 import { RowLabel, RowWithAction, Section, SectionHeading } from "./styles";
-
-/** Display format shared by both "Completed" label variants below. */
-const SAR_DATE_FORMAT = "MM/dd/yyyy";
 
 /** Map the wire-level SAR status enum to the display string used elsewhere in
  * the SAR product (`CaseStatusToDisplay` from `~sentencing-client`). Falls back
@@ -38,25 +34,29 @@ function humanStatus(status: SARByClient["status"]): string {
   return CaseStatusToDisplay[status] ?? status;
 }
 
+/** The row's label, which says why the row can or can't be downloaded. Both
+ * dates are the lock date. Only the import locks a SAR that isn't Complete,
+ * and it locks it on the date MO closed the investigation in OPII. */
 function rowLabel(sar: SARByClient): string {
-  const state = getSARCompletionState(sar);
-  switch (state.kind) {
-    case "archivedInOpii":
-      return `SAR - Completed in OPII ${format(state.date, SAR_DATE_FORMAT)}`;
-    case "completeInApp":
-      return `SAR - Completed in Recidiviz ${format(state.date, SAR_DATE_FORMAT)}`;
-    case "active":
-      return `SAR - ${humanStatus(sar.status)}`;
+  if (sar.lockedAt) {
+    const date = formatDate(sar.lockedAt, "MM/dd/yyyy");
+    return sar.isFinished
+      ? `SAR - Completed ${date}`
+      : `SAR - Closed in OPII ${date}`;
   }
+  if (sar.isManuallyUnlocked) return "SAR - Reopened for edits";
+  if (sar.status === "Complete") return "SAR - Complete, not yet downloaded";
+  return `SAR - ${humanStatus(sar.status)}`;
 }
 
 type SARReportsSectionProps = {
   sars: SARsByClient;
-  /** Render + download the finished SAR PDF (archived rows). */
+  /** Render + download the SAR PDF (Complete and locked rows). */
   onDownload: (sar: SARByClient) => Promise<void>;
-  /** Warm the SAR data on hover/focus so the download is instant (archived rows). */
+  /** Warm the SAR data on hover/focus so the download is instant (Complete
+   * and locked rows). */
   onPrefetch: (sar: SARByClient) => void;
-  /** Track the "Go to SAR Builder" link click (not-yet-archived rows). */
+  /** Track the "Go to SAR Builder" link click (all other rows). */
   onBuilderLinkClick: (sar: SARByClient) => void;
 };
 
@@ -64,13 +64,15 @@ type SARReportsSectionProps = {
  * Presentational "Reports" section of the US_MO Case Overview card. Renders one
  * row per SAR assigned to the calling officer for the current client:
  *
- * - Archived SAR (`completionDate` in the past): label shows "Completed in
- *   OPII {date}", and a "Download Report" button downloads the finished PDF
- *   in place (prefetched on hover/focus).
- * - Complete but not yet archived SAR: label shows "Completed in Recidiviz
- *   {date}"; still offers "Download Report" since a finished PDF exists.
- * - Any other status: label shows the current status, action link reads
- *   "Go to SAR Builder" and navigates to the SAR Builder.
+ * - Completed in the tool and locked: "Completed {lock date}", with a "Download Report"
+ *   button.
+ * - Locked by the import but not Complete: "Closed in OPII {lock date}".
+ * - Unlocked by the officer to edit: "Reopened for edits".
+ * - Complete but not locked yet: "Complete, not yet downloaded".
+ * - Anything else: the current status.
+ *
+ * Every row that isn't Complete and locked gets a "Go to SAR Builder" link
+ * (SARReportAction picks the action).
  *
  * Pure/presentational — all data + side effects are injected by the container
  * (`SARReports`). Defensively returns `null` for an empty list so the section

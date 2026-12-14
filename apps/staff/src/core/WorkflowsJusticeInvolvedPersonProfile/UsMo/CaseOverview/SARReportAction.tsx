@@ -17,20 +17,21 @@
 
 import React, { useState } from "react";
 
-import { getSARCompletionState, SARByClient, sarUrl } from "~sentencing-client";
+import { SARByClient, sarUrl } from "~sentencing-client";
 
 import { RowActionButton, RowActionLink } from "./styles";
 
-/** Label for the in-place download action on an archived (court-submitted) SAR. */
-const ARCHIVED_ACTION_LABEL = "Download Report";
+/** Label for the in-place download action on a Completed in the tool and locked SAR. */
+const DOWNLOAD_ACTION_LABEL = "Download Report";
 
 /** Label shown on the download button while the PDF is being generated. */
 const DOWNLOADING_LABEL = "Downloading…";
 
-/** Label text for the link on a not-yet-archived SAR row. */
+/** Label text for the link on any other SAR row. */
 const ACTIVE_ACTION_LABEL = "Go to SAR Builder";
 
-/** In-tool deep-link to the SAR Builder for a not-yet-archived SAR. Returns
+/** In-tool deep-link to the SAR Builder for a SAR that isn't Complete and
+ * locked. Returns
  * `undefined` if the SAR has no associated staff record -- shouldn't happen
  * for a row already gated on `currentUserHasAccess` (see `getSARsByClient`),
  * but Prisma's relation is optional at the type level regardless. */
@@ -44,12 +45,13 @@ function builderHref(sar: SARByClient): string | undefined {
 
 type SARReportActionProps = {
   sar: SARByClient;
-  /** Render + download the finished SAR PDF (archived rows). Awaited so this
+  /** Render + download the SAR PDF (Complete and locked rows). Awaited so this
    * component knows when generation finishes and can clear its in-flight lock. */
   onDownload: (sar: SARByClient) => Promise<void>;
-  /** Warm the SAR data on hover/focus so the download is instant (archived rows). */
+  /** Warm the SAR data on hover/focus so the download is instant (Complete
+   * and locked rows). */
   onPrefetch: (sar: SARByClient) => void;
-  /** Track the "Go to SAR Builder" link click (not-yet-archived rows). */
+  /** Track the "Go to SAR Builder" link click (all other rows). */
   onBuilderLinkClick: (sar: SARByClient) => void;
 };
 
@@ -58,11 +60,11 @@ type SARReportActionProps = {
  *
  * - No access (`currentUserHasAccess` false): no action, just the status
  *   label from `SARReportsSection`.
- * - Archived (`completionDate` in the past) or Complete SAR: a "Download Report"
- *   button that renders + saves the finished PDF in place (prefetched on
+ * - Complete and locked SAR (isFinished, from getSARsByClient): a "Download
+ *   Report" button that renders + saves the PDF in place (prefetched on
  *   hover/focus).
- * - In-progress SAR (not archived and not Complete): a "Go to SAR Builder" link
- *   that navigates to the builder.
+ * - Any other SAR, including one the officer unlocked to edit: a "Go to SAR
+ *   Builder" link that navigates to the builder.
  *
  * The in-flight download lock (`isDownloading`) is **owned by this component**,
  * not the shared download hook, so each row disables only its own button. A
@@ -81,10 +83,7 @@ export function SARReportAction({
 
   if (!sar.currentUserHasAccess) return null;
 
-  // The builder link is only for an in-progress SAR — neither archived
-  // (completionDate passed) nor marked Complete. Once it is archived or
-  // Complete, offer the Download Report action for the finished/locked report.
-  if (getSARCompletionState(sar).kind === "active") {
+  if (!sar.isFinished) {
     return (
       <RowActionLink
         href={builderHref(sar)}
@@ -111,7 +110,7 @@ export function SARReportAction({
       onClick={handleDownload}
       disabled={isDownloading}
     >
-      {isDownloading ? DOWNLOADING_LABEL : ARCHIVED_ACTION_LABEL}
+      {isDownloading ? DOWNLOADING_LABEL : DOWNLOAD_ACTION_LABEL}
     </RowActionButton>
   );
 }

@@ -18,8 +18,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { parseISO } from "date-fns";
 import type { ComponentProps } from "react";
-import tk from "timekeeper";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 
 import { SARByClient, SARsByClient, sarUrl } from "~sentencing-client";
 
@@ -34,12 +33,13 @@ function makeSAR(overrides: Partial<SARByClient> = {}): SARByClient {
     id: "sar-id-1",
     externalId: "ext-1",
     status: "InProgress",
-    completionDate: null,
     courtDate: null,
     reportType: "SAR",
-    updatedAt: parseISO("2026-04-15"),
     staff: { pseudonymizedId: "staff-pseudo-1" },
     currentUserHasAccess: true,
+    isFinished: false,
+    lockedAt: null,
+    isManuallyUnlocked: false,
     ...overrides,
   } as SARByClient;
 }
@@ -59,51 +59,40 @@ function renderSection(
   return { ...utils, ...handlers };
 }
 
-/** Fixed "now" for deterministic archived/not-archived branching. */
-const NOW = new Date(2026, 4, 28); // 2026-05-28
-
-const archivedSAR = makeSAR({
-  id: "archived-1",
+/** Complete and locked, so the row offers Download. */
+const lockedSAR = makeSAR({
+  id: "locked-1",
   status: "Complete",
-  completionDate: parseISO("2026-05-05"),
-  staff: { pseudonymizedId: "staff-archived" },
+  lockedAt: parseISO("2026-05-05"),
+  isFinished: true,
+  staff: { pseudonymizedId: "staff-locked" },
 });
 
 describe("SARReportsSection", () => {
-  beforeEach(() => {
-    tk.freeze(NOW);
-  });
-
-  afterEach(() => {
-    tk.reset();
-  });
-
   test("renders null when the SAR list is empty", () => {
     const { container } = renderSection([]);
     expect(container.firstChild).toBeNull();
   });
 
-  test("archived row: completion date + 'Download Report' button; hover prefetches, click downloads", async () => {
-    const { onDownload, onPrefetch } = renderSection([archivedSAR]);
+  test("Complete and locked row: lock date + 'Download Report' button; hover prefetches, click downloads", async () => {
+    const { onDownload, onPrefetch } = renderSection([lockedSAR]);
 
     expect(screen.getByText("Reports")).toBeInTheDocument();
-    expect(
-      screen.getByText("SAR - Completed in OPII 05/05/2026"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("SAR - Completed 05/05/2026")).toBeInTheDocument();
 
     const button = screen.getByRole("button", { name: "Download Report" });
     fireEvent.mouseEnter(button);
-    expect(onPrefetch).toHaveBeenCalledWith(archivedSAR);
+    expect(onPrefetch).toHaveBeenCalledWith(lockedSAR);
 
     // The row delegates to `SARReportAction`, which manages an async in-flight
     // lock — flush its state updates inside `act` to avoid a warning.
     await act(async () => {
       fireEvent.click(button);
     });
-    expect(onDownload).toHaveBeenCalledWith(archivedSAR);
+    expect(onDownload).toHaveBeenCalledWith(lockedSAR);
   });
 
-  test("renders a 'Go to SAR Builder' link for each in-progress (not archived, not Complete) status", () => {
+  test("renders a 'Go to SAR Builder' link for each in-progress (not locked, not Complete) status", () => {
     const sars: SARsByClient = [
       makeSAR({ id: "s-not-yet", status: "NotYetStarted" }),
       makeSAR({ id: "s-in-progress", status: "InProgress" }),
@@ -133,25 +122,55 @@ describe("SARReportsSection", () => {
     );
   });
 
-  test("a Complete SAR shows Download Report even when not archived", () => {
-    // `Complete` without a past completionDate is not archived (label shows
-    // the in-app completion date via `updatedAt`, not OPII's), but a Complete
-    // SAR always offers Download rather than the builder.
+  test("a Complete SAR that isn't downloaded yet says so and links to the builder", () => {
+    // Only a Complete and locked SAR offers Download here.
     const sars: SARsByClient = [
-      makeSAR({ id: "s-complete", status: "Complete", completionDate: null }),
+      makeSAR({ id: "s-complete", status: "Complete" }),
     ];
 
     renderSection(sars);
 
     expect(
-      screen.getByText("SAR - Completed in Recidiviz 04/15/2026"),
+      screen.getByText("SAR - Complete, not yet downloaded"),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Download Report" }),
+      screen.getByRole("link", { name: "Go to SAR Builder" }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("link", { name: "Go to SAR Builder" }),
+      screen.queryByRole("button", { name: "Download Report" }),
     ).not.toBeInTheDocument();
+  });
+
+  test("a SAR the officer unlocked to edit says it was reopened", () => {
+    renderSection([
+      makeSAR({
+        id: "reopened",
+        status: "Complete",
+        isManuallyUnlocked: true,
+      }),
+    ]);
+
+    expect(screen.getByText("SAR - Reopened for edits")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Go to SAR Builder" }),
+    ).toBeInTheDocument();
+  });
+
+  test("a SAR the import locked before it was Complete says it was closed in OPII", () => {
+    renderSection([
+      makeSAR({
+        id: "closed-in-opii",
+        status: "InProgress",
+        lockedAt: parseISO("2026-05-05"),
+      }),
+    ]);
+
+    expect(
+      screen.getByText("SAR - Closed in OPII 05/05/2026"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Go to SAR Builder" }),
+    ).toBeInTheDocument();
   });
 
   test("no access: shows the status label with no link or button", () => {
@@ -180,19 +199,16 @@ describe("SARReportsSection", () => {
     expect(onBuilderLinkClick).toHaveBeenCalledWith(activeSAR);
   });
 
-  test("renders a mixed archived + in-progress fixture in input order", () => {
+  test("renders a mixed locked + in-progress fixture in input order", () => {
     const sars: SARsByClient = [
-      archivedSAR,
+      lockedSAR,
       makeSAR({ id: "active-1", status: "InProgress" }),
     ];
 
     renderSection(sars);
 
     const labels = screen.getAllByText(/^SAR - /).map((el) => el.textContent);
-    expect(labels).toEqual([
-      "SAR - Completed in OPII 05/05/2026",
-      "SAR - In Progress",
-    ]);
+    expect(labels).toEqual(["SAR - Completed 05/05/2026", "SAR - In Progress"]);
 
     // Both action types are present.
     expect(
@@ -204,7 +220,7 @@ describe("SARReportsSection", () => {
   });
 
   test("renders inside a <section> so the CardFrame divider rule applies", () => {
-    const { container } = renderSection([archivedSAR]);
+    const { container } = renderSection([lockedSAR]);
     expect(container.querySelector("section")).not.toBeNull();
   });
 });

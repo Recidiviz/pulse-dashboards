@@ -22,9 +22,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { parseISO } from "date-fns";
-import tk from "timekeeper";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { SARByClient, sarUrl } from "~sentencing-client";
 
@@ -32,30 +30,27 @@ import { SARReportAction } from "./SARReportAction";
 
 /** Test data factory; we only populate the fields the component reads.
  * Defaults `currentUserHasAccess` to true so existing tests exercise the
- * archived/active branching -- the no-access case has its own tests below. */
+ * locked/unlocked branching -- the no-access case has its own tests below. */
 function makeSAR(overrides: Partial<SARByClient> = {}): SARByClient {
   return {
     id: "sar-id-1",
     externalId: "ext-1",
     status: "InProgress",
-    completionDate: null,
     courtDate: null,
     reportType: "SAR",
     staff: { pseudonymizedId: "staff-pseudo-1" },
     currentUserHasAccess: true,
+    isFinished: false,
     ...overrides,
   } as SARByClient;
 }
 
-/** Fixed "now" so archived/not-archived branching is deterministic. */
-const NOW = new Date(2026, 4, 28); // 2026-05-28
-
-/** Archived: status Complete + a completionDate in the past relative to NOW. */
-const archivedSAR = makeSAR({
-  id: "archived-1",
+/** Completed in the tool and locked, so the row offers Download. */
+const lockedSAR = makeSAR({
+  id: "locked-1",
   status: "Complete",
-  completionDate: parseISO("2026-05-05"),
-  staff: { pseudonymizedId: "staff-archived" },
+  isFinished: true,
+  staff: { pseudonymizedId: "staff-locked" },
 });
 
 /** A never-resolving handler whose resolver is captured for manual control. */
@@ -68,18 +63,13 @@ function deferred() {
 }
 
 describe("SARReportAction", () => {
-  beforeEach(() => {
-    tk.freeze(NOW);
-  });
-
   afterEach(() => {
-    tk.reset();
     // builderHref appends window.location.search; reset the URL so a query
     // string set by one test can't leak into another.
     window.history.replaceState(null, "", "/");
   });
 
-  test("not-archived: renders the SAR Builder link and fires onBuilderLinkClick", () => {
+  test("unlocked: renders the SAR Builder link and fires onBuilderLinkClick", () => {
     const activeSAR = makeSAR({ id: "active-1", status: "InProgress" });
     const onBuilderLinkClick = vi.fn();
 
@@ -105,7 +95,7 @@ describe("SARReportAction", () => {
     expect(onBuilderLinkClick).toHaveBeenCalledWith(activeSAR);
   });
 
-  test("not-archived: appends the current query string so the builder loads the same view", () => {
+  test("unlocked: appends the current query string so the builder loads the same view", () => {
     const activeSAR = makeSAR({ id: "active-qs", status: "InProgress" });
     // Mirror landing on the profile from a caseload-scoped URL — the builder
     // must carry those params through so it loads the accurate view.
@@ -134,18 +124,15 @@ describe("SARReportAction", () => {
     );
   });
 
-  test("Complete but not yet archived: renders the Download Report button, not the link", () => {
-    // A Complete SAR has a finished report to download even before its
-    // completionDate passes, so it shows Download rather than the builder link.
-    const completeSAR = makeSAR({
-      id: "complete-active",
-      status: "Complete",
-      completionDate: null,
-    });
+  test("Completed in the tool but unlocked: renders the SAR Builder link, not the Download Report button", () => {
+    // The server sets isFinished only for a Complete and locked SAR (see the
+    // getSARsByClient tests). A Complete SAR that isn't locked yet, because
+    // the officer hasn't downloaded it, links to the builder.
+    const unlockedSAR = makeSAR({ id: "unlocked", status: "Complete" });
 
     render(
       <SARReportAction
-        sar={completeSAR}
+        sar={unlockedSAR}
         onDownload={vi.fn()}
         onPrefetch={vi.fn()}
         onBuilderLinkClick={vi.fn()}
@@ -153,36 +140,10 @@ describe("SARReportAction", () => {
     );
 
     expect(
-      screen.getByRole("button", { name: "Download Report" }),
+      screen.getByRole("link", { name: "Go to SAR Builder" }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("link", { name: "Go to SAR Builder" }),
-    ).not.toBeInTheDocument();
-  });
-
-  test("archived but not Complete: renders the Download Report button, not the link", () => {
-    // Archival (completionDate passed) alone routes to Download regardless of
-    // status — only an actively-in-progress SAR keeps the builder link.
-    const archivedIncompleteSAR = makeSAR({
-      id: "archived-incomplete",
-      status: "InProgress",
-      completionDate: parseISO("2026-05-05"),
-    });
-
-    render(
-      <SARReportAction
-        sar={archivedIncompleteSAR}
-        onDownload={vi.fn()}
-        onPrefetch={vi.fn()}
-        onBuilderLinkClick={vi.fn()}
-      />,
-    );
-
-    expect(
-      screen.getByRole("button", { name: "Download Report" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("link", { name: "Go to SAR Builder" }),
+      screen.queryByRole("button", { name: "Download Report" }),
     ).not.toBeInTheDocument();
   });
 
@@ -205,15 +166,15 @@ describe("SARReportAction", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  test("no access: renders no download button even for a Complete-but-not-archived SAR (status copy comes from SARReportsSection)", () => {
+  test("no access: renders no download button even for a Complete-but-unlocked SAR (status copy comes from SARReportsSection)", () => {
     // currentUserHasAccess is false whenever the caller isn't the assignee/
-    // supervisor and the SAR isn't archived in OPII yet -- reaching Complete
-    // in-app doesn't grant access on its own (see isArchivedInOpii). The row
+    // supervisor and the SAR isn't Completed in the tool and locked -- reaching Complete
+    // in-app doesn't grant access on its own (see FINISHED_SAR_WHERE in
+    // sar.router.ts). The row
     // still shows status copy, just not from this component.
     const inaccessibleSAR = makeSAR({
       id: "no-access-complete",
       status: "Complete",
-      completionDate: null,
       currentUserHasAccess: false,
     });
 
@@ -229,12 +190,12 @@ describe("SARReportAction", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  test("archived: renders the Download Report button and warms the cache on hover + focus", () => {
+  test("Complete and locked: renders the Download Report button and warms the cache on hover + focus", () => {
     const onPrefetch = vi.fn();
 
     render(
       <SARReportAction
-        sar={archivedSAR}
+        sar={lockedSAR}
         onDownload={vi.fn()}
         onPrefetch={onPrefetch}
         onBuilderLinkClick={vi.fn()}
@@ -246,16 +207,16 @@ describe("SARReportAction", () => {
     fireEvent.focus(button);
 
     expect(onPrefetch).toHaveBeenCalledTimes(2);
-    expect(onPrefetch).toHaveBeenCalledWith(archivedSAR);
+    expect(onPrefetch).toHaveBeenCalledWith(lockedSAR);
   });
 
-  test("archived: click downloads, disables + relabels while in flight, then resets", async () => {
+  test("Complete and locked: click downloads, disables + relabels while in flight, then resets", async () => {
     const { promise, resolve } = deferred();
     const onDownload = vi.fn(() => promise);
 
     render(
       <SARReportAction
-        sar={archivedSAR}
+        sar={lockedSAR}
         onDownload={onDownload}
         onPrefetch={vi.fn()}
         onBuilderLinkClick={vi.fn()}
@@ -263,7 +224,7 @@ describe("SARReportAction", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Download Report" }));
-    expect(onDownload).toHaveBeenCalledWith(archivedSAR);
+    expect(onDownload).toHaveBeenCalledWith(lockedSAR);
 
     // In flight: the button locks itself and swaps its label.
     await waitFor(() =>
@@ -286,16 +247,8 @@ describe("SARReportAction", () => {
     const onDownloadA = vi.fn(() => a.promise);
     const onDownloadB = vi.fn().mockResolvedValue(undefined);
 
-    const sarA = makeSAR({
-      id: "a",
-      status: "Complete",
-      completionDate: parseISO("2026-05-05"),
-    });
-    const sarB = makeSAR({
-      id: "b",
-      status: "Complete",
-      completionDate: parseISO("2026-05-05"),
-    });
+    const sarA = makeSAR({ id: "a", status: "Complete", isFinished: true });
+    const sarB = makeSAR({ id: "b", status: "Complete", isFinished: true });
 
     render(
       <>

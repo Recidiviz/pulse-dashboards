@@ -120,6 +120,14 @@ describe("SAR router", () => {
     }
   }
 
+  // Marks the SAR Complete and locks it, so any PO can read it.
+  function finishSAR(sarId: string) {
+    return testPrismaClient.sentencingAssessmentReport.update({
+      where: { id: sarId },
+      data: { status: CaseStatus.Complete, lockedAt: new Date("2020-01-01") },
+    });
+  }
+
   function findEvents(sarId: string, type: SAREventType) {
     return testPrismaClient.sAREvent.findMany({
       where: { sentencingAssessmentReportId: sarId, type },
@@ -291,16 +299,42 @@ describe("SAR router", () => {
       );
     });
 
-    test("an unrelated PO can read a SAR once it's archived in OPII", async () => {
-      await testPrismaClient.sentencingAssessmentReport.update({
-        where: { id: fakeSAR.id },
-        data: { completionDate: new Date("2020-01-01") },
-      });
-
+    test("an unrelated PO can read a SAR once it's Complete and locked", async () => {
+      await finishSAR(fakeSAR.id);
       const caller = makeCallerForStaff(fakeSARStaff.pseudonymizedId);
       const sar = await caller.sar.getSAR({ id: fakeSAR.id });
 
       expect(sar.id).toEqual(fakeSAR.id);
+    });
+
+    test("an unrelated PO cannot read a locked SAR that isn't Complete", async () => {
+      const caller = makeCallerForStaff(fakeSARStaff.pseudonymizedId);
+
+      await expect(() =>
+        caller.sar.getSAR({ id: fakeLockedSAR.id }),
+      ).rejects.toThrowError(
+        new TRPCError({
+          code: "NOT_FOUND",
+          message: "Sentencing Assessment Report with that id was not found",
+        }),
+      );
+    });
+
+    test("an unrelated PO cannot read a Complete SAR the assignee unlocked", async () => {
+      await finishSAR(fakeSAR.id);
+      await makeCallerForStaff(fakeStaff.pseudonymizedId).sar.unlockSAR({
+        id: fakeSAR.id,
+      });
+      const caller = makeCallerForStaff(fakeSARStaff.pseudonymizedId);
+
+      await expect(() =>
+        caller.sar.getSAR({ id: fakeSAR.id }),
+      ).rejects.toThrowError(
+        new TRPCError({
+          code: "NOT_FOUND",
+          message: "Sentencing Assessment Report with that id was not found",
+        }),
+      );
     });
   });
 
@@ -521,12 +555,9 @@ describe("SAR router", () => {
     });
 
     // Tasks lets a supervising officer download a client's finished SAR from
-    // their profile, so an archived SAR's insight is readable by any PO.
-    test("an unrelated PO can read the insight of a SAR archived in OPII, so they can download it from Tasks", async () => {
-      await testPrismaClient.sentencingAssessmentReport.update({
-        where: { id: fakeSAR.id },
-        data: { completionDate: new Date("2020-01-01") },
-      });
+    // their profile, so a Complete and locked SAR's insight is readable by any PO.
+    test("an unrelated PO can read the insight of a Complete and locked SAR, so they can download it from Tasks", async () => {
+      await finishSAR(fakeSAR.id);
 
       const { insight } = await makeCallerForStaff(
         fakeSARStaff.pseudonymizedId,
@@ -1137,20 +1168,23 @@ describe("SAR router", () => {
       );
     });
 
-    test.each([
-      ["a SAR they can't read", null],
-      ["a SAR archived in OPII, which they can read", new Date("2020-01-01")],
-    ])("an unrelated PO cannot lock %s", async (_, completionDate) => {
-      await testPrismaClient.sentencingAssessmentReport.update({
-        where: { id: fakeSAR.id },
-        data: { completionDate },
-      });
+    test("an unrelated PO cannot lock a SAR they can't read", async () => {
       const caller = makeCallerForStaff(fakeSARStaff.pseudonymizedId);
 
       await expect(() =>
         caller.sar.lockSAR({ id: fakeSAR.id }),
       ).rejects.toThrowError(lockForbiddenError);
       expect((await findLockState(fakeSAR.id)).lockedAt).toBeNull();
+    });
+
+    // A Complete and locked SAR is the only kind an unrelated PO can read.
+    test("an unrelated PO cannot lock a Complete and locked SAR they can read", async () => {
+      await finishSAR(fakeSAR.id);
+      const caller = makeCallerForStaff(fakeSARStaff.pseudonymizedId);
+
+      await expect(() =>
+        caller.sar.lockSAR({ id: fakeSAR.id }),
+      ).rejects.toThrowError(lockForbiddenError);
     });
 
     test("the assignee's district supervisor can lock and unlock a SAR", async () => {
@@ -1259,13 +1293,15 @@ describe("SAR router", () => {
       ]);
     });
 
+    // Any PO can read a Complete and locked SAR, so they can download it, but only its
+    // assignee and their supervisor can unlock it.
     test.each([
-      ["a SAR they can't read", null],
-      ["a SAR archived in OPII, which they can read", new Date("2020-01-01")],
-    ])("an unrelated PO cannot unlock %s", async (_, completionDate) => {
+      ["a locked SAR they can't read", CaseStatus.InProgress],
+      ["a Complete and locked SAR they can read", CaseStatus.Complete],
+    ])("an unrelated PO cannot unlock %s", async (_, status) => {
       await testPrismaClient.sentencingAssessmentReport.update({
         where: { id: fakeLockedSAR.id },
-        data: { completionDate },
+        data: { status },
       });
       const caller = makeCallerForStaff(fakeSARStaff.pseudonymizedId);
 
@@ -1861,10 +1897,11 @@ describe("SAR router", () => {
         id: fakeSAR.id,
         externalId: fakeSAR.externalId,
         status: fakeSAR.status,
-        completionDate: null,
-        updatedAt: expect.any(Date),
+        lockedAt: null,
+        isManuallyUnlocked: false,
         staff: { pseudonymizedId: fakeStaff.pseudonymizedId },
         currentUserHasAccess: true,
+        isFinished: false,
         reportType: SARReportType.SAR,
       });
     });
@@ -2268,11 +2305,8 @@ describe("SAR router", () => {
       );
     });
 
-    test("a SAR archived in OPII is accessible to any PO regardless of assignment", async () => {
-      await testPrismaClient.sentencingAssessmentReport.update({
-        where: { id: fakeSAR.id },
-        data: { completionDate: new Date("2020-01-01") },
-      });
+    test("a Complete and locked SAR is accessible to any PO regardless of assignment", async () => {
+      await finishSAR(fakeSAR.id);
 
       const caller = makeCallerForStaff(fakeSARStaff.pseudonymizedId);
       const sars = await caller.sar.getSARsByClient({
@@ -2280,8 +2314,43 @@ describe("SAR router", () => {
       });
 
       expect(sars).toHaveLength(2);
+      expect(sars.find((s) => s.id === fakeSAR.id)).toMatchObject({
+        currentUserHasAccess: true,
+        isFinished: true,
+      });
+    });
+
+    test("a locked SAR that isn't Complete isn't accessible to an unrelated PO, even once MO closes it in OPII", async () => {
+      // The import locks a SAR when MO sends a completion date, even if the
+      // officer never marked it Complete in the app.
+      await testPrismaClient.sentencingAssessmentReport.update({
+        where: { id: fakeLockedSAR.id },
+        data: { completionDate: new Date("2020-01-01") },
+      });
+      const caller = makeCallerForStaff(fakeSARStaff.pseudonymizedId);
+      const sars = await caller.sar.getSARsByClient({
+        clientExternalId: fakeSARClient.externalId,
+      });
+
+      expect(sars.find((s) => s.id === fakeLockedSAR.id)).toMatchObject({
+        currentUserHasAccess: false,
+        isFinished: false,
+      });
+    });
+
+    test("a Complete SAR the assignee unlocked isn't accessible to an unrelated PO", async () => {
+      await finishSAR(fakeSAR.id);
+      await makeCallerForStaff(fakeStaff.pseudonymizedId).sar.unlockSAR({
+        id: fakeSAR.id,
+      });
+
+      const caller = makeCallerForStaff(fakeSARStaff.pseudonymizedId);
+      const sars = await caller.sar.getSARsByClient({
+        clientExternalId: fakeSARClient.externalId,
+      });
+
       expect(sars.find((s) => s.id === fakeSAR.id)?.currentUserHasAccess).toBe(
-        true,
+        false,
       );
     });
 
@@ -2301,11 +2370,8 @@ describe("SAR router", () => {
       );
     });
 
-    test("a SAR archived in OPII remains accessible to the assignee even without SAR product access", async () => {
-      await testPrismaClient.sentencingAssessmentReport.update({
-        where: { id: fakeSAR.id },
-        data: { completionDate: new Date("2020-01-01") },
-      });
+    test("a Complete and locked SAR remains accessible to the assignee even without SAR product access", async () => {
+      await finishSAR(fakeSAR.id);
 
       const caller = makeCallerForStaff(fakeStaff.pseudonymizedId, {
         hasSARRouteAccess: false,
@@ -2320,7 +2386,7 @@ describe("SAR router", () => {
       );
     });
 
-    test("an internal user (no staffPseudonymizedId) sees every SAR for the client, but no link to an in-progress one they have no real relationship to", async () => {
+    test("an internal user (no staffPseudonymizedId) sees every SAR for the client, but no link to an unlocked one they have no real relationship to", async () => {
       // Add a SAR owned by a different staff for the same client — an internal
       // user should still see both rows (no data hidden), but since they have no
       // real assignee/supervisor relationship to either, neither in-progress SAR
@@ -2350,11 +2416,8 @@ describe("SAR router", () => {
       expect(sars.every((s) => !s.currentUserHasAccess)).toBe(true);
     });
 
-    test("an internal user (no staffPseudonymizedId) gets a working link to an archived SAR regardless", async () => {
-      await testPrismaClient.sentencingAssessmentReport.update({
-        where: { id: fakeSAR.id },
-        data: { completionDate: new Date("2020-01-01") },
-      });
+    test("an internal user (no staffPseudonymizedId) gets a working link to a Complete and locked SAR regardless", async () => {
+      await finishSAR(fakeSAR.id);
 
       const internalCaller = makeCallerForStaff(undefined);
       const sars = await internalCaller.sar.getSARsByClient({
@@ -2377,14 +2440,15 @@ describe("SAR router", () => {
       const row = sars[0];
       expect(Object.keys(row).sort()).toEqual(
         [
-          "completionDate",
           "currentUserHasAccess",
           "externalId",
           "id",
+          "isFinished",
+          "isManuallyUnlocked",
+          "lockedAt",
           "reportType",
           "staff",
           "status",
-          "updatedAt",
         ].sort(),
       );
       // Defense-in-depth: SAR fields that should never leak in this minimal view.
@@ -2445,11 +2509,8 @@ describe("SAR router", () => {
       ]);
     });
 
-    test("logs an unrelated PO's open of a SAR archived in OPII", async () => {
-      await testPrismaClient.sentencingAssessmentReport.update({
-        where: { id: fakeSAR.id },
-        data: { completionDate: new Date("2020-01-01") },
-      });
+    test("logs an unrelated PO's open of a Complete and locked SAR", async () => {
+      await finishSAR(fakeSAR.id);
 
       await makeCallerForStaff(
         fakeSARStaff.pseudonymizedId,

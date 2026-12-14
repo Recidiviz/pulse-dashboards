@@ -20,6 +20,7 @@ import { TRPCError } from "@trpc/server";
 import _ from "lodash";
 
 import {
+  CaseStatus,
   Prisma,
   PrismaClient,
   SAREventStaffRole,
@@ -97,28 +98,31 @@ function markEmploymentHistoryManuallyUpdated(
   });
 }
 
-// Once MODOC closes the investigation in OPII, any PO can view/download the
-// SAR -- not just its assignee or their supervisor. Reaching `status`
-// Complete in-app isn't enough on its own; that happens before OPII closes.
-// Mirrors the frontend's isSARArchived (~@sentencing/trpc-types), which this
-// can't import -- @sentencing/trpc-types already imports AppRouter from
-// @sentencing/trpc, so importing it back here would be a circular dependency.
-function isArchivedInOpii(sar: { completionDate: Date | null }): boolean {
-  return !!sar.completionDate;
-}
-
-// The isArchivedInOpii rule as a Prisma filter.
-const ARCHIVED_IN_OPII_WHERE = {
-  completionDate: { not: null },
+// A finished SAR is Complete and locked: status is Complete and lockedAt is
+// set. Any PO can view and download a Complete and locked SAR, not just its
+// assignee or their supervisor. Neither the Complete status nor the lock is
+// enough on its own, and a SAR the assignee unlocks to edit loses that access
+// until it locks again.
+const FINISHED_SAR_WHERE = {
+  ...LOCKED_SAR_WHERE,
+  status: CaseStatus.Complete,
 } satisfies Prisma.SentencingAssessmentReportWhereInput;
 
+// The FINISHED_SAR_WHERE rule for a SAR that's already loaded.
+function isFinishedSAR(sar: {
+  lockedAt: Date | null;
+  status: CaseStatus;
+}): boolean {
+  return sar.lockedAt !== null && sar.status === CaseStatus.Complete;
+}
+
 // Matches the SAR with this id if staff can read it: it's accessible to them
-// (sarStaffAccessFilter), or it's archived in OPII (ARCHIVED_IN_OPII_WHERE),
-// so a Tasks supervision officer can download a client's finished SAR from
-// their profile page. Editing endpoints don't get the archived carve-out. No
-// staff means an internal user, who is unrestricted -- handled as a separate
-// branch rather than spreading sarStaffAccessFilter's {} into the OR array,
-// since an empty object there isn't a no-op match.
+// (sarStaffAccessFilter), or it's Complete and locked (FINISHED_SAR_WHERE), so
+// a Tasks supervision officer can download a client's SAR from their profile
+// page. Editing endpoints don't get that carve-out. No staff means an internal
+// user, who is unrestricted -- handled as a separate branch rather than
+// spreading sarStaffAccessFilter's {} into the OR array, since an empty object
+// there isn't a no-op match.
 function readableSARWhere(
   id: string,
   staff: StaffInfo | undefined,
@@ -127,7 +131,7 @@ function readableSARWhere(
 
   return {
     id,
-    OR: [ARCHIVED_IN_OPII_WHERE, sarStaffAccessFilter(staff)],
+    OR: [FINISHED_SAR_WHERE, sarStaffAccessFilter(staff)],
   };
 }
 
@@ -554,9 +558,11 @@ export const sarRouter = router({
   // Returns the SARs for a given client. Called from a client's profile page in
   // Tasks/Workflows, where the caller supervises the client but isn't necessarily
   // the PSI officer assigned to their SAR -- so every row is returned regardless
-  // of caller. `currentUserHasAccess` (archived in OPII, or normal SAR access via
+  // of caller. `currentUserHasAccess` (Complete and locked, or normal SAR access via
   // `canAccessSARAssignee` plus `hasSARRouteAccess`) tells the Tasks FE whether
-  // to render a link; if not, the row still shows as plain status text. State
+  // to render a link; if not, the row still shows as plain status text.
+  // isFinished tells it whether that link downloads the report, and lockedAt
+  // and isManuallyUnlocked pick the row's label. State
   // isolation is already handled upstream by the per-state Prisma client, so
   // no extra scoping is needed here.
   getSARsByClient: baseProcedure
@@ -579,8 +585,8 @@ export const sarRouter = router({
               id: true,
               externalId: true,
               status: true,
-              completionDate: true,
-              updatedAt: true,
+              lockedAt: true,
+              isManuallyUnlocked: true,
               reportType: true,
               staff: {
                 select: {
@@ -601,10 +607,11 @@ export const sarRouter = router({
           // gating the link to the assignee or their supervisor.
           // hasSARRouteAccess also gates this branch: an assignee/supervisor
           // on paper may not be onboarded to the tool yet (SAR rolls out
-          // gradually). Doesn't apply to isArchivedInOpii -- any PPO can view
-          // a finished report regardless of their own SAR access.
+          // gradually). Doesn't apply to a Complete and locked SAR -- any PPO
+          // can view it regardless of their own SAR access.
+          const isFinished = isFinishedSAR(rest);
           const currentUserHasAccess =
-            isArchivedInOpii(rest) ||
+            isFinished ||
             (!!requestingStaff &&
               hasSARRouteAccess &&
               canAccessSARAssignee(requestingStaff, staff));
@@ -613,6 +620,7 @@ export const sarRouter = router({
             ...rest,
             staff: staff ? { pseudonymizedId: staff.pseudonymizedId } : null,
             currentUserHasAccess,
+            isFinished,
           };
         });
       },
@@ -780,8 +788,9 @@ export const sarRouter = router({
       ),
     ),
   // Logs an Opened event when someone opens the SAR's report page. Anyone who
-  // can read the SAR can open it, so locked and archived reports log opens
-  // too. The event has no staffRole.
+  // can read the SAR can open it, so locked reports, including ones an
+  // unrelated PO opens once they're Complete and locked, log opens too. The
+  // event has no staffRole.
   recordSAROpened: baseProcedure
     .input(recordSAROpenedSchema)
     .mutation(

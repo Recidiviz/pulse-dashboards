@@ -44,11 +44,8 @@ export type MostSevereCharge = {
 // SAR: archived once completionDate is set (investigation closed in OPII).
 // completionDate is only ever backfilled from an already-closed investigation,
 // never scheduled ahead, so there's no future-dated case to guard against.
-// Used by the frontend (SAR dashboard/case-list archived filtering). The
-// backend can't import this (it would create a circular dependency, since
-// this package already imports AppRouter from @sentencing/trpc), so
-// sar.router.ts keeps its own parallel isArchivedInOpii copy -- keep the two
-// in sync by hand if this definition changes.
+// Used by the SAR dashboard's archived filtering and the builder's opening
+// section.
 // e.g. { completionDate: new Date("2024-01-01") } → true
 // e.g. { completionDate: null } → false
 export function isSARArchived<T extends { completionDate?: Date | null }>(
