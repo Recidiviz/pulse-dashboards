@@ -888,6 +888,98 @@ describe("FirestoreStore", () => {
       expect(mockSetDoc).not.toHaveBeenCalled();
     });
 
+    test("updateUsIaEarlyDischargeChargesApproved records the approver, leaving the status alone", async () => {
+      await store.updateUsIaEarlyDischargeChargesApproved(
+        "test-email",
+        opp,
+        ["C1", "C2"],
+        { externalId: "SUPERVISOR1", name: "Jo Smith", title: "Supervisor" },
+      );
+      const approved = {
+        by: "test-email",
+        date: "mock-timestamp",
+        supervisorDetails: {
+          externalId: "SUPERVISOR1",
+          name: "Jo Smith",
+          title: "Supervisor",
+        },
+      };
+      expect(mockSetDoc.mock.calls).toContainEqual([
+        "test-doc-ref",
+        {
+          stateCode: "US_ID",
+          charges: { C1: { approved }, C2: { approved } },
+        },
+        { merge: true },
+      ]);
+    });
+
+    // The write merges, so a field left out would keep an earlier
+    // approver's value.
+    test("updateUsIaEarlyDischargeChargesApproved deletes supervisor details it doesn't have", async () => {
+      await store.updateUsIaEarlyDischargeChargesApproved(
+        "test-email",
+        opp,
+        ["C1"],
+        { externalId: "SUPERVISOR1", name: "Jo Smith", title: undefined },
+      );
+      expect(mockSetDoc.mock.calls).toContainEqual([
+        "test-doc-ref",
+        {
+          stateCode: "US_ID",
+          charges: {
+            C1: {
+              approved: {
+                by: "test-email",
+                date: "mock-timestamp",
+                supervisorDetails: {
+                  externalId: "SUPERVISOR1",
+                  name: "Jo Smith",
+                  title: "mock-delete-fn",
+                },
+              },
+            },
+          },
+        },
+        { merge: true },
+      ]);
+    });
+
+    test("updateUsIaEarlyDischargeChargesApproved writes empty supervisor details when it has none", async () => {
+      await store.updateUsIaEarlyDischargeChargesApproved(
+        "test-email",
+        opp,
+        ["C1"],
+        {},
+      );
+      expect(mockSetDoc.mock.calls).toContainEqual([
+        "test-doc-ref",
+        {
+          stateCode: "US_ID",
+          charges: {
+            C1: {
+              approved: {
+                by: "test-email",
+                date: "mock-timestamp",
+                supervisorDetails: {},
+              },
+            },
+          },
+        },
+        { merge: true },
+      ]);
+    });
+
+    test("updateUsIaEarlyDischargeChargesApproved writes nothing for no charges", async () => {
+      await store.updateUsIaEarlyDischargeChargesApproved(
+        "test-email",
+        opp,
+        [],
+        {},
+      );
+      expect(mockSetDoc).not.toHaveBeenCalled();
+    });
+
     test("deleteAdjudicationStatus", async () => {
       await store.deleteAdjudicationStatus(opp);
       expect(mockSetDoc.mock.calls).toContainEqual([

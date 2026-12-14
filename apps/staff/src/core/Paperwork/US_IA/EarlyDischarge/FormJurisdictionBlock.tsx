@@ -261,6 +261,14 @@ export const FormJurisdictionBlock = observer(function FormJurisdictionBlock({
   const officer = submission
     ? submission.officerDetails
     : form.currentOfficerDetails;
+  const approver = form.approval(charges)?.supervisorDetails;
+  // Until it's approved, a block in review is a draft its approver will sign.
+  const draftSigner =
+    form.opportunity.canApproveReport &&
+    form.opportunity.chargesInReviewByJurisdiction.has(jurisdiction)
+      ? form.currentApproverDetails
+      : undefined;
+  const supervisor = approver ?? draftSigner;
 
   const headerLabel =
     charges.length === 1
@@ -435,8 +443,12 @@ export const FormJurisdictionBlock = observer(function FormJurisdictionBlock({
             title={officer.title}
             autoFilled={!submission}
           />
-          {/* TODO(IA-449): fill in the supervisor's name and title. */}
-          <Signature signer="Supervisor" />
+          <Signature
+            signer="Supervisor"
+            name={supervisor?.name}
+            title={supervisor?.title}
+            autoFilled={!approver}
+          />
         </Signatures>
         {showOfficerIdError && (
           <OfficerIdError id={officerIdErrorId(jurisdiction)} tabIndex={-1}>

@@ -582,12 +582,17 @@ function writeUsTxArsErsReviewUpdates(bulkWriter: BulkWriter): void {
 // The app's charge entry with admin SDK timestamps, which the fixture writer uses.
 type UsIaEarlyDischargeFixtureCharge = Omit<
   UsIaEarlyDischargeChargeEntry,
-  "submittedForApproval" | "revisionsRequested" | "__loadedAt"
+  "submittedForApproval" | "revisionsRequested" | "approved" | "__loadedAt"
 > & {
   submittedForApproval?: {
     by: string;
     date: Timestamp;
     officerDetails: UsIaEarlyDischargeOfficerDetails;
+  };
+  approved?: {
+    by: string;
+    date: Timestamp;
+    supervisorDetails: UsIaEarlyDischargeOfficerDetails;
   };
   revisionsRequested?: { by: string; date: Timestamp };
   __loadedAt?: Timestamp;
@@ -619,6 +624,16 @@ function writeUsIaEarlyDischargeUpdates(bulkWriter: BulkWriter): void {
     by: "supervisor@recidiviz.org",
     date: daysAgo(days),
   });
+  // An approval shares its charge's __loadedAt day, since the backend writes
+  // the status as soon as the approval reaches it.
+  const approvalLog = (days: number) => ({
+    ...supervisorLog(days),
+    supervisorDetails: {
+      externalId: "SUPERVISOR-001",
+      name: "Jo Supervisor",
+      title: "District Supervisor",
+    },
+  });
 
   const clients: Array<{
     recordId: string;
@@ -631,18 +646,21 @@ function writeUsIaEarlyDischargeUpdates(bulkWriter: BulkWriter): void {
         "CHARGE-003": {
           iconSubmissionStatus: "SUCCESS",
           submittedForApproval: officerLog(10),
+          approved: approvalLog(8),
           __loadedAt: daysAgo(8),
         },
         "CHARGE-008": {
           iconSubmissionStatus: "FAILURE",
           submittedForApproval: officerLog(20),
           errorMessage: "ATG: charge not found",
+          approved: approvalLog(19),
           __loadedAt: daysAgo(19),
         },
         "CHARGE-006": {
           iconSubmissionStatus: "FAILURE",
           submittedForApproval: officerLog(10),
           errorMessage: "ATG: offender record locked",
+          approved: approvalLog(9),
           __loadedAt: daysAgo(9),
         },
       },
@@ -691,23 +709,27 @@ function writeUsIaEarlyDischargeUpdates(bulkWriter: BulkWriter): void {
         "CHARGE-001": {
           iconSubmissionStatus: "IN_PROGRESS",
           submittedForApproval: officerLog(3),
+          approved: approvalLog(1),
           __loadedAt: daysAgo(1),
         },
         "CHARGE-002": {
           iconSubmissionStatus: "SUCCESS",
           submittedForApproval: officerLog(3),
+          approved: approvalLog(2),
           __loadedAt: daysAgo(2),
         },
         "CHARGE-003": {
           iconSubmissionStatus: "FAILURE",
           submittedForApproval: officerLog(3),
           errorMessage: "ATG: charge not found",
+          approved: approvalLog(2),
           __loadedAt: daysAgo(2),
         },
         "CHARGE-005": {
           iconSubmissionStatus: "FAILURE",
           submittedForApproval: officerLog(3),
           errorMessage: "ATG: charge not found",
+          approved: approvalLog(2),
           __loadedAt: daysAgo(2),
         },
       },

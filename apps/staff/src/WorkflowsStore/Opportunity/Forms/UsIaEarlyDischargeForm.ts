@@ -29,6 +29,7 @@ import {
 } from "../../../utils";
 import { UsIaEarlyDischargeOpportunity } from "../UsIa";
 import {
+  UsIaEarlyDischargeApproval,
   UsIaEarlyDischargeOfficerDetails,
   UsIaEarlyDischargeSubmission,
 } from "../UsIa/UsIaEarlyDischargeOpportunity/types";
@@ -294,10 +295,28 @@ export class UsIaEarlyDischargeForm extends FormBase<
   }
 
   /**
-   * Returns the submission the given charges went out in, once every one of
-   * them is past sending: with the supervisor, with ICON, or unknown. The
-   * submission is the charges' most recent send to the supervisor. Returns
-   * undefined while any charge is eligible or sent back.
+   * Returns the signature details for the current user, who signs as the
+   * supervisor when they approve the report. The ID is the one approval sends
+   * to ICON as the supervisor. The title comes from the staffAttributes entry
+   * that names them as its officer's supervisor.
+   */
+  get currentApproverDetails(): UsIaEarlyDischargeOfficerDetails {
+    const { userStore, workflowsStore } = this.rootStore;
+    const { externalId } = userStore;
+    const staff = this.opportunity.record.formInformation.staffAttributes.find(
+      (s) => s.supervisorExternalId === externalId,
+    );
+    return {
+      externalId,
+      name: currentUserName(userStore, workflowsStore.user?.info),
+      title: staff?.supervisorTitle || undefined,
+    };
+  }
+
+  /**
+   * Returns who sent the given charges to the supervisor and when, if all of
+   * them have been sent. If they were sent at different times, returns the
+   * most recent submission.
    */
   sentSubmission(
     charges: UsIaEarlyDischargeCharge[],
@@ -309,18 +328,48 @@ export class UsIaEarlyDischargeForm extends FormBase<
       )
     )
       return undefined;
-    const latest = maxBy(
-      charges.map(
-        ({ chargeExternalId }) =>
-          opportunity.updates?.charges?.[chargeExternalId]
-            ?.submittedForApproval,
-      ),
-      (submission) => submission?.date.toMillis(),
+    const submissions = charges.map(
+      ({ chargeExternalId }) =>
+        opportunity.updates?.charges?.[chargeExternalId]?.submittedForApproval,
+    );
+    if (!submissions.every(Boolean)) return undefined;
+    const latest = maxBy(submissions, (submission) =>
+      submission?.date.toMillis(),
     );
     if (!latest) return undefined;
     return {
       date: latest.date.toDate(),
       officerDetails: latest.officerDetails,
+    };
+  }
+
+  /**
+   * Returns who approved the given charges and when, if all of them have been
+   * approved. If they were approved at different times, returns the most
+   * recent approval.
+   */
+  approval(
+    charges: UsIaEarlyDischargeCharge[],
+  ): UsIaEarlyDischargeApproval | undefined {
+    const { opportunity } = this;
+    if (
+      charges.some(
+        ({ chargeExternalId }) =>
+          opportunity.isChargeSendable(chargeExternalId) ||
+          opportunity.chargeStatus(chargeExternalId) === "SUPERVISOR_REVIEW",
+      )
+    )
+      return undefined;
+    const approvals = charges.map(
+      ({ chargeExternalId }) =>
+        opportunity.updates?.charges?.[chargeExternalId]?.approved,
+    );
+    if (!approvals.every(Boolean)) return undefined;
+    const latest = maxBy(approvals, (approved) => approved?.date.toMillis());
+    if (!latest) return undefined;
+    return {
+      date: latest.date.toDate(),
+      supervisorDetails: latest.supervisorDetails,
     };
   }
 

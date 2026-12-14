@@ -47,6 +47,7 @@ vi.mock("~client-env-utils");
 
 // The officer ID in the staffAttributes of usIaEarlyDischargeRecordFixture
 const FIXTURE_OFFICER_ID = "OFFICER-001";
+const FIXTURE_SUPERVISOR_ID = "SUPERVISOR-001";
 
 let form: UsIaEarlyDischargeForm;
 let rootStore: RootStore;
@@ -199,6 +200,26 @@ describe("currentOfficerDetails", () => {
       name: "Some User",
       title: undefined,
     });
+  });
+});
+
+describe("currentApproverDetails", () => {
+  test("uses the login ID and name", () => {
+    createTestUnit("SUPERVISOR1", { userFullNameFromAdminPanel: "Jo Smith" });
+    expect(form.currentApproverDetails).toEqual({
+      externalId: "SUPERVISOR1",
+      name: "Jo Smith",
+    });
+  });
+
+  test("takes the title from the staffAttributes entry the approver supervises", () => {
+    createTestUnit(FIXTURE_SUPERVISOR_ID);
+    expect(form.currentApproverDetails.title).toBe("Supervisor II");
+  });
+
+  test("leaves the title out when no entry names the approver as supervisor", () => {
+    createTestUnit("SUPERVISOR1");
+    expect(form.currentApproverDetails.title).toBeUndefined();
   });
 });
 
@@ -634,14 +655,32 @@ describe("sentSubmission", () => {
         iconSubmissionStatus: "SUCCESS",
         submittedForApproval: sent(NOV_1, OFFICER_A),
       },
-      C3: { iconSubmissionStatus: "FAILURE" },
-      C4: { iconSubmissionStatus: "IN_PROGRESS" },
+      C3: {
+        iconSubmissionStatus: "FAILURE",
+        submittedForApproval: sent(NOV_1, OFFICER_A),
+      },
+      C4: {
+        iconSubmissionStatus: "IN_PROGRESS",
+        submittedForApproval: sent(NOV_1, OFFICER_A),
+      },
     });
 
     expect(form.sentSubmission(shown("C1", "C2", "C3", "C4"))).toEqual({
       date: NOV_3,
       officerDetails: OFFICER_B,
     });
+  });
+
+  test("returns undefined when any charge has no submission", () => {
+    withCharges({
+      C1: {
+        iconSubmissionStatus: "SUCCESS",
+        submittedForApproval: sent(NOV_1, OFFICER_A),
+      },
+      C2: { iconSubmissionStatus: "SUCCESS" },
+    });
+
+    expect(form.sentSubmission(shown("C1", "C2"))).toBeUndefined();
   });
 
   test("returns undefined when any shown charge is Eligible or Revisions requested", () => {
@@ -672,6 +711,105 @@ describe("sentSubmission", () => {
     expect(form.sentSubmission(shown("C1"))).toEqual({
       date: NOV_1,
       officerDetails: OFFICER_A,
+    });
+  });
+});
+
+describe("approval", () => {
+  const NOV_1 = new Date(2026, 10, 1);
+  const NOV_3 = new Date(2026, 10, 3);
+  const SUPERVISOR_A = {
+    externalId: "A",
+    name: "Jo Smith",
+    title: "Supervisor",
+  };
+  const SUPERVISOR_B = { externalId: "B", name: "Sam Lee", title: "Manager" };
+
+  const shown = (...ids: string[]) =>
+    ids.map(
+      (chargeExternalId) => ({ chargeExternalId }) as UsIaEarlyDischargeCharge,
+    );
+  const approved = (
+    date: Date,
+    supervisorDetails: UsIaEarlyDischargeOfficerDetails,
+  ) => ({
+    by: "supervisor@example.com",
+    date: Timestamp.fromDate(date),
+    supervisorDetails,
+  });
+  function withCharges(
+    charges: UsIaEarlyDischargeOpportunityUpdate["charges"],
+  ) {
+    vi.spyOn(form.opportunity, "updates", "get").mockReturnValue({ charges });
+  }
+
+  test("returns the latest approval if every charge has been approved", () => {
+    withCharges({
+      C1: {
+        iconSubmissionStatus: "SUCCESS",
+        approved: approved(NOV_1, SUPERVISOR_A),
+      },
+      C2: {
+        iconSubmissionStatus: "FAILURE",
+        approved: approved(NOV_3, SUPERVISOR_B),
+      },
+      C3: {
+        iconSubmissionStatus: "IN_PROGRESS",
+        approved: approved(NOV_1, SUPERVISOR_A),
+      },
+    });
+
+    expect(form.approval(shown("C1", "C2", "C3"))).toEqual({
+      date: NOV_3,
+      supervisorDetails: SUPERVISOR_B,
+    });
+  });
+
+  test("returns undefined while any charge is in review, eligible or sent back", () => {
+    withCharges({
+      C1: {
+        iconSubmissionStatus: "SUCCESS",
+        approved: approved(NOV_1, SUPERVISOR_A),
+      },
+      C2: {
+        iconSubmissionStatus: "SUPERVISOR_REVIEW",
+        approved: approved(NOV_3, SUPERVISOR_B),
+      },
+      C3: { iconSubmissionStatus: "REVISIONS_REQUESTED" },
+    });
+
+    expect(form.approval(shown("C1", "C2"))).toBeUndefined();
+    expect(form.approval(shown("C1", "C3"))).toBeUndefined();
+    expect(form.approval(shown("C1", "NEW"))).toBeUndefined();
+  });
+
+  test("returns undefined when any charge has no approval", () => {
+    withCharges({
+      C1: {
+        iconSubmissionStatus: "SUCCESS",
+        approved: approved(NOV_1, SUPERVISOR_A),
+      },
+      C2: {
+        iconSubmissionStatus:
+          "ON_HOLD" as unknown as UsIaEarlyDischargeChargeStatus,
+      },
+    });
+
+    expect(form.approval(shown("C1", "C2"))).toBeUndefined();
+  });
+
+  test("counts an Unknown charge as having left review", () => {
+    withCharges({
+      C1: {
+        iconSubmissionStatus:
+          "ON_HOLD" as unknown as UsIaEarlyDischargeChargeStatus,
+        approved: approved(NOV_1, SUPERVISOR_A),
+      },
+    });
+
+    expect(form.approval(shown("C1"))).toEqual({
+      date: NOV_1,
+      supervisorDetails: SUPERVISOR_A,
     });
   });
 });

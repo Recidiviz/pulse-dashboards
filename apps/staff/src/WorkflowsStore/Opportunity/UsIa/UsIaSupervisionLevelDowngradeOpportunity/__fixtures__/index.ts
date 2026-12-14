@@ -138,6 +138,8 @@ export const usIaEarlyDischargeRecordFixture: UsIaEarlyDischargeRecord["input"] 
           staffTitle: "Probation Officer",
           workUnit: "Case Management",
           officerExternalId: "OFFICER-001",
+          supervisorExternalId: "SUPERVISOR-001",
+          supervisorTitle: "Supervisor II",
         },
       ],
     },

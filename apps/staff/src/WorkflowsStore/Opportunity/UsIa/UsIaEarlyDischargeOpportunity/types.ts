@@ -88,6 +88,12 @@ export type UsIaEarlyDischargeSubmission = {
   officerDetails: UsIaEarlyDischargeOfficerDetails;
 };
 
+/** When a report was approved, and who approved it. */
+export type UsIaEarlyDischargeApproval = {
+  date: Date;
+  supervisorDetails: UsIaEarlyDischargeOfficerDetails;
+};
+
 /** One charge's entry in the charges map. */
 export type UsIaEarlyDischargeChargeEntry = {
   iconSubmissionStatus: UsIaEarlyDischargeChargeStatus;
@@ -101,6 +107,13 @@ export type UsIaEarlyDischargeChargeEntry = {
   };
   /** Which supervisor sent the charge back for revisions, and when. */
   revisionsRequested?: UpdateLog;
+  /**
+   * Who approved the charge and sent it to ICON, and when. Set on each
+   * approval; by is the approver's email.
+   */
+  approved?: UpdateLog & {
+    supervisorDetails: UsIaEarlyDischargeOfficerDetails;
+  };
   /** ICON's error for a FAILURE, as the backend recorded it. */
   errorMessage?: string;
   /** When the backend last wrote this charge's ICON status. */

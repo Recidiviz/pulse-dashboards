@@ -815,13 +815,20 @@ export class UsIaEarlyDischargeOpportunity extends OpportunityBase<
     jurisdiction: string,
     charges: UsIaEarlyDischargeCharge[],
   ): Promise<void> {
-    const narrative = this.form?.formData[narrativeKey(jurisdiction)];
+    const { form } = this;
+    const narrative = form?.formData[narrativeKey(jurisdiction)];
     const officerExternalId =
-      this.form?.sentSubmission(charges)?.officerDetails.externalId;
+      form?.sentSubmission(charges)?.officerDetails.externalId;
     const supervisorExternalId = this.rootStore.userStore.externalId;
-    if (!narrative?.trim() || !officerExternalId || !supervisorExternalId) {
+    if (
+      !form ||
+      !narrative?.trim() ||
+      !officerExternalId ||
+      !supervisorExternalId
+    ) {
       throw new Error("Required fields missing from request.");
     }
+    const chargeIds = charges.map((charge) => charge.chargeExternalId);
 
     await this.rootStore.apiStore.postExternalRequest(
       this.person.stateCode,
@@ -830,10 +837,26 @@ export class UsIaEarlyDischargeOpportunity extends OpportunityBase<
         personExternalId: this.person.externalId,
         officerExternalId,
         supervisorExternalId,
-        chargeIds: charges.map((charge) => charge.chargeExternalId),
+        chargeIds,
         narrative,
       },
     );
+
+    // Recorded only once the backend accepts the report, so a losing duplicate
+    // Approve (a 409) can't replace the real signer. ICON is the system of
+    // record, so a failed write leaves the report sent.
+    try {
+      await this.rootStore.firestoreStore.updateUsIaEarlyDischargeChargesApproved(
+        this.currentUserEmail,
+        this,
+        chargeIds,
+        form.currentApproverDetails,
+      );
+    } catch (error) {
+      captureException(error, {
+        extra: { jurisdiction, opportunityId: this.sentryTrackingId },
+      });
+    }
   }
 
   /**

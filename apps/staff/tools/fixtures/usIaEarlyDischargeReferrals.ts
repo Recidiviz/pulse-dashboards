@@ -103,11 +103,21 @@ export const usIaEarlyDischargeReferralsFixture = fixtureWithIdKey<
           supervisorExternalId: "SUPERVISOR-001",
           supervisorTitle: "Supervisor",
         },
-        // The default offline user, so the form fills in the officer signature
+        // The offline user's login ID, so the V1 forms fill in the officer
+        // signature
         {
           staffTitle: "Probation Officer II",
           workUnit: "Case Management",
           officerExternalId: "agonzalez123",
+          supervisorExternalId: "dlee456",
+          supervisorTitle: "Supervisor II",
+        },
+        // The offline user's staff ID, so the V2 form fills in the officer
+        // signature
+        {
+          staffTitle: "Probation Officer II",
+          workUnit: "Case Management",
+          officerExternalId: "recidiviz_notarealemail@recidiviz.org",
           supervisorExternalId: "dlee456",
           supervisorTitle: "Supervisor II",
         },
@@ -344,6 +354,8 @@ export const usIaEarlyDischargeReferralsFixture = fixtureWithIdKey<
           staffTitle: "Parole Officer",
           workUnit: "Central Unit",
           officerExternalId: "OFFICER-003",
+          supervisorExternalId: "SUPERVISOR-001",
+          supervisorTitle: "Supervisor",
         },
       ],
     },
@@ -438,6 +450,10 @@ export const usIaEarlyDischargeReferralsFixture = fixtureWithIdKey<
           staffTitle: "Supervisor",
           workUnit: "Department X",
           officerExternalId: "OFFICER-004",
+          // The offline user's staff ID, so Approve fills in the supervisor
+          // title
+          supervisorExternalId: "recidiviz_notarealemail@recidiviz.org",
+          supervisorTitle: "District Supervisor",
         },
       ],
     },
@@ -513,6 +529,8 @@ export const usIaEarlyDischargeReferralsFixture = fixtureWithIdKey<
           staffTitle: "Supervisor",
           workUnit: "Department X",
           officerExternalId: "OFFICER-004",
+          supervisorExternalId: "SUPERVISOR-001",
+          supervisorTitle: "Supervisor",
         },
       ],
     },
@@ -664,6 +682,8 @@ export const usIaEarlyDischargeReferralsFixture = fixtureWithIdKey<
           staffTitle: "Supervisor",
           workUnit: "Department X",
           officerExternalId: "OFFICER-006",
+          supervisorExternalId: "SUPERVISOR-001",
+          supervisorTitle: "Supervisor",
         },
       ],
     },

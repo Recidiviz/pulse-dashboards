@@ -30,6 +30,7 @@ import { palette } from "~design-system";
 
 import { UsIaEarlyDischargeForm } from "../../../../../WorkflowsStore/Opportunity/Forms/UsIaEarlyDischargeForm";
 import {
+  UsIaEarlyDischargeApproval,
   UsIaEarlyDischargeOfficerDetails,
   UsIaEarlyDischargeStatusDetails,
   UsIaEarlyDischargeSubmission,
@@ -67,14 +68,22 @@ function renderBlock(
       name: "Jane Doe",
       title: "Probation Officer",
     },
+    currentApproverDetails = {
+      externalId: "SUPERVISOR-002",
+      name: "Pat Reviewer",
+      title: "District Supervisor",
+    },
     sentSubmission,
+    approval,
   }: {
     submitAttempted?: boolean;
     jurisdictionStatus?: UsIaEarlyDischargeStatusDetails;
     readOnly?: boolean;
     opportunityOverrides?: Record<string, unknown>;
     currentOfficerDetails?: UsIaEarlyDischargeOfficerDetails;
+    currentApproverDetails?: UsIaEarlyDischargeOfficerDetails;
     sentSubmission?: UsIaEarlyDischargeSubmission;
+    approval?: UsIaEarlyDischargeApproval;
   } = {},
 ) {
   const form = {
@@ -83,7 +92,9 @@ function renderBlock(
     formIsReverting: false,
     updateDraftData: vi.fn(),
     currentOfficerDetails,
+    currentApproverDetails,
     sentSubmission: vi.fn().mockReturnValue(sentSubmission),
+    approval: vi.fn().mockReturnValue(approval),
     opportunity: {
       jurisdictionStatus: vi.fn().mockReturnValue(jurisdictionStatus),
       statusOfCharges: vi.fn().mockReturnValue(jurisdictionStatus),
@@ -96,6 +107,8 @@ function renderBlock(
         ),
       chargesByJurisdiction: new Map([["BLACK HAWK", charges]]),
       isChargeSendable: vi.fn().mockReturnValue(false),
+      canApproveReport: false,
+      chargesInReviewByJurisdiction: new Map(),
       ...opportunityOverrides,
     },
   } as unknown as UsIaEarlyDischargeForm;
@@ -748,6 +761,123 @@ describe("FormJurisdictionBlock", () => {
 
       expect(officerSignature().queryByText("Auto-filled")).toBeNull();
       expect(officerSignature().getAllByText("—")).toHaveLength(2);
+    });
+  });
+
+  describe("supervisor signature", () => {
+    const supervisorSignature = () => {
+      const signature =
+        screen.getByText("Supervisor").parentElement?.parentElement;
+      if (!signature) throw new Error("Supervisor signature not found");
+      return within(signature);
+    };
+
+    it("an approved block shows the saved approver, without the badge", () => {
+      const charges = [charge("FECR002891")];
+      const form = renderBlock(
+        charges,
+        {},
+        {
+          readOnly: true,
+          jurisdictionStatus: { status: "SUCCESS" },
+          approval: {
+            date: new Date(),
+            supervisorDetails: {
+              externalId: "SUPERVISOR1",
+              name: "Jo Smith",
+              title: "District Supervisor",
+            },
+          },
+        },
+      );
+
+      expect(form.approval).toHaveBeenCalledWith(charges);
+      expect(supervisorSignature().getByText("Jo Smith")).toBeInTheDocument();
+      expect(
+        supervisorSignature().getByText("District Supervisor"),
+      ).toBeInTheDocument();
+      expect(supervisorSignature().queryByText("Auto-filled")).toBeNull();
+    });
+
+    it("a block with no approval shows — for the supervisor, not the submitting officer", () => {
+      renderBlock(
+        [charge("FECR002891")],
+        {},
+        {
+          jurisdictionStatus: { status: "SUPERVISOR_REVIEW" },
+          sentSubmission: {
+            date: new Date(),
+            officerDetails: { name: "Sam Officer", title: "Parole Officer" },
+          },
+        },
+      );
+
+      expect(supervisorSignature().getAllByText("—")).toHaveLength(2);
+    });
+
+    describe("while the block is in review", () => {
+      const charges = [charge("FECR002891")];
+      const inReview = new Map([["BLACK HAWK", charges]]);
+
+      it("a supervisor who can approve sees their own name and title, Auto-filled", () => {
+        renderBlock(
+          charges,
+          {},
+          {
+            jurisdictionStatus: { status: "SUPERVISOR_REVIEW" },
+            opportunityOverrides: {
+              canApproveReport: true,
+              chargesInReviewByJurisdiction: inReview,
+            },
+          },
+        );
+
+        expect(
+          supervisorSignature().getByText("Pat Reviewer"),
+        ).toBeInTheDocument();
+        expect(
+          supervisorSignature().getByText("District Supervisor"),
+        ).toBeInTheDocument();
+        expect(
+          supervisorSignature().getByText("Auto-filled"),
+        ).toBeInTheDocument();
+      });
+
+      it("a viewer who can't approve sees —", () => {
+        renderBlock(
+          charges,
+          {},
+          {
+            jurisdictionStatus: { status: "SUPERVISOR_REVIEW" },
+            opportunityOverrides: {
+              canApproveReport: false,
+              chargesInReviewByJurisdiction: inReview,
+            },
+          },
+        );
+
+        expect(supervisorSignature().queryByText("Pat Reviewer")).toBeNull();
+        expect(supervisorSignature().getAllByText("—")).toHaveLength(2);
+      });
+    });
+
+    it("a supervisor who can approve sees — on a block that isn't in review", () => {
+      renderBlock(
+        [charge("FECR002891")],
+        {},
+        {
+          jurisdictionStatus: { status: "REVISIONS_REQUESTED" },
+          opportunityOverrides: {
+            canApproveReport: true,
+            chargesInReviewByJurisdiction: new Map([
+              ["POLK", [charge("AGCR018870")]],
+            ]),
+          },
+        },
+      );
+
+      expect(supervisorSignature().queryByText("Pat Reviewer")).toBeNull();
+      expect(supervisorSignature().getAllByText("—")).toHaveLength(2);
     });
   });
 

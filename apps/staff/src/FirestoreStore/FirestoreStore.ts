@@ -85,6 +85,7 @@ import {
   UsTnExpirationOpportunity,
 } from "../WorkflowsStore";
 import {
+  UsIaEarlyDischargeChargeEntry,
   UsIaEarlyDischargeOfficerDetails,
   UsIaEarlyDischargeOpportunityUpdate,
 } from "../WorkflowsStore/Opportunity/UsIa/UsIaEarlyDischargeOpportunity/types";
@@ -147,6 +148,26 @@ export type FirestoreDateRangeFilter = {
  */
 function profileParseErrorPaths(error: ZodError): string {
   return error.issues.map((issue) => issue.path.join(".")).join(", ");
+}
+
+/**
+ * Returns the staff details to merge into a charge's earlier ones. A missing
+ * field is deleted rather than left out, so it can't keep a stale value.
+ * Firestore drops a map of only deletes, so no details at all is an empty map.
+ */
+function staffDetailsUpdate({
+  externalId,
+  name,
+  title,
+}: UsIaEarlyDischargeOfficerDetails) {
+  if ([externalId, name, title].every((value) => value === undefined)) {
+    return {};
+  }
+  return {
+    externalId: externalId ?? deleteField(),
+    name: name ?? deleteField(),
+    title: title ?? deleteField(),
+  };
 }
 
 /**
@@ -1680,33 +1701,51 @@ export default class FirestoreStore {
     chargeExternalIds: string[],
     officerDetails: UsIaEarlyDischargeOfficerDetails,
   ): Promise<void> {
+    return this.updateUsIaEarlyDischargeCharges(
+      opportunity,
+      chargeExternalIds,
+      {
+        iconSubmissionStatus: "SUPERVISOR_REVIEW" as const,
+        submittedForApproval: {
+          by: userEmail,
+          date: serverTimestamp(),
+          officerDetails: staffDetailsUpdate(officerDetails),
+        },
+      },
+    );
+  }
+
+  async updateUsIaEarlyDischargeChargesApproved(
+    userEmail: string,
+    opportunity: Opportunity,
+    chargeExternalIds: string[],
+    supervisorDetails: UsIaEarlyDischargeOfficerDetails,
+  ): Promise<void> {
+    return this.updateUsIaEarlyDischargeCharges(
+      opportunity,
+      chargeExternalIds,
+      {
+        approved: {
+          by: userEmail,
+          date: serverTimestamp(),
+          supervisorDetails: staffDetailsUpdate(supervisorDetails),
+        },
+      },
+    );
+  }
+
+  /** Merges the same update into each of the given charges. */
+  private async updateUsIaEarlyDischargeCharges(
+    opportunity: Opportunity,
+    chargeExternalIds: string[],
+    chargeUpdate: PartialWithFieldValue<UsIaEarlyDischargeChargeEntry>,
+  ): Promise<void> {
     // Merging an empty charges map would replace every charge's status.
     if (chargeExternalIds.length === 0) return;
-    const { externalId, name, title } = officerDetails;
-    const hasDetails = [externalId, name, title].some(
-      (value) => value !== undefined,
-    );
-    const sentToSupervisor = {
-      iconSubmissionStatus: "SUPERVISOR_REVIEW" as const,
-      submittedForApproval: {
-        by: userEmail,
-        date: serverTimestamp(),
-        // The write merges into any earlier submission, so a missing field is
-        // deleted rather than left out to avoid stale data. Firestore drops a
-        // map of only deletes, hence the empty map.
-        officerDetails: hasDetails
-          ? {
-              externalId: externalId ?? deleteField(),
-              name: name ?? deleteField(),
-              title: title ?? deleteField(),
-            }
-          : {},
-      },
-    };
     const chargesUpdate: PartialWithFieldValue<UsIaEarlyDischargeOpportunityUpdate> =
       {
         charges: Object.fromEntries(
-          chargeExternalIds.map((id) => [id, sentToSupervisor]),
+          chargeExternalIds.map((id) => [id, chargeUpdate]),
         ),
       };
     return this.updateOpportunity(opportunity, {

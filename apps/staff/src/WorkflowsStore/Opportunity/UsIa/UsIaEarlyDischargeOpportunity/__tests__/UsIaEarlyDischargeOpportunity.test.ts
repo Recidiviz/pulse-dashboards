@@ -1055,6 +1055,7 @@ describe("charge statuses", () => {
             : {},
         },
         apiStore: { postExternalRequest: vi.fn() },
+        firestoreStore: { updateUsIaEarlyDischargeChargesApproved: vi.fn() },
       } as unknown as RootStore;
     }
 
@@ -1159,6 +1160,7 @@ describe("charge statuses", () => {
       const OFFICER_ID = "OFFICER1";
       const POLK_NARRATIVE = "POLK narrative";
       const MONROE_NARRATIVE = "MONROE narrative";
+      const APPROVER = { externalId: "SUPERVISOR1", name: "Jo Smith" };
       function withForm(
         formData: Record<string, string>,
         officerExternalId?: string,
@@ -1169,6 +1171,7 @@ describe("charge statuses", () => {
             sentSubmission: () => ({
               officerDetails: { externalId: officerExternalId },
             }),
+            currentApproverDetails: APPROVER,
           },
         });
       }
@@ -1397,6 +1400,105 @@ describe("charge statuses", () => {
         expect(failedJurisdictions).toEqual(["POLK"]);
         expect(
           opportunity.rootStore.apiStore.postExternalRequest,
+        ).not.toHaveBeenCalled();
+      });
+
+      it("records the approver on a jurisdiction's charges after posting it", async () => {
+        withRecordCharges({ C1: IN_REVIEW, C2: IN_REVIEW }, [
+          ["C1", "POLK"],
+          ["C2", "POLK"],
+        ]);
+        asUser();
+        withForm({ [narrativeKey("POLK")]: POLK_NARRATIVE }, OFFICER_ID);
+        withPerson();
+
+        await opportunity.approveAndSubmitToIcon();
+
+        const { updateUsIaEarlyDischargeChargesApproved } =
+          opportunity.rootStore.firestoreStore;
+        const { postExternalRequest } = opportunity.rootStore.apiStore;
+        expect(updateUsIaEarlyDischargeChargesApproved).toHaveBeenCalledWith(
+          "user",
+          opportunity,
+          ["C1", "C2"],
+          APPROVER,
+        );
+        expect(
+          vi.mocked(postExternalRequest).mock.invocationCallOrder[0],
+        ).toBeLessThan(
+          vi.mocked(updateUsIaEarlyDischargeChargesApproved).mock
+            .invocationCallOrder[0],
+        );
+      });
+
+      it("records no approver for a jurisdiction whose post fails", async () => {
+        withRecordCharges({ C1: IN_REVIEW }, [["C1", "POLK"]]);
+        asUser();
+        withForm({ [narrativeKey("POLK")]: POLK_NARRATIVE }, OFFICER_ID);
+        withPerson();
+        vi.mocked(
+          opportunity.rootStore.apiStore.postExternalRequest,
+        ).mockRejectedValue(new Error("offline"));
+
+        await opportunity.approveAndSubmitToIcon();
+
+        expect(
+          opportunity.rootStore.firestoreStore
+            .updateUsIaEarlyDischargeChargesApproved,
+        ).not.toHaveBeenCalled();
+      });
+
+      it("records no approver for a jurisdiction the backend says was already sent", async () => {
+        withRecordCharges({ C1: IN_REVIEW }, [["C1", "POLK"]]);
+        asUser();
+        withForm({ [narrativeKey("POLK")]: POLK_NARRATIVE }, OFFICER_ID);
+        withPerson();
+        vi.mocked(
+          opportunity.rootStore.apiStore.postExternalRequest,
+        ).mockRejectedValue(
+          new AxiosError("Conflict", "ERR_BAD_REQUEST", undefined, undefined, {
+            status: 409,
+          } as AxiosResponse),
+        );
+
+        await opportunity.approveAndSubmitToIcon();
+
+        expect(
+          opportunity.rootStore.firestoreStore
+            .updateUsIaEarlyDischargeChargesApproved,
+        ).not.toHaveBeenCalled();
+      });
+
+      it("counts a jurisdiction as sent when its approver record fails to save, and reports the failure to Sentry", async () => {
+        withRecordCharges({ C1: IN_REVIEW }, [["C1", "POLK"]]);
+        asUser();
+        withForm({ [narrativeKey("POLK")]: POLK_NARRATIVE }, OFFICER_ID);
+        withPerson();
+        const error = new Error("write failed");
+        vi.mocked(
+          opportunity.rootStore.firestoreStore
+            .updateUsIaEarlyDischargeChargesApproved,
+        ).mockRejectedValue(error);
+
+        const failedJurisdictions = await opportunity.approveAndSubmitToIcon();
+
+        expect(failedJurisdictions).toBeEmpty();
+        expect(captureException).toHaveBeenCalledWith(error, {
+          extra: expect.objectContaining({ jurisdiction: "POLK" }),
+        });
+      });
+
+      it("records no approver for a jurisdiction with an empty narrative", async () => {
+        withRecordCharges({ C1: IN_REVIEW }, [["C1", "POLK"]]);
+        asUser();
+        withForm({ [narrativeKey("POLK")]: "" }, OFFICER_ID);
+        withPerson();
+
+        await opportunity.approveAndSubmitToIcon();
+
+        expect(
+          opportunity.rootStore.firestoreStore
+            .updateUsIaEarlyDischargeChargesApproved,
         ).not.toHaveBeenCalled();
       });
 
