@@ -17,6 +17,7 @@
 
 import { useState } from "react";
 
+import { formatIsoDate } from "~@time-calculation/common";
 import { pluralize } from "~utils";
 
 import { UsNvSentence as Sentence } from "../types";
@@ -37,6 +38,7 @@ import {
   DetailColumns,
   formatOffenseCaption,
   OffenseDetails,
+  sentencedDateOf,
   SentenceTerms,
   StatusBadge,
 } from "./SentenceDetails";
@@ -61,15 +63,24 @@ export function SentenceBody({ sentence }: { sentence: Sentence }) {
 }
 
 /**
- * Returns the line beside a sentence's offense: its code, its statute, and how
- * many enhancements add to it.
+ * Returns the line beside a sentence's offense: its code, its statute, how
+ * many enhancements add to it and, if asked, when it was sentenced, such as
+ * "NOC 50137 · NRS 200.380 · with 1 enhancement · Sentenced 08/25/2024".
+ *
+ * @param includeSentencedDate Whether to end with the sentenced date, as a
+ * sentence does when its case's sentences were sentenced on different dates.
  */
-export function formatSentenceCaption(sentence: Sentence): string {
+export function formatSentenceCaption(
+  sentence: Sentence,
+  { includeSentencedDate }: { includeSentencedDate: boolean },
+): string {
   const { enhancements } = sentence;
   return [
     formatOffenseCaption(sentence),
     enhancements.length > 0 &&
       `with ${pluralize(enhancements.length, "enhancement")}`,
+    includeSentencedDate &&
+      `Sentenced ${formatIsoDate(sentencedDateOf(sentence))}`,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -79,10 +90,19 @@ export function formatSentenceCaption(sentence: Sentence): string {
  * One sentence, collapsed to its number, offense, caption and status until
  * opened to show its terms and the enhancements that add to it. Its case shows
  * its case number.
+ *
+ * @param includeSentencedDate Whether the caption ends with the sentenced
+ * date, as when the sentences of its case were sentenced on different dates.
  */
-export function SentenceCard({ sentence }: { sentence: Sentence }) {
+export function SentenceCard({
+  sentence,
+  includeSentencedDate,
+}: {
+  sentence: Sentence;
+  includeSentencedDate: boolean;
+}) {
   const [isOpen, setIsOpen] = useState(false);
-  const caption = formatSentenceCaption(sentence);
+  const caption = formatSentenceCaption(sentence, { includeSentencedDate });
 
   return (
     <Card aria-label={`Sentence ${sentence.sequenceNumber}`}>

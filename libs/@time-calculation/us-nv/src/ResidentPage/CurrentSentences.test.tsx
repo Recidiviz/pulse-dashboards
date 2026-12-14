@@ -388,6 +388,11 @@ describe("CurrentSentences", () => {
       ).toEqual(["Case # TEST-CASE-10", "Case (number missing)"]);
       expect(cardNames("Case (number missing)")).toEqual(["Sentence 3"]);
       expect(caseSummary("Case (number missing)")).toBe("1 sentence");
+      expect(
+        within(caseSection("Case (number missing)")).getByText(
+          "Date of sentencing",
+        ).nextElementSibling?.textContent,
+      ).toBe("02/20/2024");
       expect(screen.queryByText("No case number")).not.toBeInTheDocument();
     },
   );
@@ -937,6 +942,245 @@ describe("CurrentSentences", () => {
       "Sentence 1",
       "MIN",
     ]);
+  });
+
+  describe("date of sentencing", () => {
+    /** Returns the date of sentencing under a case's heading. */
+    function caseSentencingDate(caseName: string) {
+      return within(caseSection(caseName)).getByText("Date of sentencing")
+        .nextElementSibling?.textContent;
+    }
+
+    function card(name: string) {
+      return screen.getByRole("article", { name });
+    }
+
+    /** Returns a copy of the sentence without its sentencedDate key. */
+    function withoutSentencedDate(sentence: UsNvSentence): UsNvSentence {
+      const copy: Partial<UsNvSentence> = { ...sentence };
+      delete copy.sentencedDate;
+      return copy as UsNvSentence;
+    }
+
+    it("shows a dash in an opened card's details when its sentence leaves the sentencedDate key out", async () => {
+      render(
+        <CurrentSentences
+          sentences={[withoutSentencedDate(sentences[2])]}
+          aggregates={[]}
+        />,
+      );
+
+      await click(
+        screen.getByRole("button", { name: "Show details for Sentence 3" }),
+      );
+
+      expect(
+        within(card("Sentence 3")).getByText("Date of sentencing")
+          .nextElementSibling?.textContent,
+      ).toBe("—");
+    });
+
+    it("shows the date a case's sentences share, and no date on its cards", () => {
+      render(
+        <CurrentSentences sentences={sentences} aggregates={aggregates} />,
+      );
+
+      expect(caseSentencingDate("Case TEST-CASE-10")).toBe("02/20/2024");
+      expect(caseSentencingDate("Case TEST-CASE-08")).toBe("02/20/2024");
+      expect(screen.queryByText(/Sentenced/)).not.toBeInTheDocument();
+    });
+
+    it("says More than one date when a case's sentences differ, and dates each card", async () => {
+      const [first, second, third] = sentences;
+      render(
+        <CurrentSentences
+          sentences={[
+            first,
+            second,
+            {
+              ...third,
+              caseNumber: first.caseNumber,
+              offenderCaseId: first.offenderCaseId,
+              sentencedDate: "2024-05-01",
+            },
+          ]}
+          aggregates={aggregates}
+        />,
+      );
+
+      expect(caseSentencingDate("Case TEST-CASE-10")).toBe(
+        "More than one date",
+      );
+      expect(card("Sentence 3")).toHaveTextContent(
+        "NOC 51127 · NRS 453.336 · Sentenced 05/01/2024",
+      );
+      expect(card("Sentences 1 + 2")).toHaveTextContent("Sentenced 02/20/2024");
+
+      await openAll();
+      expect(
+        ["Sentence 1", "Sentence 2"].map(
+          (name) =>
+            within(screen.getByRole("group", { name })).getByText(/Sentenced/)
+              .textContent,
+        ),
+      ).toEqual([
+        expect.stringMatching(/ · Sentenced 02\/20\/2024$/),
+        expect.stringMatching(/ · Sentenced 02\/20\/2024$/),
+      ]);
+    });
+
+    it("counts the sentences inside an aggregate", async () => {
+      const [first, second, third] = sentences;
+      render(
+        <CurrentSentences
+          sentences={[first, { ...second, sentencedDate: "2024-03-01" }, third]}
+          aggregates={aggregates}
+        />,
+      );
+
+      expect(caseSentencingDate("Case TEST-CASE-10")).toBe(
+        "More than one date",
+      );
+      expect(card("Sentences 1 + 2")).toHaveTextContent(
+        "Sentenced 02/20/2024, 03/01/2024",
+      );
+      expect(caseSentencingDate("Case TEST-CASE-08")).toBe("02/20/2024");
+      expect(card("Sentence 3")).not.toHaveTextContent("Sentenced");
+
+      await openAll();
+      expect(
+        within(screen.getByRole("group", { name: "Sentence 2" })).getByText(
+          /Sentenced 03\/01\/2024$/,
+        ),
+      ).toBeInTheDocument();
+    });
+
+    it.each([
+      [
+        "has no date",
+        (sentence: UsNvSentence) => ({
+          ...sentence,
+          sentencedDate: null,
+        }),
+      ],
+      ["leaves the sentencedDate key out", withoutSentencedDate],
+    ])("ignores a sentence that %s when the others agree", (_, withNoDate) => {
+      const [first, second, third] = sentences;
+      render(
+        <CurrentSentences
+          sentences={[first, withNoDate(second), third]}
+          aggregates={aggregates}
+        />,
+      );
+
+      expect(caseSentencingDate("Case TEST-CASE-10")).toBe("02/20/2024");
+      expect(screen.queryByText(/Sentenced/)).not.toBeInTheDocument();
+    });
+
+    it("dates a card with a dash when its sentence has no date and its case's dates differ", async () => {
+      const [first, second, third] = sentences;
+      render(
+        <CurrentSentences
+          sentences={[
+            first,
+            { ...second, sentencedDate: null },
+            {
+              ...third,
+              caseNumber: first.caseNumber,
+              offenderCaseId: first.offenderCaseId,
+              sentencedDate: "2024-05-01",
+            },
+            withoutSentencedDate({
+              ...third,
+              sequenceNumber: 4,
+              caseNumber: first.caseNumber,
+              offenderCaseId: first.offenderCaseId,
+            }),
+          ]}
+          aggregates={aggregates}
+        />,
+      );
+
+      expect(caseSentencingDate("Case TEST-CASE-10")).toBe(
+        "More than one date",
+      );
+      expect(card("Sentence 4")).toHaveTextContent("Sentenced —");
+      expect(card("Sentences 1 + 2")).toHaveTextContent("Sentenced 02/20/2024");
+
+      await click(
+        screen.getByRole("button", {
+          name: "Show details for Sentences 1 + 2",
+        }),
+      );
+      expect(
+        within(screen.getByRole("group", { name: "Sentence 2" })).getByText(
+          /Sentenced —$/,
+        ),
+      ).toBeInTheDocument();
+    });
+
+    it("shows a dash when no sentence in a case has a date", () => {
+      render(
+        <CurrentSentences
+          sentences={sentences.map((sentence) => ({
+            ...sentence,
+            sentencedDate: null,
+          }))}
+          aggregates={aggregates}
+        />,
+      );
+
+      expect(caseSentencingDate("Case TEST-CASE-10")).toBe("—");
+      expect(caseSentencingDate("Case TEST-CASE-08")).toBe("—");
+      expect(screen.queryByText(/Sentenced/)).not.toBeInTheDocument();
+    });
+
+    it("shows no date for the sentences with no case ID, even when theirs differ", () => {
+      const [first, second, third] = sentences;
+      render(
+        <CurrentSentences
+          sentences={[
+            inNoCase(first),
+            inNoCase(second),
+            inNoCase({ ...third, sentencedDate: "2024-05-01" }),
+          ]}
+          aggregates={aggregates}
+        />,
+      );
+
+      expect(
+        within(caseSection("No case number")).queryByText("Date of sentencing"),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText(/Sentenced/)).not.toBeInTheDocument();
+    });
+
+    it("counts a sentence in its own case when its aggregate is put in another", () => {
+      const [first, second, third] = sentences;
+      render(
+        <CurrentSentences
+          sentences={[
+            first,
+            {
+              ...second,
+              caseNumber: third.caseNumber,
+              offenderCaseId: third.offenderCaseId,
+              sentencedDate: "2024-03-01",
+            },
+            third,
+          ]}
+          aggregates={aggregates}
+        />,
+      );
+
+      expect(caseSentencingDate("Case TEST-CASE-10")).toBe("02/20/2024");
+      expect(caseSentencingDate("Case TEST-CASE-08")).toBe(
+        "More than one date",
+      );
+      expect(card("Sentences 1 + 2")).toHaveTextContent(
+        "Sentenced 02/20/2024, 03/01/2024",
+      );
+      expect(card("Sentence 3")).toHaveTextContent("Sentenced 02/20/2024");
+    });
   });
 
   it("counts a collapsed sentence's enhancements instead of showing them", () => {

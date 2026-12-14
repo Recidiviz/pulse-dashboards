@@ -18,6 +18,7 @@
 import { rem } from "polished";
 import styled from "styled-components";
 
+import { formatIsoDate } from "~@time-calculation/common";
 import { palette, spacing, typography } from "~design-system";
 import { pluralize, pluralizeWord } from "~utils";
 
@@ -25,13 +26,19 @@ import { UsNvAggregate as Aggregate, UsNvSentence as Sentence } from "../types";
 import { AggregateCard } from "./AggregateCard";
 import { MainCard, MainCardHeading } from "./cardStyles";
 import { SentenceCard } from "./SentenceCard";
-import { caseNumberOf } from "./SentenceDetails";
+import { caseNumberOf, distinctSentencedDates } from "./SentenceDetails";
 
 /** The title of the section that holds the sentences in no known case. */
 const NO_CASE_NUMBER_TITLE = "No case number";
 
 /** The title of a case we don't yet have a case number for in the data. */
 const CASE_WITHOUT_NUMBER_TITLE = "Case (number missing)";
+
+/**
+ * A case's date of sentencing when its sentences were sentenced on different
+ * dates.
+ */
+const MORE_THAN_ONE_DATE = "More than one date";
 
 const Card = styled(MainCard)`
   margin-top: ${rem(spacing.lg)};
@@ -61,6 +68,32 @@ const CaseSummary = styled.p`
 
   color: ${palette.slate85};
   margin: ${rem(spacing.xs)} 0 0;
+`;
+
+const CaseFields = styled.dl`
+  display: flex;
+  gap: ${rem(30)};
+  margin: ${rem(spacing.md)} 0 0;
+`;
+
+const CaseField = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: ${rem(spacing.xs)};
+  width: ${rem(166)};
+`;
+
+const CaseFieldLabel = styled.dt`
+  ${typography.Sans14}
+
+  color: ${palette.slate85};
+`;
+
+const CaseFieldValue = styled.dd`
+  ${typography.Sans14}
+
+  color: ${palette.pine1};
+  margin: 0;
 `;
 
 const SentencesLabel = styled.p`
@@ -130,6 +163,11 @@ type Case = {
   /** The case's number, or null when we do not have a case number for it. */
   caseNumber: string | null;
   groups: SentenceGroup[];
+  /**
+   * Every sentence in the case, including one inside an aggregate that is put
+   * in another case.
+   */
+  sentences: Sentence[];
 };
 
 /**
@@ -154,6 +192,14 @@ function groupByCase(groups: SentenceGroup[]): Case[] {
     isGroupedByCaseId
       ? sentence.offenderCaseId ?? null
       : caseNumberOf(sentence);
+  const sentencesByCaseKey = new Map<string | null, Sentence[]>();
+  for (const sentence of groups.flatMap((group) => group.sentences)) {
+    const caseKey = caseKeyOf(sentence);
+    sentencesByCaseKey.set(caseKey, [
+      ...(sentencesByCaseKey.get(caseKey) ?? []),
+      sentence,
+    ]);
+  }
   const groupsByCaseKey = new Map<string | null, SentenceGroup[]>();
   for (const group of groups) {
     const caseKey = caseKeyOf(group.sentences[0]);
@@ -168,7 +214,12 @@ function groupByCase(groups: SentenceGroup[]): Case[] {
       .filter((sentence) => caseKeyOf(sentence) === caseKey)
       .map(caseNumberOf)
       .filter((number): number is string => number !== null);
-    return { caseKey, caseNumber, groups: caseGroups };
+    return {
+      caseKey,
+      caseNumber,
+      groups: caseGroups,
+      sentences: sentencesByCaseKey.get(caseKey) ?? [],
+    };
   });
   return [
     ...cases.filter(({ caseKey }) => caseKey !== null),
@@ -193,6 +244,16 @@ function caseRegionName(caseToShow: Case): string {
 }
 
 /**
+ * Returns the distinct dates a case's sentences were sentenced on, earliest
+ * first.
+ */
+function sentencedDatesOf({ sentences }: Case): string[] {
+  // An aggregate's own sentencing date doesn't count; in NV's data it is
+  // always one of its sentences' dates.
+  return distinctSentencedDates(sentences);
+}
+
+/**
  * Returns how many sentences the groups list: one for each aggregate or
  * unaggregated sentence, plus one for each enhancement.
  */
@@ -209,36 +270,89 @@ function sentenceCount(groups: SentenceGroup[]): number {
   );
 }
 
-/** A case's card for one aggregate or one unaggregated sentence. */
-function Group({ group }: { group: SentenceGroup }) {
+/**
+ * A case's card for one aggregate or one unaggregated sentence.
+ *
+ * @param includeSentencedDate Whether the card's caption ends with the
+ * sentenced date, as when the sentences of its case were sentenced on
+ * different dates.
+ */
+function Group({
+  group,
+  includeSentencedDate,
+}: {
+  group: SentenceGroup;
+  includeSentencedDate: boolean;
+}) {
   if (group.aggregate) {
     return (
-      <AggregateCard aggregate={group.aggregate} sentences={group.sentences} />
+      <AggregateCard
+        aggregate={group.aggregate}
+        sentences={group.sentences}
+        includeSentencedDate={includeSentencedDate}
+      />
     );
   }
   const [sentence] = group.sentences;
-  return <SentenceCard sentence={sentence} />;
+  return (
+    <SentenceCard
+      sentence={sentence}
+      includeSentencedDate={includeSentencedDate}
+    />
+  );
 }
 
 /**
  * One court case, titled with its case number, or "Case (number missing)" when
- * it has none, over a list of its sentence and aggregate cards in sequence
- * number order. With no case key, it holds the sentences in no known case,
- * titled "No case number".
+ * it has none, over its date of sentencing and a list of its sentence and
+ * aggregate cards in sequence number order. With no case key, it holds the
+ * sentences in no known case, titled "No case number".
+ *
+ * The date of sentencing is the date all the case's sentences share, ignoring
+ * those with none, or "—" when none has one. It counts a sentence inside an
+ * aggregate that is put in another case, and not one from another case inside
+ * an aggregate put in this one. When the case's sentences were sentenced on
+ * different dates, it says "More than one date". The sentences with no known
+ * case have no date of sentencing, since they share no case.
+ *
+ * @param datedSequenceNumbers The sentences whose cards' captions end with
+ * their sentenced dates, as those whose cases' sentences were sentenced on
+ * different dates.
  */
-function CaseCard(caseToShow: Case) {
-  const { groups } = caseToShow;
+function CaseCard({
+  datedSequenceNumbers,
+  ...caseToShow
+}: Case & { datedSequenceNumbers: Set<number> }) {
+  const { caseKey, groups } = caseToShow;
   const count = sentenceCount(groups);
+  const dates = sentencedDatesOf(caseToShow);
+  const [date = null] = dates;
   return (
     <CaseSection aria-label={caseRegionName(caseToShow)}>
       <CaseTitle>{caseTitle(caseToShow)}</CaseTitle>
       <CaseSummary>{pluralize(count, "sentence")}</CaseSummary>
+      {caseKey !== null && (
+        <CaseFields>
+          <CaseField>
+            <CaseFieldLabel>Date of sentencing</CaseFieldLabel>
+            <CaseFieldValue>
+              {dates.length > 1 ? MORE_THAN_ONE_DATE : formatIsoDate(date)}
+            </CaseFieldValue>
+          </CaseField>
+        </CaseFields>
+      )}
       <SentencesLabel>
         {pluralizeWord({ term: "Sentence", count })}
       </SentencesLabel>
       <Groups>
         {groups.map((group) => (
-          <Group key={group.sentences[0].sequenceNumber} group={group} />
+          <Group
+            key={group.sentences[0].sequenceNumber}
+            group={group}
+            includeSentencedDate={group.sentences.some(({ sequenceNumber }) =>
+              datedSequenceNumbers.has(sequenceNumber),
+            )}
+          />
         ))}
       </Groups>
     </CaseSection>
@@ -259,6 +373,19 @@ export function CurrentSentences({
   aggregates: Aggregate[];
 }) {
   const cases = groupByCase(groupSentences(sentences, aggregates));
+  // A card dates a sentence whose case's sentences differ even when the card
+  // is in another case, so each date behind a "More than one date" is shown.
+  const datedSequenceNumbers = new Set(
+    cases
+      .filter(
+        (caseToShow) =>
+          caseToShow.caseKey !== null &&
+          sentencedDatesOf(caseToShow).length > 1,
+      )
+      .flatMap((caseToShow) =>
+        caseToShow.sentences.map(({ sequenceNumber }) => sequenceNumber),
+      ),
+  );
   return (
     <Card aria-labelledby="current-sentences-heading">
       <MainCardHeading id="current-sentences-heading">
@@ -268,6 +395,7 @@ export function CurrentSentences({
         <CaseCard
           key={caseToShow.groups[0].sentences[0].sequenceNumber}
           {...caseToShow}
+          datedSequenceNumbers={datedSequenceNumbers}
         />
       ))}
     </Card>

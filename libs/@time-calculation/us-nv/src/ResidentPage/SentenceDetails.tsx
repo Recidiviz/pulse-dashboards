@@ -211,6 +211,28 @@ export function SentenceTerms({
   return <DetailColumn title="Sentence terms" rows={rows} />;
 }
 
+/**
+ * Returns the date a sentence was sentenced, or null when it has none. An
+ * older Modules Backend can leave the key out of the residents file.
+ */
+export function sentencedDateOf(sentence: Sentence): string | null {
+  return sentence.sentencedDate ?? null;
+}
+
+/**
+ * Returns the dates the sentences were sentenced, earliest first and each
+ * once, leaving out sentences with no date.
+ */
+export function distinctSentencedDates(sentences: Sentence[]): string[] {
+  return [
+    ...new Set(
+      sentences
+        .map(sentencedDateOf)
+        .filter((date): date is string => date !== null),
+    ),
+  ].sort();
+}
+
 /** What the offense was and when it happened. */
 export function OffenseDetails({ sentence }: { sentence: Sentence }) {
   // The mocks' severity row is left out until severity is known to matter.
@@ -221,7 +243,7 @@ export function OffenseDetails({ sentence }: { sentence: Sentence }) {
         ["Felony category", formatOrDash(sentence.felonyCategory)],
         ["Offense group", formatOrDash(sentence.offenseGroup)],
         ["Date of offense", formatIsoDate(sentence.offenseDate)],
-        ["Date of sentencing", formatIsoDate(sentence.sentencedDate)],
+        ["Date of sentencing", formatIsoDate(sentencedDateOf(sentence))],
       ]}
     />
   );

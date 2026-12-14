@@ -37,6 +37,7 @@ function renderAggregateOf(sentenceCount: number) {
         ...sentence,
         sequenceNumber,
       }))}
+      includeSentencedDate={false}
     />,
   );
   return screen.getByRole("article", {

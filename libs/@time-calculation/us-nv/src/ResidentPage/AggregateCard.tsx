@@ -44,6 +44,7 @@ import {
   caseNumberOf,
   DetailColumn,
   DetailColumns,
+  distinctSentencedDates,
   StatusBadge,
 } from "./SentenceDetails";
 
@@ -160,6 +161,18 @@ function Credits({
 }
 
 /**
+ * Returns the dates an aggregate's sentences were sentenced, earliest first and
+ * each once, such as "02/20/2024, 03/05/2024", leaving out sentences with no
+ * date. Returns "—" when none has one.
+ */
+function formatSentencedDates(sentences: Sentence[]): string {
+  const dates = distinctSentencedDates(sentences);
+  return dates.length
+    ? dates.map((date) => formatIsoDate(date)).join(", ")
+    : formatIsoDate(null);
+}
+
+/**
  * Sentences NDOC aggregates and serves as one term, in a single card. Opened,
  * it shows the case and current-law dates the sentences share, and each
  * sentence's case number, terms and offense. When SHOW_CREDITS is on, its
@@ -167,13 +180,18 @@ function Credits({
  * credits applied to the whole.
  *
  * @param sentences The aggregate's sentences, in order.
+ * @param includeSentencedDate Whether its caption and each sentence's caption
+ * end with when they were sentenced, as when the sentences of its case were
+ * sentenced on different dates.
  */
 export function AggregateCard({
   aggregate,
   sentences,
+  includeSentencedDate,
 }: {
   aggregate: Aggregate;
   sentences: Sentence[];
+  includeSentencedDate: boolean;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const numbers = sentences.map((sentence) => sentence.sequenceNumber);
@@ -202,6 +220,8 @@ export function AggregateCard({
           <Caption>
             {pluralize(sentences.length, "sentence")} served as one combined
             term{SHOW_CREDITS && " · credits apply to the total"}
+            {includeSentencedDate &&
+              ` · Sentenced ${formatSentencedDates(sentences)}`}
           </Caption>
         </Offense>
         <ToggleButton
@@ -244,7 +264,9 @@ export function AggregateCard({
             />
           </DetailColumns>
           {sentences.map((sentence) => {
-            const caption = formatSentenceCaption(sentence);
+            const caption = formatSentenceCaption(sentence, {
+              includeSentencedDate,
+            });
             return (
               <Part
                 key={sentence.sequenceNumber}
