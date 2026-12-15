@@ -34,6 +34,10 @@ vi.mock("@sentry/react", () => ({
 
 const logSearchQueryMutate = vi.fn();
 
+// The non-hex letters keep this from ever appearing by chance inside a random
+// UUID searchSessionId.
+const PERSON_PSEUDO_ID = "test-pseudo-id-xyz";
+
 beforeEach(() => {
   sessionStorage.clear();
   logSearchQueryMutate.mockReset().mockResolvedValue({ success: true });
@@ -54,7 +58,9 @@ beforeEach(() => {
 
 function wrapper({ children }: { children: React.ReactNode }) {
   return (
-    <MemoryRouter initialEntries={["/new-york-city/abc/resources"]}>
+    <MemoryRouter
+      initialEntries={[`/new-york-city/${PERSON_PSEUDO_ID}/resources`]}
+    >
       <Routes>
         <Route
           path="/:stateSlug/:personPseudoId/resources"
@@ -78,10 +84,9 @@ test("trackSearchQueryAnonymously logs via the server-side mutation with a searc
 
   const call = logSearchQueryMutate.mock.calls[0][0];
   expect(call).not.toHaveProperty("justiceInvolvedPersonPseudoId");
-  // "abc" is this test's personPseudoId, from the wrapper's route - confirms it
-  // never ends up anywhere in the mutation's input, not just that the named field
-  // is absent.
-  expect(JSON.stringify(call)).not.toContain("abc");
+  // Confirms the pseudoId never ends up anywhere in the mutation's input, not
+  // just that the named field is absent.
+  expect(JSON.stringify(call)).not.toContain(PERSON_PSEUDO_ID);
 });
 
 test("trackSearchQueryAnonymously reuses the same searchSessionId across multiple calls in one session", () => {
