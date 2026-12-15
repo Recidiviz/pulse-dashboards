@@ -61,7 +61,9 @@ const mockLanternStore = {
 };
 describe("RevocationsChartStore", () => {
   beforeEach(() => {
-    LanternStore.mockImplementation(() => mockLanternStore);
+    LanternStore.mockImplementation(function () {
+      return mockLanternStore;
+    });
     reactImmediately(() => {
       revocationsChartStore = new RevocationsChartStore({
         rootStore: new LanternStore(),

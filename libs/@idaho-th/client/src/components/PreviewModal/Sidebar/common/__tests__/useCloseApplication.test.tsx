@@ -18,7 +18,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 
 import { APPLICATION_STAGE } from "~@idaho-th/shared";
 
@@ -26,9 +26,9 @@ import { useCloseApplication } from "../useCloseApplication";
 
 const advanceStageMock = vi.hoisted(() => vi.fn());
 const toastMock = vi.hoisted(() => {
-  const fn = vi.fn() as ReturnType<typeof vi.fn> & {
-    error: ReturnType<typeof vi.fn>;
-    success: ReturnType<typeof vi.fn>;
+  const fn = vi.fn() as Mock & {
+    error: Mock;
+    success: Mock;
   };
   fn.error = vi.fn();
   fn.success = vi.fn();

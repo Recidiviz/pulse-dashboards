@@ -18,6 +18,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import { createTRPCClient, TRPCClientError } from "@trpc/client";
 import { observable } from "@trpc/server/observable";
+import type { Mock } from "vitest";
 
 import type { CalendarBranchRouter } from "~@parole-board/common";
 
@@ -34,8 +35,8 @@ import type { PublicCalendarServices } from "../services";
 export function createTestServices(
   getMonth: (month: string | undefined) => unknown,
 ): PublicCalendarServices & {
-  getMonth: ReturnType<typeof vi.fn>;
-  pageCounts: PageCounts & { page: ReturnType<typeof vi.fn> };
+  getMonth: Mock;
+  pageCounts: PageCounts & { page: Mock };
 } {
   const spy = vi.fn((input: unknown) =>
     getMonth((input as { month?: string } | undefined)?.month),

@@ -17,6 +17,8 @@
 
 import * as Sentry from "@sentry/react";
 import { observable } from "mobx";
+import type { MockInstance } from "vitest";
+import type { Mock } from "vitest";
 
 import {
   buildPersonSearchPlan,
@@ -295,8 +297,8 @@ describe("composePersonSearchResults", () => {
 });
 
 describe("search", () => {
-  let mockMultiSearch: ReturnType<typeof vi.fn>;
-  let errorSpy: ReturnType<typeof vi.spyOn>;
+  let mockMultiSearch: Mock;
+  let errorSpy: MockInstance;
 
   beforeEach(() => {
     mockMultiSearch = vi.fn().mockResolvedValue({ results: [] });

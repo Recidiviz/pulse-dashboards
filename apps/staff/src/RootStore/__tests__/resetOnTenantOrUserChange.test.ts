@@ -15,12 +15,14 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import type { Mock } from "vitest";
+
 import { RootStore } from "..";
 import { resetOnTenantOrUserChange } from "../resetOnTenantOrUserChange";
 
 describe("resetOnTenantOrUserChange", () => {
   let rootStore: RootStore;
-  let onReset: ReturnType<typeof vi.fn>;
+  let onReset: Mock;
 
   beforeEach(() => {
     rootStore = new RootStore();

@@ -16,6 +16,7 @@
 // =============================================================================
 
 import type { Request, Response } from "express";
+import type { Mock } from "vitest";
 
 import { fetchOfflineUser } from "../../core";
 import { isOfflineMode } from "../../utils/isOfflineMode";
@@ -181,8 +182,8 @@ function makeRes() {
     json,
     status,
   } as unknown as Response & {
-    json: ReturnType<typeof vi.fn>;
-    status: ReturnType<typeof vi.fn>;
+    json: Mock;
+    status: Mock;
   };
 }
 

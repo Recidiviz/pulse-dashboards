@@ -15,7 +15,15 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  type Mock,
+  vi,
+} from "vitest";
 
 import { fetchWithAuth } from "../../src/auth/fetchWithAuth";
 import { globalAuthStore } from "../../src/auth/globalAuthStore";
@@ -56,7 +64,7 @@ function makeLocalStorageMock() {
 }
 
 describe("fetchWithAuth", () => {
-  let mockFetch: ReturnType<typeof vi.fn>;
+  let mockFetch: Mock;
   let localStorage: ReturnType<typeof makeLocalStorageMock>;
 
   beforeEach(() => {

@@ -18,7 +18,15 @@
 import { EventEmitter } from "node:events";
 
 import Fastify, { type FastifyInstance } from "fastify";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  type Mock,
+  vi,
+} from "vitest";
 
 import {
   CLOSE_TIMEOUT_MS,
@@ -36,11 +44,9 @@ vi.mock("~@idaho-th/trpc/routes/common/segment", () => ({
 
 let server: FastifyInstance;
 let signals: EventEmitter;
-let exit: ReturnType<typeof vi.fn<(code: number) => void>>;
-let flushAnalytics: ReturnType<typeof vi.fn<() => Promise<void>>>;
-let flushSentry: ReturnType<
-  typeof vi.fn<(timeoutMs: number) => Promise<boolean>>
->;
+let exit: Mock<(code: number) => void>;
+let flushAnalytics: Mock<() => Promise<void>>;
+let flushSentry: Mock<(timeoutMs: number) => Promise<boolean>>;
 
 function register(overrides: Partial<ShutdownDeps> = {}) {
   registerShutdownHandlers(server, {

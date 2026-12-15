@@ -84,6 +84,7 @@ describe("metricsClient", () => {
       vi.stubEnv("VITE_API_URL", "test-url");
       fetchMock.mockResponse(JSON.stringify({ errors: ["API error"] }), {
         status: 400,
+        statusText: "Bad Request",
       });
     });
 
@@ -120,6 +121,7 @@ describe("metricsClient", () => {
       vi.stubEnv("VITE_API_URL", "test-url");
       fetchMock.mockResponse(JSON.stringify({ message: "API error" }), {
         status: 400,
+        statusText: "Bad Request",
       });
     });
 

@@ -16,7 +16,6 @@
 // =============================================================================
 
 import { createTRPCClient, httpBatchLink } from "@trpc/client";
-import { TRPCError } from "@trpc/server";
 import firebaseAdmin from "firebase-admin";
 import superjson from "superjson";
 import { describe, expect, test } from "vitest";
@@ -76,11 +75,10 @@ describe("firebase auth", () => {
       ],
     });
 
-    await expect(() => trpcClient.test.query()).rejects.toThrowError(
-      new TRPCError({
-        code: "BAD_REQUEST",
-      }),
-    );
+    await expect(() => trpcClient.test.query()).rejects.toMatchObject({
+      message: "BAD_REQUEST",
+      data: { code: "BAD_REQUEST" },
+    });
   });
 
   test("should throw error if token is invalid", async () => {
@@ -102,12 +100,10 @@ describe("firebase auth", () => {
       ],
     });
 
-    await expect(() => trpcClient.test.query()).rejects.toThrowError(
-      new TRPCError({
-        code: "UNAUTHORIZED",
-        message: "Invalid token provided",
-      }),
-    );
+    await expect(() => trpcClient.test.query()).rejects.toMatchObject({
+      message: "Invalid token provided",
+      data: { code: "UNAUTHORIZED" },
+    });
   });
 
   test("should be marked as authorized if passed valid token", async () => {

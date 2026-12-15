@@ -40,11 +40,8 @@ export default defineConfig(({ mode }) => ({
     fakeTimers: {
       toFake: ["Date"],
     },
-    poolOptions: {
-      forks: {
-        singleFork: true,
-      },
-    },
+    // Run test files one at a time, because the suites share a database.
+    maxWorkers: 1,
     coverage: {
       reportsDirectory: "../../../coverage/libs/@meetings/trpc",
       provider: "v8",

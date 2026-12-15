@@ -37,11 +37,8 @@ export default defineConfig(({ mode }) => ({
     reporters: ["default"],
     // Ensure that tests are run one at a time so that we don't have multiple
     // updates to the test DB at once
-    poolOptions: {
-      forks: {
-        singleFork: true,
-      },
-    },
+    // Run test files one at a time, because the suites share a database.
+    maxWorkers: 1,
     coverage: {
       reportsDirectory: "../../coverage/apps/@jii-texting/server",
       provider: "v8",

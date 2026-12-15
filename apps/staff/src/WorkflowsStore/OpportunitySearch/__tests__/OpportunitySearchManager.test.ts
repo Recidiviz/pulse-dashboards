@@ -16,7 +16,15 @@
 // =============================================================================
 
 import { observable, runInAction } from "mobx";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  type MockInstance,
+  test,
+  vi,
+} from "vitest";
 
 import { usNeGoodTimeRestorationFixtures } from "~datatypes";
 
@@ -167,7 +175,7 @@ describe("the plan", () => {
 });
 
 describe("search", () => {
-  let errors: ReturnType<typeof vi.spyOn>;
+  let errors: MockInstance;
 
   beforeEach(() => {
     multiSearch.mockReset();

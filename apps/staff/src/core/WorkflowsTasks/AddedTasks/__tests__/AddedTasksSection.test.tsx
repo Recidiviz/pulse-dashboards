@@ -18,6 +18,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { observable, runInAction } from "mobx";
 import React, { Suspense } from "react";
+import type { Mock } from "vitest";
 
 import { CustomTaskRecord } from "../../../../FirestoreStore";
 import { Client } from "../../../../WorkflowsStore";
@@ -47,12 +48,12 @@ function makeRecord(
 }
 
 type CustomTasksMock = {
-  hydrate: ReturnType<typeof vi.fn>;
-  retry: ReturnType<typeof vi.fn>;
-  addCustomTask: ReturnType<typeof vi.fn>;
-  editCustomTask: ReturnType<typeof vi.fn>;
-  deleteCustomTask: ReturnType<typeof vi.fn>;
-  toggleCustomTaskCompleted: ReturnType<typeof vi.fn>;
+  hydrate: Mock;
+  retry: Mock;
+  addCustomTask: Mock;
+  editCustomTask: Mock;
+  deleteCustomTask: Mock;
+  toggleCustomTaskCompleted: Mock;
   hydrationState: CustomTasks["hydrationState"];
   outstandingOrderedTasks: CustomTaskRecord[];
   allOrderedTasks: CustomTaskRecord[];

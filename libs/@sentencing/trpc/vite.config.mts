@@ -35,11 +35,8 @@ export default defineConfig(({ mode }) => ({
     environment: "node",
     include: ["src/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}"],
     reporters: ["default"],
-    poolOptions: {
-      forks: {
-        singleFork: true,
-      },
-    },
+    // Run test files one at a time, because the suites share a database.
+    maxWorkers: 1,
     coverage: {
       reportsDirectory: "../../../coverage/libs/@sentencing/trpc",
       provider: "v8",

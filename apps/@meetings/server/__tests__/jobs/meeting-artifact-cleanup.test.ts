@@ -47,17 +47,19 @@ function fakeListedFile(name: string) {
 }
 
 vi.mock("@google-cloud/storage", () => ({
-  Storage: vi.fn().mockImplementation(() => ({
-    bucket: vi.fn().mockReturnValue({
-      getFiles: mockGetFiles,
-      file: vi.fn().mockReturnValue({
-        delete: mockFileDelete,
-        exists: mockFileExists,
-        download: mockFileDownload,
-        save: mockFileSave,
+  Storage: vi.fn().mockImplementation(function () {
+    return {
+      bucket: vi.fn().mockReturnValue({
+        getFiles: mockGetFiles,
+        file: vi.fn().mockReturnValue({
+          delete: mockFileDelete,
+          exists: mockFileExists,
+          download: mockFileDownload,
+          save: mockFileSave,
+        }),
       }),
-    }),
-  })),
+    };
+  }),
 }));
 
 const AUDIO_TTL_DAYS = 30;

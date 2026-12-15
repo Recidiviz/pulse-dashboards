@@ -34,15 +34,13 @@ export default defineConfig(({ mode }) => ({
     include: ["src/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}"],
     reporters: ["default"],
     restoreMocks: true,
+    mockReset: true,
     unstubEnvs: true,
     unstubGlobals: true,
     // Ensure that tests are run one at a time so that we don't have multiple
     // updates to the test DB at once
-    poolOptions: {
-      forks: {
-        singleFork: true,
-      },
-    },
+    // Run test files one at a time, because the suites share a database.
+    maxWorkers: 1,
     coverage: {
       reportsDirectory: "../../coverage/apps/@jii-texting/processor",
       provider: "v8",

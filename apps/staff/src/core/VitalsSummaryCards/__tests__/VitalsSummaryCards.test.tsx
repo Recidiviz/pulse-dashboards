@@ -41,9 +41,11 @@ vi.mock("react-router-dom", async () => ({
 vi.mock("../../models/VitalsMetrics");
 vi.mock("../../../RootStore/TenantStore", () => ({
   // need to mock implementation here to catch side effects on CoreStore import
-  default: vi.fn().mockImplementation(() => ({
-    currentTenantId: "US_ND",
-  })),
+  default: vi.fn().mockImplementation(function () {
+    return {
+      currentTenantId: "US_ND",
+    };
+  }),
 }));
 
 let coreStore: CoreStore;
@@ -56,37 +58,39 @@ describe("VitalsSummaryCards", () => {
       pathname: "/operations",
     });
 
-    (VitalsMetrics as Mock).mockImplementation(() => ({
-      timeSeries: [],
-      summaries: [
-        {
-          entityId: "OFFICE_A",
-          entityName: "Office A",
-          entityType: "LEVEL_1_SUPERVISION_LOCATION",
-          overall: 85,
-          overall30Day: 0,
-          overall90Day: -2,
-          parentEntityId: "STATE_DOC",
-          timelyContact: 60,
-          timelyDischarge: 63,
-          timelyRiskAssessment: 69,
-          timelyDowngrade: 64,
-        },
-        {
-          entityId: "STATE_DOC",
-          entityName: "State DOC",
-          entityType: "LEVEL_1_SUPERVISION_LOCATION",
-          overall: 95,
-          overall30Day: 0,
-          overall90Day: -2,
-          parentEntityId: "STATE_DOC",
-          timelyContact: 90,
-          timelyDischarge: 93,
-          timelyRiskAssessment: 99,
-          timelyDowngrade: 75,
-        },
-      ],
-    }));
+    (VitalsMetrics as Mock).mockImplementation(function () {
+      return {
+        timeSeries: [],
+        summaries: [
+          {
+            entityId: "OFFICE_A",
+            entityName: "Office A",
+            entityType: "LEVEL_1_SUPERVISION_LOCATION",
+            overall: 85,
+            overall30Day: 0,
+            overall90Day: -2,
+            parentEntityId: "STATE_DOC",
+            timelyContact: 60,
+            timelyDischarge: 63,
+            timelyRiskAssessment: 69,
+            timelyDowngrade: 64,
+          },
+          {
+            entityId: "STATE_DOC",
+            entityName: "State DOC",
+            entityType: "LEVEL_1_SUPERVISION_LOCATION",
+            overall: 95,
+            overall30Day: 0,
+            overall90Day: -2,
+            parentEntityId: "STATE_DOC",
+            timelyContact: 90,
+            timelyDischarge: 93,
+            timelyRiskAssessment: 99,
+            timelyDowngrade: 75,
+          },
+        ],
+      };
+    });
 
     coreStore = new CoreStore(RootStore);
     filtersStore = new FiltersStore({ rootStore: coreStore });

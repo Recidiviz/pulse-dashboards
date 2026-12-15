@@ -34,26 +34,29 @@ vi.mock("../../../RootStore/TenantStore");
 vi.mock("../../../core/CoreStore/MetricsStore");
 
 beforeEach(() => {
-  // @ts-expect-error
-  vi.mocked(UserStore).mockImplementation(() => ({
-    user: {},
-  }));
-  // @ts-expect-error
-  vi.mocked(TenantStore).mockImplementation(() => ({
-    currentTenantId: "US_ID",
-  }));
-  vi.mocked(MetricsStore).mockImplementation(() => ({
-    // @ts-expect-error — partial mock of current metric
-    current: {
-      filters: {
-        enabledFilters: [],
+  vi.mocked(UserStore).mockImplementation(function () {
+    return {
+      user: {},
+    };
+  });
+  vi.mocked(TenantStore).mockImplementation(function () {
+    return {
+      currentTenantId: "US_ID",
+    };
+  });
+  vi.mocked(MetricsStore).mockImplementation(function () {
+    return {
+      current: {
+        filters: {
+          enabledFilters: [],
+        },
+        hydrationState: {
+          status: "hydrated",
+        },
+        dynamicFilterOptions: {},
       },
-      hydrationState: {
-        status: "hydrated",
-      },
-      dynamicFilterOptions: {},
-    },
-  }));
+    };
+  });
 });
 
 describe("FiltersStore", () => {
@@ -164,10 +167,11 @@ describe("FiltersStore", () => {
 
   describe("dynamicFilterOptions with useDynamicOptions config set to true", () => {
     it("sets filterOptions with the dynamicFilterOptions from the current metric", () => {
-      // @ts-expect-error
-      vi.mocked(TenantStore).mockImplementation(() => ({
-        currentTenantId: "US_NY",
-      }));
+      vi.mocked(TenantStore).mockImplementation(function () {
+        return {
+          currentTenantId: "US_NY",
+        };
+      });
       coreStore = new CoreStore(new RootStore());
       coreStore.metricsStore.current.dynamicFilterOptions["facility"] = [
         { label: "Option 1", value: "OPTION_1" },
@@ -184,10 +188,11 @@ describe("FiltersStore", () => {
 
   describe("enabledFilters", () => {
     it("does not include dateInPopulation for US_NY prison metrics in the staff app", () => {
-      // @ts-expect-error — partial mock
-      vi.mocked(TenantStore).mockImplementation(() => ({
-        currentTenantId: "US_NY",
-      }));
+      vi.mocked(TenantStore).mockImplementation(function () {
+        return {
+          currentTenantId: "US_NY",
+        };
+      });
       coreStore = new CoreStore(new RootStore());
 
       const nyEnabledFilters = coreStore.filtersStore.enabledFilters;
@@ -220,10 +225,11 @@ describe("FiltersStore", () => {
   describe("dynamicFilterOptions with useDynamicOptions config set to false", () => {
     it("uses the default filterOptions from the current metric", () => {
       // ID does not have any dynamic filter options enabled
-      // @ts-expect-error
-      vi.mocked(TenantStore).mockImplementation(() => ({
-        currentTenantId: "US_ID",
-      }));
+      vi.mocked(TenantStore).mockImplementation(function () {
+        return {
+          currentTenantId: "US_ID",
+        };
+      });
       coreStore = new CoreStore(new RootStore());
       coreStore.metricsStore.current.dynamicFilterOptions["facility"] = [
         { label: "Option 1", value: "OPTION_1" },

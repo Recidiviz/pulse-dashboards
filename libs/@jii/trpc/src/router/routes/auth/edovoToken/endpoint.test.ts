@@ -137,8 +137,9 @@ beforeEach(async () => {
       }),
     }),
   };
-  // @ts-expect-error not passing a complete object here, only what we need to stub
-  vi.mocked(Storage).mockReturnValue(mockStorageClient);
+  vi.mocked(Storage).mockImplementation(function () {
+    return mockStorageClient;
+  });
 });
 
 test("succeeds with resident lookup", async () => {

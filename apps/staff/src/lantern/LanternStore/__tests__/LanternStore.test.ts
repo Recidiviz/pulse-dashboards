@@ -25,7 +25,7 @@ vi.mock("../../../api/metrics");
 vi.mock("../DataStore/DataStore");
 vi.mock("../../../RootStore/TenantStore", () => {
   return {
-    default: vi.fn().mockImplementation(() => {
+    default: vi.fn().mockImplementation(function () {
       return {
         currentTenantId: "US_MO",
         methodology: {},
@@ -36,7 +36,7 @@ vi.mock("../../../RootStore/TenantStore", () => {
 });
 vi.mock("../../../RootStore/UserStore", () => {
   return {
-    default: vi.fn().mockImplementation(() => {
+    default: vi.fn().mockImplementation(function () {
       return {
         user: {},
         allowedSupervisionLocationIds: [],

@@ -41,8 +41,11 @@ describe("PersonLevelMetric", () => {
   let metric: PersonLevelMetric;
 
   beforeEach(() => {
-    vi.mocked(RootStore).getTokenSilently.mockResolvedValue("auth token");
-
+    // The automocked RootStore leaves its getTokenSilently getter returning undefined
+    Object.defineProperty(RootStore, "getTokenSilently", {
+      configurable: true,
+      value: vi.fn().mockResolvedValue("auth token"),
+    });
     vi.mocked(callNewMetricsApi).mockResolvedValue({
       data: [
         {

@@ -137,7 +137,8 @@ describe("queryConstraints", () => {
     // eslint-disable-next-line
     clientSearchManager.queryConstraints;
     expect(whereMock).toHaveBeenCalledWith("stateCode", "==", "US_ND");
-    expect(whereMock).toHaveBeenCalledWith(new FieldPath("district"), "in", [
+    expect(FieldPath).toHaveBeenCalledWith("district");
+    expect(whereMock).toHaveBeenCalledWith(expect.any(FieldPath), "in", [
       "TEST1",
       "TEST2",
     ]);
@@ -166,12 +167,13 @@ describe("queryConstraints", () => {
 
     // eslint-disable-next-line
     clientSearchManager.queryConstraints;
-    expect(whereMock).toHaveBeenCalledWith(new FieldPath("district"), "in", [
+    expect(FieldPath).toHaveBeenCalledWith("district");
+    expect(whereMock).toHaveBeenCalledWith(expect.any(FieldPath), "in", [
       "TEST1",
       "TEST2",
     ]);
     expect(whereMock).not.toHaveBeenCalledWith(
-      new FieldPath("officerId"),
+      expect.any(FieldPath),
       "fakeOp",
       ["TEST1", "TEST2"],
     );
@@ -200,16 +202,18 @@ describe("queryConstraints", () => {
     // eslint-disable-next-line
     clientSearchManager.queryConstraints;
     expect(whereMock).toHaveBeenCalledWith("stateCode", "==", "US_ND");
-    expect(whereMock).toHaveBeenCalledWith(new FieldPath("district"), "in", [
+    expect(FieldPath).toHaveBeenCalledWith("district");
+    expect(whereMock).toHaveBeenCalledWith(expect.any(FieldPath), "in", [
       "TEST1",
       "TEST2",
       "OFFICER1",
     ]);
-    expect(whereMock).toHaveBeenCalledWith(
-      new FieldPath("officerId"),
-      "fakeOp",
-      ["TEST1", "TEST2", "OFFICER1"],
-    );
+    expect(FieldPath).toHaveBeenCalledWith("officerId");
+    expect(whereMock).toHaveBeenCalledWith(expect.any(FieldPath), "fakeOp", [
+      "TEST1",
+      "TEST2",
+      "OFFICER1",
+    ]);
     expect(orMock).toHaveBeenCalledWith(
       "in, TEST1,TEST2,OFFICER1",
       "fakeOp, TEST1,TEST2,OFFICER1&&!=, []",

@@ -74,7 +74,9 @@ describe("DistrictsStore", () => {
     ];
 
     beforeEach(() => {
-      LanternStore.mockImplementation(() => mockLanternStore);
+      LanternStore.mockImplementation(function () {
+        return mockLanternStore;
+      });
 
       callMetricsApi.mockResolvedValue({
         [file]: mockDistricts,
@@ -132,7 +134,9 @@ describe("DistrictsStore", () => {
     const apiError = new Error("API Error");
     beforeEach(() => {
       vi.spyOn(console, "error").mockImplementation(() => undefined);
-      LanternStore.mockImplementation(() => mockLanternStore);
+      LanternStore.mockImplementation(function () {
+        return mockLanternStore;
+      });
       callMetricsApi.mockRejectedValueOnce(apiError);
       store = new DistrictsStore({ rootStore: new LanternStore() });
     });
@@ -156,7 +160,7 @@ describe("DistrictsStore", () => {
 
   describe("when the tenant is not a lantern tenant", () => {
     beforeEach(() => {
-      LanternStore.mockImplementation(() => {
+      LanternStore.mockImplementation(function () {
         return {
           ...mockLanternStore,
           tenantStore: {
@@ -183,7 +187,7 @@ describe("DistrictsStore", () => {
 
   describe("when the userStore is still loading", () => {
     beforeEach(() => {
-      LanternStore.mockImplementation(() => {
+      LanternStore.mockImplementation(function () {
         return {
           ...mockLanternStore,
           userStore: {

@@ -17,7 +17,6 @@
 
 import { faker } from "@faker-js/faker";
 import { createId } from "@paralleldrive/cuid2";
-import { TRPCError } from "@trpc/server";
 
 import {
   ApprovalValue,
@@ -1109,12 +1108,10 @@ describe("client router", () => {
               meetingType: "Collateral Contact",
               meetingTypeCategory: null,
             }),
-          ).rejects.toThrow(
-            new TRPCError({
-              code: "BAD_REQUEST",
-              message: `Meeting type category is required for Collateral Contact meeting type`,
-            }),
-          );
+          ).rejects.toMatchObject({
+            message: `Meeting type category is required for Collateral Contact meeting type`,
+            data: { code: "BAD_REQUEST" },
+          });
         } finally {
           env.DEPLOY_ENV = originalDeployEnv;
         }

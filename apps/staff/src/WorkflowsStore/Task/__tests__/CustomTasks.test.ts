@@ -78,9 +78,9 @@ beforeEach(() => {
     unsubscribe: vi.fn(),
     hydrationState: { status: "needs hydration" } as const,
   };
-  CustomTasksSubscriptionMock.mockImplementation(
-    () => subscriptionInstance as unknown as CustomTasksSubscription,
-  );
+  CustomTasksSubscriptionMock.mockImplementation(function () {
+    return subscriptionInstance as unknown as CustomTasksSubscription;
+  });
 
   firestoreStoreMock = {
     createCustomTask: vi.fn().mockResolvedValue("new-task-id"),

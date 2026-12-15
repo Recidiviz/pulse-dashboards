@@ -18,6 +18,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { addDays, subDays } from "date-fns";
 import { MemoryRouter } from "react-router-dom";
+import type { Mock } from "vitest";
 
 import { useFeatureVariants } from "../../../components/StoreProvider";
 import { formatWorkflowsDate } from "../../../utils";
@@ -89,7 +90,7 @@ function renderTable(
   rows: ClientTasksSummary[],
   options?: {
     rowLinkUrl?: (entity: ClientTasksSummary) => string;
-    selectPerson?: ReturnType<typeof vi.fn>;
+    selectPerson?: Mock;
   },
 ) {
   const presenter = makePresenter(

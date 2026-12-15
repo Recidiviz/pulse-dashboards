@@ -38,7 +38,9 @@ describe("objectStorage tests", () => {
     download.mockReturnValue(returnValue);
     file.mockReturnValue({ download, getMetadata });
     bucket.mockReturnValue({ file });
-    Storage.mockReturnValue({ bucket });
+    Storage.mockImplementation(function () {
+      return { bucket };
+    });
   });
 
   it("should call chain of methods to download file", () => {

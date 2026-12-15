@@ -69,7 +69,7 @@ describe("App tests", () => {
   it("should render the Error component if there is an error", () => {
     window.history.pushState({}, "", "/");
 
-    ProtectedLayoutMock.mockImplementation(() => {
+    ProtectedLayoutMock.mockImplementation(function () {
       throw Error("test error");
     });
 

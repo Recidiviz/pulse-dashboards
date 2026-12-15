@@ -15,7 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { TRPCError } from "@trpc/server";
 import moment from "moment";
 
 import { appRouter } from "~@sentencing/trpc/router";
@@ -83,12 +82,10 @@ describe("supervisor router", () => {
         testTRPCClient.supervisor.getSupervisor.query({
           pseudonymizedId: "not-a-staff-id",
         }),
-      ).rejects.toThrowError(
-        new TRPCError({
-          code: "NOT_FOUND",
-          message: "Staff with that id was not found",
-        }),
-      );
+      ).rejects.toMatchObject({
+        message: "Staff with that id was not found",
+        data: { code: "NOT_FOUND" },
+      });
     });
 
     test("should return the caller's own team when a state user requests their own ID", async () => {
@@ -108,12 +105,10 @@ describe("supervisor router", () => {
         makeCallerForStaff(fakeStaff.pseudonymizedId).supervisor.getSupervisor({
           pseudonymizedId: fakeSupervisor.pseudonymizedId,
         }),
-      ).rejects.toThrowError(
-        new TRPCError({
-          code: "FORBIDDEN",
-          message: "You do not have access to this supervisor",
-        }),
-      );
+      ).rejects.toMatchObject({
+        message: "You do not have access to this supervisor",
+        code: "FORBIDDEN",
+      });
     });
   });
 });

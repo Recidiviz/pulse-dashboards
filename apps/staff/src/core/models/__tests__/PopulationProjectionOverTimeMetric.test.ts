@@ -34,7 +34,11 @@ vi.mock("../../../RootStore");
 vi.mock("../../../api/metrics/metricsClient");
 
 beforeEach(() => {
-  vi.mocked(RootStore).getTokenSilently.mockResolvedValue("auth token");
+  // The automocked RootStore leaves its getTokenSilently getter returning undefined
+  Object.defineProperty(RootStore, "getTokenSilently", {
+    configurable: true,
+    value: vi.fn().mockResolvedValue("auth token"),
+  });
   vi.mocked(callMetricsApi).mockResolvedValue({
     prison_population_projection_time_series: [
       {

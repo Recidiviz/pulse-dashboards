@@ -37,7 +37,7 @@ beforeEach(async () => {
   // so that the mock envvars don't cause spurious errors.
   // getPrismaClient wraps the client in the connection-retry extension, so the mock
   // has to offer $extends — and its return value is what actually gets cached.
-  vi.mocked(PrismaClient).mockImplementation(() => {
+  vi.mocked(PrismaClient).mockImplementation(function () {
     const extended = {} as PrismaClient;
     return { $extends: () => extended } as unknown as PrismaClient;
   });

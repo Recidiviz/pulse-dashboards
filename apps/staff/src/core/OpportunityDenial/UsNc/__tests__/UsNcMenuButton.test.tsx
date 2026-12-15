@@ -16,6 +16,7 @@
 // =============================================================================
 
 import { fireEvent, render, screen } from "@testing-library/react";
+import type { Mock } from "vitest";
 
 import {
   useFeatureVariants,
@@ -37,7 +38,7 @@ const useFeatureVariantsMock = vi.mocked(useFeatureVariants);
 
 describe("UsNcMenuButton", () => {
   let opportunity: UsNcCreditReductionReviewOpportunity;
-  let setAdjudicationStatus: ReturnType<typeof vi.fn>;
+  let setAdjudicationStatus: Mock;
 
   beforeEach(() => {
     useRootStoreMock.mockReturnValue({

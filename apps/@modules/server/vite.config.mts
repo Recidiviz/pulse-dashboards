@@ -35,11 +35,7 @@ export default defineConfig(({ mode }) => ({
     environment: "node",
     include: ["__tests__/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}"],
     reporters: ["default"],
-    poolOptions: {
-      forks: {
-        singleFork: true,
-      },
-    },
+    maxWorkers: 1,
     coverage: {
       reportsDirectory: "../../../coverage/apps/@modules/server",
       provider: "v8",

@@ -19,7 +19,15 @@
 // documents or composes the same id for two documents.
 
 import type { Request, Response } from "express";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  type MockInstance,
+  vi,
+} from "vitest";
 
 import { backfill, COLLIDED_IDS_EVENT } from "../src/index";
 import { REJECTED_DOCUMENTS_EVENT } from "../src/rejections";
@@ -146,7 +154,7 @@ const req = { body: {} } as unknown as Request;
 
 /** Returns the JSON log entries written to console.error, oldest first. */
 function loggedEvents(
-  spy: ReturnType<typeof vi.spyOn>,
+  spy: MockInstance<typeof console.error>,
 ): Array<Record<string, unknown>> {
   return spy.mock.calls
     .map(([first]) => first)
@@ -161,7 +169,7 @@ function loggedEvents(
 }
 
 const savedCollections = process.env["COLLECTIONS_JSON"];
-let errorSpy: ReturnType<typeof vi.spyOn>;
+let errorSpy: MockInstance<typeof console.error>;
 
 beforeEach(() => {
   process.env["COLLECTIONS_JSON"] = JSON.stringify([

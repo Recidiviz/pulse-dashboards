@@ -16,7 +16,6 @@
 // =============================================================================
 
 import { createTRPCClient, httpBatchLink } from "@trpc/client";
-import { TRPCError } from "@trpc/server";
 import superjson from "superjson";
 import { describe, expect, test } from "vitest";
 import { beforeAll } from "vitest";
@@ -64,11 +63,10 @@ describe("jwt", () => {
       ],
     });
 
-    await expect(() => trpcClient.test.query()).rejects.toThrowError(
-      new TRPCError({
-        code: "UNAUTHORIZED",
-      }),
-    );
+    await expect(() => trpcClient.test.query()).rejects.toMatchObject({
+      message: "UNAUTHORIZED",
+      data: { code: "UNAUTHORIZED" },
+    });
   });
 
   test("should throw error if not authorized", async () => {
@@ -88,11 +86,10 @@ describe("jwt", () => {
       ],
     });
 
-    await expect(() => trpcClient.test.query()).rejects.toThrowError(
-      new TRPCError({
-        code: "UNAUTHORIZED",
-      }),
-    );
+    await expect(() => trpcClient.test.query()).rejects.toMatchObject({
+      message: "UNAUTHORIZED",
+      data: { code: "UNAUTHORIZED" },
+    });
   });
 
   test("should be marked as authorized if passed valid token", async () => {

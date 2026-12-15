@@ -80,7 +80,7 @@ export const mockCloudTasksClient = mock<CloudTasksClient>({
 });
 
 vi.mock("@google-cloud/tasks", () => ({
-  CloudTasksClient: vi.fn().mockImplementation(() => {
+  CloudTasksClient: vi.fn().mockImplementation(function () {
     return mockCloudTasksClient;
   }),
 }));
@@ -95,11 +95,13 @@ vi.mock("google-auth-library", async (importOriginal) => {
   const actual = await importOriginal<typeof import("google-auth-library")>();
   return {
     ...actual,
-    GoogleAuth: vi.fn().mockImplementation(() => ({
-      getIdTokenClient: vi
-        .fn()
-        .mockResolvedValue({ request: mockGoogleAuthRequest }),
-    })),
+    GoogleAuth: vi.fn().mockImplementation(function () {
+      return {
+        getIdTokenClient: vi
+          .fn()
+          .mockResolvedValue({ request: mockGoogleAuthRequest }),
+      };
+    }),
   };
 });
 
@@ -124,9 +126,11 @@ export const mockCreateStreamingToken = vi
   .mockResolvedValue("fake-streaming-token");
 
 vi.mock("assemblyai", () => ({
-  AssemblyAI: vi.fn().mockImplementation(() => ({
-    streaming: { createTemporaryToken: mockCreateStreamingToken },
-  })),
+  AssemblyAI: vi.fn().mockImplementation(function () {
+    return {
+      streaming: { createTemporaryToken: mockCreateStreamingToken },
+    };
+  }),
 }));
 
 export async function initFastifyAndSetUser(

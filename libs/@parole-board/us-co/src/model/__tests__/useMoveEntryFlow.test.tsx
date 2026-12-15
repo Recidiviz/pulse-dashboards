@@ -18,6 +18,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { ReactNode } from "react";
 import toast from "react-hot-toast";
+import type { Mock } from "vitest";
 
 import type { EntryDto, MonthDetail } from "~@parole-board/common";
 import {
@@ -72,7 +73,7 @@ const month = {
   ),
 };
 
-let mutateAsync: ReturnType<typeof vi.fn>;
+let mutateAsync: Mock;
 
 function renderFlow() {
   const host = createFakeHost();

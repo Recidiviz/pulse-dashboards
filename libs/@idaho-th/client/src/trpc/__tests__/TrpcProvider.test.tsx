@@ -19,7 +19,15 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { render, waitFor } from "@testing-library/react";
 import { TRPCClientError } from "@trpc/client";
 import { useEffect, useRef } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  type Mock,
+  vi,
+} from "vitest";
 
 import {
   HOUSING_PROVIDER_ACCESS_DENIED_MESSAGE,
@@ -434,7 +442,7 @@ describe("TrpcProvider", () => {
       name: "Sunrise House",
     };
 
-    let onUnauthorizedMock: ReturnType<typeof vi.fn>;
+    let onUnauthorizedMock: Mock;
     let store: IdahoTHStore;
 
     function renderFailingQuery(withStore: IdahoTHStore) {

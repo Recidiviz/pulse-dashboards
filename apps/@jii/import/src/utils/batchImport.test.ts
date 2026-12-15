@@ -15,6 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import type { MockInstance } from "vitest";
 import { mock } from "vitest-mock-extended";
 
 import { type PrismaClient } from "~@jii/prisma";
@@ -90,8 +91,8 @@ function deletedIdsByCall(model: BatchImportModel<ImportRow<TestRecord>>) {
 describe("runBatchImport prune", () => {
   // the decision about what a skipped row means for existing data belongs to this function
   // rather than the import handler, so the reporting of that decision lives here too
-  let warn: ReturnType<typeof vi.spyOn>;
-  let log: ReturnType<typeof vi.spyOn>;
+  let warn: MockInstance;
+  let log: MockInstance;
 
   beforeEach(() => {
     warn = vi.spyOn(console, "warn").mockImplementation(vi.fn());

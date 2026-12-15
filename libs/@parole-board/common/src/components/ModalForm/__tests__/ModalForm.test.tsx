@@ -16,7 +16,13 @@
 // =============================================================================
 
 import { useForm } from "@tanstack/react-form";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
 import { ReactNode } from "react";
@@ -114,6 +120,13 @@ const pressEscape = () =>
 
 beforeAll(() => {
   ReactModal.setAppElement(document.createElement("div"));
+});
+
+// The modal waits closeTimeoutMS after unmounting before it removes its portal
+// from document.body, and that timer must not outlive the test environment.
+afterAll(async () => {
+  cleanup();
+  await waitFor(() => expect(document.body).toBeEmptyDOMElement());
 });
 
 describe("ModalForm", () => {

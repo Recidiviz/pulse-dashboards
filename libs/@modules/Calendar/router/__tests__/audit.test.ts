@@ -17,6 +17,7 @@
 
 import { TRPCError } from "@trpc/server";
 import type { FastifyReply, FastifyRequest } from "fastify";
+import type { MockInstance } from "vitest";
 
 import { router } from "~@modules-server/trpc-base";
 import type { ModuleUserInfo } from "~module-registry";
@@ -92,7 +93,7 @@ function callerFor(user: TokenUser | undefined, tenantId = "US_CO") {
 }
 
 describe("auditing Calendar auth denials", () => {
-  let warning: ReturnType<typeof vi.spyOn>;
+  let warning: MockInstance;
   beforeEach(() => {
     warning = vi
       .spyOn(calendarAuditLogger, "warning")

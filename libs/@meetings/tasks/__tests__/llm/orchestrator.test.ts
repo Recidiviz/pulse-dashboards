@@ -145,6 +145,9 @@ describe("ProductionPipeline", () => {
   };
 
   beforeEach(() => {
+    // vi.spyOn reuses an existing spy on a prototype method, so clear the call
+    // history that the previous test left on it.
+    vi.clearAllMocks();
     // Create a mock SpecialistCore instance for testing
     mockCore = new SpecialistCore({ openai: mockOpenAI, gemini: mockGemini });
     // Create mock Prisma client with methods we need

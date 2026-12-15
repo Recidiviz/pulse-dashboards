@@ -16,7 +16,7 @@
 // =============================================================================
 
 import { TRPCError } from "@trpc/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 
 import {
   ApplicationStage,
@@ -52,10 +52,10 @@ const sentryMocks = vi.hoisted(() => ({
 vi.mock("@sentry/node", () => ({ ...sentryMocks }));
 
 function mockRequestPrisma(overrides?: {
-  findFirst?: ReturnType<typeof vi.fn>;
-  create?: ReturnType<typeof vi.fn>;
-  count?: ReturnType<typeof vi.fn>;
-  documentFindFirst?: ReturnType<typeof vi.fn>;
+  findFirst?: Mock;
+  create?: Mock;
+  count?: Mock;
+  documentFindFirst?: Mock;
 }) {
   const findFirst =
     overrides?.findFirst ??

@@ -15,7 +15,15 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  type MockInstance,
+  vi,
+} from "vitest";
 
 const captureMessageMock = vi.hoisted(() => vi.fn());
 const getPrismaClientForStateCodeMock = vi.hoisted(() => vi.fn());
@@ -49,7 +57,7 @@ const CLEAN_RUN = {
   stuckScanDocuments: 0,
 };
 
-let consoleInfo: ReturnType<typeof vi.spyOn>;
+let consoleInfo: MockInstance;
 
 beforeEach(() => {
   vi.clearAllMocks();

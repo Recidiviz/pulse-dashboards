@@ -16,6 +16,8 @@
 // =============================================================================
 
 import { TRPCError } from "@trpc/server";
+import type { MockInstance } from "vitest";
+import type { Mock } from "vitest";
 
 import { HousingApplicationDocumentScanStatus } from "~@idaho-th/prisma/client";
 import {
@@ -377,7 +379,7 @@ describe("runExtraction", () => {
     responseSchema: schemas.responseSchema,
   };
 
-  let randomSpy: ReturnType<typeof vi.spyOn>;
+  let randomSpy: MockInstance;
 
   // Zero jitter keeps the retry waves from sleeping; the backoff tests set
   // their own value.
@@ -393,7 +395,7 @@ describe("runExtraction", () => {
   function run(
     prepared: PreparedPdf,
     options: Parameters<typeof resolveExtractionConfig>[0],
-    analyze?: ReturnType<typeof vi.fn>,
+    analyze?: Mock,
   ) {
     const { deps, analyzeApplicationPdf } = buildDeps(analyze);
     return {
@@ -562,7 +564,7 @@ describe("runExtraction retry resilience", () => {
   const failingPageBase64 = "failing-page";
   const perPageBase64 = [PDF_BASE64, failingPageBase64, PDF_BASE64, PDF_BASE64];
 
-  let randomSpy: ReturnType<typeof vi.spyOn>;
+  let randomSpy: MockInstance;
 
   beforeEach(() => {
     randomSpy = vi.spyOn(Math, "random").mockReturnValue(0);
@@ -573,7 +575,7 @@ describe("runExtraction retry resilience", () => {
     vi.useRealTimers();
   });
 
-  function run(analyze: ReturnType<typeof vi.fn>) {
+  function run(analyze: Mock) {
     const { deps } = buildDeps(analyze);
     return {
       deps,

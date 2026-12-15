@@ -56,7 +56,7 @@ export function setGetPayloadImp(fn: typeof getPayloadImp) {
 }
 
 vi.mock("google-auth-library", () => ({
-  OAuth2Client: vi.fn().mockImplementation(() => {
+  OAuth2Client: vi.fn().mockImplementation(function () {
     return {
       verifyIdToken: vi.fn().mockResolvedValue({
         getPayload: getPayloadImp,
@@ -82,7 +82,7 @@ export const mockCloudTasksClient = mock<CloudTasksClient>({
 });
 
 vi.mock("@google-cloud/tasks", () => ({
-  CloudTasksClient: vi.fn().mockImplementation(() => {
+  CloudTasksClient: vi.fn().mockImplementation(function () {
     return mockCloudTasksClient;
   }),
 }));

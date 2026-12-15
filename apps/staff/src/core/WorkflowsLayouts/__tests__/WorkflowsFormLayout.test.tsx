@@ -85,9 +85,9 @@ function renderFormLayout({
   hasInAppHistory = false,
   urlSection = "someOpportunity" as string | null,
 } = {}) {
-  WorkflowsFormLayoutPresenterMock.mockImplementation(() =>
-    buildMockPresenter(urlSection),
-  );
+  WorkflowsFormLayoutPresenterMock.mockImplementation(function () {
+    return buildMockPresenter(urlSection);
+  });
   useRootStoreMock.mockReturnValue({
     workflowsStore: {},
     firestoreStore: {},

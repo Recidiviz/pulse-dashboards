@@ -16,7 +16,6 @@
 // =============================================================================
 
 import { createTRPCClient, httpBatchLink, TRPCClient } from "@trpc/client";
-import { TRPCError } from "@trpc/server";
 import {
   fastifyTRPCPlugin,
   FastifyTRPCPluginOptions,
@@ -55,11 +54,10 @@ describe("init trpc", () => {
         customTestTRPCClient.case.getCase.query({
           id: fakeCase.id,
         }),
-      ).rejects.toThrowError(
-        new TRPCError({
-          code: "UNAUTHORIZED",
-        }),
-      );
+      ).rejects.toMatchObject({
+        message: "UNAUTHORIZED",
+        data: { code: "UNAUTHORIZED" },
+      });
     });
   });
 
@@ -85,13 +83,11 @@ describe("init trpc", () => {
         customTestTRPCClient.case.getCase.query({
           id: fakeCase.id,
         }),
-      ).rejects.toThrowError(
-        new TRPCError({
-          code: "PRECONDITION_FAILED",
-          message:
-            "Unsupported state code provided in request headers: undefined",
-        }),
-      );
+      ).rejects.toMatchObject({
+        message:
+          "Unsupported state code provided in request headers: undefined",
+        data: { code: "PRECONDITION_FAILED" },
+      });
     });
 
     test("should throw error if the state code isn't supported", async () => {
@@ -116,12 +112,10 @@ describe("init trpc", () => {
         customTestTRPCClient.case.getCase.query({
           id: fakeCase.id,
         }),
-      ).rejects.toThrowError(
-        new TRPCError({
-          code: "PRECONDITION_FAILED",
-          message: "Unsupported state code provided in request headers: US_ME",
-        }),
-      );
+      ).rejects.toMatchObject({
+        message: "Unsupported state code provided in request headers: US_ME",
+        data: { code: "PRECONDITION_FAILED" },
+      });
     });
   });
 });
@@ -184,12 +178,10 @@ describe("stateCode JWT claim validation", () => {
   test("should throw FORBIDDEN when JWT stateCode does not match header stateCode", async () => {
     await expect(() =>
       mismatchClient.case.getCase.query({ id: fakeCase.id }),
-    ).rejects.toThrowError(
-      new TRPCError({
-        code: "FORBIDDEN",
-        message:
-          "User with state code US_NE cannot request data about state: US_ID",
-      }),
-    );
+    ).rejects.toMatchObject({
+      message:
+        "User with state code US_NE cannot request data about state: US_ID",
+      data: { code: "FORBIDDEN" },
+    });
   });
 });

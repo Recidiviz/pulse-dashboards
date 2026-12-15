@@ -18,6 +18,7 @@
 import { captureException } from "@sentry/react";
 import { Timestamp } from "firebase/firestore";
 import { autorun, runInAction } from "mobx";
+import type { Mock } from "vitest";
 
 import {
   PAROLE_BOARD_REPORT_SNAPSHOT_MANIFEST_ID,
@@ -114,18 +115,18 @@ let reportsForResident: FakeSubscription<ParoleBoardReportsForResident>;
 let reportsById: Record<string, FakeSubscription<ParoleBoardReport>>;
 let snapshotsById: Record<string, FakeSubscription<Record<string, unknown>>>;
 let firestoreStore: {
-  buildParoleBoardReportsForResidentSubscription: ReturnType<typeof vi.fn>;
-  buildParoleBoardReportSubscription: ReturnType<typeof vi.fn>;
-  buildParoleBoardReportSnapshotsSubscription: ReturnType<typeof vi.fn>;
-  publishParoleBoardReport: ReturnType<typeof vi.fn>;
-  updateParoleBoardReportHearing: ReturnType<typeof vi.fn>;
-  getOrCreateActiveParoleBoardReport: ReturnType<typeof vi.fn>;
-  deleteParoleBoardReportRow: ReturnType<typeof vi.fn>;
-  restoreParoleBoardReportRow: ReturnType<typeof vi.fn>;
-  setParoleBoardReportRowRemoved: ReturnType<typeof vi.fn>;
-  setParoleBoardReportFieldValue: ReturnType<typeof vi.fn>;
-  setParoleBoardReportRowValues: ReturnType<typeof vi.fn>;
-  revertParoleBoardReportRowValue: ReturnType<typeof vi.fn>;
+  buildParoleBoardReportsForResidentSubscription: Mock;
+  buildParoleBoardReportSubscription: Mock;
+  buildParoleBoardReportSnapshotsSubscription: Mock;
+  publishParoleBoardReport: Mock;
+  updateParoleBoardReportHearing: Mock;
+  getOrCreateActiveParoleBoardReport: Mock;
+  deleteParoleBoardReportRow: Mock;
+  restoreParoleBoardReportRow: Mock;
+  setParoleBoardReportRowRemoved: Mock;
+  setParoleBoardReportFieldValue: Mock;
+  setParoleBoardReportRowValues: Mock;
+  revertParoleBoardReportRowValue: Mock;
 };
 let userStore: {
   activeFeatureVariants: Record<string, unknown>;

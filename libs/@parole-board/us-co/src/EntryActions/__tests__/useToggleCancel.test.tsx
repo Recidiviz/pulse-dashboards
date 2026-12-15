@@ -19,6 +19,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { axe } from "jest-axe";
 import { ReactNode } from "react";
 import toast from "react-hot-toast";
+import type { Mock } from "vitest";
 
 import type { EntryDto } from "~@parole-board/common";
 import {
@@ -67,7 +68,7 @@ const UNDO_NAME = "Undo the cancellation of Full Board on September 11";
 /** A mutation hook's result, which each test drives by hand. */
 type FakeMutation = {
   isPending: boolean;
-  mutateAsync: ReturnType<typeof vi.fn>;
+  mutateAsync: Mock;
   settle?: { succeed: () => void; fail: (error: unknown) => void };
 };
 

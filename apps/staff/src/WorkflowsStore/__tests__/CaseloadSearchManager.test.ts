@@ -16,6 +16,8 @@
 // =============================================================================
 
 import { observable } from "mobx";
+import type { MockInstance } from "vitest";
+import type { Mock } from "vitest";
 
 import {
   mockLocations,
@@ -604,8 +606,8 @@ describe("composeSearchableGroups", () => {
 });
 
 describe("search", () => {
-  let mockMultiSearch: ReturnType<typeof vi.fn>;
-  let errorSpy: ReturnType<typeof vi.spyOn>;
+  let mockMultiSearch: Mock;
+  let errorSpy: MockInstance;
 
   beforeEach(() => {
     mockMultiSearch = vi.fn().mockResolvedValue({ results: [] });
@@ -734,8 +736,8 @@ function staffResponse(staffExternalId: string, givenNames: string) {
 }
 
 describe("searchable cache + resolveSelectedSearchables", () => {
-  let mockMultiSearch: ReturnType<typeof vi.fn>;
-  let errorSpy: ReturnType<typeof vi.spyOn>;
+  let mockMultiSearch: Mock;
+  let errorSpy: MockInstance;
 
   beforeEach(() => {
     workflowsStore.systemConfigFor = vi.fn(() => ({
@@ -866,8 +868,8 @@ describe("searchable cache + resolveSelectedSearchables", () => {
 });
 
 describe("tenant change", () => {
-  let mockMultiSearch: ReturnType<typeof vi.fn>;
-  let errorSpy: ReturnType<typeof vi.spyOn>;
+  let mockMultiSearch: Mock;
+  let errorSpy: MockInstance;
 
   beforeEach(() => {
     workflowsStore.systemConfigFor = vi.fn(() => ({
@@ -959,8 +961,8 @@ describe("tenant change", () => {
 });
 
 describe("warmSelectedSearchablesCache", () => {
-  let mockMultiSearch: ReturnType<typeof vi.fn>;
-  let errorSpy: ReturnType<typeof vi.spyOn>;
+  let mockMultiSearch: Mock;
+  let errorSpy: MockInstance;
 
   beforeEach(() => {
     workflowsStore.systemConfigFor = vi.fn(() => ({

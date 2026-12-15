@@ -294,7 +294,7 @@ describe("Server tests", () => {
           expect(response.statusCode).toEqual(500);
           expect(response.body.errors).toMatchInlineSnapshot(`
             [
-              "Cannot read properties of undefined (reading 'then')",
+              "Cannot destructure property 'flattenedValueMatrix' of 'data' as it is undefined.",
             ]
           `);
           expect(response.body.status).toEqual(500);
@@ -551,11 +551,13 @@ describe("Server tests", () => {
       beforeEach(async () => {
         lookupRequest.mockReset().mockResolvedValue({ data: lookedUpUser });
         vi.doMock("google-auth-library", () => ({
-          GoogleAuth: vi.fn().mockImplementation(() => ({
-            getIdTokenClient: vi
-              .fn()
-              .mockResolvedValue({ request: lookupRequest }),
-          })),
+          GoogleAuth: vi.fn().mockImplementation(function () {
+            return {
+              getIdTokenClient: vi
+                .fn()
+                .mockResolvedValue({ request: lookupRequest }),
+            };
+          }),
         }));
         vi.stubEnv("IS_OFFLINE", "false");
         vi.stubEnv("AUTH_ENV", "test");

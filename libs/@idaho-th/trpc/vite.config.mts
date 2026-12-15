@@ -57,11 +57,7 @@ export default defineConfig(({ mode }) => ({
     include: ["src/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}"],
     reporters: ["default"],
     // Tests share one Postgres instance (see src/test/setup) and must run serially.
-    poolOptions: {
-      forks: {
-        singleFork: true,
-      },
-    },
+    maxWorkers: 1,
     coverage: {
       reportsDirectory: "../../../coverage/libs/@idaho-th/trpc",
       provider: "v8" as const,

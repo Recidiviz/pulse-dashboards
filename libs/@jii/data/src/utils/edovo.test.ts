@@ -15,6 +15,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import type { Mock } from "vitest";
+
 import {
   consumeEdovoReferralReturnPath,
   isEdovoEnv,
@@ -76,7 +78,7 @@ test("no if url conditions are not met", () => {
 });
 
 describe("sendEdovoReferral", () => {
-  let postMessage: ReturnType<typeof vi.fn>;
+  let postMessage: Mock;
 
   function framedBy(referrer: string) {
     vi.spyOn(document, "referrer", "get").mockReturnValue(referrer);

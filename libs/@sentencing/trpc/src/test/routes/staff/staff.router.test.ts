@@ -16,7 +16,6 @@
 // =============================================================================
 
 import { faker } from "@faker-js/faker";
-import { TRPCError } from "@trpc/server";
 import { describe, expect, test } from "vitest";
 
 import { Gender, StateCode } from "~@sentencing/prisma/client";
@@ -55,12 +54,10 @@ describe("staff router", () => {
         testTRPCClient.staff.getStaff.query({
           pseudonymizedId: "not-a-staff-id",
         }),
-      ).rejects.toThrowError(
-        new TRPCError({
-          code: "NOT_FOUND",
-          message: "Staff with that id was not found",
-        }),
-      );
+      ).rejects.toMatchObject({
+        message: "Staff with that id was not found",
+        data: { code: "NOT_FOUND" },
+      });
     });
 
     test("should return direct reports' cases for supervisor", async () => {
@@ -157,12 +154,10 @@ describe("staff router", () => {
         makeCallerForStaff(fakeStaff.pseudonymizedId).staff.getStaff({
           pseudonymizedId: fakeSupervisor.pseudonymizedId,
         }),
-      ).rejects.toThrowError(
-        new TRPCError({
-          code: "FORBIDDEN",
-          message: "You do not have access to this staff member",
-        }),
-      );
+      ).rejects.toMatchObject({
+        message: "You do not have access to this staff member",
+        code: "FORBIDDEN",
+      });
     });
   });
 
@@ -186,12 +181,10 @@ describe("staff router", () => {
           pseudonymizedId: "not-a-staff-id",
           hasLoggedIn: true,
         }),
-      ).rejects.toThrowError(
-        new TRPCError({
-          code: "NOT_FOUND",
-          message: "Staff with that id was not found",
-        }),
-      );
+      ).rejects.toMatchObject({
+        message: "Staff with that id was not found",
+        data: { code: "NOT_FOUND" },
+      });
     });
   });
 });

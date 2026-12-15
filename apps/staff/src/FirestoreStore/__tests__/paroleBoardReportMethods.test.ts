@@ -29,6 +29,7 @@ import {
   where,
   writeBatch,
 } from "firebase/firestore";
+import type { Mock } from "vitest";
 
 import { RootStore } from "../../RootStore";
 import FirestoreStore from "../FirestoreStore";
@@ -63,8 +64,8 @@ describe("FirestoreStore PHI report methods", () => {
   let store: FirestoreStore;
   let rootStore: RootStore;
   let transaction: {
-    get: ReturnType<typeof vi.fn>;
-    set: ReturnType<typeof vi.fn>;
+    get: Mock;
+    set: Mock;
   };
 
   beforeEach(() => {
@@ -575,9 +576,9 @@ describe("FirestoreStore PHI report methods", () => {
     } as unknown as Parameters<FirestoreStore["publishParoleBoardReport"]>[2];
 
     let batch: {
-      set: ReturnType<typeof vi.fn>;
-      update: ReturnType<typeof vi.fn>;
-      commit: ReturnType<typeof vi.fn>;
+      set: Mock;
+      update: Mock;
+      commit: Mock;
     };
 
     beforeEach(() => {

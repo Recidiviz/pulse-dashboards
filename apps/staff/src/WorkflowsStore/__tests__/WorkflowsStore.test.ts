@@ -60,6 +60,7 @@ import {
   IApiOpportunityConfiguration,
   OpportunityConfiguration,
 } from "../Opportunity/OpportunityConfigurations";
+import { OpportunityConfigurationOfflineAPIClient } from "../Opportunity/OpportunityConfigurations/api/OpportunityConfigurationOfflineAPIClient";
 import { ApiOpportunityConfiguration } from "../Opportunity/OpportunityConfigurations/models/ApiOpportunityConfigurationImpl";
 import { OpportunityManager } from "../Opportunity/OpportunityManager";
 import { Resident } from "../Resident";
@@ -253,6 +254,12 @@ function populateResidents(residents: WorkflowsResidentRecord[]): void {
 
 beforeEach(() => {
   vi.restoreAllMocks();
+  // No opportunity config fixture exists for the fake US_XX tenant, so stub the
+  // offline fetch rather than let its dynamic import fail.
+  vi.spyOn(
+    OpportunityConfigurationOfflineAPIClient.prototype,
+    "fetchForTenantId",
+  ).mockResolvedValue({ enabledConfigs: {} });
   // this lets us spy on observables, e.g. the tenant ID getter
   configure({ safeDescriptors: false });
   rootStore = new RootStore();

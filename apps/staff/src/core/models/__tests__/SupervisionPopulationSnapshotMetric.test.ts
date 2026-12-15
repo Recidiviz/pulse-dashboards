@@ -43,7 +43,11 @@ describe("SupervisionPopulationSnapshotMetric", () => {
   let metric: SupervisionPopulationSnapshotMetric;
 
   beforeEach(async () => {
-    vi.mocked(RootStore).getTokenSilently.mockResolvedValue("auth token");
+    // The automocked RootStore leaves its getTokenSilently getter returning undefined
+    Object.defineProperty(RootStore, "getTokenSilently", {
+      configurable: true,
+      value: vi.fn().mockResolvedValue("auth token"),
+    });
     vi.mocked(callMetricsApi).mockResolvedValue({
       supervision_to_prison_population_snapshot_by_dimension: [
         // ALL row 6 months

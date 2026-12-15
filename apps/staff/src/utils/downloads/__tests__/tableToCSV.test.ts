@@ -17,7 +17,7 @@
 
 import { ColumnDef } from "@tanstack/react-table";
 import { saveAs } from "file-saver";
-import { vi } from "vitest";
+import { type Mock, vi } from "vitest";
 
 import { downloadTableCSV, tableToCSV } from "../tableToCSV";
 
@@ -155,8 +155,7 @@ describe("downloadTableCSV", () => {
       "test-export 2026-04-21-1505.csv",
     );
 
-    const blob = (saveAs as unknown as ReturnType<typeof vi.fn>).mock
-      .calls[0][0] as Blob;
+    const blob = (saveAs as unknown as Mock).mock.calls[0][0] as Blob;
     expect(blob.type).toBe("text/csv;charset=utf-8");
   });
 

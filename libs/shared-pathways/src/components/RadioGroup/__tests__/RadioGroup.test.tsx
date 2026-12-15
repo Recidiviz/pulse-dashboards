@@ -16,7 +16,7 @@
 // =============================================================================
 
 import { fireEvent, render, screen } from "@testing-library/react";
-import { vi } from "vitest";
+import { type Mock, vi } from "vitest";
 
 import { PopulationFilter } from "../../../";
 import RadioGroup from "../RadioGroup";
@@ -36,7 +36,7 @@ const mockFilter: PopulationFilter = {
 };
 
 describe("RadioGroup", () => {
-  let onChange: ReturnType<typeof vi.fn>;
+  let onChange: Mock;
 
   beforeEach(() => {
     onChange = vi.fn();

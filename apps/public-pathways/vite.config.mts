@@ -68,6 +68,7 @@ export default defineConfig(({ command }) => {
       setupFiles: ["./src/setupTests.ts"],
       globalSetup: ["src/setupTestsGlobal.ts"],
       restoreMocks: true,
+      mockReset: true,
       unstubEnvs: true,
       unstubGlobals: true,
       reporters: ["default"],

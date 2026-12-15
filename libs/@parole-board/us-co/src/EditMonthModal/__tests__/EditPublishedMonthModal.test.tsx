@@ -26,6 +26,7 @@ import { axe } from "jest-axe";
 import { ReactNode, useState } from "react";
 import toast from "react-hot-toast";
 import ReactModal from "react-modal";
+import type { Mock } from "vitest";
 
 import {
   ParoleBoardHostProvider,
@@ -64,7 +65,7 @@ type Request = {
  * error; its own tests cover that, and the month view's tests cover the page
  * after Edit month.
  */
-let mutation: { isPending: boolean; mutateAsync: ReturnType<typeof vi.fn> };
+let mutation: { isPending: boolean; mutateAsync: Mock };
 let request: Request;
 
 /** The dialog open on September 2026, with an Open button to reopen it. */

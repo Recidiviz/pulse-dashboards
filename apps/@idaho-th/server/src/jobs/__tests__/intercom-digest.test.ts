@@ -15,7 +15,15 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  type MockInstance,
+  vi,
+} from "vitest";
 
 const captureMessageMock = vi.hoisted(() => vi.fn());
 const flushMock = vi.hoisted(() => vi.fn());
@@ -58,8 +66,8 @@ const cleanRun = {
   skippedWeekend: false,
 };
 
-let consoleInfo: ReturnType<typeof vi.spyOn>;
-let consoleError: ReturnType<typeof vi.spyOn>;
+let consoleInfo: MockInstance;
+let consoleError: MockInstance;
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -80,7 +88,7 @@ afterEach(() => {
 });
 
 /** Every JSON line the job logged, parsed. */
-function loggedEvents(spy: ReturnType<typeof vi.spyOn>): unknown[] {
+function loggedEvents(spy: MockInstance): unknown[] {
   return spy.mock.calls.map(([line]) => JSON.parse(String(line)));
 }
 

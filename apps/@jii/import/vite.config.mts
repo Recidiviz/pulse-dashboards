@@ -30,6 +30,7 @@ export default defineConfig(({ mode }) => ({
   ],
   test: {
     restoreMocks: true,
+    mockReset: true,
     unstubEnvs: true,
     globalSetup: ["src/setupTestsGlobal.ts"],
     setupFiles: ["src/setupTests.ts"],

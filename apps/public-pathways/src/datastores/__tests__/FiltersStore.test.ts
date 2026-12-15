@@ -31,22 +31,24 @@ vi.mock("../MetricsStore");
 let rootStore: RootStore;
 
 beforeEach(() => {
-  // @ts-expect-error — partial mock
-  vi.mocked(UserStore).mockImplementation(() => ({
-    getTokenSilently: vi.fn(),
-  }));
-  vi.mocked(MetricsStore).mockImplementation(() => ({
-    // @ts-expect-error — partial mock of current metric
-    current: {
-      filters: {
-        enabledFilters: [],
-      },
-      hydrationState: {
-        status: "hydrated",
-      },
-      dynamicFilterOptions: {},
-    } as Record<string, unknown>,
-  }));
+  vi.mocked(UserStore).mockImplementation(function () {
+    return {
+      getTokenSilently: vi.fn(),
+    };
+  });
+  vi.mocked(MetricsStore).mockImplementation(function () {
+    return {
+      current: {
+        filters: {
+          enabledFilters: [],
+        },
+        hydrationState: {
+          status: "hydrated",
+        },
+        dynamicFilterOptions: {},
+      } as Record<string, unknown>,
+    };
+  });
 
   rootStore = new RootStore();
 });

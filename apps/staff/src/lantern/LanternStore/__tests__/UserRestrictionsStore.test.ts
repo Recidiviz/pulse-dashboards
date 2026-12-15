@@ -43,7 +43,7 @@ describe("UserRestrictionsStore", () => {
   let userRestrictionsStore: UserRestrictionsStore;
   let rootStore: LanternStore;
   beforeEach(() => {
-    mockLanternStore.mockImplementation(() => {
+    mockLanternStore.mockImplementation(function () {
       return {
         currentTenantId: tenantId,
         districtsStore: {
@@ -84,7 +84,7 @@ describe("UserRestrictionsStore", () => {
 
   describe("when user has restrictions and tenantId is not US_MO", () => {
     it("does not restrict the enabledRevocationsCharts", () => {
-      mockLanternStore.mockImplementationOnce(() => {
+      mockLanternStore.mockImplementationOnce(function () {
         return {
           currentTenantId: "US_PA",
           districtsStore: {
@@ -117,7 +117,7 @@ describe("UserRestrictionsStore", () => {
     const mockInvalidId = "INVALID_DISRTRICT_ID";
 
     beforeEach(async () => {
-      mockLanternStore.mockImplementationOnce(() => {
+      mockLanternStore.mockImplementationOnce(function () {
         return {
           currentTenantId: "US_PA",
           districtsStore: {
@@ -155,7 +155,7 @@ describe("UserRestrictionsStore", () => {
 
   describe("when the user restriction is valid", () => {
     beforeEach(async () => {
-      mockLanternStore.mockImplementationOnce(() => {
+      mockLanternStore.mockImplementationOnce(function () {
         return {
           currentTenantId: "US_MO",
           districtsStore: {
@@ -211,7 +211,7 @@ describe("UserRestrictionsStore", () => {
     const mockMalformedId = "3";
 
     beforeEach(async () => {
-      mockLanternStore.mockImplementationOnce(() => {
+      mockLanternStore.mockImplementationOnce(function () {
         return {
           currentTenantId: "US_MO",
           districtsStore: {

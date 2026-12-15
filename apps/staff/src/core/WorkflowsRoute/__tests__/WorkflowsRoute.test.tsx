@@ -90,11 +90,11 @@ type MockWorkflowsStore = {
   workflowsSupportedSystems: string[];
   homepage: string;
   activeSystem: string;
-  setActivePage: ReturnType<typeof vi.fn>;
-  updateActiveSystem: ReturnType<typeof vi.fn>;
-  updateSelectedOpportunityType: ReturnType<typeof vi.fn>;
-  updateSelectedPerson: ReturnType<typeof vi.fn>;
-  updateSelectedOpportunity: ReturnType<typeof vi.fn>;
+  setActivePage: Mock;
+  updateActiveSystem: Mock;
+  updateSelectedOpportunityType: Mock;
+  updateSelectedPerson: Mock;
+  updateSelectedOpportunity: Mock;
   opportunityTypes: string[];
   rootStore: { userStore: { activeFeatureVariants: Record<string, unknown> } };
 };

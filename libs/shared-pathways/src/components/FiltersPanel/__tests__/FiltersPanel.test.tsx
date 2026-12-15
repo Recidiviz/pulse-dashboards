@@ -18,6 +18,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { observable } from "mobx";
 import { ThemeProvider } from "styled-components";
+import type { Mock } from "vitest";
 
 import { PopulationFilter, PopulationFilters } from "../../../filters";
 import { defaultPathwaysTheme } from "../../PathwaysTheme";
@@ -123,7 +124,7 @@ const wrapper = ({ children }: { children: React.ReactNode }) => (
 );
 
 describe("FiltersPanel", () => {
-  let onClose: ReturnType<typeof vi.fn>;
+  let onClose: Mock;
 
   beforeEach(() => {
     onClose = vi.fn();

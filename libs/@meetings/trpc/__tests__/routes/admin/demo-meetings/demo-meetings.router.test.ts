@@ -16,6 +16,7 @@
 // =============================================================================
 
 import {
+  afterEach,
   beforeEach,
   describe,
   expect,
@@ -96,6 +97,10 @@ describe("demoMeetings router", () => {
       },
     });
     await setUser(ADMIN_EMAIL, "recidiviz");
+  });
+
+  afterEach(() => {
+    deleteRecordingFiles.mockRestore();
   });
 
   test("deletes a demo meeting and everything stored for it", async () => {

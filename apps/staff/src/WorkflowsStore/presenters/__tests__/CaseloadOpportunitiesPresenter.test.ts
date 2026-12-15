@@ -199,11 +199,13 @@ describe("compositeHydrationState for caseload opportunities presenter", () => {
     hydrated: { status: "hydrated" },
   } satisfies Record<string, HydrationState>;
 
-  vi.spyOn(
-    CaseloadOpportunitiesPresenter.prototype,
-    "isDebug",
-    "get",
-  ).mockReturnValue(false);
+  beforeEach(() => {
+    vi.spyOn(
+      CaseloadOpportunitiesPresenter.prototype,
+      "isDebug",
+      "get",
+    ).mockReturnValue(false);
+  });
 
   const assignWorkflowsStoreAndCaseloadPersonsOpportunityManager = (
     hydrationState: HydrationState,

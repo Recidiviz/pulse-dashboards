@@ -24,21 +24,22 @@ import {
 } from "@testing-library/react";
 import { observable, runInAction } from "mobx";
 import React from "react";
+import type { Mock } from "vitest";
 
 import { Client } from "../../../../WorkflowsStore";
 import { CustomTasks } from "../../../../WorkflowsStore/Task/CustomTasks";
 import AddedTasks from "../index";
 
 type CustomTasksMock = {
-  hydrate: ReturnType<typeof vi.fn>;
-  retry: ReturnType<typeof vi.fn>;
+  hydrate: Mock;
+  retry: Mock;
   hydrationState: CustomTasks["hydrationState"];
   outstandingOrderedTasks: never[];
   allOrderedTasks: never[];
-  addCustomTask: ReturnType<typeof vi.fn>;
-  editCustomTask: ReturnType<typeof vi.fn>;
-  deleteCustomTask: ReturnType<typeof vi.fn>;
-  toggleCustomTaskCompleted: ReturnType<typeof vi.fn>;
+  addCustomTask: Mock;
+  editCustomTask: Mock;
+  deleteCustomTask: Mock;
+  toggleCustomTaskCompleted: Mock;
 };
 
 function makeCustomTasksMock(

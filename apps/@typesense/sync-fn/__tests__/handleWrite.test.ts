@@ -15,7 +15,15 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  type MockInstance,
+  vi,
+} from "vitest";
 
 const getDoc = vi.fn();
 const upsert = vi.fn();
@@ -158,7 +166,7 @@ describe("handleWrite", () => {
 });
 
 describe("handleWrite — a write that does not reach Typesense", () => {
-  let errorSpy: ReturnType<typeof vi.spyOn>;
+  let errorSpy: MockInstance;
 
   beforeEach(() => {
     errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);

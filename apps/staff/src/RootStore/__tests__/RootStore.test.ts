@@ -29,9 +29,11 @@ vi.mock("../../FirestoreStore");
 vi.mock("../../api/metrics");
 vi.mock("../TenantStore", () => {
   return {
-    default: vi.fn().mockImplementation(() => ({
-      currentTenantId: "US_MO",
-    })),
+    default: vi.fn().mockImplementation(function () {
+      return {
+        currentTenantId: "US_MO",
+      };
+    }),
   };
 });
 

@@ -15,13 +15,13 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, type Mock, vi } from "vitest";
 
 import { copyToClipboard } from "../clipboard";
 
 const toastMock = vi.hoisted(() => {
-  const fn = vi.fn() as ReturnType<typeof vi.fn> & {
-    error: ReturnType<typeof vi.fn>;
+  const fn = vi.fn() as Mock & {
+    error: Mock;
   };
   fn.error = vi.fn();
   return fn;

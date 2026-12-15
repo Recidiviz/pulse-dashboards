@@ -52,13 +52,12 @@ const Drawer: React.FC<Props> = ({
   useEffect(() => {
     document.body.style.overflow = isShowing ? "hidden" : "";
 
-    if (isShowing) {
-      setTimeout(() => setIsTransitioning(true), 0);
-    } else if (!isShowing) {
-      setTimeout(() => setIsTransitioning(false), 300);
-    }
+    const timeout = isShowing
+      ? setTimeout(() => setIsTransitioning(true), 0)
+      : setTimeout(() => setIsTransitioning(false), 300);
 
     return () => {
+      clearTimeout(timeout);
       document.body.style.overflow = "";
     };
   }, [isShowing]);

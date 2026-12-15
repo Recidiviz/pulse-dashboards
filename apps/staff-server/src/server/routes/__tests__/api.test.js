@@ -103,13 +103,15 @@ beforeEach(() => {
     ...mockSubsetFilters,
     ...mockUserRestrictionsFilters,
   });
-  vi.mocked(GoogleAuth).mockImplementation(() => ({
-    getIdTokenClient: vi.fn().mockImplementation(() => ({
-      request: vi.fn().mockReturnValue({
-        data: { restrictions: true },
-      }),
-    })),
-  }));
+  vi.mocked(GoogleAuth).mockImplementation(function () {
+    return {
+      getIdTokenClient: vi.fn().mockImplementation(() => ({
+        request: vi.fn().mockReturnValue({
+          data: { restrictions: true },
+        }),
+      })),
+    };
+  });
 });
 
 describe("API GET tests", () => {

@@ -33,14 +33,16 @@ vi.mock("../../../RootStore/TenantStore");
 
 describe("MetricsStore", () => {
   beforeEach(() => {
-    // @ts-expect-error
-    vi.mocked(UserStore).mockImplementation(() => ({
-      user: {},
-    }));
-    // @ts-expect-error
-    vi.mocked(TenantStore).mockImplementation(() => ({
-      currentTenantId: "US_TN",
-    }));
+    vi.mocked(UserStore).mockImplementation(function () {
+      return {
+        user: {},
+      };
+    });
+    vi.mocked(TenantStore).mockImplementation(function () {
+      return {
+        currentTenantId: "US_TN",
+      };
+    });
 
     coreStore = new CoreStore(new RootStore());
   });
@@ -89,14 +91,16 @@ describe("MetricsStore", () => {
     // set these values here instead of in a beforeAll/beforeEach so they can be used in the test
     // suite construction.
     flags.defaultMetricBackend = "OLD";
-    // @ts-expect-error
-    vi.mocked(UserStore).mockImplementation(() => ({
-      user: {},
-    }));
-    // @ts-expect-error
-    vi.mocked(TenantStore).mockImplementation(() => ({
-      currentTenantId: "US_TN",
-    }));
+    vi.mocked(UserStore).mockImplementation(function () {
+      return {
+        user: {},
+      };
+    });
+    vi.mocked(TenantStore).mockImplementation(function () {
+      return {
+        currentTenantId: "US_TN",
+      };
+    });
     coreStore = new CoreStore(new RootStore());
     const pathwaysMetrics = Object.entries(
       Object.getOwnPropertyDescriptors(coreStore.metricsStore),

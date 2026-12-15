@@ -16,11 +16,9 @@
 // =============================================================================
 
 import { createTRPCClient, httpBatchLink } from "@trpc/client";
-import { TRPCError } from "@trpc/server";
 import firebaseAdmin from "firebase-admin";
 import superjson from "superjson";
 import { beforeAll } from "vitest";
-import { ZodError } from "zod";
 
 import { getPrismaClient } from "~@jii/prisma";
 import { buildCommonServer } from "~server-setup-plugin";
@@ -126,34 +124,28 @@ beforeEach(() => {
 test("require state code in header", async () => {
   client = makeTestClient({});
 
-  await expect(client.test.query()).rejects.toThrow(
-    new TRPCError({
-      code: "PRECONDITION_FAILED",
-      message: "Unsupported state code provided in request headers: undefined",
-    }),
-  );
+  await expect(client.test.query()).rejects.toMatchObject({
+    message: "Unsupported state code provided in request headers: undefined",
+    data: { code: "PRECONDITION_FAILED" },
+  });
 });
 
 test("require auth header", async () => {
   client = makeTestClient({ StateCode: testStateCode });
 
-  await expect(client.test.query()).rejects.toThrow(
-    new TRPCError({
-      code: "BAD_REQUEST",
-    }),
-  );
+  await expect(client.test.query()).rejects.toMatchObject({
+    message: "BAD_REQUEST",
+    data: { code: "BAD_REQUEST" },
+  });
 });
 
 test("require token from JII app", async () => {
   firebaseAuthMock.verifyIdToken.mockResolvedValue({ app: "staff" });
 
-  await expect(client.test.query()).rejects.toThrow(
-    new TRPCError({
-      code: "UNAUTHORIZED",
-      message: "Auth token missing required claims",
-      cause: expect.any(ZodError),
-    }),
-  );
+  await expect(client.test.query()).rejects.toMatchObject({
+    message: "Auth token missing required claims",
+    data: { code: "UNAUTHORIZED" },
+  });
 });
 
 test("must have permissions for requested state", async () => {
@@ -162,12 +154,10 @@ test("must have permissions for requested state", async () => {
     stateCode: "US_ZZ",
   });
 
-  await expect(client.test.query()).rejects.toThrow(
-    new TRPCError({
-      code: "UNAUTHORIZED",
-      message: "You are not authorized to access this state",
-    }),
-  );
+  await expect(client.test.query()).rejects.toMatchObject({
+    message: "You are not authorized to access this state",
+    data: { code: "UNAUTHORIZED" },
+  });
 });
 
 test("Recidiviz users must have permissions for requested state", async () => {
@@ -177,12 +167,10 @@ test("Recidiviz users must have permissions for requested state", async () => {
     allowedStates: ["US_YY", "US_ZZ"],
   });
 
-  await expect(client.test.query()).rejects.toThrow(
-    new TRPCError({
-      code: "UNAUTHORIZED",
-      message: "You are not authorized to access this state",
-    }),
-  );
+  await expect(client.test.query()).rejects.toMatchObject({
+    message: "You are not authorized to access this state",
+    data: { code: "UNAUTHORIZED" },
+  });
 });
 
 test("Demo data requests must have permissions for requested state", async () => {
@@ -193,12 +181,10 @@ test("Demo data requests must have permissions for requested state", async () =>
     permissions: [],
   });
 
-  await expect(client.test.query()).rejects.toThrow(
-    new TRPCError({
-      code: "UNAUTHORIZED",
-      message: "You are not authorized to access this state",
-    }),
-  );
+  await expect(client.test.query()).rejects.toMatchObject({
+    message: "You are not authorized to access this state",
+    data: { code: "UNAUTHORIZED" },
+  });
 });
 
 test("database must support state code", async () => {
@@ -208,13 +194,10 @@ test("database must support state code", async () => {
     throw dbError;
   });
 
-  await expect(client.test.query()).rejects.toThrow(
-    new TRPCError({
-      code: "PRECONDITION_FAILED",
-      message: `Unsupported state code provided in request headers: ${testStateCode}`,
-      cause: dbError,
-    }),
-  );
+  await expect(client.test.query()).rejects.toMatchObject({
+    message: `Unsupported state code provided in request headers: ${testStateCode}`,
+    data: { code: "PRECONDITION_FAILED" },
+  });
 });
 
 test("successful context creation", async () => {

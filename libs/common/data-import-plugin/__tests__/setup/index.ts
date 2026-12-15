@@ -128,7 +128,7 @@ export const rowIdImportHandler = new ImportHandler({
 });
 
 vi.mock("@google-cloud/storage", () => ({
-  Storage: vi.fn().mockImplementation(() => {
+  Storage: vi.fn().mockImplementation(function () {
     return mockStorageSingleton;
   }),
 }));

@@ -411,6 +411,8 @@ describe("ReportTextCell", () => {
   });
 
   it("says when a revert doesn't save", async () => {
+    // findByRole waits on a real setTimeout, which fake timers would hold forever.
+    vi.useRealTimers();
     const { onSave } = callbacks();
     render(
       <ReportTextCell

@@ -30,9 +30,8 @@ beforeEach(() => {
   vi.stubEnv("ADMIN_PANEL_API_URL", "https://admin-panel.example.com/");
 
   mockGetIdTokenClient.mockResolvedValue({ request: mockRequest });
-  // @ts-expect-error not passing a complete object here, only what we need to stub
-  vi.mocked(GoogleAuth).mockReturnValue({
-    getIdTokenClient: mockGetIdTokenClient,
+  vi.mocked(GoogleAuth).mockImplementation(function () {
+    return { getIdTokenClient: mockGetIdTokenClient };
   });
 });
 

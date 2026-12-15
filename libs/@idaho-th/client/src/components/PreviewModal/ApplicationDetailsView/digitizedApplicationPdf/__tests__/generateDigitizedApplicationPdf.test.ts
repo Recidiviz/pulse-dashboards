@@ -19,11 +19,13 @@ import { generateDigitizedApplicationPdfFile } from "../generateDigitizedApplica
 
 const html2canvasMock = vi.hoisted(() => vi.fn());
 const jsPdfCtor = vi.hoisted(() =>
-  vi.fn(() => ({
-    addPage: vi.fn(),
-    addImage: vi.fn(),
-    output: vi.fn(() => new Blob(["pdf"])),
-  })),
+  vi.fn(function () {
+    return {
+      addPage: vi.fn(),
+      addImage: vi.fn(),
+      output: vi.fn(() => new Blob(["pdf"])),
+    };
+  }),
 );
 
 vi.mock("html2canvas", () => ({
@@ -47,11 +49,13 @@ describe("generateDigitizedApplicationPdfFile", () => {
   beforeEach(() => {
     html2canvasMock.mockReset();
     jsPdfCtor.mockClear();
-    jsPdfCtor.mockImplementation(() => ({
-      addPage: vi.fn(),
-      addImage: vi.fn(),
-      output: vi.fn(() => new Blob(["pdf"])),
-    }));
+    jsPdfCtor.mockImplementation(function () {
+      return {
+        addPage: vi.fn(),
+        addImage: vi.fn(),
+        output: vi.fn(() => new Blob(["pdf"])),
+      };
+    });
     html2canvasMock.mockResolvedValue({
       width: 100,
       height: 200,

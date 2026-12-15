@@ -18,7 +18,14 @@
 import { init } from "@sentry/node";
 import { OAuth2Client } from "google-auth-library";
 import sentryTestkit from "sentry-testkit";
-import { afterAll, afterEach, beforeAll, beforeEach, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  type Mock,
+  vi,
+} from "vitest";
 
 import { getPrismaClientForStateCode } from "~@jii-texting/prisma";
 import { StateCode } from "~@jii-texting/prisma/client";
@@ -38,9 +45,9 @@ export const idahoTestPrismaClient = getPrismaClientForStateCode(
 export const texasTestPrismaClient = getPrismaClientForStateCode(
   StateCode.US_TX,
 );
-export let mockVerifyIdToken: ReturnType<typeof vi.fn>;
-export let mockGetPayload: ReturnType<typeof vi.fn>;
-export let mockTwilioVaildateRequest: ReturnType<typeof vi.fn>;
+export let mockVerifyIdToken: Mock;
+export let mockGetPayload: Mock;
+export let mockTwilioVaildateRequest: Mock;
 
 const { testkit, sentryTransport } = sentryTestkit();
 
@@ -75,9 +82,11 @@ const { mockInsertFn, mockTableFn, mockDatasetFn } = vi.hoisted(() => {
 export { mockDatasetFn, mockInsertFn, mockTableFn };
 
 vi.mock("@google-cloud/bigquery", () => ({
-  BigQuery: vi.fn().mockImplementation(() => ({
-    dataset: mockDatasetFn,
-  })),
+  BigQuery: vi.fn().mockImplementation(function () {
+    return {
+      dataset: mockDatasetFn,
+    };
+  }),
 }));
 
 beforeAll(async () => {

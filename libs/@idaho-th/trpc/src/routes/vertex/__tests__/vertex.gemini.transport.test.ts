@@ -16,6 +16,7 @@
 // =============================================================================
 
 import { Type } from "@google/genai";
+import type { Mock } from "vitest";
 import { z } from "zod";
 
 import { GEMINI_TYPE_MAP } from "~@idaho-th/trpc/routes/vertex/constants";
@@ -80,7 +81,7 @@ const validator = z.object({
 });
 
 function buildDeps(
-  generateContent: ReturnType<typeof vi.fn>,
+  generateContent: Mock,
   responseValidator: typeof validator | z.ZodType<object> = validator,
 ) {
   const logger = { info: vi.fn(), debug: vi.fn() };

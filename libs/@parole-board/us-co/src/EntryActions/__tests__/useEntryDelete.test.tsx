@@ -18,6 +18,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { ReactNode, useRef } from "react";
 import toast from "react-hot-toast";
+import type { Mock } from "vitest";
 
 import type { EntryDto } from "~@parole-board/common";
 import {
@@ -66,7 +67,7 @@ type Request = {
 };
 
 /** useDeleteEntries's result, which each test drives by hand. */
-let mutation: { isPending: boolean; mutateAsync: ReturnType<typeof vi.fn> };
+let mutation: { isPending: boolean; mutateAsync: Mock };
 let request: Request;
 
 /** One selected entry, several, or none. */

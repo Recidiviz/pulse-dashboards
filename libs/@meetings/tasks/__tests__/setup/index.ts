@@ -80,10 +80,12 @@ vi.mock("@google-cloud/storage", async (importOriginal) => {
   const mod: typeof import("@google-cloud/storage") = await importOriginal();
   return {
     ...mod,
-    Storage: vi.fn(
-      () =>
-        new mod.Storage({ apiEndpoint: GCS_API_ENDPOINT, projectId: "test" }),
-    ),
+    Storage: vi.fn(function () {
+      return new mod.Storage({
+        apiEndpoint: GCS_API_ENDPOINT,
+        projectId: "test",
+      });
+    }),
   };
 });
 
@@ -185,7 +187,7 @@ export const mockAssemblyAI = mock<AssemblyAI>({
 
 // Mock AssemblyAI client
 vi.mock("assemblyai", () => ({
-  AssemblyAI: vi.fn().mockImplementation(() => {
+  AssemblyAI: vi.fn().mockImplementation(function () {
     return mockAssemblyAI;
   }),
 }));
@@ -257,7 +259,7 @@ export const mockOpenAI = mock<OpenAI>({
 });
 
 vi.mock("openai", () => ({
-  default: vi.fn().mockImplementation(() => {
+  default: vi.fn().mockImplementation(function () {
     return mockOpenAI;
   }),
 }));
@@ -272,7 +274,7 @@ export const mockVertexGemini = mock<GoogleGenAI>({
 });
 
 vi.mock("@google/genai", () => ({
-  GoogleGenAI: vi.fn().mockImplementation(() => {
+  GoogleGenAI: vi.fn().mockImplementation(function () {
     return mockVertexGemini;
   }),
 }));

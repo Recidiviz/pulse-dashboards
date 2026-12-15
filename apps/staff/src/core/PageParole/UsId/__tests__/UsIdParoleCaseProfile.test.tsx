@@ -26,6 +26,7 @@ import userEvent from "@testing-library/user-event";
 import { Timestamp } from "firebase/firestore";
 import { MemoryRouter } from "react-router-dom";
 import tk from "timekeeper";
+import type { Mock } from "vitest";
 
 import {
   PAROLE_BOARD_REPORT_SNAPSHOT_MANIFEST_ID,
@@ -71,9 +72,9 @@ vi.mock("../../../../components/StoreProvider");
 beforeEach(() => {
   vi.mocked(StoreProvider.useRootStore).mockReturnValue(new RootStore());
   // Reads the variants of whichever root store a test mocks.
-  vi.mocked(StoreProvider.useFeatureVariants).mockImplementation(
-    () => StoreProvider.useRootStore().userStore.activeFeatureVariants,
-  );
+  vi.mocked(StoreProvider.useFeatureVariants).mockImplementation(function () {
+    return StoreProvider.useRootStore().userStore.activeFeatureVariants;
+  });
 });
 
 const CASE = {
@@ -240,9 +241,9 @@ describe("UsIdParoleCaseProfile with the PHI report", () => {
   // Records the element each nav entry scrolls to. jsdom doesn't implement
   // scrollIntoView.
   let scrolledTo: Element[];
-  let setParoleBoardReportFieldValue: ReturnType<typeof vi.fn>;
-  let setParoleBoardReportRowValues: ReturnType<typeof vi.fn>;
-  let setParoleBoardReportSignature: ReturnType<typeof vi.fn>;
+  let setParoleBoardReportFieldValue: Mock;
+  let setParoleBoardReportRowValues: Mock;
+  let setParoleBoardReportSignature: Mock;
 
   // A PHI with the report's feature variant on, for a resident with no report
   // yet, so the profile shows an empty report to edit.
@@ -952,8 +953,8 @@ describe("UsIdParoleCaseProfile with the PHI report", () => {
 });
 
 describe("UsIdParoleCaseProfile for the commissioner report view", () => {
-  let setParoleBoardReportFieldValue: ReturnType<typeof vi.fn>;
-  let setParoleBoardReportRowValues: ReturnType<typeof vi.fn>;
+  let setParoleBoardReportFieldValue: Mock;
+  let setParoleBoardReportRowValues: Mock;
   beforeEach(() => {
     const reportsForResident = {
       hydrationState: { status: "hydrated" },
@@ -1019,7 +1020,7 @@ describe("UsIdParoleCaseProfile's Signature card", () => {
     },
   };
 
-  let setParoleBoardReportSignature: ReturnType<typeof vi.fn>;
+  let setParoleBoardReportSignature: Mock;
 
   /** Mocks a PHI whose resident has a report in progress. */
   function mockReport(report: object) {

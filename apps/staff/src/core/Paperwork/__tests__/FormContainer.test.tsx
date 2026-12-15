@@ -263,18 +263,16 @@ describe("FormContainer printing", () => {
 });
 
 describe("FormContainer DownloadButton", () => {
-  it("renders without crashing", async () => {
+  it("renders without crashing", () => {
     setup();
-    const QueriedDownloadButton = await screen.findByText("Download Form");
+    const QueriedDownloadButton = screen.getByText("Download Form");
     expect(QueriedDownloadButton).toBeDefined();
   });
 
-  it("renders without crashing and is disabled when isMissingContent is true", async () => {
+  it("renders without crashing and is disabled when isMissingContent is true", () => {
     setup({ isMissingContent: true });
     // it should still render, the button should just be disabled is all
-    const QueriedDownloadButton = await screen.findByText(
-      "Download Unavailable",
-    );
+    const QueriedDownloadButton = screen.getByText("Download Unavailable");
     expect(QueriedDownloadButton).toBeDefined();
   });
 

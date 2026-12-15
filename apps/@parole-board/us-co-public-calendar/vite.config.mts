@@ -60,6 +60,7 @@ const config = {
     setupFiles: ["./src/setupTests.ts"],
     globalSetup: ["src/setupTestsGlobal.ts"],
     restoreMocks: true,
+    mockReset: true,
     unstubEnvs: true,
     unstubGlobals: true,
     // Without this, `nx test` stays in watch mode and never exits.

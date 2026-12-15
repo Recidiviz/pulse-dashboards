@@ -15,7 +15,15 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  type MockInstance,
+  vi,
+} from "vitest";
 
 const captureMessageMock = vi.hoisted(() => vi.fn());
 const flushMock = vi.hoisted(() => vi.fn());
@@ -57,8 +65,8 @@ function failure(providerUserId: string, code: string) {
   return { status: "failed", providerUserId, code };
 }
 
-let consoleInfo: ReturnType<typeof vi.spyOn>;
-let consoleError: ReturnType<typeof vi.spyOn>;
+let consoleInfo: MockInstance;
+let consoleError: MockInstance;
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -78,9 +86,7 @@ afterEach(() => {
   process.exitCode = undefined;
 });
 
-function loggedEvents(
-  spy: ReturnType<typeof vi.spyOn>,
-): Record<string, unknown>[] {
+function loggedEvents(spy: MockInstance): Record<string, unknown>[] {
   return spy.mock.calls.map(
     ([line]) => JSON.parse(String(line)) as Record<string, unknown>,
   );

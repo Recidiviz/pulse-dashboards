@@ -16,7 +16,7 @@
 // =============================================================================
 
 import { fireEvent, render, screen } from "@testing-library/react";
-import { vi } from "vitest";
+import { type Mock, vi } from "vitest";
 
 import { FilterOption, PopulationFilter } from "../../../";
 import CheckboxGroup from "../CheckboxGroup";
@@ -41,7 +41,7 @@ const mockFilter: PopulationFilter = {
 const enabledOptions = mockFilter.options.slice(1);
 
 describe("CheckboxGroup", () => {
-  let onChange: ReturnType<typeof vi.fn>;
+  let onChange: Mock;
 
   beforeEach(() => {
     onChange = vi.fn();
@@ -129,7 +129,7 @@ describe("CheckboxGroup", () => {
 });
 
 describe("CheckboxGroupWithSelectAllTitle", () => {
-  let onChange: ReturnType<typeof vi.fn>;
+  let onChange: Mock;
 
   beforeEach(() => {
     onChange = vi.fn();

@@ -15,7 +15,13 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { useState } from "react";
 import ReactModal from "react-modal";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -148,8 +154,18 @@ async function clickForward() {
 }
 
 beforeEach(() => {
+  vi.useFakeTimers();
   ReactModal.setAppElement(document.createElement("div"));
   vi.clearAllMocks();
+});
+
+// Unmount while fake timers are active. The modal waits closeTimeoutMS before
+// removing its portal, and a real timer would fire after the test environment
+// tears down document.
+afterEach(() => {
+  cleanup();
+  vi.runOnlyPendingTimers();
+  vi.useRealTimers();
 });
 
 describe("CancelButton", () => {

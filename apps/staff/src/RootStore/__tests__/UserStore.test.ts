@@ -179,9 +179,11 @@ test("authorized when authenticated", async () => {
 test("error thrown in firebase token fetch sets authError", async () => {
   mockIsAuthenticated.mockResolvedValue(true);
   mockGetUser.mockResolvedValue({ email_verified: true, ...metadata });
-  mockRootStore.firestoreStore.authenticate = vi.fn(() => {
-    throw new Error("firebase token error");
-  });
+  vi.mocked(mockRootStore.firestoreStore.authenticate).mockImplementation(
+    () => {
+      throw new Error("firebase token error");
+    },
+  );
   const store = new UserStore({
     authSettings: testAuthSettings,
     rootStore: mockRootStore,

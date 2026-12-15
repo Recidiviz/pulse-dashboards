@@ -188,17 +188,18 @@ describe("VitalsStore", () => {
       ],
     };
     Object.setPrototypeOf(mockVitalsMetricsInstance, VitalsMetrics.prototype);
-    vi.mocked(VitalsMetrics).mockImplementation(
-      () => mockVitalsMetricsInstance as VitalsMetrics,
-    );
+    vi.mocked(VitalsMetrics).mockImplementation(function () {
+      return mockVitalsMetricsInstance as VitalsMetrics;
+    });
   });
 
   describe("when the tenant is US_ND", () => {
     beforeEach(() => {
-      // @ts-expect-error
-      vi.mocked(TenantStore).mockImplementation(() => ({
-        currentTenantId: "US_ND",
-      }));
+      vi.mocked(TenantStore).mockImplementation(function () {
+        return {
+          currentTenantId: "US_ND",
+        };
+      });
 
       coreStore = new CoreStore(new RootStore());
       vitalsStore = coreStore.vitalsStore;

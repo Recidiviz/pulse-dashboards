@@ -703,7 +703,10 @@ describe("saving a report that locked after the page loaded", () => {
   // Each entry names the APIClient method a history edit calls and runs that
   // edit through its presenter
   const historyEdits: [
-    Exclude<keyof SentencingStore["apiClient"], "sentencingStore">,
+    Extract<
+      keyof SentencingStore["apiClient"],
+      `${"create" | "update" | "delete"}${string}History`
+    >,
     () => Promise<unknown>,
   ][] = [
     [

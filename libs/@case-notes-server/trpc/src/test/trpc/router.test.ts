@@ -17,7 +17,6 @@
 
 import { protos } from "@google-cloud/discoveryengine";
 import { createTRPCClient, httpBatchLink } from "@trpc/client";
-import { TRPCError } from "@trpc/server";
 import superjson from "superjson";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
@@ -130,7 +129,7 @@ vi.mock("@google-cloud/discoveryengine", async (importOriginal) => {
     await importOriginal<typeof import("@google-cloud/discoveryengine")>();
   return {
     ...actual,
-    SearchServiceClient: vi.fn().mockImplementation(() => {
+    SearchServiceClient: vi.fn().mockImplementation(function () {
       return {
         projectLocationCollectionEngineServingConfigPath: mockServerConfigFn,
         search: mockSearchFn,
@@ -144,7 +143,7 @@ vi.mock("@google-cloud/bigquery", async (importOriginal) => {
     await importOriginal<typeof import("@google-cloud/bigquery")>();
   return {
     ...actual,
-    BigQuery: vi.fn().mockImplementation(() => {
+    BigQuery: vi.fn().mockImplementation(function () {
       return {
         query: mockQueryFn,
         dataset: mockDatasetFn,
@@ -526,13 +525,11 @@ describe("search", () => {
         query: "test",
         userExternalId: "TEST",
       }),
-    ).rejects.toThrowError(
-      new TRPCError({
-        code: "FORBIDDEN",
-        message:
-          "User with state code US_ID cannot request data about state: US_NE",
-      }),
-    );
+    ).rejects.toMatchObject({
+      message:
+        "User with state code US_ID cannot request data about state: US_NE",
+      data: { code: "FORBIDDEN" },
+    });
   });
 
   test("shouldn't search bigquery if page token is passed", async () => {

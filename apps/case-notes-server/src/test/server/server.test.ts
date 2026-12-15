@@ -60,7 +60,7 @@ vi.mock("@google-cloud/discoveryengine", async (importOriginal) => {
     await importOriginal<typeof import("@google-cloud/discoveryengine")>();
   return {
     ...actual,
-    SearchServiceClient: vi.fn().mockImplementation(() => {
+    SearchServiceClient: vi.fn().mockImplementation(function () {
       return {
         projectLocationCollectionEngineServingConfigPath: mockServerConfigFn,
         search: mockSearchFn,
@@ -74,7 +74,7 @@ vi.mock("@google-cloud/bigquery", async (importOriginal) => {
     await importOriginal<typeof import("@google-cloud/bigquery")>();
   return {
     ...actual,
-    BigQuery: vi.fn().mockImplementation(() => {
+    BigQuery: vi.fn().mockImplementation(function () {
       return {
         query: vi.fn(),
         dataset: vi.fn().mockImplementation(() => {

@@ -144,9 +144,10 @@ beforeEach(() => {
   vi.mocked(isOfflineMode).mockReturnValue(false);
 });
 
+// Unmount while fake timers are active. The modal waits closeTimeoutMS before
+// removing its portal, and a real timer would fire after the test environment
+// tears down document.
 afterEach(() => {
-  // Unmount while fake timers are active so react-modal's close timeout is
-  // flushed here, not left to fire after the test environment is torn down.
   cleanup();
   vi.runOnlyPendingTimers();
   vi.useRealTimers();

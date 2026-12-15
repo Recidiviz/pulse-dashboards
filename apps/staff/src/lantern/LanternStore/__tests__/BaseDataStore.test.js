@@ -67,7 +67,7 @@ describe("BaseDataStore", () => {
   const file = "revocations_matrix_distribution_by_district";
 
   beforeEach(() => {
-    DistrictsStore.mockImplementation(() => {
+    DistrictsStore.mockImplementation(function () {
       return {
         apiData: { data: [] },
         districtKeys: {
@@ -75,7 +75,7 @@ describe("BaseDataStore", () => {
         },
       };
     });
-    UserRestrictionsStore.mockImplementation(() => {
+    UserRestrictionsStore.mockImplementation(function () {
       return {
         isLoading: false,
         verifyUserRestrictions: vi.fn(),

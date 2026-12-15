@@ -15,7 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { TRPCError } from "@trpc/server";
 import _ from "lodash";
 import { describe, expect, test } from "vitest";
 
@@ -120,12 +119,10 @@ describe("case router", () => {
         testTRPCClient.case.getCase.query({
           id: "not-a-real-id",
         }),
-      ).rejects.toThrowError(
-        new TRPCError({
-          code: "NOT_FOUND",
-          message: "Case with that id was not found",
-        }),
-      );
+      ).rejects.toMatchObject({
+        message: "Case with that id was not found",
+        data: { code: "NOT_FOUND" },
+      });
     });
 
     test("should return undefined insight if lsir score is missing", async () => {
@@ -443,12 +440,10 @@ describe("case router", () => {
           id: "not-a-real-id",
           attributes: {},
         }),
-      ).rejects.toThrowError(
-        new TRPCError({
-          code: "NOT_FOUND",
-          message: "Case with that id was not found",
-        }),
-      );
+      ).rejects.toMatchObject({
+        message: "Case with that id was not found",
+        data: { code: "NOT_FOUND" },
+      });
     });
 
     test("should throw error if lsir score is locked and lsirScore is provided", async () => {
@@ -464,12 +459,10 @@ describe("case router", () => {
             lsirScore: 10,
           },
         }),
-      ).rejects.toThrowError(
-        new TRPCError({
-          code: "BAD_REQUEST",
-          message: "LSIR score is locked and cannot be updated",
-        }),
-      );
+      ).rejects.toMatchObject({
+        message: "LSIR score is locked and cannot be updated",
+        data: { code: "BAD_REQUEST" },
+      });
     });
 
     test.each([null, 0])(
@@ -485,12 +478,10 @@ describe("case router", () => {
             id: fakeCase.id,
             attributes: { lsirScore },
           }),
-        ).rejects.toThrowError(
-          new TRPCError({
-            code: "BAD_REQUEST",
-            message: "LSIR score is locked and cannot be updated",
-          }),
-        );
+        ).rejects.toMatchObject({
+          message: "LSIR score is locked and cannot be updated",
+          data: { code: "BAD_REQUEST" },
+        });
       },
     );
 
@@ -507,12 +498,10 @@ describe("case router", () => {
             reportType: "FullPSI",
           },
         }),
-      ).rejects.toThrowError(
-        new TRPCError({
-          code: "BAD_REQUEST",
-          message: "Report type is locked and cannot be updated",
-        }),
-      );
+      ).rejects.toMatchObject({
+        message: "Report type is locked and cannot be updated",
+        data: { code: "BAD_REQUEST" },
+      });
     });
 
     test("should throw error if client gender is locked and gender is provided", async () => {
@@ -534,12 +523,10 @@ describe("case router", () => {
             clientGender: "MALE",
           },
         }),
-      ).rejects.toThrowError(
-        new TRPCError({
-          code: "BAD_REQUEST",
-          message: "Client gender is locked and cannot be updated",
-        }),
-      );
+      ).rejects.toMatchObject({
+        message: "Client gender is locked and cannot be updated",
+        data: { code: "BAD_REQUEST" },
+      });
     });
 
     test("should throw error if client county is locked and county is provided", async () => {
@@ -561,12 +548,10 @@ describe("case router", () => {
             clientCounty: "ADA",
           },
         }),
-      ).rejects.toThrowError(
-        new TRPCError({
-          code: "BAD_REQUEST",
-          message: "Client county is locked and cannot be updated",
-        }),
-      );
+      ).rejects.toMatchObject({
+        message: "Client county is locked and cannot be updated",
+        data: { code: "BAD_REQUEST" },
+      });
     });
 
     test("should throw error if case county is locked and county is provided", async () => {
@@ -584,12 +569,10 @@ describe("case router", () => {
             county: "ADA",
           },
         }),
-      ).rejects.toThrowError(
-        new TRPCError({
-          code: "BAD_REQUEST",
-          message: "County is locked and cannot be updated",
-        }),
-      );
+      ).rejects.toMatchObject({
+        message: "County is locked and cannot be updated",
+        data: { code: "BAD_REQUEST" },
+      });
     });
   });
 });

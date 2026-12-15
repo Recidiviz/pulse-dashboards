@@ -18,7 +18,7 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 
 import { HOME_PLAN_TYPE } from "~@idaho-th/client/constants/common";
 import type { HomePlan } from "~@idaho-th/client/interfaces/common";
@@ -49,9 +49,9 @@ const manualAddressPlan = {
   provider: null,
 } as unknown as HomePlan;
 
-let onAddAddress: ReturnType<typeof vi.fn>;
-let onSelectProvider: ReturnType<typeof vi.fn>;
-let onCopy: ReturnType<typeof vi.fn>;
+let onAddAddress: Mock;
+let onSelectProvider: Mock;
+let onCopy: Mock;
 
 beforeEach(() => {
   onAddAddress = vi.fn();

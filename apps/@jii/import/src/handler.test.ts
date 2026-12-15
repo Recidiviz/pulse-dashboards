@@ -29,7 +29,9 @@ import { transformAndLoadRNAWritebackData } from "./handlers/usNcRNA/usNcRNA";
 let mockStorage: MockStorage;
 
 vi.mock("@google-cloud/storage", () => ({
-  Storage: vi.fn().mockImplementation(() => mockStorage),
+  Storage: vi.fn().mockImplementation(function () {
+    return mockStorage;
+  }),
 }));
 
 // Mock Prisma so any state code is accepted without a real DB connection
