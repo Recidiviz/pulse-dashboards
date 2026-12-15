@@ -70,7 +70,8 @@ export function initializeErrorReports(
     dsn,
     environment,
     sendDefaultPii: false,
-    autoSessionTracking: false,
+    integrations: (defaults) =>
+      defaults.filter(({ name }) => name !== "BrowserSession"),
     beforeSend: (event, hint) => {
       if (environment !== "production") {
         console.error(hint.originalException ?? hint.syntheticException);

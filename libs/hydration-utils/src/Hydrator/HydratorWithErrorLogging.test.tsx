@@ -35,7 +35,7 @@ test("error state", async () => {
   render(
     <HydratorWithErrorLogging
       hydratable={testModel}
-      fallback={({ error }) => <div>{error.message}</div>}
+      fallback={({ error }) => <div>{(error as Error).message}</div>}
     >
       <div>test content</div>
     </HydratorWithErrorLogging>,

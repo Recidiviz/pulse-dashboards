@@ -23,7 +23,7 @@ import { CopyWrapper, PageContainer } from "~@jii/common-ui";
 import { useCommonTranslations } from "~@jii/translation";
 
 type ErrorPageProps = {
-  error: Error;
+  error: unknown;
 };
 
 const ErrorPageMainContentWrapped = ({ error }: ErrorPageProps) => {

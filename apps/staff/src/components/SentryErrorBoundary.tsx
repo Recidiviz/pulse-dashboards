@@ -15,14 +15,12 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Debug } from "@sentry/integrations";
 import * as Sentry from "@sentry/react";
 import React, { type JSX, useEffect } from "react";
 import {
   createRoutesFromChildren,
   matchRoutes,
   useLocation,
-  useNavigate,
   useNavigationType,
 } from "react-router-dom";
 
@@ -44,33 +42,30 @@ const IS_DEBUG = import.meta.env.VITE_DEPLOY_ENV
   ? !["production", "demo"].includes(import.meta.env.VITE_DEPLOY_ENV)
   : false;
 
-// SENTRY INTEGRATIONS
-const BROWSER_TRACING_INTEGRATION = new Sentry.BrowserTracing({
-  // See docs for support of different versions of variation of react router
-  // https://docs.sentry.io/platforms/javascript/guides/react/configuration/integrations/react-router/
-  routingInstrumentation: Sentry.reactRouterV6Instrumentation(
-    React.useEffect,
-    useLocation,
-    useNavigationType,
-    createRoutesFromChildren,
-    matchRoutes,
-  ),
-});
-
 function SentryErrorBoundary({
   children,
   handleBeforeCapture,
 }: Props): JSX.Element {
-  const navigate = useNavigate();
   useEffect(() => {
     trackPageUnload();
+    // The app nests several of these boundaries, and each init call would
+    // replace the client and register tracing again.
+    if (Sentry.getClient()) return;
     Sentry.init({
       environment: import.meta.env.VITE_SENTRY_ENV,
       dsn: import.meta.env.VITE_SENTRY_DSN,
-      integrations: [new Debug(), BROWSER_TRACING_INTEGRATION],
+      integrations: [
+        // See docs for support of different versions of variation of react router
+        // https://docs.sentry.io/platforms/javascript/guides/react/configuration/integrations/react-router/
+        Sentry.reactRouterV6BrowserTracingIntegration({
+          useEffect: React.useEffect,
+          useLocation,
+          useNavigationType,
+          createRoutesFromChildren,
+          matchRoutes,
+        }),
+      ],
       beforeSend: (event, hint) => {
-        // only works if `Debug` integration is enabled.
-        // https://docs.sentry.io/platforms/javascript/configuration/integrations/debug/?original_referrer=https://www.google.com/
         if (IS_DEBUG)
           console.error(hint.originalException || hint.syntheticException); // log the error in the console.
         if (isUnloadCancellation(hint.originalException)) return null;
@@ -79,7 +74,7 @@ function SentryErrorBoundary({
       tracesSampleRate: 0.1,
       maxValueLength: 1000, // default is 250, this lets us see longer error messages
     });
-  }, [navigate]);
+  }, []);
   return (
     <Sentry.ErrorBoundary
       fallback={ErrorMessage}

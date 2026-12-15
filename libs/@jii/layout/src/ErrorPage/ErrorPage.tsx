@@ -18,7 +18,7 @@
 import { GenericLayout } from "../GenericLayout/GenericLayout";
 import { ErrorPageMainContent } from "./ErrorPageMainContent";
 
-export const ErrorPage = ({ error }: { error: Error }) => {
+export const ErrorPage = ({ error }: { error: unknown }) => {
   return (
     <GenericLayout>
       <ErrorPageMainContent error={error} />

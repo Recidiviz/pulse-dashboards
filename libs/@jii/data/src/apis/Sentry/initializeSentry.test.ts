@@ -106,7 +106,10 @@ describe("when a resident arrives from Edovo", () => {
   });
 
   test("scrubs the URL of an error on the landing page", () => {
-    expect(landingError?.request?.url).toBe(SCRUBBED_URL);
+    // the SDK also filters query-string values out of request.url on its own
+    expect(landingError?.request?.url).toBe(
+      "http://localhost:3000/edovo/[token]?sessionResumeId=[Filtered]",
+    );
   });
 
   test("scrubs the token from an error message", () => {
@@ -115,8 +118,8 @@ describe("when a resident arrives from Edovo", () => {
     );
   });
 
-  test("scrubs the transaction tag on errors during the pageload", () => {
-    expect(landingError?.tags?.["transaction"]).toBe("/edovo/[token]");
+  test("scrubs the transaction name on errors during the pageload", () => {
+    expect(landingError?.transaction).toBe("/edovo/[token]");
   });
 
   test("scrubs console breadcrumbs", () => {

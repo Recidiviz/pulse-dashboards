@@ -15,13 +15,15 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import * as Sentry from "@sentry/react";
+import { captureException } from "@sentry/react";
 
 import { Client } from "../../../../Client";
 import { SupervisionLevelDowngradeReferralRecord } from "../../../SupervisionLevelDowngradeReferralRecord";
 import { validateParsedRecord } from "../UsTnSupervisionLevelDowngradeOpportunity";
 
-const captureExceptionSpy = vi.spyOn(Sentry, "captureException");
+vi.mock("@sentry/react", () => ({ captureException: vi.fn() }));
+
+const captureExceptionSpy = vi.mocked(captureException);
 
 const getMockClient = (supervisionLevel = "Moderate") =>
   ({

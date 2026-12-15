@@ -19,7 +19,7 @@
 
 const path = require("path");
 const { composePlugins, withNx } = require("@nx/next");
-const { withSentryConfig } = require("@sentry/nextjs");
+const { withSentryConfig } = require("@sentry/nextjs/config");
 const { TsconfigPathsPlugin } = require("tsconfig-paths-webpack-plugin");
 const { isFeatureEnabled } = require("./config/featureFlagsBuildtime");
 
@@ -91,6 +91,10 @@ module.exports = composePlugins(...plugins)(
     sourcemaps: {
       disable: true,
     },
-    disableLogger: true,
+    webpack: {
+      treeshake: {
+        removeDebugLogging: true,
+      },
+    },
   }),
 );

@@ -100,10 +100,18 @@ describe("initializeErrorReports", () => {
       dsn: DSN,
       environment: "production",
       sendDefaultPii: false,
-      autoSessionTracking: false,
     });
     expect(options).not.toHaveProperty("tracesSampleRate");
-    expect(options).not.toHaveProperty("integrations");
+
+    const integrations = options?.integrations;
+    if (typeof integrations !== "function") {
+      throw new Error("Expected integrations to filter the defaults");
+    }
+    const kept = integrations([
+      { name: "BrowserSession" },
+      { name: "GlobalHandlers" },
+    ]).map(({ name }) => name);
+    expect(kept).toEqual(["GlobalHandlers"]);
   });
 });
 

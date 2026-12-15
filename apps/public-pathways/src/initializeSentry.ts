@@ -17,9 +17,8 @@
 
 import {
   BrowserOptions,
-  BrowserTracing,
   init,
-  reactRouterV6Instrumentation,
+  reactRouterV6BrowserTracingIntegration,
 } from "@sentry/react";
 import { useEffect } from "react";
 import {
@@ -40,16 +39,14 @@ export function initializeSentry(): void {
     import.meta.env["VITE_PUBLIC_PATHWAYS_SENTRY_ENV"] ?? "development";
 
   const integrations: BrowserOptions["integrations"] = [
-    new BrowserTracing({
-      // See docs for support of different versions of variation of react router
-      // https://docs.sentry.io/platforms/javascript/guides/react/configuration/integrations/react-router/
-      routingInstrumentation: reactRouterV6Instrumentation(
-        useEffect,
-        useLocation,
-        useNavigationType,
-        createRoutesFromChildren,
-        matchRoutes,
-      ),
+    // See docs for support of different versions of variation of react router
+    // https://docs.sentry.io/platforms/javascript/guides/react/configuration/integrations/react-router/
+    reactRouterV6BrowserTracingIntegration({
+      useEffect,
+      useLocation,
+      useNavigationType,
+      createRoutesFromChildren,
+      matchRoutes,
     }),
   ];
 

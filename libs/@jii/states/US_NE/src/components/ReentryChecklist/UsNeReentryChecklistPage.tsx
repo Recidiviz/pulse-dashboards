@@ -124,8 +124,13 @@ const ManagedComponent = observer(function ManagedComponent({
   );
 });
 
-const FallbackComponent = ({ error }: { error: Error }) => {
-  return <div>Error loading reentry checklist: {error.message}</div>;
+const FallbackComponent = ({ error }: { error: unknown }) => {
+  return (
+    <div>
+      Error loading reentry checklist:{" "}
+      {error instanceof Error ? error.message : String(error)}
+    </div>
+  );
 };
 
 const ChecklistHydrator: FC<{

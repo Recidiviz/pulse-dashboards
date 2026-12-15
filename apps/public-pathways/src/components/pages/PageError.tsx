@@ -19,13 +19,15 @@ import React from "react";
 
 import { PageContainer } from "./styles";
 
-export const PageError = ({ error }: { error: Error }) => {
+export const PageError = ({ error }: { error: unknown }) => {
   return (
     <PageContainer>
       <p>Sorry we're having trouble loading this page. Try reloading.</p>
       <p>
         <em>
-          [{error.name}] {error.message}
+          {error instanceof Error
+            ? `[${error.name}] ${error.message}`
+            : String(error)}
         </em>
       </p>
     </PageContainer>
