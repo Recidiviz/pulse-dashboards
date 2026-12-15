@@ -19,7 +19,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
   AUDIO_LEVEL_INTERVAL_MS,
-  getMicErrorType,
+  getMicError,
   MicErrorType,
   rmsToAudioLevel,
 } from "~@meetings/app/features/recording";
@@ -71,14 +71,14 @@ export function useMicLevelMonitor() {
   }, []);
 
   useEffect(() => {
-    start().catch((err) => setErrorType(getMicErrorType(err)));
+    start().catch((err) => setErrorType(getMicError(err).type));
     return () => stop();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const retry = useCallback(() => {
     setErrorType(null);
-    start().catch((err) => setErrorType(getMicErrorType(err)));
+    start().catch((err) => setErrorType(getMicError(err).type));
   }, [start]);
 
   return { audioLevel, errorType, retry };

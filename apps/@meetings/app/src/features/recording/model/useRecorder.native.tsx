@@ -21,6 +21,7 @@ import {
   RecordingConfig,
   useAudioRecorder,
 } from "@siteed/audio-studio";
+import { CodedError } from "expo";
 import * as FileSystem from "expo-file-system/legacy";
 import { useRef, useState } from "react";
 import { Alert, Linking, Platform } from "react-native";
@@ -189,7 +190,10 @@ export function useRecorder({
         );
       }
 
-      throw new Error("Microphone permission not granted");
+      throw new CodedError(
+        "PERMISSION_DENIED",
+        "Microphone permission not granted",
+      );
     }
 
     if (!allowsBackgroundRecordingRef.current) {

@@ -23,11 +23,7 @@ import pingSound from "~@meetings/app/shared/assets/sounds/ping.wav";
 import { useSnackbar } from "~@meetings/app/shared/ui/Snackbar";
 
 import { MAX_RECORDING_MIN } from "../config";
-import {
-  getMicErrorType,
-  MIC_ERROR_MESSAGES,
-  MicErrorType,
-} from "../lib/micError";
+import { getMicError, MIC_ERROR_MESSAGES, MicErrorType } from "../lib/micError";
 import { useActiveMeetingStore } from "./activeMeetingStore";
 import { LiveTranscript } from "./live-transcription/types";
 import { useLiveTranscription } from "./live-transcription/useLiveTranscription";
@@ -108,15 +104,17 @@ export function RecordingProvider({ children }: { children: ReactNode }) {
       Sentry.logger.info("recording.start");
       return null;
     } catch (err) {
-      const micError = getMicErrorType(err);
-      const { title, message } = MIC_ERROR_MESSAGES[micError];
+      const micError = getMicError(err);
+      const { title, message } = MIC_ERROR_MESSAGES[micError.type];
       showSnackbar(`${title}: ${message}`, 6000);
       Sentry.logger.error("recording.start.error", {
-        error: String(err),
-        micError,
+        micError: micError.type,
+        errorCode: micError.code,
+        errorName: micError.name,
+        errorMessage: micError.message,
       });
-      Sentry.captureException(err);
-      return micError;
+      Sentry.captureException(err, { tags: { mic_error: micError.type } });
+      return micError.type;
     }
   };
 

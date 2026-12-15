@@ -18,8 +18,9 @@
 export * from "./config";
 export { dbToAudioLevel, rmsToAudioLevel } from "./lib/audioLevel";
 export {
-  getMicErrorType,
+  getMicError,
   MIC_ERROR_MESSAGES,
+  type MicError,
   type MicErrorType,
 } from "./lib/micError";
 export {

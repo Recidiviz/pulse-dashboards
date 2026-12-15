@@ -17,6 +17,7 @@
 
 import * as Sentry from "@sentry/react-native";
 import { act, renderHook } from "@testing-library/react-native";
+import { CodedError } from "expo";
 import React from "react";
 
 import { MicErrorType } from "../../lib/micError";
@@ -120,7 +121,7 @@ describe("RecordingProvider", () => {
 
     it("returns the mic error when recorder.start fails", async () => {
       mockStart.mockRejectedValueOnce(
-        new DOMException("Permission dismissed", "NotAllowedError"),
+        new CodedError("PERMISSION_DENIED", "Recording permission denied"),
       );
 
       const { result } = renderHook(() => useAudioRecording(), { wrapper });
@@ -136,8 +137,11 @@ describe("RecordingProvider", () => {
       expect(mockDiscard).not.toHaveBeenCalled();
     });
 
-    it("shows specific mic error message when start fails with NotAllowedError", async () => {
-      const err = new DOMException("Permission denied", "NotAllowedError");
+    it("shows the permission message and logs the code when permission is denied", async () => {
+      const err = new CodedError(
+        "PERMISSION_DENIED",
+        "Recording permission has not been granted",
+      );
       mockStart.mockRejectedValueOnce(err);
 
       const { result } = renderHook(() => useAudioRecording(), { wrapper });
@@ -152,14 +156,22 @@ describe("RecordingProvider", () => {
       );
       expect(Sentry.logger.error).toHaveBeenCalledWith(
         "recording.start.error",
-        expect.objectContaining({ micError: "permission-denied" }),
+        expect.objectContaining({
+          micError: "permission-denied",
+          errorCode: "PERMISSION_DENIED",
+          errorMessage: "Recording permission has not been granted",
+        }),
       );
-      expect(Sentry.captureException).toHaveBeenCalledWith(err);
+      expect(Sentry.captureException).toHaveBeenCalledWith(err, {
+        tags: { mic_error: "permission-denied" },
+      });
     });
 
-    it("shows in-use message for NotReadableError", async () => {
-      const err = new Error("Device in use");
-      err.name = "NotReadableError";
+    it("shows in-use message when the native recorder can't initialize", async () => {
+      const err = new CodedError(
+        "INITIALIZATION_FAILED",
+        "Failed to initialize the audio recorder",
+      );
       mockStart.mockRejectedValueOnce(err);
 
       const { result } = renderHook(() => useAudioRecording(), { wrapper });
@@ -178,28 +190,7 @@ describe("RecordingProvider", () => {
       );
     });
 
-    it("shows not-found message for NotFoundError", async () => {
-      const err = new Error("No mic");
-      err.name = "NotFoundError";
-      mockStart.mockRejectedValueOnce(err);
-
-      const { result } = renderHook(() => useAudioRecording(), { wrapper });
-
-      await act(async () => {
-        await result.current.tryStartRecording();
-      });
-
-      expect(mockShowSnackbar).toHaveBeenCalledWith(
-        expect.stringContaining("Microphone not detected"),
-        6000,
-      );
-      expect(Sentry.logger.error).toHaveBeenCalledWith(
-        "recording.start.error",
-        expect.objectContaining({ micError: "not-found" }),
-      );
-    });
-
-    it("treats non-DOMException errors as permission-denied", async () => {
+    it("shows the generic message for errors without a known code", async () => {
       mockStart.mockRejectedValueOnce(new Error("generic failure"));
 
       const { result } = renderHook(() => useAudioRecording(), { wrapper });
@@ -209,8 +200,12 @@ describe("RecordingProvider", () => {
       });
 
       expect(mockShowSnackbar).toHaveBeenCalledWith(
-        expect.stringContaining("Microphone access required"),
+        expect.stringContaining("Couldn't start recording"),
         6000,
+      );
+      expect(Sentry.logger.error).toHaveBeenCalledWith(
+        "recording.start.error",
+        expect.objectContaining({ micError: "unknown" }),
       );
     });
 
@@ -220,7 +215,10 @@ describe("RecordingProvider", () => {
       // @ts-expect-error simulating a runtime without DOMException
       delete globalThis.DOMException;
 
-      const err = new Error("Microphone permission not granted");
+      const err = new CodedError(
+        "PERMISSION_DENIED",
+        "Microphone permission not granted",
+      );
       mockStart.mockRejectedValueOnce(err);
 
       const { result } = renderHook(() => useAudioRecording(), { wrapper });
@@ -233,7 +231,10 @@ describe("RecordingProvider", () => {
         expect.stringContaining("Microphone access required"),
         6000,
       );
-      expect(Sentry.captureException).toHaveBeenCalledWith(err);
+      expect(Sentry.captureException).toHaveBeenCalledWith(
+        err,
+        expect.anything(),
+      );
 
       // reset environment
       globalThis.DOMException = originalDOMException;

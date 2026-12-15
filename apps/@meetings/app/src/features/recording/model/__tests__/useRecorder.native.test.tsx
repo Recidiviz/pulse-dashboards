@@ -192,9 +192,10 @@ describe("useRecorder (native)", () => {
       const alertSpy = jest.spyOn(Alert, "alert");
       const { result } = renderHook(() => useRecorder());
 
-      await expect(result.current.start()).rejects.toThrow(
-        "Microphone permission not granted",
-      );
+      await expect(result.current.start()).rejects.toMatchObject({
+        code: "PERMISSION_DENIED",
+        message: "Microphone permission not granted",
+      });
       expect(mockRecorder.startRecording).not.toHaveBeenCalled();
       expect(alertSpy).not.toHaveBeenCalled();
     });

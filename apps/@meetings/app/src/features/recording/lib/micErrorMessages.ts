@@ -15,7 +15,24 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-export type MicErrorType = "permission-denied" | "in-use" | "not-found";
+export type MicErrorType =
+  | "permission-denied"
+  | "in-use"
+  | "not-found"
+  | "unknown";
+
+/**
+ * A failed attempt to open the mic. The type picks the message shown to the
+ * user; the other fields carry the raw error for logging.
+ */
+export type MicError = {
+  type: MicErrorType;
+  /** The native module's error code, such as "AUDIO_FOCUS_ERROR". Native only. */
+  code?: string;
+  /** The DOMException name, such as "NotReadableError". Web only. */
+  name?: string;
+  message: string;
+};
 
 export const MIC_ERROR_MESSAGES: Record<
   MicErrorType,
@@ -36,25 +53,9 @@ export const MIC_ERROR_MESSAGES: Record<
     message:
       "Check your system preferences to ensure your microphone is on and connected.",
   },
+  unknown: {
+    title: "Couldn't start recording",
+    message:
+      "Something went wrong while starting the recording. Please try again.",
+  },
 };
-
-export function getMicErrorType(error: unknown): MicErrorType {
-  const name = error instanceof Error ? error.name : undefined;
-  switch (name) {
-    case "NotReadableError":
-    case "TrackStartError":
-      // The OS/another app has an exclusive lock on the mic.
-      return "in-use";
-    case "NotFoundError":
-    case "DevicesNotFoundError":
-      // No mic device is present at all — likely disabled or missing.
-      return "not-found";
-    case "NotAllowedError":
-    case "PermissionDeniedError":
-    case "SecurityError":
-    default:
-      // Treat anything unrecognized as a permission issue, since that's the
-      // most common and most actionable case (check browser/OS settings).
-      return "permission-denied";
-  }
-}
