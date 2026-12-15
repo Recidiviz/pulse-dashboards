@@ -25,6 +25,7 @@ import { toHaveNoViolations } from "jest-axe";
 import * as jestExtendedMatchers from "jest-extended";
 import { configure as configureMobx } from "mobx";
 import { createMocks } from "react-idle-timer";
+import ReactModal from "react-modal";
 import createFetchMock from "vitest-fetch-mock";
 import { MessageChannel } from "worker_threads";
 
@@ -47,6 +48,17 @@ beforeEach(() => {
 });
 
 afterAll(cleanup);
+
+// When an open modal unmounts, react-modal waits closeTimeoutMS before it
+// removes its portal from document. If a test file ends during that wait,
+// document is gone when the timer fires, and the error fails the whole run. So
+// in tests every modal unmounts as if its closeTimeoutMS were 0, which makes
+// react-modal remove the portal at once.
+const { componentWillUnmount } = ReactModal.prototype;
+ReactModal.prototype.componentWillUnmount = function unmountWithoutDelay() {
+  const props = { ...this.props, closeTimeoutMS: 0 };
+  componentWillUnmount?.call(Object.create(this, { props: { value: props } }));
+};
 
 expect.extend(jestExtendedMatchers);
 expect.extend(toHaveNoViolations);
