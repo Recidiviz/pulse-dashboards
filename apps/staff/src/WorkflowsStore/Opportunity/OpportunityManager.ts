@@ -29,6 +29,7 @@ import {
   compositeHydrationState,
   Hydratable,
   HydrationState,
+  isHydrated,
 } from "~hydration-utils";
 
 import { FeatureGateError } from "../../errors";
@@ -178,39 +179,15 @@ export class OpportunityManager<PersonType extends JusticeInvolvedPerson>
   }
 
   async hydrate(): Promise<void> {
-    await this.loadSubmittedLookups(this.typesAwaitingSubmittedLookup);
-    await this.requestTypes(this.activeOpportunityTypes);
-  }
-
-  /**
-   * Loads only the given types, for views that show a few types for many
-   * people. Leaves the rest of the person's types untouched, so hydrationState
-   * stays unhydrated until something calls hydrate.
-   */
-  async hydrateTypes(types: OpportunityType[]): Promise<void> {
-    await this.loadSubmittedLookups(
-      this.typesAwaitingSubmittedLookup.filter((type) => types.includes(type)),
-    );
-    await this.requestTypes(
-      this.incomingOpportunityTypes.filter((type) => types.includes(type)),
-    );
-  }
-
-  private async loadSubmittedLookups(types: OpportunityType[]): Promise<void> {
-    if (!types.length) return;
     const { submittedOpportunityUpdatesStore } =
       this.rootStore.workflowsRootStore;
-    await Promise.all(
-      types.map((type) => submittedOpportunityUpdatesStore.load(type)),
-    );
-  }
+    const lookups = this.typesAwaitingSubmittedLookup;
+    if (lookups.length)
+      await Promise.all(
+        lookups.map((type) => submittedOpportunityUpdatesStore.load(type)),
+      );
 
-  /**
-   * Requests each of the given types that has not loaded yet or whose last
-   * load failed.
-   */
-  private async requestTypes(types: OpportunityType[]): Promise<void> {
-    const typesToRequest = types.filter((type) => {
+    const typesToRequest = this.activeOpportunityTypes.filter((type) => {
       const load = this.loads.get(type);
       return !load || load.status === "failed";
     });
@@ -288,30 +265,7 @@ export class OpportunityManager<PersonType extends JusticeInvolvedPerson>
   }
 
   get hydrationState(): HydrationState {
-    return this.hydrationStateOf(
-      this.activeOpportunityTypes,
-      this.typesAwaitingSubmittedLookup,
-      () => this.hydrate(),
-    );
-  }
-
-  /**
-   * Returns the hydration state of only the given types, the counterpart of
-   * hydrateTypes.
-   */
-  hydrationStateFor(types: OpportunityType[]): HydrationState {
-    return this.hydrationStateOf(
-      this.incomingOpportunityTypes.filter((type) => types.includes(type)),
-      this.typesAwaitingSubmittedLookup.filter((type) => types.includes(type)),
-      () => this.hydrateTypes(types),
-    );
-  }
-
-  private hydrationStateOf(
-    activeTypes: OpportunityType[],
-    typesAwaitingLookup: OpportunityType[],
-    retry: () => Promise<void>,
-  ): HydrationState {
+    const typesAwaitingLookup = this.typesAwaitingSubmittedLookup;
     if (typesAwaitingLookup.length) {
       const lookupState =
         this.rootStore.workflowsRootStore.submittedOpportunityUpdatesStore.hydrationStateFor(
@@ -323,7 +277,7 @@ export class OpportunityManager<PersonType extends JusticeInvolvedPerson>
     // A type can become active after hydrate has run, for example when a
     // person is marked submitted, so the check covers every active type.
     const hydratables: Hydratable[] = [];
-    for (const type of activeTypes) {
+    for (const type of this.activeOpportunityTypes) {
       const load = this.loads.get(type);
       if (!load) return { status: "needs hydration" };
       switch (load.status) {
@@ -334,23 +288,22 @@ export class OpportunityManager<PersonType extends JusticeInvolvedPerson>
           break;
         case "loading":
         case "failed":
-          hydratables.push({ hydrationState: load, hydrate: retry });
+          hydratables.push({
+            hydrationState: load,
+            hydrate: () => this.hydrate(),
+          });
           break;
       }
     }
     return compositeHydrationState(hydratables);
   }
 
-  /**
-   * The person's opportunities of each active type that has fully hydrated.
-   * A type appears as soon as it is ready, whether or not the other types are.
-   */
   get opportunities(): OpportunityMapping {
+    if (!isHydrated(this)) return {};
     return Object.fromEntries(
       this.activeOpportunityTypes.flatMap((type) => {
         const load = this.loads.get(type);
         if (load?.status !== "loaded") return [];
-        if (this.hydrationStateFor([type]).status !== "hydrated") return [];
         // The submitted update that loaded an ineligible record may belong to
         // an earlier eligibility span, in which case the record's own update
         // is not submitted and the person does not belong on the page.

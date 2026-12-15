@@ -56,12 +56,6 @@ export class OpportunityCaseloadViewPresenter extends CaseloadOpportunitiesPrese
     return linked ? [this.opportunityType, linked] : [this.opportunityType];
   }
 
-  // A person can have records of many types, but this view lists only these,
-  // so loading the rest would multiply Firestore requests for nothing.
-  protected override get typesToHydrate(): OpportunityType[] {
-    return this.surfacedOpportunityTypes;
-  }
-
   protected override get personsToHydrate(): JusticeInvolvedPerson[] {
     return this.workflowsStore.caseloadPersons.filter((person) =>
       person.opportunityManager.incomingOpportunityTypes.some((type) =>
