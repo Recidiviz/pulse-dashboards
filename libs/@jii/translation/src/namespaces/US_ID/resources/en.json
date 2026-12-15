@@ -31,10 +31,10 @@
       "tags": {
         "men": "Men",
         "women": "Women",
-        "coEd": "Co-ed",
-        "ridersAccepted": "Riders accepted",
-        "sexOffensesAccepted": "Sex offenses accepted",
-        "faithBased": "Faith-based"
+        "coEd": "Men and Women",
+        "ridersAccepted": "Riders Accepted",
+        "sexOffensesAccepted": "Sex Offenses Accepted",
+        "faithBased": "Faith-Based"
       },
       "filters": {
         "openButton_zero": "Filters",
@@ -63,26 +63,26 @@
           },
           "populationServed": {
             "heading": "Population served",
-            "description": "Co-ed houses take both men and women.",
+            "description": "Some houses take both men and women.",
             "options": {
               "men": "Men",
               "women": "Women",
-              "coEd": "Co-ed"
+              "coEd": "Men and Women"
             }
           },
           "accepts": {
             "heading": "Accepts",
             "description": "Shows only houses that accept everything you select.",
             "options": {
-              "riders": "Riders",
-              "sexOffenses": "Sex offenses"
+              "riders": "Riders Accepted",
+              "sexOffenses": "Sex Offenses Accepted"
             }
           },
           "faithBased": {
             "heading": "Faith-based provider",
             "options": {
-              "faithBased": "Faith-based",
-              "notFaithBased": "Not faith-based"
+              "faithBased": "Faith-Based",
+              "notFaithBased": "Not Faith-Based"
             }
           }
         }
@@ -103,7 +103,7 @@
           "whoCanStay": {
             "men": "Men only",
             "women": "Women only",
-            "coEd": "Co-ed",
+            "coEd": "Men and Women",
             "unspecified": "Unspecified"
           },
           "yes": "Yes",

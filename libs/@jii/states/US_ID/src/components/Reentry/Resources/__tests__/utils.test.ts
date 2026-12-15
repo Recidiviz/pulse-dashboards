@@ -74,22 +74,22 @@ describe("getResourceChips", () => {
 
     expect(chips).toEqual([
       "Men",
-      "Riders accepted",
-      "Sex offenses accepted",
-      "Faith-based",
+      "Riders Accepted",
+      "Sex Offenses Accepted",
+      "Faith-Based",
     ]);
   });
 
   test("matches tags regardless of their casing", () => {
     const chips = getResourceChips(["WOMEN", "riders accepted"], t);
 
-    expect(chips).toEqual(["Women", "Riders accepted"]);
+    expect(chips).toEqual(["Women", "Riders Accepted"]);
   });
 
   test("only shows chips for known tags", () => {
     const chips = getResourceChips(["Co-ed", "Pets allowed"], t);
 
-    expect(chips).toEqual(["Co-ed"]);
+    expect(chips).toEqual(["Men and Women"]);
   });
 });
 
@@ -123,7 +123,7 @@ describe("getKeyDetails", () => {
 
     expect(whoCanStay(["Men"])).toBe("Men only");
     expect(whoCanStay(["Women"])).toBe("Women only");
-    expect(whoCanStay(["Co-ed"])).toBe("Co-ed");
+    expect(whoCanStay(["Co-ed"])).toBe("Men and Women");
     expect(whoCanStay(["Riders Accepted"])).toBe("Unspecified");
   });
 });
