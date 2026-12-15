@@ -60552,35 +60552,21 @@ __metadata:
   languageName: node
   linkType: hard
 
-"ua-parser-js@npm:^0.7.18, ua-parser-js@npm:^0.7.21":
-  version: 0.7.37
-  resolution: "ua-parser-js@npm:0.7.37"
-  checksum: 10c0/38295744f1771896a9158f427b10a6971e82e30bdcedb98bf871eb29987a517722ed1185a00e54b1dea5480920d131e374b92574851f29e3a753173b9c0f24d2
-  languageName: node
-  linkType: hard
-
-"ua-parser-js@npm:^0.7.33":
-  version: 0.7.41
-  resolution: "ua-parser-js@npm:0.7.41"
+"ua-parser-js@npm:^0.7.18, ua-parser-js@npm:^0.7.21, ua-parser-js@npm:^0.7.33":
+  version: 0.7.42
+  resolution: "ua-parser-js@npm:0.7.42"
   bin:
     ua-parser-js: script/cli.js
-  checksum: 10c0/b134bc0d8da10c76e07740a0ade61c193fd4c4d120ba2cb2530e26931f6b550dd60b6e801d8891f6d9c23dfebadf5590294739069edff94396f173cc8cc5767e
+  checksum: 10c0/7b8dae590884bd00f84d488693b9986cae438f0532c2637ac1b7364a953e9895db8780d71fcdac312c8892081a31a0064b641cdc1b4bf2112dc2958f343f5bd3
   languageName: node
   linkType: hard
 
-"ua-parser-js@npm:^1.0.1":
-  version: 1.0.37
-  resolution: "ua-parser-js@npm:1.0.37"
-  checksum: 10c0/dac8cf82a55b2e097bd2286954e01454c4cfcf23c9d9b56961ce94bda3cec5a38ca536e6e84c20a4000a9d4b4a4abcbd98ec634ccebe21be36595ea3069126e4
-  languageName: node
-  linkType: hard
-
-"ua-parser-js@npm:^1.0.35":
-  version: 1.0.41
-  resolution: "ua-parser-js@npm:1.0.41"
+"ua-parser-js@npm:^1.0.1, ua-parser-js@npm:^1.0.35":
+  version: 1.0.42
+  resolution: "ua-parser-js@npm:1.0.42"
   bin:
     ua-parser-js: script/cli.js
-  checksum: 10c0/45dc1f7f3ce8248e0e64640d2e29c65c0ea1fc9cb105594de84af80e2a57bba4f718b9376098ca7a5b0ffe240f8995b0fa3714afa9d36861c41370a378f1a274
+  checksum: 10c0/25d47ab02777dc0052fb48d0bae6a678dffc1aa2ea080f65f77598803cf45f25d6be9670a746b0d10282c0196687d316618fdb420a349acdd36caee0f30a3a5d
   languageName: node
   linkType: hard
 
