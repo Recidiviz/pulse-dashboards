@@ -99,6 +99,7 @@ export default defineConfig(() => ({
     include: [
       "src/**/*.test.{js,mjs,cjs,ts,mts,cts,jsx,tsx}",
       "src/**/__tests__/**/*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}",
+      "tools/**/*.test.ts",
     ],
     exclude: ["src/**/testUtils.*"],
     reporters: ["default"],

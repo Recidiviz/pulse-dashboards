@@ -236,6 +236,17 @@
         "production": {}
       }
     },
+    "release-tx-ars-ers-submissions": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "{projectRoot}",
+        "command": "vite-node tools/releaseTxArsErsSubmissions.ts {args}"
+      },
+      "configurations": {
+        "staging": {},
+        "production": {}
+      }
+    },
     "delete-retired-opportunity-collections": {
       "executor": "nx:run-commands",
       "options": {
