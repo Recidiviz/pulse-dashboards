@@ -42,7 +42,7 @@ variable "asset_retention_days" {
     from the build drift past this and get cleaned up. NOTE: this makes the live
     site depend on deploying at least once per this many days.
   EOT
-  default     = 30
+  default     = 60
 }
 
 variable "waf_enabled" {

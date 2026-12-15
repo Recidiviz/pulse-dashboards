@@ -124,7 +124,7 @@ Cutover runbook (per env — run staging fully, soak ~2 days, then prod):
 
 | Risk                                                        | Mitigation                                                                                             |
 | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Deploy pause > 30 days deletes live assets (lifecycle rule) | Release cadence is weekly; raise `asset_retention_days` if a freeze is planned                         |
+| Deploy pause > 60 days deletes live assets (lifecycle rule) | Release cadence is weekly; raise `asset_retention_days` if a freeze is planned                         |
 | Private-bucket access is a 2-week-old GA feature            | Weeks of staging bake + dual-serve soak before Firebase is retired                                     |
 | Cert provisioning gap on cutover                            | Certificate Manager DNS-auth certs go ACTIVE pre-flip (Phase 3.1)                                      |
 | Slow rollback via DNS                                       | TTL lowered to 300 s ≥24 h before flip; Firebase stays deployed through soak                           |

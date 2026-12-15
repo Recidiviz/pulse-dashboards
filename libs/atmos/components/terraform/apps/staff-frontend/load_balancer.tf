@@ -32,7 +32,7 @@ resource "google_compute_backend_bucket" "assets" {
 
   cdn_policy {
     cache_mode = "FORCE_CACHE_ALL"
-    # Must stay below asset_retention_days (30d) so edge caches never serve an
+    # Must stay below asset_retention_days (60d) so edge caches never serve an
     # object past its origin deletion. Filenames are content-hashed, so client
     # caching this long is always correct.
     default_ttl = 604800 # 7 days

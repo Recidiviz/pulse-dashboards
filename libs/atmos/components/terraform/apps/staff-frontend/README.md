@@ -64,7 +64,7 @@ the two in sync** until Firebase Hosting is retired for staff.
 | `domain_names`         | list(string) | —       | Domains served. First is primary (classic cert); append the real domain at cutover                                                 |
 | `bucket_name`          | string       | —       | Name of the private origin bucket (the public one is `<bucket_name>-index`)                                                        |
 | `deployer_members`     | list(string) | `[]`    | Principals granted build upload + cache invalidation                                                                               |
-| `asset_retention_days` | number       | `30`    | Object age before lifecycle deletion. Deploys re-upload (resetting age), so the live site depends on deploying at least this often |
+| `asset_retention_days` | number       | `60`    | Object age before lifecycle deletion. Deploys re-upload (resetting age), so the live site depends on deploying at least this often |
 
 ## Outputs
 
