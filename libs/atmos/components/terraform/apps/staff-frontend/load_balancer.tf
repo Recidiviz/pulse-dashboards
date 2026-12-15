@@ -17,8 +17,8 @@ locals {
 # The origin bucket is private, and GCS serves authenticated reads with
 # `Cache-Control: private` regardless of object metadata — so cache behavior
 # must be forced here (FORCE_CACHE_ALL + TTLs), not set at upload time.
-# Two backend buckets point at the same GCS bucket to recover Firebase's two
-# cache tiers (long-lived hashed /assets vs revalidate-every-hour HTML).
+# Two backend buckets point at the same GCS bucket so that hashed /assets can
+# be cached for days while HTML stays uncached.
 
 resource "google_compute_backend_bucket" "assets" {
   name        = "staff-frontend-assets-${var.environment}"
@@ -37,6 +37,14 @@ resource "google_compute_backend_bucket" "assets" {
     # caching this long is always correct.
     default_ttl = 604800 # 7 days
     client_ttl  = 604800
+
+    # Without this, FORCE_CACHE_ALL caches a transient origin 404 for
+    # default_ttl — 7 days of a broken asset. Cap error entries at seconds.
+    negative_caching = true
+    negative_caching_policy {
+      code = 404
+      ttl  = 10
+    }
   }
 }
 
@@ -57,11 +65,21 @@ resource "google_compute_backend_bucket" "html" {
   custom_response_headers = local.custom_response_headers
 
   cdn_policy {
-    cache_mode = "FORCE_CACHE_ALL"
-    # Firebase served HTML with max-age=0, s-maxage=3600: edge caches for an
-    # hour (deploys invalidate), browsers always revalidate.
+    # CACHE_ALL_STATIC does not cache HTML, so every request for index.html
+    # goes to the origin and a bad response cannot stay cached at the edge.
+    cache_mode  = "CACHE_ALL_STATIC"
     default_ttl = 3600
     client_ttl  = 0
+
+    # 404s are load-bearing on this backend: every SPA deep link 404s here
+    # before the error policy rewrites it to index.html. Make their cache
+    # treatment explicit and short-lived — on 2026-07-21 one origin 404 pinned
+    # a cached 0-byte 200 for /workflows for ~an hour (see incident notes).
+    negative_caching = true
+    negative_caching_policy {
+      code = 404
+      ttl  = 10
+    }
   }
 }
 
@@ -79,9 +97,17 @@ resource "google_compute_backend_bucket" "index" {
   custom_response_headers = local.custom_response_headers
 
   cdn_policy {
-    cache_mode  = "FORCE_CACHE_ALL"
+    cache_mode  = "CACHE_ALL_STATIC"
     default_ttl = 3600
     client_ttl  = 0
+
+    # This bucket is the SPA-fallback error service; a 404 here (index.html
+    # briefly unreadable) leaks a raw 404 to users. Same short cap as `html`.
+    negative_caching = true
+    negative_caching_policy {
+      code = 404
+      ttl  = 10
+    }
   }
 }
 

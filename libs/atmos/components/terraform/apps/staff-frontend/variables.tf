@@ -56,3 +56,23 @@ variable "waf_preview" {
   description = "When true, the Cloud Armor rules only log what they would deny. Read the load balancer logs for false positives, then set false to enforce. Used only when waf_enabled is true."
   default     = true
 }
+
+variable "monitoring_enabled" {
+  type        = bool
+  default     = true
+  description = "Create the alert notification channels in monitoring.tf."
+}
+
+variable "monitoring" {
+  type = object({
+    # Email recipient for empty-200 alerts.
+    alert_email = optional(string, "alerts@recidiviz.org")
+    # Shared "PagerDuty Alert Forwarder" Pub/Sub topic — CRITICAL alerts publish
+    # here and a subscriber in that project forwards to PagerDuty. The project's
+    # monitoring notification service agent needs roles/pubsub.publisher on it
+    # (granted centrally on the shared topic, not in this component).
+    pagerduty_forwarder_topic = optional(string, "projects/recidiviz-123/topics/cloud-monitoring-alerts-to-forward")
+  })
+  default     = {}
+  description = "Alerting config: email recipient and the shared PagerDuty forwarder topic."
+}

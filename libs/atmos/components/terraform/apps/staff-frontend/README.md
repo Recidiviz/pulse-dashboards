@@ -13,7 +13,7 @@ DNS A record (managed outside this repo) → global static IP
       /            → html backend bucket, rewritten to /index.html
       /assets/*    → assets backend bucket (1y edge TTL)
       /__lb-shim/* → shim backend service (load-bearing; see below)
-      default      → html backend bucket (1h edge TTL)
+      default      → html backend bucket (not cached at the edge)
       404 anywhere → custom error response policy serves /index.html (200)
   → 3 backend buckets (enable_cdn, dynamic Brotli, CSP/XFO/Reporting-Endpoints headers)
       main bucket  (private, PAP enforced, CMEK): app build; read only by the LB service agent
@@ -26,8 +26,9 @@ Two non-obvious pieces, both required (details in `ROLLOUT.md` and inline commen
   Load Balancing service agent (`service-<project#>@https-lb.iam.gserviceaccount.com`),
   granted `objectViewer` — that IAM grant _is_ Cloud CDN "private bucket access"
   (there is no enable flag). Authenticated GCS reads return `Cache-Control:
-private`, so caching is forced via `FORCE_CACHE_ALL`; two backend buckets over
-  the same GCS bucket recover Firebase's assets-vs-HTML cache tiers.
+private`, so the assets backend bucket forces caching via `FORCE_CACHE_ALL`. A
+  second backend bucket over the same GCS bucket serves HTML with
+  `CACHE_ALL_STATIC`, which leaves it uncached at the edge.
 - **SPA deep-link fallback.** A URL-map custom error response policy rewrites any
   404 to `/index.html` (replacing Firebase's `** → /index.html`). It requires (a)
   a publicly readable `error_service` — hence the separate public **index bucket**
@@ -45,6 +46,7 @@ private`, so caching is forced via `FORCE_CACHE_ALL`; two backend buckets over
 | `kms.tf`           | CMEK key ring/key (location `us`) + GCS service-agent grant                                                                                |
 | `load_balancer.tf` | Backend buckets, CDN policy, response headers, URL map, shim, classic cert, SSL policy, IP, proxies, forwarding rules, HTTP→HTTPS redirect |
 | `certificates.tf`  | Certificate Manager DNS-auth certs + certificate map (for zero-downtime domain cutover)                                                    |
+| `monitoring.tf`    | Log-based metric counting near-empty 200 responses, plus email and PagerDuty notification channels                                         |
 | `iam.tf`           | Custom role for CDN cache invalidation, granted to deployers                                                                               |
 | `outputs.tf`       | LB IP, url-map name, bucket names, required DNS + cert-authorization records, cert state                                                   |
 | `ROLLOUT.md`       | Migration motivation, benchmark, and the 5-phase cutover runbook                                                                           |
