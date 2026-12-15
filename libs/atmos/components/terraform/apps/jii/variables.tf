@@ -188,3 +188,9 @@ variable "rna_writeback_schedule" {
   type        = string
   description = "Cron schedule for the RNA Writeback job (US/Eastern). Currently once per day at 10:00pm Eastern Time, as the job is expected to complete by 11pm"
 }
+
+variable "pagerduty_forwarder_topic" {
+  type        = string
+  default     = "projects/recidiviz-123/topics/cloud-monitoring-alerts-to-forward"
+  description = "Pub/Sub topic of the shared PagerDuty Alert Forwarder. JII alert policies publish here."
+}
