@@ -1,4 +1,3 @@
-
 locals {
   cluster_name = "cloud-sql-proxy"
 }
@@ -130,6 +129,7 @@ resource "kubernetes_deployment" "cloud_sql_proxy" {
 
           security_context {
             allow_privilege_escalation = false
+            read_only_root_filesystem  = true
           }
         }
 
