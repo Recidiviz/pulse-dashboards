@@ -16,6 +16,7 @@
 // =============================================================================
 
 import type { UsNycResidentJiiData } from "~@jii/schemas";
+import { createI18nInstance, type UsNycTFunction } from "~@jii/translation";
 
 import { ProgramAttendanceCardPresenter } from "./ProgramAttendanceCardPresenter";
 
@@ -52,8 +53,16 @@ function program(
 }
 
 describe("ProgramAttendanceCardPresenter", () => {
+  let t: UsNycTFunction;
+
+  beforeEach(async () => {
+    const i18n = createI18nInstance([]);
+    await i18n.reloadResources(["en"], ["US_NYC", "common"]);
+    t = i18n.getFixedT("en", "US_NYC") as unknown as UsNycTFunction;
+  });
+
   function makePresenter(programsAttended: Array<ProgramAttended>) {
-    return new ProgramAttendanceCardPresenter(makeData(programsAttended));
+    return new ProgramAttendanceCardPresenter(makeData(programsAttended), t);
   }
 
   describe("totalProgramsAttendedCount", () => {

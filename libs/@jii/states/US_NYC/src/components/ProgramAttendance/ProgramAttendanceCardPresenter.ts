@@ -18,9 +18,13 @@
 import { makeAutoObservable } from "mobx";
 
 import type { UsNycResidentJiiData } from "~@jii/schemas";
+import type { UsNycTFunction } from "~@jii/translation";
 
 export class ProgramAttendanceCardPresenter {
-  constructor(private readonly stateSpecificData: UsNycResidentJiiData) {
+  constructor(
+    private readonly stateSpecificData: UsNycResidentJiiData,
+    private readonly t: UsNycTFunction,
+  ) {
     makeAutoObservable(this, undefined, { autoBind: true });
   }
 
@@ -48,5 +52,14 @@ export class ProgramAttendanceCardPresenter {
     );
 
     return earliestDateAttended;
+  }
+
+  get earliestProgramAttendedString(): string {
+    return this.t(($) => $.programAttendanceCard.programsAttendedDescription, {
+      firstProgramAttendedDate: this.earliestProgramAttendedDate,
+      formatParams: {
+        firstProgramAttendedDate: { year: "numeric", month: "long" },
+      },
+    });
   }
 }
