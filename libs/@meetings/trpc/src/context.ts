@@ -33,6 +33,7 @@ export type Auth0User = {
     stateCode: "recidiviz" | StateCode;
     allowedStates?: string[];
     featureVariants?: Record<string, unknown>;
+    externalId?: string;
   };
   "https://dashboard.recidiviz.org/email_address": string | undefined;
 };
@@ -68,6 +69,7 @@ function formatAndVerifyUser(
     stateCode: userStateLower,
     allowedStates,
     featureVariants,
+    externalId,
   } = user["https://dashboard.recidiviz.org/app_metadata"];
   const userEmail = user["https://dashboard.recidiviz.org/email_address"];
   const userState = userStateLower.toUpperCase();
@@ -110,6 +112,7 @@ function formatAndVerifyUser(
     isRecidivizUser,
     allowedStates,
     featureVariants: featureVariants as FeatureVariantRecord | undefined,
+    externalId,
   };
 }
 
@@ -192,11 +195,14 @@ export async function createContext(
         ...formattedUser,
         impersonatedBy: formattedUser.email,
         email: impersonatedEmail.toLowerCase(),
+        externalId: undefined,
       };
     }
   }
 
-  console.log(`formattedUser: ${JSON.stringify(formattedUser)}`);
+  console.log(
+    `formattedUser: ${JSON.stringify({ ...formattedUser, externalId: undefined })}`,
+  );
 
   // Connect to database
   let prismaClient: PrismaClient;

@@ -387,6 +387,28 @@ model NoteApproval {
   @@index([meetingId, pipelineRunId])
 }
 
+enum CaseNoteWritebackStatus {
+  IN_PROGRESS
+  SUCCESS
+  FAILURE
+}
+
+// A meeting's case note written to the state's OMS through case triage. One row per meeting: a
+// retry after FAILURE reuses it. IN_PROGRESS and SUCCESS lock the case note in Meetings.
+model CaseNoteWriteback {
+  id        String                  @id @default(cuid())
+  // Not a FK (matches NoteApproval): the record that a note reached the OMS outlives the meeting.
+  meetingId String                  @unique
+  status    CaseNoteWritebackStatus
+
+  // The OMS form values as sent, for the success view and the locked view.
+  /// [OmsWritebackSubmittedFields]
+  submittedFields  Json
+  requestedByEmail String
+  requestedAt      DateTime
+  completedAt      DateTime?
+}
+
 // The part of a meeting a review outcome is about. OVERALL is for problems that are not
 // specific to the case note or the action items.
 enum ReviewSection {
@@ -467,7 +489,7 @@ model NotetakingPipelineRun {
   langsmithTraceId      String?
   personPseudonymizedId String
 
-  configVersion String?
+  configVersion   String?
   // PIPELINE_VERSION from the tasks lib, and the git SHA of the deployed server image
   // (SENTRY_RELEASE); release is null in previews and local runs
   pipelineVersion String?

@@ -75,6 +75,7 @@ export const EVAL_AGENCY: AgencyConfig = {
   audioPlaybackEnabled: false,
   mobileAppEnabled: true,
   successPlannerEnabled: false,
+  omsWritebackEnabled: false,
   audioTTLDays: 30,
   transcriptTTLDays: 30,
   glossary: {},

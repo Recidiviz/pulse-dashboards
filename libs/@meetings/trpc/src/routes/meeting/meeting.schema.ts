@@ -20,6 +20,7 @@ import { z } from "zod";
 import { AUDIO_FORMATS } from "~@meetings/config";
 import {
   ApprovalValue,
+  CaseNoteWritebackStatus,
   NoteSection,
   OutputVoteTab,
   OutputVoteValue,
@@ -65,6 +66,14 @@ const llmajGradesSchema = z.object({
 });
 
 export type LlmajGrades = z.infer<typeof llmajGradesSchema>;
+
+const caseNoteWritebackSchema = z.object({
+  status: z.nativeEnum(CaseNoteWritebackStatus),
+  submittedFields: z.record(z.string(), z.unknown()),
+  requestedByEmail: z.string(),
+  requestedAt: z.date(),
+  completedAt: z.date().nullable(),
+});
 
 // Output schema for parsed meeting details
 export const getDetailsOutputSchema = z.object({
@@ -117,6 +126,7 @@ export const getDetailsOutputSchema = z.object({
     actionItems: sectionApprovalSchema,
   }),
   llmajGrades: llmajGradesSchema.nullable(),
+  caseNoteWriteback: caseNoteWritebackSchema.nullable(),
   durationMs: z.number().nullable(),
   postMeetingProcessingStatus: z.nativeEnum(PostMeetingProcessingStatus),
   transcriptDeletedAt: z.date().nullable(),
@@ -194,6 +204,42 @@ export const approveSectionInputSchema = z.object({
   meetingId: z.string(),
   section: z.nativeEnum(NoteSection),
   value: z.nativeEnum(ApprovalValue),
+});
+
+export const startOmsWriteInputSchema = z.object({
+  meetingId: z.string(),
+  submittedFields: z
+    .record(z.string(), z.unknown())
+    .refine((fields) => JSON.stringify(fields).length <= 100000, {
+      message: "Submitted fields are too large",
+    }),
+});
+
+const personExternalIdSchema = z.object({
+  id: z.string(),
+  type: z.string(),
+});
+
+export const startOmsWriteOutputSchema = z.object({
+  caseNote: z.string(),
+  personType: z.enum(["client", "resident"]),
+  person: z.object({
+    stableExternalId: personExternalIdSchema,
+    // TODO(MM-782): type is null until the display external ID type is imported.
+    displayExternalId: personExternalIdSchema.extend({
+      type: z.string().nullable(),
+    }),
+  }),
+  staffExternalId: z.string(),
+});
+
+export const reportOmsWriteResultInputSchema = z.object({
+  meetingId: z.string(),
+  status: z.enum([
+    CaseNoteWritebackStatus.SUCCESS,
+    CaseNoteWritebackStatus.FAILURE,
+  ]),
+  completedAt: z.date(),
 });
 
 export const createActionItemInputSchema = z.object({

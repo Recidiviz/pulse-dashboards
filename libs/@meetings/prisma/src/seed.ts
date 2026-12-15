@@ -43,6 +43,11 @@ import { DEMO_SEED_STAFF_EMAIL } from "~@meetings/prisma/utils";
 const STAFF_ID = 1n;
 const STAFF_EMAIL = DEMO_SEED_STAFF_EMAIL;
 
+// Staff row for the skip-auth user that createContext in ~@meetings/trpc mocks,
+// so local dev has a staff record for that user like a signed-in user would.
+const SKIP_AUTH_STAFF_ID = 2n;
+const SKIP_AUTH_STAFF_EMAIL = "staff-email-1@example.com";
+
 const UTTERANCE_CONFIDENCE = 0.96;
 const TRANSCRIPTION_CONFIDENCE = 0.96;
 
@@ -282,6 +287,20 @@ export async function main(prisma: PrismaClient) {
       email: STAFF_EMAIL,
       stateCode: StateCode.US_DEMO,
     },
+  });
+
+  await prisma.staff.upsert({
+    where: { staffId: SKIP_AUTH_STAFF_ID },
+    create: {
+      staffId: SKIP_AUTH_STAFF_ID,
+      stableStaffExternalId: "staff-ext-skip-auth",
+      pseudonymizedId: "staff-pid-skip-auth",
+      givenNames: "Skip Auth",
+      surname: "Officer",
+      email: SKIP_AUTH_STAFF_EMAIL,
+      stateCode: StateCode.US_DEMO,
+    },
+    update: { email: SKIP_AUTH_STAFF_EMAIL, isActive: true },
   });
 
   let clientIndex = 0;

@@ -42,6 +42,7 @@ export type AuthUser = {
   isRecidivizUser: boolean;
   allowedStates?: string[];
   impersonatedBy?: string;
+  externalId?: string;
   featureVariants?: FeatureVariantRecord;
 };
 

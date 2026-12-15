@@ -336,6 +336,14 @@ describe("mergeWithBase", () => {
     expect(AgencyConfigSchema.parse(merged).successPlannerEnabled).toBe(true);
   });
 
+  test("omsWritebackEnabled defaults to false when omitted", () => {
+    const merged = mergeWithBase(
+      { version: 1 },
+      { name: "Test Agency", stateCode: "US_XX", version: 1 },
+    );
+    expect(AgencyConfigSchema.parse(merged).omsWritebackEnabled).toBe(false);
+  });
+
   test("staffFeedbackEnabled set on the agency overrides the base value", () => {
     const merged = mergeWithBase(
       { version: 1, staffFeedbackEnabled: true },

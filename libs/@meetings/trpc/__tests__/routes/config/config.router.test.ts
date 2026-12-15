@@ -36,6 +36,7 @@ const FAKE_AGENCY_CONFIG = {
   audioPlaybackEnabled: false,
   mobileAppEnabled: true,
   successPlannerEnabled: false,
+  omsWritebackEnabled: false,
   audioTTLDays: 30,
   transcriptTTLDays: 30,
   keywords: [],

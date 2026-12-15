@@ -109,6 +109,8 @@ declare global {
         cniSnapshot: CNIFields;
       }>;
     };
+
+    type OmsWritebackSubmittedFields = Record<string, unknown>;
   }
 }
 

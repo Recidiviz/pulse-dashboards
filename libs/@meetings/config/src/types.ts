@@ -196,6 +196,12 @@ export const AgencyConfigFileSchema = z
       .describe(
         "Whether non-Recidiviz users in this state may use the native mobile app",
       ),
+    omsWritebackEnabled: z
+      .boolean()
+      .optional()
+      .describe(
+        "Whether staff in this state can write reviewed case notes to the state's OMS. Turning it off stops all writes for the state",
+      ),
     audioTTLDays: z.number().int().min(7).nullable().optional(),
     transcriptTTLDays: z.number().int().min(7).nullable().optional(),
     labelStudioReviewPercent: z
@@ -317,6 +323,7 @@ export const AgencyConfigSchema = z.object({
   audioPlaybackEnabled: z.boolean().default(false),
   successPlannerEnabled: z.boolean().default(false),
   mobileAppEnabled: z.boolean().default(true),
+  omsWritebackEnabled: z.boolean().default(false),
   audioTTLDays: z.number().int().min(7).default(30).nullable(),
   transcriptTTLDays: z.number().int().min(7).default(30).nullable(),
   labelStudioReviewPercent: z.number().min(0).max(100).default(100),

@@ -123,6 +123,7 @@ function buildMeetingDetails({
       actionItems: { isApproved: false, approverEmail: null, approvedAt: null },
     },
     llmajGrades: null,
+    caseNoteWriteback: null,
     postMeetingProcessingStatus: "NOT_STARTED",
     validationErrorType: null,
     transcriptDeletedAt: null,

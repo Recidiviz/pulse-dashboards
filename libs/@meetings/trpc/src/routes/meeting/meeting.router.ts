@@ -35,6 +35,7 @@ import {
   getSignedUrlForRecording,
   StaffFeedbackOutputSchema,
 } from "~@meetings/tasks";
+import env from "~@meetings/trpc/env";
 import { auth0Procedure, router } from "~@meetings/trpc/init";
 import { getAgencyConfig } from "~@meetings/trpc/routes/config/utils";
 import {
@@ -53,11 +54,23 @@ import {
   endMeetingInputSchema,
   getDetailInputSchema,
   getDetailsOutputSchema,
+  reportOmsWriteResultInputSchema,
+  startOmsWriteInputSchema,
+  startOmsWriteOutputSchema,
   submitOutputVoteInputSchema,
   submitOutputVoteMessageInputSchema,
   updateActionItemInputSchema,
   updateNotesInputSchema,
 } from "~@meetings/trpc/routes/meeting/meeting.schema";
+import {
+  claimCaseNoteWriteback,
+  completeCaseNoteWriteback,
+  getCaseNoteWriteback,
+  getMeetingForOmsWrite,
+  getStaffExternalId,
+  isCaseNoteApproved,
+  isCaseNoteLocked,
+} from "~@meetings/trpc/routes/meeting/omsWriteback.helpers";
 import { queueTranscriptionTask } from "~@meetings/trpc/routes/meeting/utils";
 
 // Redacted transcripts (text nulled at TTL) are never sent to clients.
@@ -293,6 +306,11 @@ export const meetingRouter = router({
             meeting.notetakingPipelineRunId,
           );
 
+          const caseNoteWriteback = await getCaseNoteWriteback(
+            prisma,
+            meetingId,
+          );
+
           const currentActionItems = meeting.meetingActionItems.filter(
             (item) =>
               meeting.notetakingPipelineRunId === null ||
@@ -331,6 +349,7 @@ export const meetingRouter = router({
               actionItems: getSectionApproval(NoteSection.ACTION_ITEMS),
             },
             llmajGrades,
+            caseNoteWriteback,
             transcription: includeTranscription
               ? clientTranscription(meeting)
               : undefined,
@@ -507,7 +526,7 @@ export const meetingRouter = router({
       }) => {
         const meeting = await prisma.meeting.findUnique({
           where: { id: meetingId },
-          select: { staffEmail: true },
+          select: { staffEmail: true, caseNote: true },
         });
 
         if (!meeting) {
@@ -524,6 +543,18 @@ export const meetingRouter = router({
           throw new TRPCError({
             code: "FORBIDDEN",
             message: "Only the meeting creator can edit notes",
+          });
+        }
+
+        if (
+          caseNote !== undefined &&
+          caseNote !== meeting.caseNote &&
+          (await isCaseNoteLocked(prisma, meetingId))
+        ) {
+          throw new TRPCError({
+            code: "CONFLICT",
+            message:
+              "The case note can't be edited while it is being written or after it has been written to the OMS",
           });
         }
 
@@ -734,6 +765,166 @@ export const meetingRouter = router({
             pipelineRunId: meeting.notetakingPipelineRunId,
           },
         });
+      },
+    ),
+  startOmsWrite: auth0Procedure
+    .input(startOmsWriteInputSchema)
+    .output(startOmsWriteOutputSchema)
+    .mutation(
+      async ({
+        input: { meetingId, submittedFields },
+        ctx: { prisma, stateCode, user, isSkipAuth },
+      }) => {
+        const meeting = await getMeetingForOmsWrite(prisma, meetingId);
+
+        if (!meeting) {
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message: "Meeting with that id was not found",
+          });
+        }
+
+        if (!isSkipAuth && meeting.staffEmail !== user.email) {
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message:
+              "Only the meeting creator can write its case note to the OMS",
+          });
+        }
+
+        if (env.DEPLOY_ENV === "production" && user.impersonatedBy) {
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message:
+              "OMS writes are not allowed while impersonating in production",
+          });
+        }
+
+        const agencyConfig = await getAgencyConfig(stateCode);
+        if (!agencyConfig?.omsWritebackEnabled) {
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message: "OMS writeback is not enabled for this agency",
+          });
+        }
+
+        const person = meeting.client ?? meeting.resident;
+        if (!person) {
+          throw new TRPCError({
+            code: "INTERNAL_SERVER_ERROR",
+            message: "The meeting has no client or resident",
+          });
+        }
+
+        if (!meeting.caseNote) {
+          throw new TRPCError({
+            code: "PRECONDITION_FAILED",
+            message: "The meeting has no case note to write to the OMS",
+          });
+        }
+
+        const isApproved =
+          !!meeting.notetakingPipelineRunId &&
+          (await isCaseNoteApproved(
+            prisma,
+            meetingId,
+            meeting.notetakingPipelineRunId,
+          ));
+        if (!isApproved) {
+          throw new TRPCError({
+            code: "PRECONDITION_FAILED",
+            message:
+              "The case note must be reviewed before it is written to the OMS",
+          });
+        }
+
+        const staffExternalId = user.isRecidivizUser
+          ? await getStaffExternalId(prisma, user.email)
+          : user.externalId;
+        if (!staffExternalId) {
+          throw new TRPCError({
+            code: "PRECONDITION_FAILED",
+            message: "This account has no OMS staff ID",
+          });
+        }
+
+        const claimed = await claimCaseNoteWriteback(prisma, {
+          meetingId,
+          submittedFields,
+          requestedByEmail: user.email,
+        });
+        if (!claimed) {
+          throw new TRPCError({
+            code: "CONFLICT",
+            message:
+              "This case note is already being written or has been written to the OMS",
+          });
+        }
+
+        return {
+          caseNote: meeting.caseNote,
+          personType: meeting.client ? "client" : "resident",
+          person: {
+            stableExternalId: {
+              id: person.stablePersonExternalId,
+              type: person.stablePersonExternalIdType,
+            },
+            displayExternalId: {
+              id: person.displayPersonExternalId,
+              // TODO(MM-782): type is null until the display external ID type is imported.
+              type: null,
+            },
+          },
+          staffExternalId,
+        };
+      },
+    ),
+  reportOmsWriteResult: auth0Procedure
+    .input(reportOmsWriteResultInputSchema)
+    .mutation(
+      async ({
+        input: { meetingId, status, completedAt },
+        ctx: { prisma, user, isSkipAuth },
+      }) => {
+        const meeting = await prisma.meeting.findUnique({
+          where: { id: meetingId },
+          select: { staffEmail: true },
+        });
+
+        if (!meeting) {
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message: "Meeting with that id was not found",
+          });
+        }
+
+        if (!isSkipAuth && meeting.staffEmail !== user.email) {
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message:
+              "Only the meeting creator can report the result of its OMS write",
+          });
+        }
+
+        if (env.DEPLOY_ENV === "production" && user.impersonatedBy) {
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message:
+              "OMS writes are not allowed while impersonating in production",
+          });
+        }
+
+        const completed = await completeCaseNoteWriteback(prisma, {
+          meetingId,
+          status,
+          completedAt,
+        });
+        if (!completed) {
+          throw new TRPCError({
+            code: "CONFLICT",
+            message: "No OMS write is in progress for this meeting",
+          });
+        }
       },
     ),
   createActionItem: auth0Procedure
