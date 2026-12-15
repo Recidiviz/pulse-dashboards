@@ -78,22 +78,22 @@ describe("pivotMonthlyCounts", () => {
 });
 
 describe("fillMissingMonths", () => {
-  const checkAllYears = () => true;
+  const checkAllMonths = () => true;
 
   it("returns nothing for no records", () => {
-    expect(fillMissingMonths([], checkAllYears)).toEqual([]);
+    expect(fillMissingMonths([], checkAllMonths)).toEqual([]);
   });
 
   it("leaves consecutive months untouched", () => {
     const records = [record(2023, 12, 10, 20), record(2024, 1, 11, 21)];
 
-    expect(fillMissingMonths(records, checkAllYears)).toEqual(records);
+    expect(fillMissingMonths(records, checkAllMonths)).toEqual(records);
   });
 
   it("fills a skipped month with zeros rather than joining across it", () => {
     const filled = fillMissingMonths(
       [record(2023, 11, 10, 20), record(2024, 1, 12, 22)],
-      checkAllYears,
+      checkAllMonths,
     );
 
     expect(filled.map((r) => [r.year, r.month])).toEqual([
@@ -123,5 +123,21 @@ describe("fillMissingMonths", () => {
     );
 
     expect(filled[1]).toEqual(record(2024, 2, 0, 0));
+  });
+
+  it("adds no zeros for a month the reader left unchecked", () => {
+    const filled = fillMissingMonths(
+      [record(2023, 1, 10, 20), record(2024, 3, 12, 22)],
+      (_year, month) => month === 1 || month === 3,
+    );
+
+    expect(filled.map((r) => [r.year, r.month])).toEqual([
+      [2023, 1],
+      [2023, 3],
+      [2024, 1],
+      [2024, 3],
+    ]);
+    expect(filled[1]).toEqual(record(2023, 3, 0, 0));
+    expect(filled[2]).toEqual(record(2024, 1, 0, 0));
   });
 });

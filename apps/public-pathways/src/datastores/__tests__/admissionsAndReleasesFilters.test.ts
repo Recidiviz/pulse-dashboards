@@ -50,6 +50,11 @@ const API_METADATA = {
       { value: "2024", label: "2024" },
       { value: "2025", label: "2025" },
     ]),
+    calendar_month_id_name_map: JSON.stringify([
+      { value: "1", label: "January" },
+      { value: "2", label: "February" },
+      { value: "10", label: "October" },
+    ]),
     movement_date_id_name_map: JSON.stringify([
       { value: "2024-02-17", label: "February 17, 2024" },
       { value: "2024-11-03", label: "November 3, 2024" },
@@ -128,6 +133,7 @@ describe("Admissions & Releases filters", () => {
     expect(Object.keys(metric.dynamicFilterOptions).sort()).toEqual(
       [
         FILTER_TYPES.CALENDAR_YEAR,
+        FILTER_TYPES.CALENDAR_MONTH,
         FILTER_TYPES.COMMUNITY_SUPERVISION,
         FILTER_TYPES.CUSTODY_STATUS,
       ].sort(),
@@ -169,6 +175,17 @@ describe("Admissions & Releases filters", () => {
       expect(metric.latestUpdateLabel).toBe("Apr 2025 - Aug 2025");
     });
 
+    it("narrows to the selected months", async () => {
+      mockRootStore.filtersStore.setFilters({
+        [FILTER_TYPES.CALENDAR_MONTH]: ["2", "11"],
+      });
+      const metric = metricsStore.admissionsByType;
+      metric.hydrate();
+      await when(() => isHydrated(metric));
+
+      expect(metric.latestUpdateLabel).toBe("Feb 2024 - Nov 2024");
+    });
+
     it("shows nothing before the metadata arrives", () => {
       expect(metricsStore.admissionsByType.latestUpdateLabel).toBe("");
     });
@@ -207,12 +224,41 @@ describe("Admissions & Releases filters", () => {
         [
           FILTER_TYPES.CUSTODY_STATUS,
           FILTER_TYPES.CALENDAR_YEAR,
+          FILTER_TYPES.CALENDAR_MONTH,
           FILTER_TYPES.ADMISSION_TYPE,
           FILTER_TYPES.RELEASE_TYPE,
           FILTER_TYPES.COMMUNITY_SUPERVISION,
         ].sort(),
       );
     });
+  });
+
+  it("puts the month filter directly after the year filter", () => {
+    Object.values(metricsStore.map).forEach(({ filters }) => {
+      const yearIndex = filters.enabledFilters.indexOf(
+        FILTER_TYPES.CALENDAR_YEAR,
+      );
+      expect(filters.enabledFilters[yearIndex + 1]).toBe(
+        FILTER_TYPES.CALENDAR_MONTH,
+      );
+    });
+  });
+
+  it("lets the reader check several months, labeled by name", async () => {
+    const metric = metricsStore.current;
+    metric.hydrate();
+    await when(() => isHydrated(metric));
+
+    const monthFilter =
+      mockRootStore.filtersStore.filterOptions[FILTER_TYPES.CALENDAR_MONTH];
+
+    expect(monthFilter.isSingleSelect).toBeFalsy();
+    expect(monthFilter.options).toEqual([
+      { value: "ALL", label: "All" },
+      { value: "1", label: "January" },
+      { value: "2", label: "February" },
+      { value: "10", label: "October" },
+    ]);
   });
 
   it("lets the reader check several years at once", async () => {
@@ -247,6 +293,28 @@ describe("Admissions & Releases filters", () => {
     expect(params.getAll("filters[calendar_year]")).toEqual(["2024", "2025"]);
   });
 
+  it.each([
+    "admissionsAndReleasesOverTime",
+    "admissionsAndReleasesByCustodyStatus",
+    "admissionsByType",
+    "releasesByType",
+    "releasesByCommunitySupervision",
+  ] as const)("sends every checked month on the %s chart", (metricId) => {
+    mockRootStore.filtersStore.setFilters({
+      [FILTER_TYPES.CALENDAR_MONTH]: ["1", "10"],
+    });
+
+    const params = metricsStore[metricId].getQueryParams();
+
+    expect(params.getAll("filters[calendar_month]")).toEqual(["1", "10"]);
+  });
+
+  it("sends no month filter while All months are checked", () => {
+    const params = metricsStore.admissionsByType.getQueryParams();
+
+    expect(params.has("filters[calendar_month]")).toBe(false);
+  });
+
   it("disables the breakdowns the event type leaves nothing to filter", () => {
     expect(disabledFiltersForEventType(EVENT_TYPES.ALL)).toEqual({});
 
@@ -269,6 +337,20 @@ describe("Admissions & Releases filters", () => {
     expect(metric.dataSeries).toEqual([
       { year: 2024, month: 1, admissionsCount: 5, releasesCount: 7 },
       { year: 2024, month: 2, admissionsCount: 0, releasesCount: 0 },
+      { year: 2024, month: 3, admissionsCount: 0, releasesCount: 2 },
+    ]);
+  });
+
+  it("draws no zero for a month the reader left unchecked", async () => {
+    mockRootStore.filtersStore.setFilters({
+      [FILTER_TYPES.CALENDAR_MONTH]: ["1", "3"],
+    });
+    const metric = metricsStore.admissionsAndReleasesOverTime;
+    metric.hydrate();
+    await when(() => isHydrated(metric));
+
+    expect(metric.dataSeries).toEqual([
+      { year: 2024, month: 1, admissionsCount: 5, releasesCount: 7 },
       { year: 2024, month: 3, admissionsCount: 0, releasesCount: 2 },
     ]);
   });
@@ -304,6 +386,14 @@ describe("Admissions & Releases filters", () => {
       // A year narrows admissions and releases alike, so nothing can match.
       mockRootStore.filtersStore.setFilters({
         [FILTER_TYPES.CALENDAR_YEAR]: [],
+      });
+
+      expect(metricsStore.current.hasEmptyFilterSelection).toBe(true);
+    });
+
+    it("does not ask the backend when every month is cleared", () => {
+      mockRootStore.filtersStore.setFilters({
+        [FILTER_TYPES.CALENDAR_MONTH]: [],
       });
 
       expect(metricsStore.current.hasEmptyFilterSelection).toBe(true);

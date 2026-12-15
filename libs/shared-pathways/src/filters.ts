@@ -82,6 +82,7 @@ export type DynamicFilterOptionMetadataKey =
   | "months_at_facility_id_name_map"
   | "custody_type_id_name_map"
   | "calendar_year_id_name_map"
+  | "calendar_month_id_name_map"
   | "admission_type_id_name_map"
   | "release_type_id_name_map"
   | "release_to_community_supervision_indicator_id_name_map";
@@ -106,6 +107,7 @@ export const dynamicFilterOptionMapToFilterType: DynamicFilterOptionKeyToFilterT
     months_at_facility_id_name_map: "monthsAtFacility",
     custody_type_id_name_map: "custodyStatus",
     calendar_year_id_name_map: "calendarYear",
+    calendar_month_id_name_map: "calendarMonth",
     admission_type_id_name_map: "admissionType",
     release_type_id_name_map: "releaseType",
     release_to_community_supervision_indicator_id_name_map:

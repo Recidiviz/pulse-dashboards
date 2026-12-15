@@ -545,6 +545,18 @@ export const DefaultPopulationFilterOptions: PopulationFilters = {
       return this.defaultOption.value;
     },
   },
+  [FILTER_TYPES.CALENDAR_MONTH]: {
+    type: FILTER_TYPES.CALENDAR_MONTH,
+    title: "Calendar Month",
+    setFilters: setFilters(FILTER_TYPES.CALENDAR_MONTH),
+    options: [{ label: "All", value: "ALL" }],
+    get defaultOption(): FilterOption {
+      return this.options[0];
+    },
+    get defaultValue(): string {
+      return this.defaultOption.value;
+    },
+  },
   [FILTER_TYPES.ADMISSION_TYPE]: {
     type: FILTER_TYPES.ADMISSION_TYPE,
     title: "Latest Admission Type",
@@ -1596,6 +1608,10 @@ export const NyPopulationFilterOptions: PopulationFilters = {
     ...DefaultPopulationFilterOptions[FILTER_TYPES.CALENDAR_YEAR],
     useDynamicOptions: true,
   },
+  [FILTER_TYPES.CALENDAR_MONTH]: {
+    ...DefaultPopulationFilterOptions[FILTER_TYPES.CALENDAR_MONTH],
+    useDynamicOptions: true,
+  },
   [FILTER_TYPES.ADMISSION_TYPE]: {
     ...DefaultPopulationFilterOptions[FILTER_TYPES.ADMISSION_TYPE],
     useDynamicOptions: true,
@@ -1821,6 +1837,9 @@ export const defaultPopulationFilterValues: PopulationFilterValues = {
   ],
   [FILTER_TYPES.CALENDAR_YEAR]: [
     DefaultPopulationFilterOptions[FILTER_TYPES.CALENDAR_YEAR].defaultValue,
+  ],
+  [FILTER_TYPES.CALENDAR_MONTH]: [
+    DefaultPopulationFilterOptions[FILTER_TYPES.CALENDAR_MONTH].defaultValue,
   ],
   [FILTER_TYPES.ADMISSION_TYPE]: [
     DefaultPopulationFilterOptions[FILTER_TYPES.ADMISSION_TYPE].defaultValue,

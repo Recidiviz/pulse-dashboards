@@ -71,15 +71,19 @@ export function pivotMonthlyCounts(
 }
 
 /**
- * Returns one record per month of the checked years across the range the data
- * covers, so that a month the backend reports nothing for is drawn as zero
- * rather than joining the months either side of it into one straight line.
- * Months of an unchecked year are left out, because the reader asked for no
- * data there; zeros would claim nothing happened.
+ * Returns one record per checked month across the range the data covers, so
+ * that a month the backend reports nothing for is drawn as zero rather than
+ * joining the months either side of it into one straight line. A month the
+ * reader's calendar year or calendar month selection leaves out is left out
+ * here too, because the reader asked for no data there; zeros would claim
+ * nothing happened.
+ *
+ * @param isMonthChecked returns true if the reader's selection includes the
+ * month, numbered 1 (January) to 12 (December)
  */
 export function fillMissingMonths(
   records: AdmissionsAndReleasesTimeSeriesRecord[],
-  isYearChecked: (year: number) => boolean,
+  isMonthChecked: (year: number, month: number) => boolean,
 ): AdmissionsAndReleasesTimeSeriesRecord[] {
   if (!records.length) return [];
 
@@ -94,17 +98,15 @@ export function fillMissingMonths(
     start: new Date(Math.min(...dates.map(Number))),
     end: new Date(Math.max(...dates.map(Number))),
   })
-    .filter((date) => isYearChecked(date.getFullYear()))
-    .map((date) => {
-      const year = date.getFullYear();
-      const month = date.getMonth() + 1;
-      return (
+    .map((date) => ({ year: date.getFullYear(), month: date.getMonth() + 1 }))
+    .filter(({ year, month }) => isMonthChecked(year, month))
+    .map(
+      ({ year, month }) =>
         recordsByMonth.get(monthKey(year, month)) ?? {
           year,
           month,
           admissionsCount: 0,
           releasesCount: 0,
-        }
-      );
-    });
+        },
+    );
 }

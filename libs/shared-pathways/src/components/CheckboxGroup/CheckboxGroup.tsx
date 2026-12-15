@@ -72,6 +72,7 @@ const CheckboxGroup: React.FC<CheckboxGroupProps> = ({
 }) => {
   const enabledOptions = filter.options.slice(1);
   const isOffenseType = filter.type === FILTER_TYPES.OFFENSE_TYPE;
+  const isCalendarMonth = filter.type === FILTER_TYPES.CALENDAR_MONTH;
   const [expanded, setExpanded] = useState(false);
   const [columnCount, setColumnCount] = useState<number | null>(null);
   const gridRef = useRef<HTMLDivElement>(null);
@@ -83,9 +84,10 @@ const CheckboxGroup: React.FC<CheckboxGroupProps> = ({
       labelKey: "label",
       valueKey: isOffenseType ? "value" : undefined,
       sortOverride: isOffenseType ? DefaultOffenseTypeOrder : undefined,
+      sortValueKey: isCalendarMonth ? "value" : undefined,
     });
     return opts;
-  }, [enabledOptions, isOffenseType]);
+  }, [enabledOptions, isOffenseType, isCalendarMonth]);
 
   const selectedValues = useMemo(
     () => selectedOptions.map((o) => o.value),

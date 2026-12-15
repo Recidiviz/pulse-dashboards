@@ -17,7 +17,7 @@
 
 import { format } from "date-fns";
 
-const ALL_YEARS = "ALL";
+const ALL_VALUES = "ALL";
 const MONTH_LABEL_PATTERN = "MMM yyyy";
 const UPLOAD_DATE_PATTERN = "MMM d, yyyy";
 
@@ -37,25 +37,39 @@ function formatMonthKey(monthKey: string): string {
 }
 
 /**
+ * Returns true if a filter selection includes the value. A reader who selects
+ * no particular values sees every value.
+ */
+function isSelected(selectedValues: readonly string[], value: string): boolean {
+  return (
+    !selectedValues.length ||
+    selectedValues.includes(ALL_VALUES) ||
+    selectedValues.includes(value)
+  );
+}
+
+/**
  * Returns the first and last month the reader's data covers, as a label such
  * as "Jan 2023 - Dec 2025", or undefined when no movement date falls in the
- * selected years. A reader who selects no particular years sees every year.
+ * selected years and months.
  *
  * @param movementDates ISO dates ("2024-02-17") the backend has data for
  * @param selectedYears the calendar year filter values, e.g. ["2024", "ALL"]
+ * @param selectedMonths the calendar month filter values, numbered "1"
+ * (January) to "12" (December), e.g. ["1", "2"]
  */
 export function formatDataWindowLabel(
   movementDates: readonly string[],
   selectedYears: readonly string[],
+  selectedMonths: readonly string[],
 ): string | undefined {
-  const includesEveryYear =
-    !selectedYears.length || selectedYears.includes(ALL_YEARS);
-
   // An ISO date's first seven characters are its "YYYY-MM" month, which sorts
   // in date order as plain text.
   const monthKeys = movementDates
     .filter(
-      (date) => includesEveryYear || selectedYears.includes(date.slice(0, 4)),
+      (date) =>
+        isSelected(selectedYears, date.slice(0, 4)) &&
+        isSelected(selectedMonths, String(Number(date.slice(5, 7)))),
     )
     .map((date) => date.slice(0, 7))
     .sort();

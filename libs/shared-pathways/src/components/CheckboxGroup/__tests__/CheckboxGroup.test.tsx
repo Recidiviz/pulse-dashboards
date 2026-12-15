@@ -18,7 +18,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { type Mock, vi } from "vitest";
 
-import { FilterOption, PopulationFilter } from "../../../";
+import { FILTER_TYPES, FilterOption, PopulationFilter } from "../../../";
 import CheckboxGroup from "../CheckboxGroup";
 import CheckboxGroupWithSelectAllTitle from "../CheckboxGroupWithSelectAllTitle";
 
@@ -215,5 +215,43 @@ describe("CheckboxGroupWithSelectAllTitle", () => {
 
     // Indeterminate -> clicking deselects all
     expect(onChange).toHaveBeenCalledWith([] as FilterOption[], "race");
+  });
+});
+
+describe("CheckboxGroup calendar month order", () => {
+  it("lists months in calendar order, not alphabetically", () => {
+    const monthOptions = [
+      { label: "December", value: "12" },
+      { label: "April", value: "4" },
+      { label: "January", value: "1" },
+      { label: "October", value: "10" },
+      { label: "February", value: "2" },
+    ];
+    const monthFilter: PopulationFilter = {
+      ...mockFilter,
+      type: FILTER_TYPES.CALENDAR_MONTH,
+      title: "Calendar Month",
+      options: [{ label: "All", value: "ALL" }, ...monthOptions],
+    };
+
+    render(
+      <CheckboxGroup
+        filter={monthFilter}
+        selectedOptions={monthOptions}
+        onChange={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen
+        .getAllByTestId(/^checkbox-/)
+        .map((checkbox) => checkbox.getAttribute("data-testid")),
+    ).toEqual([
+      "checkbox-1",
+      "checkbox-2",
+      "checkbox-4",
+      "checkbox-10",
+      "checkbox-12",
+    ]);
   });
 });

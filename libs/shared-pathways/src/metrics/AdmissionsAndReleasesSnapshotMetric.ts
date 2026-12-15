@@ -46,8 +46,9 @@ type ConstructorOptions = ConstructorParameters<typeof SnapshotMetric>[0] & {
  * - Clearing every option of an event-specific filter keeps the other event
  *   type, instead of showing no data.
  * - Its update label is the range of months the data covers within the
- *   selected calendar years, not the date the backend last updated. The chart
- *   title reads "for" that range, because "as of" does not fit a range.
+ *   selected calendar years and months, not the date the backend last
+ *   updated. The chart title reads "for" that range, because "as of" does
+ *   not fit a range.
  */
 export default class AdmissionsAndReleasesSnapshotMetric extends SnapshotMetric {
   readonly eventSpecificFilters: readonly string[];
@@ -70,6 +71,7 @@ export default class AdmissionsAndReleasesSnapshotMetric extends SnapshotMetric 
       formatDataWindowLabel(
         this.movementDates,
         this.store.filters[FILTER_TYPES.CALENDAR_YEAR],
+        this.store.filters[FILTER_TYPES.CALENDAR_MONTH],
       ) ?? ""
     );
   }

@@ -81,7 +81,9 @@ export default class AdmissionsAndReleasesOverTimeMetric extends PathwaysNewBack
     });
 
     this.dataTransformer = (records) =>
-      fillMissingMonths(records, (year) => this.isYearChecked(year));
+      fillMissingMonths(records, (year, month) =>
+        this.isMonthChecked(year, month),
+      );
     this.eventSpecificFilters = eventSpecificFilters;
   }
 
@@ -104,13 +106,32 @@ export default class AdmissionsAndReleasesOverTimeMetric extends PathwaysNewBack
     return queryParams;
   }
 
-  /** Returns true if the reader's calendar year selection includes the year. */
-  private isYearChecked(year: number): boolean {
-    const checkedYears = this.store.filters[FILTER_TYPES.CALENDAR_YEAR];
+  /**
+   * Returns true if the reader's calendar year and calendar month selections
+   * both include the month.
+   *
+   * @param month numbered 1 (January) to 12 (December), as the calendar month
+   * filter's values are
+   */
+  private isMonthChecked(year: number, month: number): boolean {
     return (
-      !this.filters.enabledFilters.includes(FILTER_TYPES.CALENDAR_YEAR) ||
-      checkedYears.includes("ALL") ||
-      checkedYears.includes(String(year))
+      this.isValueChecked(FILTER_TYPES.CALENDAR_YEAR, year) &&
+      this.isValueChecked(FILTER_TYPES.CALENDAR_MONTH, month)
+    );
+  }
+
+  /** Returns true if the filter is off or its selection includes the value. */
+  private isValueChecked(
+    filterType:
+      | typeof FILTER_TYPES.CALENDAR_YEAR
+      | typeof FILTER_TYPES.CALENDAR_MONTH,
+    value: number,
+  ): boolean {
+    const checkedValues = this.store.filters[filterType];
+    return (
+      !this.filters.enabledFilters.includes(filterType) ||
+      checkedValues.includes("ALL") ||
+      checkedValues.includes(String(value))
     );
   }
 

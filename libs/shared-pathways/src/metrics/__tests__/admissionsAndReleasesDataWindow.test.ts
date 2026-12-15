@@ -36,34 +36,54 @@ describe("formatUploadDateLabel", () => {
 
 describe("formatDataWindowLabel", () => {
   it("spans every month when All is selected", () => {
-    expect(formatDataWindowLabel(MOVEMENT_DATES, ["ALL"])).toBe(
+    expect(formatDataWindowLabel(MOVEMENT_DATES, ["ALL"], ["ALL"])).toBe(
       "Feb 2024 - Aug 2025",
     );
   });
 
   it("spans every month when no year is selected", () => {
-    expect(formatDataWindowLabel(MOVEMENT_DATES, [])).toBe(
+    expect(formatDataWindowLabel(MOVEMENT_DATES, [], ["ALL"])).toBe(
       "Feb 2024 - Aug 2025",
     );
   });
 
   it("keeps only the months of the selected years", () => {
-    expect(formatDataWindowLabel(MOVEMENT_DATES, ["2024"])).toBe(
+    expect(formatDataWindowLabel(MOVEMENT_DATES, ["2024"], ["ALL"])).toBe(
       "Feb 2024 - Nov 2024",
     );
   });
 
   it("shows a single month once when the window is one month", () => {
-    expect(formatDataWindowLabel(["2024-02-03", "2024-02-17"], ["ALL"])).toBe(
-      "Feb 2024",
-    );
+    expect(
+      formatDataWindowLabel(["2024-02-03", "2024-02-17"], ["ALL"], ["ALL"]),
+    ).toBe("Feb 2024");
   });
 
   it("returns undefined when no movement date is in the selected years", () => {
-    expect(formatDataWindowLabel(MOVEMENT_DATES, ["2023"])).toBeUndefined();
+    expect(
+      formatDataWindowLabel(MOVEMENT_DATES, ["2023"], ["ALL"]),
+    ).toBeUndefined();
   });
 
   it("returns undefined when there are no movement dates", () => {
-    expect(formatDataWindowLabel([], ["ALL"])).toBeUndefined();
+    expect(formatDataWindowLabel([], ["ALL"], ["ALL"])).toBeUndefined();
+  });
+
+  it("keeps only the selected months, which are not zero-padded", () => {
+    expect(formatDataWindowLabel(MOVEMENT_DATES, ["ALL"], ["2", "4"])).toBe(
+      "Feb 2024 - Apr 2025",
+    );
+  });
+
+  it("keeps only the months that are in both the selected years and months", () => {
+    expect(formatDataWindowLabel(MOVEMENT_DATES, ["2025"], ["2", "4"])).toBe(
+      "Apr 2025",
+    );
+  });
+
+  it("returns undefined when no movement date is in the selected months", () => {
+    expect(
+      formatDataWindowLabel(MOVEMENT_DATES, ["ALL"], ["12"]),
+    ).toBeUndefined();
   });
 });

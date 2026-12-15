@@ -30,6 +30,7 @@ export const NyEnabledFilterOptions: Partial<EnabledFiltersByMetric> = {
     enabledFilters: [
       FILTER_TYPES.CUSTODY_STATUS,
       FILTER_TYPES.CALENDAR_YEAR,
+      FILTER_TYPES.CALENDAR_MONTH,
       FILTER_TYPES.ADMISSION_TYPE,
       FILTER_TYPES.RELEASE_TYPE,
       FILTER_TYPES.COMMUNITY_SUPERVISION,
@@ -39,6 +40,7 @@ export const NyEnabledFilterOptions: Partial<EnabledFiltersByMetric> = {
     enabledFilters: [
       FILTER_TYPES.CUSTODY_STATUS,
       FILTER_TYPES.CALENDAR_YEAR,
+      FILTER_TYPES.CALENDAR_MONTH,
       FILTER_TYPES.ADMISSION_TYPE,
       FILTER_TYPES.RELEASE_TYPE,
       FILTER_TYPES.COMMUNITY_SUPERVISION,
@@ -48,6 +50,7 @@ export const NyEnabledFilterOptions: Partial<EnabledFiltersByMetric> = {
     enabledFilters: [
       FILTER_TYPES.CUSTODY_STATUS,
       FILTER_TYPES.CALENDAR_YEAR,
+      FILTER_TYPES.CALENDAR_MONTH,
       FILTER_TYPES.ADMISSION_TYPE,
       FILTER_TYPES.RELEASE_TYPE,
       FILTER_TYPES.COMMUNITY_SUPERVISION,
@@ -57,6 +60,7 @@ export const NyEnabledFilterOptions: Partial<EnabledFiltersByMetric> = {
     enabledFilters: [
       FILTER_TYPES.CUSTODY_STATUS,
       FILTER_TYPES.CALENDAR_YEAR,
+      FILTER_TYPES.CALENDAR_MONTH,
       FILTER_TYPES.ADMISSION_TYPE,
       FILTER_TYPES.RELEASE_TYPE,
       FILTER_TYPES.COMMUNITY_SUPERVISION,
@@ -66,6 +70,7 @@ export const NyEnabledFilterOptions: Partial<EnabledFiltersByMetric> = {
     enabledFilters: [
       FILTER_TYPES.CUSTODY_STATUS,
       FILTER_TYPES.CALENDAR_YEAR,
+      FILTER_TYPES.CALENDAR_MONTH,
       FILTER_TYPES.ADMISSION_TYPE,
       FILTER_TYPES.RELEASE_TYPE,
       FILTER_TYPES.COMMUNITY_SUPERVISION,
