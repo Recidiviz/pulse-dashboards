@@ -25,16 +25,18 @@ import {
   UsMiAssessmentQuestionNote,
 } from "~datatypes";
 
-import { formatWorkflowsDate } from "../../../../utils";
+import { formatWorkflowsDate, toTitleCase } from "../../../../utils";
 import {
   NoNoteFound,
   NoteDate,
+  NoteEvent,
   NoteField,
   NoteHeader,
   NoteMisconducts,
   NotesBox,
   NotesContainer,
   NotesRow,
+  NoteStatute,
   ViewMoreQuestionNotes,
 } from "./Styles";
 
@@ -51,13 +53,20 @@ function dateKey(date: Date | string | null | undefined): string {
 export const NoteRow = observer(function NoteRow({
   event,
   date,
+  statute,
 }: {
   event: string;
   date: Date | string;
+  statute?: { code: string; columnWidthCh: number };
 }) {
   return (
     <NotesRow className="fs-exclude">
-      <div>{event}</div>
+      {statute && (
+        <NoteStatute $widthCh={statute.columnWidthCh}>
+          {statute.code}
+        </NoteStatute>
+      )}
+      <NoteEvent>{event}</NoteEvent>
       <NoteDate>
         {typeof date === "string" ? date : formatWorkflowsDate(date)}
       </NoteDate>
@@ -204,18 +213,28 @@ export function questionNoteRows(
         ],
         collapsible: false,
       };
-    case "felony":
+    case "felony": {
+      const statuteColumnWidthCh = Math.max(
+        0,
+        ...note.data.map((felony) => felony.statute.length),
+      );
       return {
         ...found,
         rows: note.data.map((felony) => (
           <NoteRow
             key={`felony-note-${felony.description}-${dateKey(felony.imposedDate)}`}
-            event={felony.description}
+            statute={
+              statuteColumnWidthCh > 0
+                ? { code: felony.statute, columnWidthCh: statuteColumnWidthCh }
+                : undefined
+            }
+            event={toTitleCase(felony.description)}
             date={felony.imposedDate}
           />
         )),
         collapsible: false,
       };
+    }
     case "adSeg":
       return {
         ...found,

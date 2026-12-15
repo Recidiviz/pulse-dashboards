@@ -504,6 +504,17 @@ export const NoteDate = styled.div`
   margin-left: 5px;
 `;
 
+export const NoteEvent = styled.div`
+  flex: 1;
+`;
+
+export const NoteStatute = styled.div<{ $widthCh: number }>`
+  flex: none;
+  width: ${({ $widthCh }) => $widthCh}ch;
+  padding-right: 0.75em;
+  box-sizing: content-box;
+`;
+
 export const NoteField = styled.div`
   color: ${palette.slate70};
   display: flex;
