@@ -25,6 +25,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { Timestamp } from "firebase/firestore";
 import { MemoryRouter } from "react-router-dom";
+import tk from "timekeeper";
 
 import {
   PAROLE_BOARD_REPORT_SNAPSHOT_MANIFEST_ID,
@@ -51,6 +52,17 @@ import {
 } from "../../components/US_ID/report/constants";
 import { usIdReportAtlasData } from "../../components/US_ID/reportAtlasData";
 import { UsIdParoleCaseProfile } from "../UsIdParoleCaseProfile";
+
+// The parole case fixture dates its records relative to today
+// as soon as it's imported, so this freeze has to run first
+await vi.hoisted(async () => {
+  const { default: timekeeper } = await import("timekeeper");
+  timekeeper.freeze(new Date(2026, 11, 10));
+});
+
+afterAll(() => {
+  tk.reset();
+});
 
 vi.mock("../../../../components/StoreProvider");
 
