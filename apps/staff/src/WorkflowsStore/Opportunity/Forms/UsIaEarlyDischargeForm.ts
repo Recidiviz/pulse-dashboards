@@ -377,21 +377,28 @@ export class UsIaEarlyDischargeForm extends FormBase<
    * Returns whether the charge is chosen to go out with the next submission. A
    * charge in supervisor review is always selected, since the report under
    * review includes it. A charge already sent to ICON, or with an unknown
-   * status, never is.
+   * status, never is. A charge that could be sent isn't selected while the
+   * report is in review, and the officer's saved choice applies again once
+   * review ends.
    */
   isChargeSelected(chargeExternalId: string): boolean {
     if (this.opportunity.chargeStatus(chargeExternalId) === "SUPERVISOR_REVIEW")
       return true;
-    if (!this.opportunity.isChargeSendable(chargeExternalId)) return false;
+    if (
+      !this.opportunity.isChargeSendable(chargeExternalId) ||
+      this.opportunity.hasRecordChargesInReview
+    )
+      return false;
     return this.draftData[deselectedChargeKey(chargeExternalId)] !== true;
   }
 
   /**
-   * Returns whether the charge is with ICON or has an unknown status, so the
-   * officer can't choose it again. A charge in supervisor review isn't
-   * locked here; locking the page during review is separate.
+   * Returns whether the officer can't choose the charge: every charge is
+   * locked while the report is in review, and otherwise a charge with ICON or
+   * with an unknown status is.
    */
   isChargeLocked(chargeExternalId: string): boolean {
+    if (this.opportunity.hasRecordChargesInReview) return true;
     return (
       this.opportunity.chargeStatus(chargeExternalId) !== "SUPERVISOR_REVIEW" &&
       !this.opportunity.isChargeSendable(chargeExternalId)
@@ -403,7 +410,7 @@ export class UsIaEarlyDischargeForm extends FormBase<
    * something, keeping record order. Each maps to the charges in its most
    * recent ICON submission, which shows read-only.
    */
-  get submittedJurisdictions(): Map<string, UsIaEarlyDischargeCharge[]> {
+  get jurisdictionsSentToIcon(): Map<string, UsIaEarlyDischargeCharge[]> {
     const submitted = new Map<string, UsIaEarlyDischargeCharge[]>();
     const selected = this.selectedChargesByJurisdiction;
     this.opportunity.chargesByJurisdiction.forEach(
@@ -411,8 +418,9 @@ export class UsIaEarlyDischargeForm extends FormBase<
         // A jurisdiction with nothing chosen to send shows what it already
         // sent, read-only, so its status, narrative and any ICON error stay on
         // the page even while its new charges are unchecked.
-        const charges = allCharges.filter(({ chargeExternalId }) =>
-          this.isChargeLocked(chargeExternalId),
+        const charges = allCharges.filter(
+          ({ chargeExternalId }) =>
+            !this.opportunity.isChargeSendable(chargeExternalId),
         );
         if (charges.length === 0 || selected.has(jurisdiction)) return;
         // Unknown statuses can't be placed in a submission, so they all show
@@ -445,8 +453,18 @@ export class UsIaEarlyDischargeForm extends FormBase<
   get hasJurisdictionBlocks(): boolean {
     return (
       this.selectedChargesByJurisdiction.size > 0 ||
-      this.submittedJurisdictions.size > 0
+      this.jurisdictionsSentToIcon.size > 0
     );
+  }
+
+  /**
+   * Returns whether any charge shows a checkbox, which the selection counts
+   * need, since "selected" means a checked box.
+   */
+  get hasSelectableCharges(): boolean {
+    return [...this.opportunity.chargesByJurisdiction.values()]
+      .flat()
+      .some(({ chargeExternalId }) => !this.isChargeLocked(chargeExternalId));
   }
 
   /** Returns whether any charge is eligible or sent back. */

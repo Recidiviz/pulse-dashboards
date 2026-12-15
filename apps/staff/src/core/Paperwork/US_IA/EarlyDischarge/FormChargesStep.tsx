@@ -186,9 +186,11 @@ export const FormChargesStep = observer(function FormChargesStep({
           <StepLabel>Step 1</StepLabel>
           <StepTitle id="us-ia-ed-charges-step-title">Select charges</StepTitle>
         </div>
-        <SelectedCount role="status">
-          {form.selectedChargeCount} selected
-        </SelectedCount>
+        {form.hasSelectableCharges && (
+          <SelectedCount role="status">
+            {form.selectedChargeCount} selected
+          </SelectedCount>
+        )}
       </StepHeader>
       <StepHelpText>
         Charges under different jurisdictions become separate ICON discharge

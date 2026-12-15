@@ -452,13 +452,53 @@ describe("selected charges", () => {
       expect(form.isChargeSelected("CHARGE-001")).toBe(true);
     });
 
-    test("submittedJurisdictions lists jurisdictions where every charge is ICON or unknown, and never one in review", () => {
+    describe("isChargeSelected while a charge is in review", () => {
+      beforeEach(() => {
+        withStatuses({
+          "CHARGE-001": "SUPERVISOR_REVIEW",
+          "CHARGE-003": "REVISIONS_REQUESTED",
+        });
+      });
+
+      test("an eligible charge with no saved deselection is not selected", () => {
+        expect(form.isChargeSelected("CHARGE-002")).toBe(false);
+      });
+
+      test("a sent-back charge is not selected", () => {
+        expect(form.isChargeSelected("CHARGE-003")).toBe(false);
+      });
+
+      test("the charge in review is still selected", () => {
+        expect(form.isChargeSelected("CHARGE-001")).toBe(true);
+      });
+
+      test("once nothing is in review, the eligible charge is selected again", () => {
+        withStatuses({ "CHARGE-001": "SUCCESS" });
+        expect(form.isChargeSelected("CHARGE-002")).toBe(true);
+      });
+
+      test("once nothing is in review, a charge the officer deselected stays deselected", () => {
+        deselect("CHARGE-002");
+        expect(form.isChargeSelected("CHARGE-002")).toBe(false);
+
+        withStatuses({ "CHARGE-001": "SUCCESS" });
+        expect(form.isChargeSelected("CHARGE-002")).toBe(false);
+      });
+
+      test("isChargeLocked locks every charge while a charge is in review", () => {
+        expect(form.isChargeLocked("CHARGE-001")).toBe(true);
+        expect(form.isChargeLocked("CHARGE-002")).toBe(true);
+        expect(form.isChargeLocked("CHARGE-003")).toBe(true);
+      });
+    });
+
+    test("jurisdictionsSentToIcon lists jurisdictions where every charge is ICON or unknown, and never one in review", () => {
       withStatuses({
         "CHARGE-001": "SUCCESS",
         "CHARGE-002": "UNKNOWN",
         "CHARGE-003": "FAILURE",
       });
-      expect([...form.submittedJurisdictions]).toEqual([
+      expect([...form.jurisdictionsSentToIcon]).toEqual([
         ["POLK", [polk1, polk2]],
         ["LINN", [linn1]],
       ]);
@@ -468,13 +508,13 @@ describe("selected charges", () => {
         "CHARGE-002": "SUPERVISOR_REVIEW",
         "CHARGE-003": "IN_PROGRESS",
       });
-      expect([...form.submittedJurisdictions]).toEqual([["LINN", [linn1]]]);
+      expect([...form.jurisdictionsSentToIcon]).toEqual([["LINN", [linn1]]]);
 
       withStatuses({ "CHARGE-001": "FAILURE" });
-      expect([...form.submittedJurisdictions]).toEqual([]);
+      expect([...form.jurisdictionsSentToIcon]).toEqual([]);
     });
 
-    test("submittedJurisdictions shows only the latest ICON submission's charges", () => {
+    test("jurisdictionsSentToIcon shows only the latest ICON submission's charges", () => {
       withStatuses({
         "CHARGE-001": "FAILURE",
         "CHARGE-002": "SUCCESS",
@@ -487,7 +527,7 @@ describe("selected charges", () => {
         jurisdiction === "POLK" ? ["CHARGE-002"] : ["CHARGE-003"],
       );
 
-      expect([...form.submittedJurisdictions]).toEqual([
+      expect([...form.jurisdictionsSentToIcon]).toEqual([
         ["POLK", [polk2]],
         ["LINN", [linn1]],
       ]);
@@ -501,31 +541,31 @@ describe("selected charges", () => {
         "latestIconSubmissionChargeIds",
       ).mockReturnValue(["CHARGE-001"]);
 
-      expect(form.submittedJurisdictions.get("POLK")).toEqual([polk1]);
+      expect(form.jurisdictionsSentToIcon.get("POLK")).toEqual([polk1]);
       expect(form.selectedChargesByJurisdiction.has("POLK")).toBe(false);
     });
 
     test("a jurisdiction with a checked new charge stays a draft", () => {
       withStatuses({ "CHARGE-001": "FAILURE" });
 
-      expect(form.submittedJurisdictions.has("POLK")).toBe(false);
+      expect(form.jurisdictionsSentToIcon.has("POLK")).toBe(false);
       expect(form.selectedChargesByJurisdiction.get("POLK")).toEqual([polk2]);
     });
 
-    test("submittedJurisdictions shows every charge when one has an unknown status", () => {
+    test("jurisdictionsSentToIcon shows every charge when one has an unknown status", () => {
       withStatuses({ "CHARGE-001": "SUCCESS", "CHARGE-002": "UNKNOWN" });
       vi.spyOn(
         form.opportunity,
         "latestIconSubmissionChargeIds",
       ).mockReturnValue(["CHARGE-001"]);
 
-      expect(form.submittedJurisdictions.get("POLK")).toEqual([polk1, polk2]);
+      expect(form.jurisdictionsSentToIcon.get("POLK")).toEqual([polk1, polk2]);
     });
 
-    test("a sent-back charge keeps its jurisdiction out of submittedJurisdictions", () => {
+    test("a sent-back charge keeps its jurisdiction out of jurisdictionsSentToIcon", () => {
       withStatuses({ "CHARGE-003": "REVISIONS_REQUESTED" });
       expect(form.isChargeLocked("CHARGE-003")).toBe(false);
-      expect(form.submittedJurisdictions.has("LINN")).toBe(false);
+      expect(form.jurisdictionsSentToIcon.has("LINN")).toBe(false);
     });
 
     test("hasSendableCharges is false only when no charge is eligible or sent back", () => {

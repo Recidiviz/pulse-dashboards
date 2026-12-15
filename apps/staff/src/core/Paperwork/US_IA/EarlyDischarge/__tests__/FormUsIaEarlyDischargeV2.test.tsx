@@ -117,16 +117,25 @@ function renderForm({
   charges = {},
   form = {},
   canApproveReport = false,
+  recordChargeIds = Object.keys(charges ?? {}),
 }: {
   charges?: UsIaEarlyDischargeOpportunityUpdate["charges"];
   form?: Partial<UsIaEarlyDischargeForm>;
   canApproveReport?: boolean;
+  recordChargeIds?: string[];
 } = {}) {
   const opportunity = Object.assign(
     Object.create(UsIaEarlyDischargeOpportunity.prototype),
     {
       person: { supervisionType: "PROBATION" },
       updatesSubscription: { data: { charges } },
+      record: {
+        formInformation: {
+          charges: recordChargeIds.map((chargeExternalId) => ({
+            chargeExternalId,
+          })),
+        },
+      },
       // Copies descriptors rather than values, so a getter in form stays live.
       form: Object.defineProperties(
         {
@@ -326,6 +335,15 @@ describe("FormUsIaEarlyDischargeV2", () => {
     expect(
       screen.queryByRole("button", { name: APPROVE }),
     ).not.toBeInTheDocument();
+  });
+
+  it("shows Submit when the only in-review entry is for a charge no longer on the record", () => {
+    renderForm({
+      charges: { GONE: { iconSubmissionStatus: "SUPERVISOR_REVIEW" } },
+      recordChargeIds: ["C1"],
+    });
+
+    expect(screen.getByRole("button", { name: SUBMIT })).toBeInTheDocument();
   });
 
   it("shows Approve and submit to ICON when the viewer can approve", () => {

@@ -57,16 +57,17 @@ export const FormOrderStep = observer(function FormOrderStep({
 }) {
   const form = useOpportunityFormContext() as UsIaEarlyDischargeForm;
   const { person, chargesByJurisdiction } = form.opportunity;
-  const { selectedChargesByJurisdiction, submittedJurisdictions } = form;
+  const { selectedChargesByJurisdiction, jurisdictionsSentToIcon } = form;
 
   // Draft blocks hold the charges going out next; submitted blocks show
   // jurisdictions with nothing left to send. Both keep record order.
   const blocks = [...chargesByJurisdiction.keys()].flatMap((jurisdiction) => {
     const selected = selectedChargesByJurisdiction.get(jurisdiction);
-    if (selected) return [{ jurisdiction, charges: selected, readOnly: false }];
-    const submitted = submittedJurisdictions.get(jurisdiction);
+    if (selected)
+      return [{ jurisdiction, charges: selected, sentToIcon: false }];
+    const submitted = jurisdictionsSentToIcon.get(jurisdiction);
     if (submitted)
-      return [{ jurisdiction, charges: submitted, readOnly: true }];
+      return [{ jurisdiction, charges: submitted, sentToIcon: true }];
     return [];
   });
 
@@ -96,10 +97,12 @@ export const FormOrderStep = observer(function FormOrderStep({
             Discharge Order Report
           </StepTitle>
         </div>
-        <OrderSelectedCount>
-          {pluralize(form.selectedChargeCount, "charge")} selected /{" "}
-          {pluralize(selectedChargesByJurisdiction.size, "form")}
-        </OrderSelectedCount>
+        {form.hasSelectableCharges && (
+          <OrderSelectedCount>
+            {pluralize(form.selectedChargeCount, "charge")} selected /{" "}
+            {pluralize(selectedChargesByJurisdiction.size, "form")}
+          </OrderSelectedCount>
+        )}
       </StepHeader>
       {blocks.length === 0 ? (
         <StepHelpText>
@@ -123,13 +126,13 @@ export const FormOrderStep = observer(function FormOrderStep({
               <FieldValue>{value}</FieldValue>
             </FieldRow>
           ))}
-          {blocks.map(({ jurisdiction, charges, readOnly }) => (
+          {blocks.map(({ jurisdiction, charges, sentToIcon }) => (
             <FormJurisdictionBlock
               key={jurisdiction}
               jurisdiction={jurisdiction}
               charges={charges}
               submitAttempted={submitAttempted}
-              readOnly={readOnly}
+              sentToIcon={sentToIcon}
             />
           ))}
         </>

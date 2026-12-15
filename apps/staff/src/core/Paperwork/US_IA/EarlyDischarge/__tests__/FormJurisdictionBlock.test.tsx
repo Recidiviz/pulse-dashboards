@@ -61,7 +61,7 @@ function renderBlock(
   {
     submitAttempted,
     jurisdictionStatus = { status: "ELIGIBLE" },
-    readOnly = false,
+    sentToIcon = false,
     opportunityOverrides = {},
     currentOfficerDetails = {
       externalId: "OFFICER-001",
@@ -78,7 +78,7 @@ function renderBlock(
   }: {
     submitAttempted?: boolean;
     jurisdictionStatus?: UsIaEarlyDischargeStatusDetails;
-    readOnly?: boolean;
+    sentToIcon?: boolean;
     opportunityOverrides?: Record<string, unknown>;
     currentOfficerDetails?: UsIaEarlyDischargeOfficerDetails;
     currentApproverDetails?: UsIaEarlyDischargeOfficerDetails;
@@ -101,7 +101,7 @@ function renderBlock(
       latestIconCharge: vi
         .fn()
         .mockReturnValue(
-          !readOnly || jurisdictionStatus.status === "UNKNOWN"
+          !sentToIcon || jurisdictionStatus.status === "UNKNOWN"
             ? undefined
             : { chargeExternalId: "FECR002891", details: jurisdictionStatus },
         ),
@@ -109,6 +109,7 @@ function renderBlock(
       isChargeSendable: vi.fn().mockReturnValue(false),
       canApproveReport: false,
       chargesInReviewByJurisdiction: new Map(),
+      hasRecordChargesInReview: false,
       ...opportunityOverrides,
     },
   } as unknown as UsIaEarlyDischargeForm;
@@ -119,7 +120,7 @@ function renderBlock(
         jurisdiction="BLACK HAWK"
         charges={charges}
         submitAttempted={submitAttempted}
-        readOnly={readOnly}
+        sentToIcon={sentToIcon}
       />
     </OpportunityFormProvider>,
   );
@@ -237,7 +238,7 @@ describe("FormJurisdictionBlock", () => {
             status: "FAILURE",
             errorMessage: "ATG: charge not found",
           },
-          readOnly: true,
+          sentToIcon: true,
         },
       );
 
@@ -252,7 +253,7 @@ describe("FormJurisdictionBlock", () => {
         {},
         {
           jurisdictionStatus: { status: "FAILURE" },
-          readOnly: true,
+          sentToIcon: true,
           opportunityOverrides: {
             isChargeSendable: vi.fn().mockReturnValue(true),
           },
@@ -273,7 +274,7 @@ describe("FormJurisdictionBlock", () => {
         {},
         {
           jurisdictionStatus: { status: "UNKNOWN" },
-          readOnly: true,
+          sentToIcon: true,
           opportunityOverrides: {
             isChargeSendable: vi.fn().mockReturnValue(true),
           },
@@ -293,7 +294,7 @@ describe("FormJurisdictionBlock", () => {
         { "narrative-BLACK HAWK": "Paid restitution in full." },
         {
           jurisdictionStatus: { status: "SUCCESS", date: new Date(2026, 8, 1) },
-          readOnly: true,
+          sentToIcon: true,
         },
       );
 
@@ -312,7 +313,7 @@ describe("FormJurisdictionBlock", () => {
       renderBlock(
         [charge("FECR002891")],
         { "narrative-BLACK HAWK": "" },
-        { jurisdictionStatus: { status: "FAILURE" }, readOnly: true },
+        { jurisdictionStatus: { status: "FAILURE" }, sentToIcon: true },
       );
 
       expect(screen.queryByText("*Required")).toBeNull();
@@ -328,7 +329,7 @@ describe("FormJurisdictionBlock", () => {
       const form = renderBlock(
         [charge("FECR002891")],
         { "narrative-BLACK HAWK": "Paid restitution in full." },
-        { jurisdictionStatus: { status: "SUCCESS" }, readOnly: true },
+        { jurisdictionStatus: { status: "SUCCESS" }, sentToIcon: true },
       );
       vi.useFakeTimers();
 
@@ -344,7 +345,7 @@ describe("FormJurisdictionBlock", () => {
       renderBlock(
         [charge("FECR002891")],
         { "narrative-BLACK HAWK": "Paid restitution in full." },
-        { jurisdictionStatus: { status: "UNKNOWN" }, readOnly: true },
+        { jurisdictionStatus: { status: "UNKNOWN" }, sentToIcon: true },
       );
 
       expect(screen.getByRole("textbox")).toHaveAttribute("readonly");
@@ -362,7 +363,7 @@ describe("FormJurisdictionBlock", () => {
             status: "FAILURE",
             date: new Date(2026, 9, 25),
           },
-          readOnly: true,
+          sentToIcon: true,
         },
       );
       vi.mocked(form.opportunity.latestIconCharge).mockReturnValue({
@@ -375,7 +376,7 @@ describe("FormJurisdictionBlock", () => {
           <FormJurisdictionBlock
             jurisdiction="BLACK HAWK"
             charges={[charge("FECR002891")]}
-            readOnly
+            sentToIcon
           />
         </OpportunityFormProvider>,
       );
@@ -392,7 +393,7 @@ describe("FormJurisdictionBlock", () => {
         { "narrative-BLACK HAWK": "" },
         {
           jurisdictionStatus: { status: "SUCCESS" },
-          readOnly: true,
+          sentToIcon: true,
           submitAttempted: true,
         },
       );
@@ -408,7 +409,7 @@ describe("FormJurisdictionBlock", () => {
       const form = renderBlock(
         [charge("FECR002891")],
         {},
-        { jurisdictionStatus: { status: "UNKNOWN" }, readOnly: true },
+        { jurisdictionStatus: { status: "UNKNOWN" }, sentToIcon: true },
       );
 
       expect(screen.getByText("Unknown status")).toBeInTheDocument();
@@ -422,6 +423,91 @@ describe("FormJurisdictionBlock", () => {
       expect(
         screen.queryByText("Submitted as written. Not editable at this stage."),
       ).toBeNull();
+    });
+  });
+
+  describe("in review", () => {
+    const NOTE = "Submitted as written. Not editable at this stage.";
+    const IN_REVIEW = {
+      status: "SUPERVISOR_REVIEW",
+      date: new Date(2026, 8, 1),
+    } as const;
+    const renderInReview = (
+      formData: Record<string, string> = {
+        "narrative-BLACK HAWK": "Paid restitution in full.",
+      },
+      options: Parameters<typeof renderBlock>[2] = {},
+    ) =>
+      renderBlock([charge("FECR002891")], formData, {
+        jurisdictionStatus: IN_REVIEW,
+        sentSubmission: {
+          date: IN_REVIEW.date,
+          officerDetails: { externalId: "OFFICER-001", name: "Jane Doe" },
+        },
+        ...options,
+        opportunityOverrides: {
+          hasRecordChargesInReview: true,
+          ...options.opportunityOverrides,
+        },
+      });
+
+    it("shows the narrative read-only with the submitted note, linked to the field", () => {
+      renderInReview();
+
+      const narrative = screen.getByRole("textbox");
+      expect(narrative).toHaveAttribute("readonly");
+      expect(screen.getByText(NOTE)).toBeInTheDocument();
+      expect(narrative).toHaveAccessibleDescription(NOTE);
+    });
+
+    it("ignores typing", () => {
+      const form = renderInReview();
+      vi.useFakeTimers();
+
+      fireEvent.change(screen.getByRole("textbox"), {
+        target: { value: "Edited" },
+      });
+      act(() => vi.advanceTimersByTime(REACTIVE_INPUT_UPDATE_DELAY + 100));
+
+      expect(form.updateDraftData).not.toHaveBeenCalled();
+    });
+
+    it("drops the required marker and never flags the narrative after Submit", () => {
+      renderInReview({ "narrative-BLACK HAWK": "" }, { submitAttempted: true });
+
+      expect(screen.queryByText("*Required")).toBeNull();
+      expect(screen.queryByText(/Narrative required/)).toBeNull();
+    });
+
+    it("leaves out the failed-report warning when ICON's last answer was a failure", () => {
+      renderInReview(undefined, {
+        opportunityOverrides: {
+          latestIconCharge: vi.fn().mockReturnValue({
+            chargeExternalId: "FECR002891",
+            details: { status: "FAILURE" },
+          }),
+        },
+      });
+
+      expect(screen.queryByText(/last report failed in ICON/)).toBeNull();
+    });
+
+    it("keeps the submitted note when another charge's status is unknown", () => {
+      renderInReview(undefined, { jurisdictionStatus: { status: "UNKNOWN" } });
+
+      expect(screen.getByText("Unknown status")).toBeInTheDocument();
+      expect(screen.getByText(NOTE)).toBeInTheDocument();
+    });
+
+    it("still shows the jurisdiction's in-review status", () => {
+      const form = renderInReview();
+
+      expect(
+        screen.getByText("Sent to your supervisor on Sep 1, 2026"),
+      ).toBeInTheDocument();
+      expect(form.opportunity.jurisdictionStatus).toHaveBeenCalledWith(
+        "BLACK HAWK",
+      );
     });
   });
 
@@ -730,7 +816,7 @@ describe("FormJurisdictionBlock", () => {
         [charge("FECR002891")],
         {},
         {
-          readOnly: true,
+          sentToIcon: true,
           jurisdictionStatus: { status: "SUCCESS" },
           sentSubmission: { date: new Date(), officerDetails: SAVED_OFFICER },
         },
@@ -745,7 +831,7 @@ describe("FormJurisdictionBlock", () => {
         [charge("FECR002891")],
         {},
         {
-          readOnly: true,
+          sentToIcon: true,
           jurisdictionStatus: { status: "SUCCESS" },
           sentSubmission: { date: new Date(), officerDetails: {} },
         },
@@ -778,7 +864,7 @@ describe("FormJurisdictionBlock", () => {
         charges,
         {},
         {
-          readOnly: true,
+          sentToIcon: true,
           jurisdictionStatus: { status: "SUCCESS" },
           approval: {
             date: new Date(),

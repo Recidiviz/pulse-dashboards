@@ -132,8 +132,9 @@ type LockedChargeRowProps = {
 };
 
 /**
- * A charge the officer can no longer choose, because it's with ICON or has an
- * unknown status. It shows where the charge is instead of a checkbox.
+ * A charge the officer can't choose, because the report is in review or the
+ * charge is with ICON or has an unknown status. It shows where the charge is
+ * instead of a checkbox; an eligible charge has no status line.
  */
 export function LockedChargeRow({
   charge,
@@ -145,7 +146,11 @@ export function LockedChargeRow({
 
   return (
     <LockedRow>
-      <StatusDot $color={display.dotColor} />
+      {/* An eligible row keeps the dot's space, so its text lines up with the
+          other rows, but no color, since it has no status to show. */}
+      <StatusDot
+        $color={status === "ELIGIBLE" ? "transparent" : display.dotColor}
+      />
       <LockedDetails>
         <LockedStatus $isError={status === "FAILURE" || !!display.lineIsError}>
           {line}

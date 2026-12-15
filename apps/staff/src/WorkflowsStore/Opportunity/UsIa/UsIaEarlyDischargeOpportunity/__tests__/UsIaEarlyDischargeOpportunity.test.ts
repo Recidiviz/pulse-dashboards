@@ -1092,6 +1092,26 @@ describe("charge statuses", () => {
       });
     });
 
+    describe("hasRecordChargesInReview", () => {
+      it("is true when a record charge is in review", () => {
+        withRecordCharges(
+          { C1: { iconSubmissionStatus: "SUCCESS" }, C2: IN_REVIEW },
+          [
+            ["C1", "POLK"],
+            ["C2", "POLK"],
+          ],
+        );
+
+        expect(opportunity.hasRecordChargesInReview).toBe(true);
+      });
+
+      it("is false when the only in-review entry is for a charge no longer on the record", () => {
+        withRecordCharges({ GONE: IN_REVIEW }, [["C1", "POLK"]]);
+
+        expect(opportunity.hasRecordChargesInReview).toBe(false);
+      });
+    });
+
     describe("canApproveReport", () => {
       it("is true for an approver while record charges are in review", () => {
         withRecordCharges({ C1: IN_REVIEW }, [["C1", "POLK"]]);

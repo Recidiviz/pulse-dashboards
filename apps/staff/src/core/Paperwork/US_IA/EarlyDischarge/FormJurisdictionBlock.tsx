@@ -239,15 +239,15 @@ type FormJurisdictionBlockProps = {
   jurisdiction: string;
   charges: UsIaEarlyDischargeCharge[];
   submitAttempted?: boolean;
-  /** Shows the narrative as it was sent, for a jurisdiction already submitted. */
-  readOnly?: boolean;
+  /** The block shows a jurisdiction already sent to ICON. */
+  sentToIcon?: boolean;
 };
 
 export const FormJurisdictionBlock = observer(function FormJurisdictionBlock({
   jurisdiction,
   charges,
   submitAttempted = false,
-  readOnly = false,
+  sentToIcon = false,
 }: FormJurisdictionBlockProps) {
   const form = useOpportunityFormContext() as UsIaEarlyDischargeForm;
   const [narrative, , setNarrative] = useReactiveInput<HTMLTextAreaElement>(
@@ -277,6 +277,9 @@ export const FormJurisdictionBlock = observer(function FormJurisdictionBlock({
 
   const slug = jurisdictionSlug(jurisdiction);
   const narrativeText = String(narrative ?? "");
+  // While the report is in review, its narratives stay as the officer sent
+  // them.
+  const readOnly = sentToIcon || form.opportunity.hasRecordChargesInReview;
   const showNarrativeError =
     !readOnly && submitAttempted && !narrativeText.trim();
   const narrativeErrorId = `${narrativeFieldId(jurisdiction)}-error`;
@@ -285,16 +288,16 @@ export const FormJurisdictionBlock = observer(function FormJurisdictionBlock({
   const showOfficerIdError =
     !readOnly && !submission && submitAttempted && !officer.externalId;
 
-  // A read-only block shows ICON's most recent answer, which matches the
+  // A block sent to ICON shows ICON's most recent answer, which matches the
   // narrative it holds; an unknown status still wins so it's never hidden. A
   // draft block reports on its whole jurisdiction.
-  const readOnlyStatus = () => {
+  const sentToIconStatus = () => {
     const shown = form.opportunity.statusOfCharges(charges);
     if (shown.status === "UNKNOWN") return shown;
     return form.opportunity.latestIconCharge(jurisdiction)?.details ?? shown;
   };
-  const { status, date, errorMessage } = readOnly
-    ? readOnlyStatus()
+  const { status, date, errorMessage } = sentToIcon
+    ? sentToIconStatus()
     : form.opportunity.jurisdictionStatus(jurisdiction);
   const display = STATUS_DISPLAY[status];
   const statusLine = display.line(date && formatDate(date, "MMM d, yyyy"));
@@ -306,19 +309,20 @@ export const FormJurisdictionBlock = observer(function FormJurisdictionBlock({
   const latestFailure =
     latestOutcome?.status === "FAILURE" ? latestOutcome : undefined;
 
-  // A read-only block whose jurisdiction still has a charge that could be
+  // A block sent to ICON whose jurisdiction still has a charge that could be
   // sent shares its narrative field with the draft, so the text may have been
   // edited since it was submitted.
   const narrativeMayHaveChanged =
-    readOnly &&
+    sentToIcon &&
     (form.opportunity.chargesByJurisdiction.get(jurisdiction) ?? []).some(
       ({ chargeExternalId }) =>
         form.opportunity.isChargeSendable(chargeExternalId),
     );
   let submittedNote: string | undefined;
-  // An unknown status doesn't show the submission went out, so it gets no
-  // note.
-  if (readOnly && status !== "UNKNOWN") {
+  // On a sent block, an unknown status doesn't show the submission went out,
+  // so it gets no note. During review the narrative was sent to the
+  // supervisor whatever the other charges' statuses.
+  if (readOnly && (!sentToIcon || status !== "UNKNOWN")) {
     submittedNote = narrativeMayHaveChanged
       ? "Narrative text may have changed since submission."
       : "Submitted as written. Not editable at this stage.";

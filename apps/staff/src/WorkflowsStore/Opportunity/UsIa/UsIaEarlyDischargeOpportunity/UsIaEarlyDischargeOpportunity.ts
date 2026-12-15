@@ -715,10 +715,28 @@ export class UsIaEarlyDischargeOpportunity extends OpportunityBase<
     return status === "ELIGIBLE" || status === "REVISIONS_REQUESTED";
   }
 
+  /**
+   * Returns whether any Firestore charge entry is with the supervisor, which
+   * decides the client's tab. Search builds tabs without the record's charges,
+   * so this can't check them. The page reads hasRecordChargesInReview instead.
+   */
   get hasChargesInSupervisorReview(): boolean {
     return Object.values(this.updates?.charges ?? {}).some(
       ({ iconSubmissionStatus }) =>
         iconSubmissionStatus === "SUPERVISOR_REVIEW",
+    );
+  }
+
+  /**
+   * Returns whether any of the record's charges is with the supervisor, which
+   * locks the form page. A Firestore entry can outlive its record charge (a
+   * charge leaves the record when its sentence or supervision status ends), and
+   * counting that entry would lock the page with nothing to approve.
+   */
+  get hasRecordChargesInReview(): boolean {
+    return this.record.formInformation.charges.some(
+      ({ chargeExternalId }) =>
+        this.chargeStatus(chargeExternalId) === "SUPERVISOR_REVIEW",
     );
   }
 

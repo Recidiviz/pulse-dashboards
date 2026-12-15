@@ -15,7 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Timestamp } from "firebase/firestore";
 
@@ -81,6 +81,7 @@ function renderStep(
     opportunity: { chargesByJurisdiction },
     isChargeSelected,
     isChargeLocked: () => false,
+    hasSelectableCharges: true,
     setChargesSelected: vi.fn(),
     selectedChargesByJurisdiction,
     selectedChargeCount: [...selectedChargesByJurisdiction.values()].flat()
@@ -421,7 +422,100 @@ describe("locked rows", () => {
     });
 
     expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
-    expect(screen.getByText("0 selected")).toBeInTheDocument();
+  });
+
+  it("hides the selected count when no charge has a checkbox", () => {
+    renderWithStatuses(polkCharges, {
+      FECR001: { iconSubmissionStatus: "SUCCESS", __loadedAt: SEP_1 },
+      FECR002: { iconSubmissionStatus: "SUCCESS", __loadedAt: SEP_1 },
+      FECR003: { iconSubmissionStatus: "FAILURE", __loadedAt: SEP_1 },
+    });
+    expect(screen.queryByText(/selected$/)).toBeNull();
+    cleanup();
+
+    renderWithStatuses(polkCharges, {
+      FECR001: { iconSubmissionStatus: "SUPERVISOR_REVIEW" },
+    });
+    expect(screen.queryByText(/selected$/)).toBeNull();
+  });
+
+  describe("during review", () => {
+    const inReviewSep1 = {
+      iconSubmissionStatus: "SUPERVISOR_REVIEW",
+      submittedForApproval: {
+        by: "officer@example.com",
+        date: SEP_1,
+        officerDetails: {},
+      },
+    } as const;
+
+    it("shows every charge as a locked row with no checkboxes or Select all", () => {
+      renderWithStatuses(polkCharges, {
+        FECR001: inReviewSep1,
+        FECR003: {
+          iconSubmissionStatus: "REVISIONS_REQUESTED",
+          revisionsRequested: {
+            by: "supervisor@example.com",
+            date: SEP_1,
+          },
+        },
+      });
+
+      expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
+      expect(screen.queryByLabelText("Select all")).toBeNull();
+      polkCharges.forEach(({ description }) =>
+        expect(
+          screen.getByText(description).closest("[data-locked]"),
+        ).not.toBeNull(),
+      );
+      expect(
+        within(
+          screen
+            .getByText("CRIMINAL MISCHIEF")
+            .closest("[data-locked]") as HTMLElement,
+        ).getByText("Sent back by your supervisor on Sep 1, 2026"),
+      ).toBeInTheDocument();
+    });
+
+    it("an in-review row reads its sent date, and a left-out eligible row has no status line", () => {
+      renderWithStatuses(polkCharges, { FECR001: inReviewSep1 });
+
+      const row = (description: string) =>
+        screen.getByText(description).closest("[data-locked]") as HTMLElement;
+      expect(
+        within(row("THEFT IN THE THIRD DEGREE")).getByText(
+          "Sent to your supervisor on Sep 1, 2026",
+        ),
+      ).toBeInTheDocument();
+      expect(row("BURGLARY IN THE THIRD DEGREE")).toHaveTextContent(
+        /^BURGLARY IN THE THIRD DEGREE/,
+      );
+    });
+
+    it("a left-out eligible row keeps its dot's space but shows no dot, so it claims no status", () => {
+      renderWithStatuses(polkCharges, { FECR001: inReviewSep1 });
+
+      const dot = (description: string) =>
+        screen.getByText(description).closest("[data-locked]")
+          ?.firstElementChild;
+      expect(dot("BURGLARY IN THE THIRD DEGREE")).toHaveStyleRule(
+        "background-color",
+        "transparent",
+      );
+      expect(dot("THEFT IN THE THIRD DEGREE")).not.toHaveStyleRule(
+        "background-color",
+        "transparent",
+      );
+    });
+
+    it("clicking a charge saves nothing", async () => {
+      const form = renderWithStatuses(polkCharges, { FECR001: inReviewSep1 });
+
+      await userEvent.click(screen.getByText("THEFT IN THE THIRD DEGREE"));
+      await userEvent.click(screen.getByText("BURGLARY IN THE THIRD DEGREE"));
+
+      expect(form.setChargesSelected).not.toHaveBeenCalled();
+    });
   });
 
   it("keeps a sent-back charge choosable beside a locked one", () => {

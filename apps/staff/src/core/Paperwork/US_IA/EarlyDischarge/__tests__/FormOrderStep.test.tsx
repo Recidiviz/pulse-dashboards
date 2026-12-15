@@ -32,15 +32,15 @@ vi.mock("../FormJurisdictionBlock", () => ({
     jurisdiction,
     charges,
     submitAttempted,
-    readOnly,
+    sentToIcon,
   }: {
     jurisdiction: string;
     charges: UsIaEarlyDischargeCharge[];
     submitAttempted: boolean;
-    readOnly?: boolean;
+    sentToIcon?: boolean;
   }) => (
     <section
-      aria-label={`${jurisdiction} ${readOnly ? "submitted" : "draft"} block`}
+      aria-label={`${jurisdiction} ${sentToIcon ? "submitted" : "draft"} block`}
     >
       {charges.map((c) => (
         <div key={c.chargeExternalId}>{c.description}</div>
@@ -76,8 +76,9 @@ function renderStep(
       },
     },
     selectedChargesByJurisdiction,
-    submittedJurisdictions: new Map(),
+    jurisdictionsSentToIcon: new Map(),
     sentSubmission: () => undefined,
+    hasSelectableCharges: true,
     selectedChargeCount: [...selectedChargesByJurisdiction.values()].flat()
       .length,
   } as unknown as UsIaEarlyDischargeForm;
@@ -318,6 +319,40 @@ describe("submitted jurisdictions", () => {
 
       expect(headerDate()).toBe(formatWorkflowsDate(new Date()));
     });
+
+    it("a charge added during review stays out of its jurisdiction's block, and the header keeps the submission date", () => {
+      renderWithStatuses([polkTheft, polkBurglary], {
+        "CHARGE-001": {
+          iconSubmissionStatus: "SUPERVISOR_REVIEW",
+          submittedForApproval: sentOn(NOV_3),
+        },
+      });
+
+      expect(screen.getByText("THEFT")).toBeInTheDocument();
+      expect(screen.queryByText("BURGLARY")).toBeNull();
+      expect(headerDate()).toBe(formatWorkflowsDate(NOV_3));
+    });
+
+    it("during review, a jurisdiction the PO left out entirely gets no block, and the header keeps the submission date", () => {
+      renderWithStatuses([polkTheft, linnForgery], {
+        "CHARGE-001": {
+          iconSubmissionStatus: "SUPERVISOR_REVIEW",
+          submittedForApproval: sentOn(NOV_3),
+        },
+      });
+
+      expect(screen.getAllByLabelText(/ block$/)).toHaveLength(1);
+      expect(screen.getByLabelText("POLK draft block")).toBeInTheDocument();
+      expect(headerDate()).toBe(formatWorkflowsDate(NOV_3));
+    });
+  });
+
+  it("hides the selected charges and forms count when no charge has a checkbox", () => {
+    renderWithStatuses([polkTheft, linnForgery], {
+      "CHARGE-001": { iconSubmissionStatus: "SUPERVISOR_REVIEW" },
+    });
+
+    expect(screen.queryByText(/selected \//)).toBeNull();
   });
 
   describe("header Auto-filled badge", () => {

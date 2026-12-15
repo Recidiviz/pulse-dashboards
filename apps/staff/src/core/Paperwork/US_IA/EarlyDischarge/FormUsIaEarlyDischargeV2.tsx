@@ -117,7 +117,7 @@ export const FormUsIaEarlyDischargeV2 = observer(
     // Submit hides when it has nothing to do: the report is with the
     // supervisor, or every charge has already gone to ICON.
     const submitButton = form &&
-      !opportunity.hasChargesInSupervisorReview &&
+      !opportunity.hasRecordChargesInReview &&
       form.hasSendableCharges && (
         <SubmitButton onClick={handleSubmitClick}>
           <SubmitButtonText>Submit for supervisor approval</SubmitButtonText>
