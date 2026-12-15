@@ -127,9 +127,15 @@ resource "kubernetes_deployment" "cloud_sql_proxy" {
             read_only  = true
           }
 
+          # The proxy listens on TCP and writes nothing to disk, so it runs
+          # with a read-only root filesystem and no Linux capabilities.
           security_context {
             allow_privilege_escalation = false
             read_only_root_filesystem  = true
+            run_as_non_root            = true
+            capabilities {
+              drop = ["ALL"]
+            }
           }
         }
 
