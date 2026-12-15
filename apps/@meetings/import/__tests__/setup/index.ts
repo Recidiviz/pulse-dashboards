@@ -32,7 +32,8 @@ const { testkit, sentryTransport } = sentryTestkit();
 
 export { testkit };
 
-vi.mock("~data-import-plugin", () => ({
+vi.mock("~data-import-plugin", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("~data-import-plugin")>()),
   ImportHandler: MockImportHandler,
 }));
 

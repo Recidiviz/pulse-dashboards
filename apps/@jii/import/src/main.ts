@@ -15,6 +15,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import { runImportJob } from "~data-import-plugin";
+
 import { getImportHandler } from "./handler";
 
 async function importData() {
@@ -31,6 +33,6 @@ async function importData() {
   await importHandler.import(stateCode, files);
 }
 
-await importData();
+await runImportJob(importData);
 // ensure the script doesn't hang once all the work is done
 process.exit(0);

@@ -16,6 +16,7 @@
 // =============================================================================
 
 import { getImportHandler } from "~@jii-texting/import/handler";
+import { runImportJob } from "~data-import-plugin";
 
 async function importData() {
   if (!process.env["STATE_CODE"]) {
@@ -29,4 +30,4 @@ async function importData() {
   await importHandler.import(process.env["STATE_CODE"], files);
 }
 
-await importData();
+await runImportJob(importData);

@@ -16,8 +16,10 @@
 // =============================================================================
 
 import { describe, expect, test } from "vitest";
+import { z } from "zod";
 
-import { ImportHandler } from "~data-import-plugin/index";
+import { getIssueSignatures } from "~data-import-plugin/common/errors";
+import { DataImportError, ImportHandler } from "~data-import-plugin/index";
 import {
   FILE_ONE,
   FILE_THREE,
@@ -77,7 +79,7 @@ describe("import", () => {
     await expect(
       importHandler.import(TEST_STATE_CODE, [FILE_ONE]),
     ).rejects.toThrow(
-      /Error individual lines from file-one from bucket id test-bucket for state code US_ID:\nUnable to parse data for line 1. Error: \[/,
+      /Errors from file-one, bucket test-bucket, state code US_ID:\nError on line 1:\n\[/,
     );
 
     expect(dataProcessorOne).toHaveBeenCalledWith({
@@ -175,9 +177,7 @@ describe("import with getRowId", () => {
 
     await expect(
       rowIdImportHandler.import(TEST_STATE_CODE, [FILE_THREE]),
-    ).rejects.toThrow(
-      /Unable to parse data for line 2 \(row id 2\)\. Error: \[/,
-    );
+    ).rejects.toThrow(/Error on line 2 \(row id 2\):\n\[/);
   });
 
   test("reports rows whose id could not be read", async () => {
@@ -186,7 +186,7 @@ describe("import with getRowId", () => {
     await expect(
       rowIdImportHandler.import(TEST_STATE_CODE, [FILE_THREE]),
     ).rejects.toThrow(
-      /Unable to parse data for line 2 \(row id could not be determined\)\. Error: \[/,
+      /Error on line 2 \(row id could not be determined\):\n\[/,
     );
 
     expect(contextProcessorThree).toHaveBeenCalledWith({
@@ -223,6 +223,43 @@ describe("import with getRowId", () => {
     });
   });
 
+  test("reports each file's failure with what went wrong on each line", async () => {
+    await saveFileThree([
+      VALID_ROW,
+      INVALID_ROW,
+      { testFieldThree: 42 },
+      { id: "4" },
+    ]);
+
+    const error = await rowIdImportHandler
+      .import(TEST_STATE_CODE, [FILE_THREE])
+      .catch((e) => e);
+
+    expect(error).toBeInstanceOf(DataImportError);
+    expect(error.stateCode).toBe(TEST_STATE_CODE);
+    expect(error.failures).toEqual([
+      {
+        kind: "lineParse",
+        file: FILE_THREE,
+        message: expect.stringMatching(/^Errors from file-three/),
+        lineErrors: [
+          {
+            message: expect.stringMatching(/^Error on line 2 /),
+            issueSignatures: ["invalid_type:testFieldThree"],
+          },
+          {
+            message: expect.stringMatching(/^Error on line 3 /),
+            issueSignatures: ["invalid_type:id", "invalid_type:testFieldThree"],
+          },
+          {
+            message: expect.stringMatching(/^Error on line 4 /),
+            issueSignatures: ["invalid_type:testFieldThree"],
+          },
+        ],
+      },
+    ]);
+  });
+
   test("a line that is not valid JSON aborts the whole file", async () => {
     await mockStorageSingleton
       .bucket(TEST_BUCKET)
@@ -235,5 +272,65 @@ describe("import with getRowId", () => {
 
     // the loader never gets past its data loop, so it never consumes the context
     expect(contextProcessorThree).not.toHaveBeenCalled();
+  });
+
+  test("keeps the original error of a file that fails unexpectedly", async () => {
+    await mockStorageSingleton
+      .bucket(TEST_BUCKET)
+      .file(`${TEST_STATE_CODE}/${FILE_THREE}`)
+      .save("not json");
+
+    const error = await rowIdImportHandler
+      .import(TEST_STATE_CODE, [FILE_THREE])
+      .catch((e) => e);
+
+    expect(error).toBeInstanceOf(DataImportError);
+    expect(error.failures).toEqual([
+      {
+        kind: "unexpected",
+        file: FILE_THREE,
+        message: expect.stringMatching(/^Unexpected error importing/),
+        cause: expect.any(Error),
+      },
+    ]);
+  });
+});
+
+describe("getIssueSignatures", () => {
+  test("describes Zod issues by code and path, without values", () => {
+    const schema = z.object({
+      name: z.string(),
+      status: z.enum(["A", "B"]),
+      items: z.array(z.object({ date: z.string() })),
+    });
+    const result = schema.safeParse({
+      status: "SOME_VALUE",
+      items: [{ date: "ok" }, { date: 1 }],
+    });
+
+    const signatures = getIssueSignatures(result.error);
+
+    expect(signatures).toEqual([
+      "invalid_type:name",
+      "invalid_enum_value:status",
+      "invalid_type:items.*.date",
+    ]);
+    expect(signatures.join()).not.toContain("SOME_VALUE");
+  });
+
+  test("labels issues with an empty path as the root", () => {
+    const result = z
+      .object({})
+      .refine(() => false, "nope")
+      .safeParse({});
+
+    expect(getIssueSignatures(result.error)).toEqual(["custom:(root)"]);
+  });
+
+  test("describes other errors by name only", () => {
+    expect(getIssueSignatures(new TypeError("some value"))).toEqual([
+      "error:TypeError",
+    ]);
+    expect(getIssueSignatures("some value")).toEqual(["error:unknown"]);
   });
 });

@@ -18,6 +18,7 @@
 import { PSI_FILES, SAR_FILES } from "~@sentencing/import/constants";
 import { getImportHandler } from "~@sentencing/import/handler";
 import { StateCode } from "~@sentencing/prisma/client";
+import { runImportJob } from "~data-import-plugin";
 
 async function importData() {
   if (!process.env["STATE_CODE"]) {
@@ -45,4 +46,4 @@ async function importData() {
   await importHandler.import(stateCode, files);
 }
 
-await importData();
+await runImportJob(importData);

@@ -34,6 +34,14 @@ import {
   fileTwoSchema,
 } from "~data-import-plugin/test/setup/constants";
 
+// keep tests from ever reporting to Sentry; tests that check reporting
+// configure these mocks themselves
+vi.mock("@sentry/node", () => ({
+  captureException: vi.fn(),
+  flush: vi.fn(),
+  withScope: vi.fn(),
+}));
+
 export const mockPrismaClient = mock();
 
 export const testGetPrismaClientForStateCode = vi.fn((stateCode: string) => {

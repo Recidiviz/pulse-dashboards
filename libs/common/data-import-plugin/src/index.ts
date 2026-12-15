@@ -45,4 +45,9 @@ export class ImportHandler<T, M> extends ImportHandlerBase<T, M> {
   }
 }
 
+export {
+  DataImportError,
+  type FileImportFailure,
+} from "~data-import-plugin/common/errors";
+export { runImportJob } from "~data-import-plugin/common/runImportJob";
 export type * from "~data-import-plugin/common/types";

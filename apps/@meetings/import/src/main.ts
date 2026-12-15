@@ -17,6 +17,7 @@
 
 import { getImportFileNames } from "~@meetings/import/constants";
 import { getImportHandler } from "~@meetings/import/handler";
+import { runImportJob } from "~data-import-plugin";
 
 async function importData() {
   const stateCode = process.env["STATE_CODE"];
@@ -32,4 +33,4 @@ async function importData() {
   await importHandler.import(stateCode, files);
 }
 
-await importData();
+await runImportJob(importData);

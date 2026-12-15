@@ -17,6 +17,12 @@
 
 import { z } from "zod";
 
+import {
+  DataImportError,
+  type FileImportFailure,
+  getIssueSignatures,
+  type LineError,
+} from "~data-import-plugin/common/errors";
 import type {
   GetRowId,
   LoaderContext,
@@ -64,7 +70,7 @@ export abstract class ImportHandlerBase<T, M> {
     bucket: string,
     file: string,
     schema: K,
-    lineErrorList: string[],
+    lineErrors: LineError[],
     loaderContext: LoaderContext,
     getRowId?: GetRowId,
   ) {
@@ -98,9 +104,10 @@ export abstract class ImportHandlerBase<T, M> {
           }
         }
 
-        lineErrorList.push(
-          `Unable to parse data for line ${lineNumber}${rowDescription}. Error: ${e}`,
-        );
+        lineErrors.push({
+          message: `Error on line ${lineNumber}${rowDescription}:\n${e}`,
+          issueSignatures: getIssueSignatures(e),
+        });
       }
 
       if (lineNumber % 100 === 0) {
@@ -132,12 +139,12 @@ export abstract class ImportHandlerBase<T, M> {
       throw new Error(`Unsupported state code: ${stateCode}. Error: ${e}`);
     }
 
-    const errors = [];
+    const failures: FileImportFailure[] = [];
 
     for await (const file of files ?? Object.keys(filesToSchemasAndLoaderFns)) {
       console.log(`Loading data for file ${file}.`);
 
-      const lineErrorList: string[] = [];
+      const lineErrors: LineError[] = [];
 
       // initialize a fresh loader context for this file.
       // it will be populated as the `getAndTransformDataFromGCS` generator is consumed by `loaderFn`,
@@ -157,7 +164,7 @@ export abstract class ImportHandlerBase<T, M> {
           bucket,
           `${stateCode}/${file}`,
           schema,
-          lineErrorList,
+          lineErrors,
           loaderContext,
           getRowId,
         );
@@ -171,17 +178,23 @@ export abstract class ImportHandlerBase<T, M> {
         }
 
         // If a file errors for any reason, we want to continue importing the other files; therefore we note the error but continue.
-        errors.push(
-          `Unexpected error importing ${file} from bucket id ${bucket} for state code ${stateCode}: ${message}`,
-        );
+        failures.push({
+          kind: "unexpected",
+          file,
+          message: `Unexpected error importing ${file} from bucket id ${bucket} for state code ${stateCode}: ${message}`,
+          cause: e,
+        });
         continue;
       }
 
       // Add any errors that occurred during the parsing of individual records.
-      if (lineErrorList.length > 0) {
-        errors.push(
-          `Error individual lines from ${file} from bucket id ${bucket} for state code ${stateCode}:\n${lineErrorList.join("\n")}`,
-        );
+      if (lineErrors.length > 0) {
+        failures.push({
+          kind: "lineParse",
+          file,
+          message: `Errors from ${file}, bucket ${bucket}, state code ${stateCode}:\n${lineErrors.map((l) => l.message).join("\n")}`,
+          lineErrors,
+        });
       }
 
       console.log(
@@ -193,8 +206,8 @@ export abstract class ImportHandlerBase<T, M> {
     await prismaClient.$disconnect();
 
     // If there were any errors, throw an error with all of the error messages.
-    if (errors.length > 0) {
-      throw new Error(errors.join("\n"));
+    if (failures.length > 0) {
+      throw new DataImportError(stateCode, failures);
     }
   }
 }
