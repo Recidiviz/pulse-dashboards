@@ -18,7 +18,7 @@
 import { observer } from "mobx-react-lite";
 import React, { useEffect, useState } from "react";
 
-import { Button } from "~design-system";
+import { Button, Icon, IconSVG } from "~design-system";
 import { pluralizeWord } from "~utils";
 
 import { UsMiInitialClassificationForm } from "../../../../WorkflowsStore/Opportunity/Forms/UsMiInitialClassification2026Form";
@@ -38,7 +38,10 @@ import {
   FullWidthHr,
   LeftFooter,
   LevelBadge,
+  ReferTo,
+  ReferToLabel,
   RemainingFields,
+  ResourceLink,
   SaveStatus,
   ScoreCapNote,
   ScoreSection,
@@ -54,6 +57,13 @@ import {
 } from "./Styles";
 
 export type FormStages = "FORM" | "OVERRIDE" | "PREVIEW";
+
+export const US_MI_CLASSIFICATION_RESOURCE_LINKS = [
+  {
+    label: "User Guide",
+    url: "https://docs.google.com/document/d/e/2PACX-1vRsuL9M35g5-nV6mvlgXi6GhYRFciJKNC787S-HVq8d_i9ypUZu_eEO6-tcjkduXiOEbmlYOGmIhEkh/pub",
+  },
+] as const;
 
 export const FormUsMiClassification = observer(
   function FormUsMiClassification() {
@@ -117,6 +127,21 @@ export const FormUsMiClassification = observer(
               Auto-filled fields are pulled from COMS. Review each and complete
               required fields.
             </SubHeading>
+            <ReferTo $headerVisible={headerVisible}>
+              <ReferToLabel>Refer to</ReferToLabel>
+              {US_MI_CLASSIFICATION_RESOURCE_LINKS.map(({ label, url }) => (
+                <ResourceLink
+                  key={label}
+                  href={url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`${label} (opens in new tab)`}
+                >
+                  {label}
+                  <Icon kind={IconSVG.Open} width={12} aria-hidden="true" />
+                </ResourceLink>
+              ))}
+            </ReferTo>
           </div>
           <StatusBadge $headerVisible={headerVisible}>
             <LevelBadge $headerVisible={headerVisible}>

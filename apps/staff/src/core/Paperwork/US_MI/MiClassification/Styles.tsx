@@ -86,6 +86,40 @@ export const SubHeading = styled.div<{
   `}
 `;
 
+export const ReferTo = styled.div<{
+  $headerVisible?: boolean;
+}>`
+  display: ${({ $headerVisible }) => ($headerVisible ? "flex" : "none")};
+  align-items: center;
+  gap: ${rem(18)};
+  margin-top: ${rem(16)};
+`;
+
+export const ReferToLabel = styled.span`
+  ${typography.Sans12}
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: ${palette.slate60};
+`;
+
+export const ResourceLink = styled.a`
+  ${typography.Sans14}
+  display: inline-flex;
+  align-items: center;
+  gap: ${rem(8)};
+  padding-bottom: ${rem(2)};
+  border-bottom: 1px solid ${palette.slate30};
+  color: ${palette.text.links};
+  text-decoration: none;
+
+  &:hover,
+  &:focus {
+    color: ${palette.pine4};
+    border-bottom-color: ${palette.text.links};
+  }
+`;
+
 export const SubsectionHeading = styled.div`
   color: black;
   font-weight: 600;
