@@ -27,7 +27,12 @@ locals {
 
   secrets = yamldecode(data.sops_file.secrets.raw)
 
-  additional_database_names = flatten([for state_code in split(",", data.dotenv.prisma_env.entries["ENABLED_STATE_DBS"]) : [state_code, "${state_code}_demo"]])
+  # This powers both database configs and import jobs, which are separated by state
+  enabled_state_dbs = split(",", data.dotenv.prisma_env.entries["ENABLED_STATE_DBS"])
+
+  additional_database_names = flatten([for state_code in local.enabled_state_dbs : [state_code, "${state_code}_demo"]])
+
+  import_state_codes = toset([for state_code in local.enabled_state_dbs : upper(state_code)])
 
   # This list needs to be marked as nonsensitive so it can be used in `for_each`
   # the keys are not sensitive, so it is fine if they end up in the Terraform resource names
@@ -59,22 +64,31 @@ locals {
     }
   ])
 
-  # This list needs to be marked as nonsensitive so it can be used in `for_each`
-  # the keys are not sensitive, so it is fine if they end up in the Terraform resource names
-  import_job_env_vars = nonsensitive([
-    for key, value in merge(
-      local.db_urls,
-      {
-        SENTRY_DSN       = "https://15a3451c0249dd034129780d4f801daf@o432474.ingest.us.sentry.io/4511576564629504"
-        SENTRY_ENV       = var.sentry_env
-        IMPORT_BUCKET_ID = module.gcs_bucket.names[var.etl_bucket_name]
-      }
-      ) : {
-      # The values are sensitive so we want to omit them from the plans
-      value = sensitive(value)
-      name  = key
-    }
-  ])
+  # Each import job only needs its own state's (non-demo) DB URL.
+  # this needs to be an array rather than a map like the other env objects
+  # because the names are templated, which TFLint cannot handle in map form
+  import_job_env_vars = { for state_code in local.import_state_codes : state_code => [
+    {
+      name  = "STATE_CODE"
+      value = state_code
+    },
+    {
+      name  = "DATABASE_URL_${state_code}"
+      value = sensitive(local.db_urls["DATABASE_URL_${state_code}"])
+    },
+    {
+      name  = "SENTRY_DSN"
+      value = "https://15a3451c0249dd034129780d4f801daf@o432474.ingest.us.sentry.io/4511576564629504"
+    },
+    {
+      name  = "SENTRY_ENV"
+      value = var.sentry_env
+    },
+    {
+      name  = "IMPORT_BUCKET_ID"
+      value = module.gcs_bucket.names[var.etl_bucket_name]
+    },
+  ] }
 
   # This list needs to be marked as nonsensitive so it can be used in `for_each`
   # the keys are not sensitive, so it is fine if they end up in the Terraform resource names
@@ -296,16 +310,17 @@ module "gcs_bucket" {
 }
 
 
-# Configure a job that will import data from GCS to Postgres
-# We don't execute it on deploy - it will be run when the workflow is triggered
+# One job per state that imports data from GCS to Postgres.
+# We don't execute them on deploy - they will be run when the workflow is triggered
 module "import_job" {
-  source = "../../vendor/cloud-run-job-exec"
+  source   = "../../vendor/cloud-run-job-exec"
+  for_each = local.import_state_codes
 
-  name                          = var.import_job_name
+  name                          = "${var.import_job_name}-${lower(replace(each.key, "_", "-"))}"
   image                         = "${var.artifact_registry_repo}/${local.import_image_name}:${var.import_job_container_version}"
   project_id                    = var.project_id
   location                      = var.location
-  env_vars                      = local.import_job_env_vars
+  env_vars                      = local.import_job_env_vars[each.key]
   cloud_run_deletion_protection = false
   service_account_email         = google_service_account.default.email
   exec                          = false
@@ -448,7 +463,7 @@ module "handle_jii_gcs_upload" {
   workflow_source = file("${path.module}/workflows/handle-jii-gcs-upload.workflows.yaml")
   env_vars = {
     PROJECT_ID        = var.project_id
-    JOB_NAME          = module.import_job.id
+    IMPORT_JOB_NAMES  = jsonencode({ for state_code, job in module.import_job : state_code => job.id })
     ARCHIVE_BUCKET_ID = module.gcs_bucket.names[var.archive_bucket_name]
     ETL_BUCKET_ID     = module.gcs_bucket.names[var.etl_bucket_name]
   }

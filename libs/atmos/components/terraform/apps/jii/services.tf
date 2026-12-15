@@ -10,10 +10,10 @@ resource "google_project_iam_member" "cloudrunviewer" {
   member  = "serviceAccount:${google_service_account.default.email}"
 }
 
-# Grant cloud run job executor so the service account can execute Cloud Run jobs with env variable overrides
+# Grant cloud run job executor so the service account can execute Cloud Run jobs
 resource "google_project_iam_member" "cloudrundjobexecutor" {
   project = var.project_id
-  role    = "roles/run.jobsExecutorWithOverrides"
+  role    = "roles/run.jobsExecutor"
   member  = "serviceAccount:${google_service_account.default.email}"
 }
 

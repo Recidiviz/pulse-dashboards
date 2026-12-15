@@ -1,5 +1,4 @@
-# This Workflow takes the state code and executes the jii-import job
-# with the state code as an environment variable.
+# This Workflow takes the state code and executes that state's jii-import job.
 
 main:
   params: [event]
@@ -11,11 +10,15 @@ main:
     - init:
         assign:
           - state_code: ${message.state_code}
-          - job_name: ${sys.get_env("JOB_NAME")}
+          - import_job_names: ${json.decode(sys.get_env("IMPORT_JOB_NAMES"))}
           - project_id: ${sys.get_env("PROJECT_ID")}
           - current_date_str: ${text.substring(time.format(sys.now()), 0, 10)}
           - archive_bucket_id: ${sys.get_env("ARCHIVE_BUCKET_ID")}
           - etl_bucket_id: ${sys.get_env("ETL_BUCKET_ID")}
+    - check_state_has_job:
+        switch:
+          - condition: ${not(state_code in import_job_names)}
+            raise: ${"No import job for state " + state_code + "; is it in ENABLED_STATE_DBS?"}
     - run_job:
         # Trigger the import cloud run job
         # If there is a timeout error, ignore it and move onto the next step
@@ -23,13 +26,7 @@ main:
         try:
           call: googleapis.run.v2.projects.locations.jobs.run
           args:
-            name: ${job_name}
-            body:
-              overrides:
-                containerOverrides:
-                  env:
-                    - name: STATE_CODE
-                      value: ${state_code}
+            name: ${import_job_names[state_code]}
           result: job_execution
         except:
           as: e

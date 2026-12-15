@@ -85,7 +85,7 @@ variable "migrate_db_container_version" {
 
 variable "import_job_name" {
   type        = string
-  description = "The name of the job for running import from BQ to Postgres. Also used as the Sentry project for this job."
+  description = "Prefix for the per-state jobs that import from BQ to Postgres. The state code is appended."
   default     = "jii-data-import"
 }
 
