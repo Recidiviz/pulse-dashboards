@@ -46,7 +46,8 @@ export function activeFeatureVariants(
     }
 
     const { activeDate, activeTenants, variant } = value as {
-      activeDate?: Date;
+      // The login token is JSON, so this date arrives as a string
+      activeDate?: string;
       variant?: string;
       activeTenants?: string[];
     };
@@ -58,7 +59,7 @@ export function activeFeatureVariants(
       });
     }
 
-    if (activeDate && activeDate.getTime() > now.getTime()) continue;
+    if (activeDate && new Date(activeDate) > now) continue;
 
     if (activeTenants && !activeTenants.includes(tenantId)) continue;
 

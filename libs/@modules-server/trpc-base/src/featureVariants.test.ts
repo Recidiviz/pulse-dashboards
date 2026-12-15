@@ -59,8 +59,8 @@ describe("activeFeatureVariants", () => {
   it("turns a variant on only once its activeDate has passed", () => {
     expect(
       fetchFeatureVariants({
-        past: { activeDate: new Date("2026-11-01T00:00:00Z") },
-        future: { activeDate: new Date("2027-01-01T00:00:00Z") },
+        past: { activeDate: "2026-11-01T00:00:00Z" },
+        future: { activeDate: "2027-01-01T00:00:00Z" },
       }),
     ).toEqual({ past: true });
   });
@@ -79,7 +79,7 @@ describe("activeFeatureVariants", () => {
   it("requires both activeDate and activeTenants when both are set", () => {
     const featureVariants = {
       fv: {
-        activeDate: new Date("2026-12-01T00:00:00Z"),
+        activeDate: "2026-12-01T00:00:00Z",
         activeTenants: ["US_TN"],
       },
     };
