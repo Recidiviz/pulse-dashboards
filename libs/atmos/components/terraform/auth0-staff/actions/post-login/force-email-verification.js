@@ -34,11 +34,12 @@ exports.onExecutePostLogin = async (event, api) => {
     flushAt: 1,
   });
 
-  // Skip email verification on OpenID, Ping, and SAML connections
+  // Skip email verification on OpenID, Ping, SAML, and Entra connections
   if (
     event.connection.name.includes("OpenID") ||
     event.connection.name.includes("Ping") ||
-    event.connection.name.includes("SAML")
+    event.connection.name.includes("SAML") ||
+    event.connection.name.includes("Entra")
   ) {
     return;
   }
