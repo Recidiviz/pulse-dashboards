@@ -32,6 +32,8 @@ function makeData(
     emergencyContactAddress: null,
     legalStatus: "Pre-sentence",
     preSentenceDockets: [],
+    programsAttended: [],
+    programsAttendedLastUpdatedDate: undefined,
     sentencedDate: null,
     projectedDischargeDate: null,
   };

@@ -52,6 +52,19 @@ export const usNycResidentJiiDataFixtures: RawUsNycResidentJiiData[] = [
         nextCourtBorough: null,
       },
     ],
+    programsAttended: [
+      {
+        programServiceType: "Parenting Inside Out",
+        programModule: null,
+        dateAttended: relativeFixtureDate({ weeks: -2 }),
+      },
+      {
+        programServiceType: "Post-Secondary",
+        programModule: null,
+        dateAttended: relativeFixtureDate({ weeks: -1 }),
+      },
+    ],
+    programsAttendedLastUpdatedDate: relativeFixtureDate(),
     sentencedDate: null,
     projectedDischargeDate: null,
   },
@@ -73,6 +86,24 @@ export const usNycResidentJiiDataFixtures: RawUsNycResidentJiiData[] = [
     },
     legalStatus: "Sentenced",
     preSentenceDockets: [],
+    programsAttended: [
+      {
+        programServiceType: "Wellness Check Unit",
+        programModule: null,
+        dateAttended: relativeFixtureDate({ weeks: -4 }),
+      },
+      {
+        programServiceType: "Wellness Check Unit",
+        programModule: null,
+        dateAttended: relativeFixtureDate({ weeks: -3 }),
+      },
+      {
+        programServiceType: "Movement Lab",
+        programModule: null,
+        dateAttended: relativeFixtureDate({ weeks: -2 }),
+      },
+    ],
+    programsAttendedLastUpdatedDate: relativeFixtureDate(),
     sentencedDate: relativeFixtureDate({ months: -3 }),
     projectedDischargeDate: relativeFixtureDate({ months: 5 }),
   },
@@ -85,6 +116,8 @@ export const usNycResidentJiiDataFixtures: RawUsNycResidentJiiData[] = [
     emergencyContactAddress: null,
     legalStatus: "Sentenced",
     preSentenceDockets: [],
+    programsAttended: [],
+    programsAttendedLastUpdatedDate: null,
     sentencedDate: null,
     projectedDischargeDate: relativeFixtureDate({ months: 2 }),
   },
@@ -106,6 +139,34 @@ export const usNycResidentJiiDataFixtures: RawUsNycResidentJiiData[] = [
     },
     legalStatus: null,
     preSentenceDockets: [],
+    programsAttended: [
+      {
+        programServiceType: "Arts Programming",
+        programModule: null,
+        dateAttended: relativeFixtureDate({ weeks: -3 }),
+      },
+      {
+        programServiceType: "Dialectical Behavioral Therapy",
+        programModule: null,
+        dateAttended: relativeFixtureDate({ weeks: -2 }),
+      },
+      {
+        programServiceType: "Dialectical Behavioral Therapy",
+        programModule: null,
+        dateAttended: relativeFixtureDate({ weeks: -2 }),
+      },
+      {
+        programServiceType: "Social Services",
+        programModule: null,
+        dateAttended: relativeFixtureDate({ weeks: -2 }),
+      },
+      {
+        programServiceType: "Healthy Relationships",
+        programModule: "Socialization - Part 1",
+        dateAttended: relativeFixtureDate({ weeks: -1 }),
+      },
+    ],
+    programsAttendedLastUpdatedDate: relativeFixtureDate(),
     sentencedDate: null,
     projectedDischargeDate: null,
   },
@@ -142,6 +203,24 @@ export const usNycResidentJiiDataFixtures: RawUsNycResidentJiiData[] = [
         nextCourtBorough: "I",
       },
     ],
+    programsAttended: [
+      {
+        programServiceType: "Arts Programming",
+        programModule: null,
+        dateAttended: relativeFixtureDate({ weeks: -3 }),
+      },
+      {
+        programServiceType: "CBT - Toolbox",
+        programModule: "Lesson 1 - Communication Skills",
+        dateAttended: relativeFixtureDate({ weeks: -2 }),
+      },
+      {
+        programServiceType: "CBT - Toolbox",
+        programModule: "Lesson 2 - Relationships",
+        dateAttended: relativeFixtureDate({ weeks: -2 }),
+      },
+    ],
+    programsAttendedLastUpdatedDate: relativeFixtureDate(),
     sentencedDate: relativeFixtureDate({ months: -2 }),
     projectedDischargeDate: relativeFixtureDate({ months: 4 }),
   },

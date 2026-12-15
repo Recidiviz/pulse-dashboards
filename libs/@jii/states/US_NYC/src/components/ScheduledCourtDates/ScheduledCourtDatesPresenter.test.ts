@@ -34,6 +34,8 @@ function makeData(dockets: Array<Docket>): UsNycResidentJiiData {
     emergencyContactAddress: null,
     legalStatus: "Pre-sentence",
     preSentenceDockets: dockets,
+    programsAttended: [],
+    programsAttendedLastUpdatedDate: undefined,
     sentencedDate: null,
     projectedDischargeDate: null,
   };

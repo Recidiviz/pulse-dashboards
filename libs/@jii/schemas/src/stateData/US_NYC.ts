@@ -103,6 +103,12 @@ const usNycPreSentenceDocketsSchema = z.object({
   nextCourtBorough: usNycBoroughCodeEnum.nullable().catch(null),
 });
 
+const usNycProgramsAttended = z.object({
+  programServiceType: z.string(),
+  programModule: z.string().nullable(),
+  dateAttended: dateStringSchema,
+});
+
 export const usNycLegalStatusEnum = z.enum(["Pre-sentence", "Sentenced"]);
 
 export const usNycStateDataSchema = z.object({
@@ -115,6 +121,8 @@ export const usNycStateDataSchema = z.object({
   emergencyContactAddress: usNycEmergencyContactAddressSchema.nullable(),
   legalStatus: usNycLegalStatusEnum.nullable(),
   preSentenceDockets: z.array(usNycPreSentenceDocketsSchema),
+  programsAttended: z.array(usNycProgramsAttended),
+  programsAttendedLastUpdatedDate: nullishAsUndefined(dateStringSchema),
   sentencedDate: dateStringSchema.nullable(),
   projectedDischargeDate: dateStringSchema.nullable(),
 });
