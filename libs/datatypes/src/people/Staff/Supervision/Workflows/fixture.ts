@@ -89,6 +89,18 @@ export const supervisionStaffFixtures: Array<SupervisionStaffRecord> = [
     pseudonymizedId: "p123",
     hasCaseload: true,
   },
+  // The offline user's supervisor in the early discharge staffAttributes
+  {
+    email: "ia-test-supervisor-ellery@example.com",
+    staffExternalId: "dlee456",
+    stableStaffExternalId: "STABLE_dlee456",
+    stateCode: "US_IA",
+    givenNames: "Morgan",
+    surname: "Ellery",
+    supervisorExternalId: null,
+    pseudonymizedId: "hashed-ia-dlee456",
+    hasCaseload: false,
+  },
 
   // US_ID - IDAHO
   ...usIdSupervisionStaffFixtures,

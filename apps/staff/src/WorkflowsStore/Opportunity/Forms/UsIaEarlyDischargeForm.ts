@@ -22,6 +22,7 @@ import { isDemoMode } from "~client-env-utils";
 import { UsIaEarlyDischargeCharge } from "~datatypes";
 
 import { OpportunityFormComponentName } from "../../../core/WorkflowsLayouts";
+import { getOfficerFullName } from "../../../core/WorkflowsOfficerName/getOfficerFullName";
 import {
   formatNameFirstLast,
   formatWorkflowsDate,
@@ -260,15 +261,48 @@ export class UsIaEarlyDischargeForm extends FormBase<
     return !this.isV2;
   }
 
-  getCurrentUserFromFormRecord() {
-    const { staffAttributes } = this.opportunity.record.formInformation;
-    const { userStore } = this.rootStore;
-
-    const staff = staffAttributes.find(
-      (s) => s.officerExternalId === userStore.userAppMetadata?.externalId,
+  staffAttributesFor(officerExternalId: string | undefined) {
+    if (officerExternalId === undefined) return undefined;
+    return this.opportunity.record.formInformation.staffAttributes.find(
+      (s) => s.officerExternalId === officerExternalId,
     );
+  }
 
-    return staff;
+  /**
+   * Returns the full name of the given officer's supervisor, or undefined if
+   * staffAttributes lists no supervisor for them or the staff list has no
+   * record for that supervisor. staffAttributes carries only the supervisor's
+   * ID, so the name comes from the staff list.
+   */
+  supervisorName(officerExternalId: string | undefined): string | undefined {
+    const supervisorExternalId =
+      this.staffAttributesFor(officerExternalId)?.supervisorExternalId;
+    // getOfficerFullName matches by email when the ID is empty, and would
+    // return a staff member with no email.
+    if (!supervisorExternalId) return undefined;
+    return getOfficerFullName(
+      this.rootStore.workflowsStore.availableOfficersWithOrWithoutCaseloads,
+      supervisorExternalId,
+      undefined,
+      undefined,
+    );
+  }
+
+  /**
+   * Returns the name of the supervisor of the officer who last sent the charge
+   * for approval, or undefined if it was never sent or the name can't be found.
+   */
+  supervisorNameForCharge(chargeExternalId: string): string | undefined {
+    const submission =
+      this.opportunity.updates?.charges?.[chargeExternalId]
+        ?.submittedForApproval;
+    return this.supervisorName(submission?.officerDetails.externalId);
+  }
+
+  getCurrentUserFromFormRecord() {
+    return this.staffAttributesFor(
+      this.rootStore.userStore.userAppMetadata?.externalId,
+    );
   }
 
   /**
@@ -284,9 +318,7 @@ export class UsIaEarlyDischargeForm extends FormBase<
     const { externalId } = userStore;
     const officerExternalId =
       externalId === "RECIDIVIZ" ? undefined : externalId;
-    const staff = this.opportunity.record.formInformation.staffAttributes.find(
-      (s) => s.officerExternalId === officerExternalId,
-    );
+    const staff = this.staffAttributesFor(officerExternalId);
     return {
       externalId: officerExternalId,
       name: currentUserName(userStore, workflowsStore.user?.info),

@@ -129,6 +129,8 @@ const LockedDescription = styled(SecureDetailsContent).attrs({
 type LockedChargeRowProps = {
   charge: UsIaEarlyDischargeCharge;
   statusDetails: UsIaEarlyDischargeStatusDetails;
+  /** The supervisor of the officer who sent the charge, named while in review. */
+  supervisorName?: string;
 };
 
 /**
@@ -139,10 +141,14 @@ type LockedChargeRowProps = {
 export function LockedChargeRow({
   charge,
   statusDetails,
+  supervisorName,
 }: LockedChargeRowProps) {
   const { status, date } = statusDetails;
   const display = STATUS_DISPLAY[status];
-  const line = display.line(date && formatDate(date, "MMM d, yyyy"));
+  const line = display.line({
+    date: date && formatDate(date, "MMM d, yyyy"),
+    supervisorName,
+  });
 
   return (
     <LockedRow>

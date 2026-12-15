@@ -300,7 +300,10 @@ export const FormJurisdictionBlock = observer(function FormJurisdictionBlock({
     ? sentToIconStatus()
     : form.opportunity.jurisdictionStatus(jurisdiction);
   const display = STATUS_DISPLAY[status];
-  const statusLine = display.line(date && formatDate(date, "MMM d, yyyy"));
+  const statusLine = display.line({
+    date: date && formatDate(date, "MMM d, yyyy"),
+    supervisorName: form.supervisorName(submission?.officerDetails.externalId),
+  });
   // A draft's narrative still holds the text of the jurisdiction's most
   // recent submission, so warn before it's edited when ICON rejected that one.
   const latestOutcome = readOnly
@@ -361,7 +364,7 @@ export const FormJurisdictionBlock = observer(function FormJurisdictionBlock({
               />
             )}
             {statusLine && (
-              <StatusLine $isError={display.lineIsError}>
+              <StatusLine className="fs-exclude" $isError={display.lineIsError}>
                 {statusLine}
               </StatusLine>
             )}

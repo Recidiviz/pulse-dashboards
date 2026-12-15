@@ -157,6 +157,9 @@ const JurisdictionCharges = observer(function JurisdictionCharges({
             statusDetails={form.opportunity.chargeStatusDetails(
               charge.chargeExternalId,
             )}
+            supervisorName={form.supervisorNameForCharge(
+              charge.chargeExternalId,
+            )}
           />
         ) : (
           <FormChargeRow key={charge.chargeExternalId} charge={charge} />

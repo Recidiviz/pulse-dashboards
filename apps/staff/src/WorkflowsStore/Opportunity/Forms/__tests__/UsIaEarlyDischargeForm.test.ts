@@ -19,7 +19,11 @@ import { deleteField, Timestamp } from "firebase/firestore";
 import { configure } from "mobx";
 
 import { isDemoMode, isTestEnv } from "~client-env-utils";
-import { UsIaEarlyDischargeCharge } from "~datatypes";
+import {
+  StaffRecord,
+  SupervisionStaffRecord,
+  UsIaEarlyDischargeCharge,
+} from "~datatypes";
 
 import { RootStore } from "../../../../RootStore";
 import { ActiveFeatureVariantRecord } from "../../../../RootStore/types";
@@ -159,6 +163,122 @@ describe("currentUserCanSignApproverField", () => {
       expect(form.currentUserCanSignApproverField("cbc")).toBe(false);
       expect(form.currentUserCanSignApproverField("parole")).toBe(false);
     });
+  });
+});
+
+describe("staffAttributesFor", () => {
+  test("returns the entry for the given officer, and undefined for an ID not in the list", () => {
+    expect(form.staffAttributesFor(FIXTURE_OFFICER_ID)?.staffTitle).toBe(
+      "Probation Officer",
+    );
+    expect(form.staffAttributesFor("NOT-AN-OFFICER")).toBeUndefined();
+    expect(form.staffAttributesFor(undefined)).toBeUndefined();
+  });
+});
+
+describe("supervisorName", () => {
+  const staffRecord = (
+    staffExternalId: string,
+    overrides: Partial<SupervisionStaffRecord["output"]> = {},
+  ): StaffRecord => ({
+    recordType: "supervisionStaff",
+    staffExternalId,
+    stateCode: "US_IA",
+    email: `${staffExternalId.toLowerCase()}@example.com`,
+    givenNames: "Robin",
+    surname: "Okafor",
+    supervisorExternalId: null,
+    pseudonymizedId: `p-${staffExternalId}`,
+    hasCaseload: true,
+    ...overrides,
+  });
+
+  beforeEach(() => {
+    vi.spyOn(
+      rootStore.workflowsStore,
+      "availableOfficersWithOrWithoutCaseloads",
+      "get",
+    ).mockReturnValue([
+      staffRecord("NO-EMAIL", {
+        email: undefined,
+        givenNames: "Casey",
+        surname: "Nwosu",
+      }),
+      staffRecord(FIXTURE_OFFICER_ID, {
+        givenNames: "Jordan",
+        surname: "Ames",
+      }),
+      staffRecord(FIXTURE_SUPERVISOR_ID, {
+        givenNames: "Pat",
+        surname: "Reviewer",
+        hasCaseload: false,
+      }),
+    ]);
+  });
+
+  const withSupervisorId = (supervisorExternalId: string | null | undefined) =>
+    vi.spyOn(form, "staffAttributesFor").mockReturnValue({
+      officerExternalId: FIXTURE_OFFICER_ID,
+      staffTitle: "Probation Officer",
+      workUnit: "Case Management",
+      supervisorExternalId,
+      supervisorTitle: "Supervisor II",
+    });
+
+  test("names the officer's supervisor", () => {
+    expect(form.supervisorName(FIXTURE_OFFICER_ID)).toBe("Pat Reviewer");
+  });
+
+  test("is undefined when the officer isn't in staffAttributes", () => {
+    expect(form.supervisorName("NOT-AN-OFFICER")).toBeUndefined();
+  });
+
+  test.each([null, undefined, ""])(
+    "is undefined when the officer's supervisorExternalId is %j",
+    (supervisorExternalId) => {
+      withSupervisorId(supervisorExternalId);
+      expect(form.supervisorName(FIXTURE_OFFICER_ID)).toBeUndefined();
+    },
+  );
+
+  test("is undefined when no staff record matches the supervisor", () => {
+    withSupervisorId("SUPERVISOR-NOT-LISTED");
+    expect(form.supervisorName(FIXTURE_OFFICER_ID)).toBeUndefined();
+  });
+});
+
+describe("supervisorNameForCharge", () => {
+  const sent = (externalId: string) => ({
+    by: "officer@example.com",
+    date: Timestamp.fromDate(new Date(2026, 10, 1)),
+    officerDetails: { externalId, name: `Officer ${externalId}` },
+  });
+
+  beforeEach(() => {
+    vi.spyOn(form, "supervisorName").mockImplementation((officerExternalId) =>
+      officerExternalId ? `Supervisor of ${officerExternalId}` : undefined,
+    );
+    vi.spyOn(form.opportunity, "updates", "get").mockReturnValue({
+      charges: {
+        "CHARGE-001": {
+          iconSubmissionStatus: "SUPERVISOR_REVIEW",
+          submittedForApproval: sent("A"),
+        },
+        "CHARGE-002": {
+          iconSubmissionStatus: "SUPERVISOR_REVIEW",
+          submittedForApproval: sent("B"),
+        },
+      },
+    });
+  });
+
+  test("names the supervisor of the officer who sent that charge", () => {
+    expect(form.supervisorNameForCharge("CHARGE-001")).toBe("Supervisor of A");
+    expect(form.supervisorNameForCharge("CHARGE-002")).toBe("Supervisor of B");
+  });
+
+  test("is undefined for a charge never sent to the supervisor", () => {
+    expect(form.supervisorNameForCharge("CHARGE-003")).toBeUndefined();
   });
 });
 

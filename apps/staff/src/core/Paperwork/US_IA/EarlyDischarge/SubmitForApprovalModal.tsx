@@ -55,6 +55,9 @@ export const SubmitForApprovalModal = observer(function SubmitForApprovalModal({
   const { opportunity, selectedChargesByJurisdiction, selectedChargeCount } =
     form;
   const { person } = opportunity;
+  const supervisorName = form.supervisorName(
+    form.currentOfficerDetails.externalId,
+  );
 
   // Reset on open rather than on close, because a write still running when the
   // modal closes sets its result afterward.
@@ -104,18 +107,23 @@ export const SubmitForApprovalModal = observer(function SubmitForApprovalModal({
         <ModalText className="fs-exclude">
           {formatNameFirstLast(person.fullName)} · DOC ID {person.displayId}
         </ModalText>
-        {/* TODO(IA-449): name the supervisor. */}
         <ModalText>
           {pluralize(selectedChargeCount, "charge")} across{" "}
           {pluralize(selectedChargesByJurisdiction.size, "jurisdiction")}. This
-          goes to your supervisor for review.
+          goes to{" "}
+          {supervisorName ? (
+            <span className="fs-exclude">{supervisorName}</span>
+          ) : (
+            "your supervisor"
+          )}{" "}
+          for review.
         </ModalText>
         <JurisdictionChargeList
           chargesByJurisdiction={selectedChargesByJurisdiction}
         />
         <ModalText>
-          Your supervisor will submit them to ICON once approved. You can still
-          see the request while it is with them.
+          They will submit them to ICON once approved. You can still see the
+          request while it is with them.
         </ModalText>
         {failed && (
           <ErrorMessage>

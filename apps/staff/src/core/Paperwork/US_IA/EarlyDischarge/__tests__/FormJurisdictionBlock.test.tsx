@@ -75,6 +75,7 @@ function renderBlock(
     },
     sentSubmission,
     approval,
+    supervisorNames = {},
   }: {
     submitAttempted?: boolean;
     jurisdictionStatus?: UsIaEarlyDischargeStatusDetails;
@@ -84,6 +85,7 @@ function renderBlock(
     currentApproverDetails?: UsIaEarlyDischargeOfficerDetails;
     sentSubmission?: UsIaEarlyDischargeSubmission;
     approval?: UsIaEarlyDischargeApproval;
+    supervisorNames?: Record<string, string>;
   } = {},
 ) {
   const form = {
@@ -95,6 +97,9 @@ function renderBlock(
     currentApproverDetails,
     sentSubmission: vi.fn().mockReturnValue(sentSubmission),
     approval: vi.fn().mockReturnValue(approval),
+    supervisorName: vi.fn((officerExternalId?: string) =>
+      officerExternalId ? supervisorNames[officerExternalId] : undefined,
+    ),
     opportunity: {
       jurisdictionStatus: vi.fn().mockReturnValue(jurisdictionStatus),
       statusOfCharges: vi.fn().mockReturnValue(jurisdictionStatus),
@@ -503,11 +508,24 @@ describe("FormJurisdictionBlock", () => {
       const form = renderInReview();
 
       expect(
-        screen.getByText("Sent to your supervisor on Sep 1, 2026"),
+        screen.getByText("Sent for supervisor review on Sep 1, 2026"),
       ).toBeInTheDocument();
       expect(form.opportunity.jurisdictionStatus).toHaveBeenCalledWith(
         "BLACK HAWK",
       );
+    });
+
+    it("names the supervisor of the officer who sent this block", () => {
+      renderInReview(undefined, {
+        supervisorNames: {
+          "OFFICER-001": "Pat Reviewer",
+          "OFFICER-002": "Sam Other",
+        },
+      });
+
+      expect(
+        screen.getByText("Sent to Pat Reviewer on Sep 1, 2026"),
+      ).toHaveClass("fs-exclude");
     });
   });
 
@@ -549,7 +567,7 @@ describe("FormJurisdictionBlock", () => {
       [
         "SUPERVISOR_REVIEW",
         "Supervisor approval in progress",
-        "Sent to your supervisor on Aug 31, 2026",
+        "Sent for supervisor review on Aug 31, 2026",
       ],
       [
         "REVISIONS_REQUESTED",

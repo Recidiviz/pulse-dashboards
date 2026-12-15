@@ -306,6 +306,7 @@ describe("no-charges error", () => {
 function renderWithStatuses(
   charges: UsIaEarlyDischargeCharge[],
   statuses: UsIaEarlyDischargeOpportunityUpdate["charges"],
+  supervisorNames: Record<string, string> = {},
 ) {
   const opportunity = Object.assign(
     Object.create(UsIaEarlyDischargeOpportunity.prototype),
@@ -318,6 +319,8 @@ function renderWithStatuses(
     opportunity,
     updatesSubscription: { data: {} },
     setChargesSelected: vi.fn(),
+    supervisorName: (officerExternalId?: string) =>
+      officerExternalId ? supervisorNames[officerExternalId] : undefined,
   }) as UsIaEarlyDischargeForm;
 
   render(
@@ -484,12 +487,41 @@ describe("locked rows", () => {
         screen.getByText(description).closest("[data-locked]") as HTMLElement;
       expect(
         within(row("THEFT IN THE THIRD DEGREE")).getByText(
-          "Sent to your supervisor on Sep 1, 2026",
+          "Sent for supervisor review on Sep 1, 2026",
         ),
       ).toBeInTheDocument();
       expect(row("BURGLARY IN THE THIRD DEGREE")).toHaveTextContent(
         /^BURGLARY IN THE THIRD DEGREE/,
       );
+    });
+
+    it("each in-review row names the supervisor of the officer who sent it", () => {
+      const sentBy = (externalId: string) => ({
+        ...inReviewSep1,
+        submittedForApproval: {
+          ...inReviewSep1.submittedForApproval,
+          officerDetails: { externalId },
+        },
+      });
+      renderWithStatuses(
+        polkCharges,
+        { FECR001: sentBy("OFFICER-A"), FECR003: sentBy("OFFICER-B") },
+        { "OFFICER-A": "Pat Reviewer", "OFFICER-B": "Sam Other" },
+      );
+
+      const line = (description: string, text: string) =>
+        within(
+          screen.getByText(description).closest("[data-locked]") as HTMLElement,
+        ).getByText(text);
+      expect(
+        line(
+          "THEFT IN THE THIRD DEGREE",
+          "Sent to Pat Reviewer on Sep 1, 2026",
+        ).closest(".fs-exclude"),
+      ).not.toBeNull();
+      expect(
+        line("CRIMINAL MISCHIEF", "Sent to Sam Other on Sep 1, 2026"),
+      ).toBeInTheDocument();
     });
 
     it("a left-out eligible row keeps its dot's space but shows no dot, so it claims no status", () => {

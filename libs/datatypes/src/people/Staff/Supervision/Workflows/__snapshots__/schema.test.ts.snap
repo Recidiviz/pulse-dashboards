@@ -63,6 +63,21 @@ exports[`supervision staff schema for 'US_IA' 'OFFICER1' 1`] = `
 }
 `;
 
+exports[`supervision staff schema for 'US_IA' 'dlee456' 1`] = `
+{
+  "email": "ia-test-supervisor-ellery@example.com",
+  "givenNames": "Morgan",
+  "hasCaseload": false,
+  "pseudonymizedId": "hashed-ia-dlee456",
+  "recordType": "supervisionStaff",
+  "stableStaffExternalId": "STABLE_dlee456",
+  "staffExternalId": "dlee456",
+  "stateCode": "US_IA",
+  "supervisorExternalId": null,
+  "surname": "Ellery",
+}
+`;
+
 exports[`supervision staff schema for 'US_ID' 'E2E_ID_OFFICER' 1`] = `
 {
   "email": "e2e-id-officer@example.com",

@@ -24,21 +24,27 @@ type StatusDisplay = {
   dotColor: string;
   pill?: { text: string; palette: PaletteKey };
   /**
-   * Returns the status line, given the formatted date or undefined when the
-   * status has none. Undefined means the block shows no line.
+   * Returns the status line, given the formatted date (undefined when the
+   * status has none) and the name of the supervisor reviewing the report
+   * (undefined when it can't be found). Undefined means the block shows no
+   * line.
    */
-  line: (date: string | undefined) => string | undefined;
+  line: (details: StatusLineDetails) => string | undefined;
   lineIsError?: boolean;
+};
+
+type StatusLineDetails = {
+  date: string | undefined;
+  supervisorName: string | undefined;
 };
 
 // Returns a line that appends the date after the joiner, or the text alone
 // when there is no date.
 const withOptionalDate =
   (text: string, joiner = " ") =>
-  (date: string | undefined) =>
+  ({ date }: StatusLineDetails) =>
     date ? `${text}${joiner}${date}` : text;
 
-// TODO(IA-449): name the supervisor instead of "your supervisor".
 export const STATUS_DISPLAY: Record<UsIaEarlyDischargeStatus, StatusDisplay> = {
   ELIGIBLE: {
     dotColor: palette.pine4,
@@ -47,7 +53,12 @@ export const STATUS_DISPLAY: Record<UsIaEarlyDischargeStatus, StatusDisplay> = {
   SUPERVISOR_REVIEW: {
     dotColor: palette.data.gold1,
     pill: { text: "Supervisor approval in progress", palette: "ORANGE" },
-    line: withOptionalDate("Sent to your supervisor", " on "),
+    line: (details) => {
+      const text = details.supervisorName
+        ? `Sent to ${details.supervisorName}`
+        : "Sent for supervisor review";
+      return withOptionalDate(text, " on ")(details);
+    },
   },
   REVISIONS_REQUESTED: {
     dotColor: palette.pine4,

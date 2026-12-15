@@ -46,6 +46,7 @@ function setup(
     .fn()
     .mockResolvedValue(undefined),
   onSubmitted: () => void = vi.fn(),
+  supervisorName: string | undefined = undefined,
 ) {
   const selectedChargesByJurisdiction = new Map([
     ["POLK", [charge("POLK", "C1"), charge("POLK", "C2")]],
@@ -62,6 +63,9 @@ function setup(
     selectedChargesByJurisdiction,
     selectedChargeCount: 3,
     currentOfficerDetails: OFFICER,
+    supervisorName: vi.fn((officerExternalId?: string) =>
+      officerExternalId === OFFICER.externalId ? supervisorName : undefined,
+    ),
   } as unknown as UsIaEarlyDischargeForm;
   const onClose = vi.fn();
 
@@ -201,6 +205,26 @@ describe("SubmitForApprovalModal", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("POLK — 2 charges")).toBeInTheDocument();
     expect(screen.getByText("SCOTT — 1 charge")).toBeInTheDocument();
+  });
+
+  it("names the officer's supervisor", () => {
+    setup(undefined, undefined, "Pat Reviewer");
+
+    expect(screen.getByText(/This goes to/)).toHaveTextContent(
+      "This goes to Pat Reviewer for review.",
+    );
+    expect(screen.getByText("Pat Reviewer")).toHaveClass("fs-exclude");
+    expect(
+      screen.getByText(/They will submit them to ICON once approved/),
+    ).toBeInTheDocument();
+  });
+
+  it("says your supervisor when the supervisor can't be found", () => {
+    setup();
+
+    expect(screen.getByText(/This goes to/)).toHaveTextContent(
+      "This goes to your supervisor for review.",
+    );
   });
 
   it("sends every selected charge to the supervisor, then closes", async () => {
