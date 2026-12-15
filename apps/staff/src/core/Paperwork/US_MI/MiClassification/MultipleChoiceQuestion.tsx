@@ -23,6 +23,7 @@ import {
   US_MI_NO_ASSAULTIVE_MISCONDUCT_CAP_NOTE,
   UsMiAssessmentQuestionSpec,
 } from "~datatypes";
+import { Icon, IconSVG } from "~design-system";
 import * as Styled from "~sentencing-client/components/CaseDetails/CaseDetails.styles";
 
 import { UsMiInitialClassificationForm } from "../../../../WorkflowsStore/Opportunity/Forms/UsMiInitialClassification2026Form";
@@ -49,6 +50,8 @@ import {
   PlacementsSubsection,
   QuestionBox,
   QuestionDescription,
+  QuestionDescriptionLink,
+  QuestionDescriptionLinkText,
   QuestionHeader,
   QuestionHeaderRight,
   QuestionNotesSection,
@@ -62,6 +65,37 @@ import {
   RequiredAsterisk,
   StyledQuestionButton,
 } from "./Styles";
+
+function QuestionDescriptionText({
+  question,
+}: {
+  question: UsMiAssessmentQuestionSpec;
+}) {
+  const { description } = question;
+  const link =
+    question.type === "SINGLE" ? question.descriptionLink : undefined;
+  const linkStart = link ? description.indexOf(link.text) : -1;
+  if (!link || linkStart === -1) return description;
+
+  const after = description.slice(linkStart + link.text.length);
+  const punctuation = after.match(/^[.,;:]/)?.[0] ?? "";
+  return (
+    <>
+      {description.slice(0, linkStart)}
+      <QuestionDescriptionLink
+        href={link.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`${link.text} (opens in new tab)`}
+      >
+        <QuestionDescriptionLinkText>{link.text}</QuestionDescriptionLinkText>
+        {punctuation}
+        <Icon kind={IconSVG.Open} width={12} aria-hidden="true" />
+      </QuestionDescriptionLink>
+      {after.slice(punctuation.length)}
+    </>
+  );
+}
 
 function boundsMessage(bounds: number) {
   return `Counted as ${bounds} (max ${bounds})`;
@@ -352,7 +386,9 @@ export const ClassificationQuestion = observer(function ClassificationQuestion({
           </QuestionScore>
         </QuestionHeaderRight>
       </QuestionHeader>
-      <QuestionDescription>{question.description}</QuestionDescription>
+      <QuestionDescription>
+        <QuestionDescriptionText question={question} />
+      </QuestionDescription>
       <FlexColumn>
         <QuestionOptions>
           {question.type === "SINGLE" &&

@@ -26,7 +26,7 @@ import { statusStyles } from "../../../BadgePill/BadgePill";
 export const ClassificationForm = styled(Form)`
   padding: 40px;
   margin-left: 1px;
-  margin-top: 90px;
+  margin-top: 120px;
   border-left: 1px solid ${palette.slate20};
   background-color: ${palette.marble3};
 `;
@@ -364,6 +364,25 @@ export const QuestionDescription = styled.div`
   color: ${palette.slate50};
   font-size: ${rem(14)};
   margin: 8px 0;
+`;
+
+export const QuestionDescriptionLink = styled.a`
+  color: ${palette.text.links};
+  text-decoration: none;
+
+  svg {
+    margin-left: ${rem(4)};
+    vertical-align: -1px;
+  }
+
+  &:hover,
+  &:focus {
+    color: ${palette.pine4};
+  }
+`;
+
+export const QuestionDescriptionLinkText = styled.span`
+  text-decoration: underline;
 `;
 
 export const OptionText = styled.div`

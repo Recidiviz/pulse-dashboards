@@ -23,9 +23,15 @@ export type UsMiAssessmentQuestionNote = {
   notfound: string;
 };
 
+export type UsMiAssessmentQuestionLink = {
+  text: string;
+  url: string;
+};
+
 export type SingleExtendedAssessmentQuestionSpec =
   SingleSectionAssessmentQuestionSpec & {
     description: string;
+    descriptionLink?: UsMiAssessmentQuestionLink;
     note?: UsMiAssessmentQuestionNote;
     autofilled?: boolean;
   };
@@ -101,6 +107,10 @@ export const miBaseInitialClassificationQuestions = [
         autofilled: false,
         description:
           "Not auto-filled. Review the relevant felony convictions below and determine if any are assaultive per MDOC policy.",
+        descriptionLink: {
+          text: "per MDOC policy",
+          url: "https://docs.google.com/document/d/e/2PACX-1vQ4b7VYKufhnq6vhK67OeU0aeGYHmuf9AiZGnFck3vawuOoYeSx2sCmYEQsDyEQq80Ku-SxdqvX-w8k/pub",
+        },
         options: [
           { text: "Yes", score: 1.6 },
           { text: "No", score: 0 },
