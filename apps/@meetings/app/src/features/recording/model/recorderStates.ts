@@ -15,4 +15,10 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-export type RecorderState = "idle" | "recording" | "paused";
+export type RecorderState =
+  | "idle"
+  | "recording"
+  | "paused"
+  // Used in the event that something bad happened to the recording while it happened,
+  // but there's still usable audio. [MM-807]
+  | "recoverable_error";

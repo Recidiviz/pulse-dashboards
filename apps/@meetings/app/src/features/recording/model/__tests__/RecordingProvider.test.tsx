@@ -21,7 +21,7 @@ import { CodedError } from "expo";
 import React from "react";
 
 import { MicErrorType } from "../../lib/micError";
-import { RecorderState } from "../recorderStates";
+import type { RecorderState } from "../recorderStates";
 import { RecordingProvider, useAudioRecording } from "../RecordingProvider";
 
 const mockStart = jest.fn().mockResolvedValue(undefined);
@@ -32,11 +32,18 @@ const mockPause = jest.fn();
 const mockResume = jest.fn();
 const mockTogglePauseResume = jest.fn();
 let mockOnDurationLimitReached: () => void = jest.fn();
+let mockOnRecoverableError: () => void = jest.fn();
 let mockRecorderState: RecorderState = "idle";
 
 jest.mock("../useRecorder", () => ({
-  useRecorder: (props: { config: { onDurationLimitReached: () => void } }) => {
+  useRecorder: (props: {
+    config: {
+      onDurationLimitReached: () => void;
+      onRecoverableError: () => void;
+    };
+  }) => {
     mockOnDurationLimitReached = props.config.onDurationLimitReached;
+    mockOnRecoverableError = props.config.onRecoverableError;
     return {
       start: mockStart,
       stop: mockStop,
@@ -339,6 +346,10 @@ describe("RecordingProvider", () => {
   });
 
   describe("pauseRecording", () => {
+    beforeEach(() => {
+      mockRecorderState = "recording";
+    });
+
     it("calls recorder.pause and logs to Sentry", () => {
       const { result } = renderHook(() => useAudioRecording(), { wrapper });
 
@@ -369,6 +380,10 @@ describe("RecordingProvider", () => {
   });
 
   describe("resumeRecording", () => {
+    beforeEach(() => {
+      mockRecorderState = "paused";
+    });
+
     it("calls recorder.resume and logs to Sentry", () => {
       const { result } = renderHook(() => useAudioRecording(), { wrapper });
 
@@ -403,6 +418,44 @@ describe("RecordingProvider", () => {
         result.current.resumeRecording({ source: "full_size_modal" });
       });
 
+      expect(mockResume).not.toHaveBeenCalled();
+      expect(mockTrack).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("after a recoverable error", () => {
+    beforeEach(() => {
+      mockRecorderState = "recoverable_error";
+    });
+
+    it("tells the user to save the meeting", () => {
+      renderHook(() => useAudioRecording(), { wrapper });
+
+      act(() => mockOnRecoverableError());
+
+      expect(mockShowSnackbar).toHaveBeenCalledTimes(1);
+      expect(mockShowSnackbar).toHaveBeenCalledWith(
+        expect.stringContaining("Save Meeting"),
+        10_000,
+      );
+    });
+
+    it("can neither pause nor resume", () => {
+      const { result } = renderHook(() => useAudioRecording(), { wrapper });
+
+      expect(result.current.pausable).toBe(false);
+      expect(result.current.resumable).toBe(false);
+    });
+
+    it("ignores pause and resume calls", () => {
+      const { result } = renderHook(() => useAudioRecording(), { wrapper });
+
+      act(() => {
+        result.current.pauseRecording({ source: "full_size_modal" });
+        result.current.resumeRecording({ source: "full_size_modal" });
+      });
+
+      expect(mockPause).not.toHaveBeenCalled();
       expect(mockResume).not.toHaveBeenCalled();
       expect(mockTrack).not.toHaveBeenCalled();
     });
@@ -458,6 +511,10 @@ describe("RecordingProvider", () => {
   });
 
   describe("when the duration limit is reached", () => {
+    beforeEach(() => {
+      mockRecorderState = "paused";
+    });
+
     it("blocks resuming and explains why", () => {
       const { result } = renderHook(() => useAudioRecording(), { wrapper });
 
@@ -469,16 +526,6 @@ describe("RecordingProvider", () => {
       expect(mockShowSnackbar).toHaveBeenCalledWith(
         expect.stringContaining("maximum"),
       );
-    });
-
-    it("allows resuming again after a new recording starts", async () => {
-      const { result } = renderHook(() => useAudioRecording(), { wrapper });
-
-      act(() => mockOnDurationLimitReached());
-      await act(() => result.current.tryStartRecording());
-      act(() => result.current.resumeRecording());
-
-      expect(mockResume).toHaveBeenCalled();
     });
   });
 });

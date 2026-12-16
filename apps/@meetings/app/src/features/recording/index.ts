@@ -27,6 +27,7 @@ export {
   RecordingProvider,
   useActiveMeetingStore,
   useAudioRecording,
+  useRecordingControls,
 } from "./model";
 export * from "./model/types";
 export { TranscriptChat } from "./ui/live-transcription/TranscriptChat";

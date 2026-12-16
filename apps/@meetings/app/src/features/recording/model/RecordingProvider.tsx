@@ -65,6 +65,8 @@ type RecordingContextValue = {
   durationMs: number;
   durationReached: boolean;
   transcript: LiveTranscript;
+  pausable: boolean;
+  resumable: boolean;
 };
 
 const RecordingContext = createContext<RecordingContextValue | null>(null);
@@ -80,6 +82,12 @@ export function useAudioRecording() {
 }
 
 const DUR_REACHED_MSG = `You have reached the ${MAX_RECORDING_MIN} minute maximum for this recording. Please save and record another meeting if you need to continue.`;
+const RECOVERABLE_ERROR_MSG =
+  "Recording stopped because of an error. Click Save Meeting to keep what was recorded.";
+const RECOVERABLE_ERROR_MSG_DURATION_MS = 10_000;
+
+const RESUMABLE_STATES: RecorderState[] = ["paused"];
+const PAUSABLE_STATES: RecorderState[] = ["recording"];
 
 export function RecordingProvider({ children }: { children: ReactNode }) {
   const { showSnackbar } = useSnackbar();
@@ -95,7 +103,13 @@ export function RecordingProvider({ children }: { children: ReactNode }) {
     setDurationReached(true);
   };
 
-  const recorder = useRecorder({ config: { onDurationLimitReached } });
+  const onRecoverableError = () => {
+    showSnackbar(RECOVERABLE_ERROR_MSG, RECOVERABLE_ERROR_MSG_DURATION_MS);
+  };
+
+  const recorder = useRecorder({
+    config: { onDurationLimitReached, onRecoverableError },
+  });
   const { transcript } = useLiveTranscription(recorder.events);
 
   useLeavePageWarning(recorder.state !== "idle");
@@ -154,6 +168,10 @@ export function RecordingProvider({ children }: { children: ReactNode }) {
   };
 
   const pauseRecording = ({ source }: PauseResumeOptions = {}) => {
+    if (!PAUSABLE_STATES.includes(recorder.state)) {
+      return;
+    }
+
     recorder.pause();
     markActivity();
     Sentry.logger.info("recording.pause");
@@ -161,6 +179,10 @@ export function RecordingProvider({ children }: { children: ReactNode }) {
   };
 
   const resumeRecording = ({ source }: PauseResumeOptions = {}) => {
+    if (!RESUMABLE_STATES.includes(recorder.state)) {
+      return;
+    }
+
     if (durationReached) {
       showSnackbar(DUR_REACHED_MSG);
       return;
@@ -220,6 +242,8 @@ export function RecordingProvider({ children }: { children: ReactNode }) {
         transcript,
         durationMs: recorder.durationMs,
         durationReached,
+        resumable: RESUMABLE_STATES.includes(recorder.state),
+        pausable: PAUSABLE_STATES.includes(recorder.state),
       }}
     >
       {children}

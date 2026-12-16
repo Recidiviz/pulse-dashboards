@@ -29,7 +29,11 @@ import { formatDurationNumeric } from "../../../shared/lib/format";
 import { BlockLink } from "../../../shared/ui/BlockLink";
 import { RecordingIndicator } from "../../../shared/ui/RecordingIndicator";
 import { Typography } from "../../../shared/ui/Typography";
-import { useActiveMeetingStore, useAudioRecording } from "../model";
+import {
+  useActiveMeetingStore,
+  useAudioRecording,
+  useRecordingControls,
+} from "../model";
 import { useAudioErrorDetection } from "../model/useAudioErrorDetection";
 import { MicIndicator } from "./MicIndicator";
 
@@ -54,8 +58,9 @@ export function MeetingControlsMobile({ onHeightChange }: Props) {
     pauseRecording,
     resumeRecording,
     state: recorderState,
-    durationReached,
   } = useAudioRecording();
+  const { statusMessage, stopLabel, showResume, resumeDisabled } =
+    useRecordingControls();
   const { micStatus } = useAudioErrorDetection({
     isRecording: recorderState === "recording",
     audioLevel,
@@ -128,14 +133,14 @@ export function MeetingControlsMobile({ onHeightChange }: Props) {
         <View className="mt-1 flex flex-row items-center gap-2">
           <RecordingIndicator isRecording={recorderState === "recording"} />
           <Typography className="text-sm font-medium text-primary">
-            Recording in progress
+            {statusMessage}
           </Typography>
           <Typography className="text-sm text-secondary">
             {formatDurationNumeric(durationMs)}
           </Typography>
         </View>
         <View className="mt-4 w-full flex-row items-center justify-center gap-2">
-          {recorderState === "recording" ? (
+          {!showResume ? (
             <TouchableOpacity
               className="flex-1 disabled:opacity-50"
               onPress={() => pauseRecording({ source: "mobile_controls" })}
@@ -152,7 +157,7 @@ export function MeetingControlsMobile({ onHeightChange }: Props) {
             <TouchableOpacity
               className="flex-1 disabled:opacity-50"
               onPress={() => resumeRecording({ source: "mobile_controls" })}
-              disabled={isClosing || durationReached}
+              disabled={resumeDisabled}
             >
               <View className="flex h-[44px] flex-row items-center justify-center gap-1.5 rounded-full bg-brand">
                 <PlaySvg className="!size-4 fill-on-brand" />
@@ -170,7 +175,7 @@ export function MeetingControlsMobile({ onHeightChange }: Props) {
             <View className="flex h-[44px] flex-row items-center justify-center gap-1.5 rounded-full bg-attention">
               <StopSvg className="!size-4 fill-on-brand" />
               <Typography className="text-base font-semibold leading-[18px] text-on-brand">
-                Stop
+                {stopLabel}
               </Typography>
             </View>
           </TouchableOpacity>

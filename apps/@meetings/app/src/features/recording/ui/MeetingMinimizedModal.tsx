@@ -33,6 +33,7 @@ import { Typography } from "../../../shared/ui/Typography";
 import {
   useActiveMeetingStore,
   useAudioRecording,
+  useRecordingControls,
   useTrackRecordingEvent,
 } from "../model";
 
@@ -57,8 +58,9 @@ export function MeetingMinimizedModal() {
     pauseRecording,
     resumeRecording,
     state: recorderState,
-    durationReached,
   } = useAudioRecording();
+  const { statusMessage, stopLabel, showResume, resumeDisabled } =
+    useRecordingControls();
   const trackRecordingEvent = useTrackRecordingEvent();
 
   const onExpand = () => {
@@ -99,14 +101,14 @@ export function MeetingMinimizedModal() {
         <View className="flex-row items-center gap-2">
           <RecordingIndicator isRecording={recorderState === "recording"} />
           <Typography className="font-medium text-primary">
-            {recorderState === "recording" ? "Recording in progress" : "Paused"}
+            {statusMessage}
           </Typography>
           <Typography className="font-semibold text-tertiary">
             {formatDurationNumeric(durationMs)}
           </Typography>
         </View>
         <View className="mt-auto w-full flex-row justify-around">
-          {recorderState === "recording" ? (
+          {!showResume ? (
             <Button
               variant="secondary"
               className="w-[130px]"
@@ -124,7 +126,7 @@ export function MeetingMinimizedModal() {
               size="md"
               icon={{ icon: PlayIcon }}
               onPress={() => resumeRecording({ source: "minimized_modal" })}
-              disabled={isClosing || durationReached}
+              disabled={resumeDisabled}
             >
               Resume
             </Button>
@@ -137,7 +139,7 @@ export function MeetingMinimizedModal() {
             onPress={onEnd}
             disabled={isClosing}
           >
-            Stop
+            {stopLabel}
           </Button>
           <Button
             variant="secondary"

@@ -250,9 +250,23 @@ export function useRecorder({
     });
     output.addAudioTrack(audioSource);
     audioSourceRef.current = audioSource;
-    audioSource.errorPromise.catch((error) => {
+    audioSource.errorPromise.catch(async (error) => {
       Sentry.logger.error("recording.source.error", { error: String(error) });
       Sentry.captureException(error);
+
+      // If we're already stopping, or never started, a recording
+      if (output.state !== "started") {
+        return;
+      }
+
+      // Otherwise, attempt a recovery by calling stop and trying to save what we have.
+      try {
+        await stop();
+      } catch (stopErr) {
+        Sentry.captureException(stopErr);
+      }
+      setRecorderState("recoverable_error");
+      config?.onRecoverableError?.();
     });
     await output.start();
   };
@@ -314,8 +328,13 @@ export function useRecorder({
     output: Output<Mp4OutputFormat, BufferTarget>,
   ) => {
     const audioSource = audioSourceRef.current;
-    const canEncodeAac = await canEncodeAudio("aac");
     const startedAt = performance.now();
+    // By doing this here, we can check output's state to tell
+    // when we're actively stopping the recording. Ensure this is done
+    // before any async activity in this function.
+    const finalizePromise = output.finalize();
+
+    const canEncodeAac = await canEncodeAudio("aac");
     Sentry.logger.info("recording.finalize.begin", {
       canEncodeAac,
       hasTrackProcessor: "MediaStreamTrackProcessor" in window,
@@ -337,7 +356,7 @@ export function useRecorder({
       }, FINALIZE_TIMEOUT_MS);
     });
     try {
-      await Promise.race([output.finalize(), timeout]);
+      await Promise.race([finalizePromise, timeout]);
     } finally {
       window.clearTimeout(timeoutId);
     }

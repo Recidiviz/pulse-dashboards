@@ -23,6 +23,7 @@ export type MicStatus = "speaking" | "silent" | "error";
 export type AudioRecorderProps = {
   config?: {
     onDurationLimitReached: () => void;
+    onRecoverableError?: () => void;
   };
 };
 

@@ -22,6 +22,7 @@ import { View } from "react-native";
 import {
   useActiveMeetingStore,
   useAudioRecording,
+  useRecordingControls,
 } from "~@meetings/app/features/recording";
 import { Person } from "~@meetings/app/shared/api";
 import PauseSvg from "~@meetings/app/shared/assets/icons/pause.svg";
@@ -56,11 +57,8 @@ const formatDuration = (diffMs: number) => {
 };
 
 const MeetingInProgressBar = ({
-  recordingState,
   className = "",
 }: MeetingInProgressBarProps) => {
-  const isPaused = recordingState === "paused";
-
   const { setShowEndModal, isClosing } = useActiveMeetingStore();
   const {
     durationMs,
@@ -68,6 +66,7 @@ const MeetingInProgressBar = ({
     resumeRecording,
     state: recorderState,
   } = useAudioRecording();
+  const { statusMessage, showResume, resumeDisabled } = useRecordingControls();
 
   const onEndPress = () => {
     pauseRecording();
@@ -84,7 +83,7 @@ const MeetingInProgressBar = ({
       <View className="flex flex-row items-center gap-1">
         <RecordingIndicator isRecording={recorderState === "recording"} />
         <Typography variant="body-s-medium" className="leading-4">
-          {isClosing ? "Saving..." : "Recording"}
+          {isClosing ? "Saving..." : statusMessage}
         </Typography>
         {!isClosing && (
           <Typography variant="body-s-regular" className="leading-4">
@@ -94,16 +93,16 @@ const MeetingInProgressBar = ({
       </View>
       <View className="flex-row items-center space-x-2">
         <Button
-          variant={isPaused ? "primary" : "tertiary"}
-          icon={{ icon: isPaused ? PlayIcon : PauseIcon }}
+          variant={showResume ? "primary" : "tertiary"}
+          icon={{ icon: showResume ? PlayIcon : PauseIcon }}
           onPress={() =>
-            (isPaused ? resumeRecording : pauseRecording)({
+            (showResume ? resumeRecording : pauseRecording)({
               source: "in_progress_bar",
             })
           }
-          disabled={isClosing}
+          disabled={showResume ? resumeDisabled : isClosing}
         >
-          {isPaused ? "Resume" : "Pause"}
+          {showResume ? "Resume" : "Pause"}
         </Button>
 
         <Button

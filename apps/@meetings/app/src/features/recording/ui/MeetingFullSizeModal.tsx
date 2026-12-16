@@ -35,6 +35,7 @@ import { Typography } from "../../../shared/ui/Typography";
 import {
   useActiveMeetingStore,
   useAudioRecording,
+  useRecordingControls,
   useTrackRecordingEvent,
 } from "../model";
 import { useAudioErrorDetection } from "../model/useAudioErrorDetection";
@@ -66,8 +67,9 @@ export const MeetingFullSizeModal = () => {
     pauseRecording,
     resumeRecording,
     state: recorderState,
-    durationReached,
   } = useAudioRecording();
+  const { statusMessage, stopLabel, showResume, resumeDisabled } =
+    useRecordingControls();
   const trackRecordingEvent = useTrackRecordingEvent();
   const noteOnFocusRef = useRef(note);
 
@@ -184,9 +186,7 @@ export const MeetingFullSizeModal = () => {
                   isRecording={recorderState === "recording"}
                 />
                 <Typography className="font-medium text-secondary">
-                  {recorderState === "recording"
-                    ? "Recording in progress"
-                    : "Recording paused"}
+                  {statusMessage}
                 </Typography>
               </View>
             </View>
@@ -254,7 +254,7 @@ export const MeetingFullSizeModal = () => {
                 />
               </View>
             )}
-            {recorderState === "recording" ? (
+            {!showResume ? (
               <Button
                 variant="secondary"
                 className="w-[150px]"
@@ -272,7 +272,7 @@ export const MeetingFullSizeModal = () => {
                 icon={{ icon: PlayIcon }}
                 size="lg"
                 onPress={() => resumeRecording({ source: "full_size_modal" })}
-                disabled={isClosing || durationReached}
+                disabled={resumeDisabled}
               >
                 Resume
               </Button>
@@ -285,7 +285,7 @@ export const MeetingFullSizeModal = () => {
               onPress={onEnd}
               disabled={isClosing}
             >
-              Stop
+              {stopLabel}
             </Button>
             <Button
               variant="ghost"

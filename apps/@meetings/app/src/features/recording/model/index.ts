@@ -22,4 +22,5 @@ export {
   type RecordingControlsSource,
   useTrackRecordingEvent,
 } from "./useRecordingAnalytics";
+export { useRecordingControls } from "./useRecordingControls";
 export { useStillTherePrompt } from "./useStillTherePrompt";
