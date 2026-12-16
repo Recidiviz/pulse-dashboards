@@ -15,14 +15,13 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { spacing, TooltipTrigger } from "@recidiviz/design-system";
 import { rem } from "polished";
 import { useEffect } from "react";
 import toast from "react-hot-toast";
 import useClipboard from "react-use-clipboard";
 import styled from "styled-components";
 
-import { palette } from "~design-system";
+import { palette, spacing, TooltipTrigger } from "~design-system";
 
 import copyIcon from "../../assets/static/images/copy.svg";
 import { useRootStore } from "../../components/StoreProvider";

@@ -15,7 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Modal, spacing } from "@recidiviz/design-system";
 import { observer } from "mobx-react-lite";
 import { rem } from "polished";
 import { useState } from "react";
@@ -29,7 +28,9 @@ import {
   CheckboxGroup,
   Icon,
   IconSVG,
+  Modal,
   palette,
+  spacing,
   TooltipTrigger,
   typography,
 } from "~design-system";

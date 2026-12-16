@@ -39,7 +39,6 @@ vi.mock("../utils/i18nSettings");
 vi.mock("../ProtectedLayout");
 vi.mock("../components/NotFound");
 
-vi.mock("@recidiviz/design-system");
 vi.mock("../components/StoreProvider");
 vi.mock("../components/ErrorMessage");
 vi.mock("../components/VerificationNeeded");

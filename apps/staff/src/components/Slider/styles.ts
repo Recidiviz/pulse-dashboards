@@ -15,10 +15,9 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { typography } from "@recidiviz/design-system";
 import styled from "styled-components";
 
-import { palette } from "~design-system";
+import { palette, typography } from "~design-system";
 
 export const SliderWrapper = styled.div<{
   max: number;

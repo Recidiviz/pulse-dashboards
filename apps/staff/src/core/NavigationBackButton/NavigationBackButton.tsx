@@ -15,13 +15,12 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { spacing, typography } from "@recidiviz/design-system";
 import { rem } from "polished";
 import { FC } from "react";
 import { Link } from "react-router-dom";
 import styled, { css } from "styled-components";
 
-import { palette } from "~design-system";
+import { palette, spacing, typography } from "~design-system";
 
 // Shared chevron + typography for back controls. Exported so the generic
 // `core/Link/BackLink` can render the identical treatment without duplication.

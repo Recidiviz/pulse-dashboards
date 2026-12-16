@@ -15,9 +15,10 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Modal, ModalProps, spacing } from "@recidiviz/design-system";
 import { rem } from "polished";
 import styled from "styled-components";
+
+import { Modal, ModalProps, spacing } from "~design-system";
 
 const StyledModal = styled(Modal)`
   .ReactModal__Content {

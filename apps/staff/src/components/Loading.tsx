@@ -15,8 +15,9 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Loading as LoadingSpinner } from "@recidiviz/design-system";
 import styled from "styled-components";
+
+import { Loading as LoadingSpinner } from "~design-system";
 
 const LoadingContainer = styled.div`
   position: fixed;

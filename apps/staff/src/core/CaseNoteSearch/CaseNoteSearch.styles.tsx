@@ -15,11 +15,10 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Modal, Sans16, spacing } from "@recidiviz/design-system";
 import { rem } from "polished";
 import styled from "styled-components";
 
-import { Icon, palette } from "~design-system";
+import { Icon, Modal, palette, Sans16, spacing } from "~design-system";
 
 export const Wrapper = styled.div`
   color: ${palette.slate85};

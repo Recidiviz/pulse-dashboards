@@ -15,7 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Pill, zindex } from "@recidiviz/design-system";
 import { observer } from "mobx-react-lite";
 import { rem } from "polished";
 import React from "react";
@@ -33,9 +32,11 @@ import {
   IconSVG,
   Menubar,
   palette,
+  Pill,
   spacing,
   Toggle,
   typography,
+  zindex,
 } from "~design-system";
 import { psiUrl, sarUrl } from "~sentencing-client";
 
@@ -488,10 +489,21 @@ const BetaPill = styled(Pill)`
   padding: 2px 6px;
   height: 18px;
   margin-left: auto;
-  background-color: rgba(207, 245, 246, 1);
   border: 1px solid rgba(162, 229, 239, 1);
   border-radius: 4px;
 `;
+
+function BetaBadge() {
+  return (
+    <BetaPill
+      color="rgba(207, 245, 246, 1)"
+      filled
+      textColor="rgba(0, 85, 188, 1)"
+    >
+      BETA
+    </BetaPill>
+  );
+}
 
 function CPALink({ enabled }: OptionalLinkProps) {
   const { isMobile } = useIsMobile(true);
@@ -514,7 +526,7 @@ function CPALink({ enabled }: OptionalLinkProps) {
       >
         {isMobile && <Icon kind={IconSVG.Open} width={20} />}
         Case Planning Assistant
-        <BetaPill textColor="rgba(0, 85, 188, 1)">BETA</BetaPill>
+        <BetaBadge />
         <Icon kind={IconSVG.Open} width={15} />
       </a>
     </DropdownMenuItem>
@@ -542,7 +554,7 @@ function MeetingsLink({ enabled }: OptionalLinkProps) {
       >
         {isMobile && <Icon kind={IconSVG.Open} width={20} />}
         Meetings
-        <BetaPill textColor="rgba(0, 85, 188, 1)">BETA</BetaPill>
+        <BetaBadge />
         <Icon kind={IconSVG.Open} width={15} />
       </a>
     </DropdownMenuItem>
@@ -573,7 +585,7 @@ function HousingLink() {
       >
         {isMobile && <Icon kind={IconSVG.Open} width={20} />}
         Reentry Housing
-        <BetaPill textColor="rgba(0, 85, 188, 1)">BETA</BetaPill>
+        <BetaBadge />
         <Icon kind={IconSVG.Open} width={15} />
       </a>
     </DropdownMenuItem>

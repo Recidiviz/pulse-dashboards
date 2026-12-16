@@ -15,18 +15,20 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import { rem, rgba } from "polished";
+import styled, { css } from "styled-components";
+
 import {
+  Button,
+  Icon,
+  palette,
   Sans12,
   Sans14,
   Sans16,
   Sans18,
   spacing,
   typography,
-} from "@recidiviz/design-system";
-import { rem, rgba } from "polished";
-import styled, { css } from "styled-components";
-
-import { Button, Icon, palette } from "~design-system";
+} from "~design-system";
 
 import TealStar from "../assets/static/images/tealStar.svg?react";
 import cssVars from "./CoreConstants.module.scss";

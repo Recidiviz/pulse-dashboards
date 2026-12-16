@@ -15,11 +15,10 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Pill, Sans14, spacing } from "@recidiviz/design-system";
 import { rem } from "polished";
 import styled from "styled-components";
 
-import { palette } from "~design-system";
+import { palette, Pill, Sans14, spacing } from "~design-system";
 
 // TODO(#11717) Consider unifying this with other pills
 export const PrototypePill = styled(Pill).attrs({

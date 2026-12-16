@@ -15,10 +15,9 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { typography } from "@recidiviz/design-system";
 import styled from "styled-components";
 
-import { palette } from "~design-system";
+import { palette, typography } from "~design-system";
 
 // Wraps `react-datepicker` and styles its native classes directly. The popper
 // is rendered inline (not portaled) by default, so it ends up as a descendant

@@ -15,11 +15,10 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Modal } from "@recidiviz/design-system";
 import { type JSX, useEffect, useState } from "react";
 import styled from "styled-components";
 
-import { Button, Icon, palette } from "~design-system";
+import { Button, Icon, Modal, palette } from "~design-system";
 
 import {
   PartiallyTypedRootStore,

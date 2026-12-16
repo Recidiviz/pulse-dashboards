@@ -16,7 +16,6 @@
 // =============================================================================
 
 import { show } from "@intercom/messenger-js-sdk";
-import { Sans24, spacing, typography } from "@recidiviz/design-system";
 import DomPurify from "dompurify";
 import { rem } from "polished";
 import { useEffect, useRef } from "react";
@@ -29,6 +28,9 @@ import {
   DropdownMenu,
   DropdownMenuItem,
   DropdownToggle,
+  Sans24,
+  spacing,
+  typography,
 } from "~design-system";
 import { palette } from "~design-system";
 

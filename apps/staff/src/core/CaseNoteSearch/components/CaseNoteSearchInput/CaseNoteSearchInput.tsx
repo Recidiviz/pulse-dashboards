@@ -15,12 +15,11 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { spacing } from "@recidiviz/design-system";
 import { rem } from "polished";
 import { useState } from "react";
 import styled from "styled-components";
 
-import { palette } from "~design-system";
+import { palette, spacing } from "~design-system";
 
 import SearchIconComponent from "../../../../assets/static/images/search.svg?react";
 import { PrototypePill } from "../../common/Styles";
@@ -95,6 +94,7 @@ export function CaseNoteSearchInput({
       />
       {hasPrototypeBadge && (
         <SearchInputAside>
+          {/* @ts-expect-error gap in types, props supplied via .attrs() */}
           <PrototypePill>Prototype</PrototypePill>
         </SearchInputAside>
       )}

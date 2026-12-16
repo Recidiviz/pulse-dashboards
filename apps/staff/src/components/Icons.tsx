@@ -15,8 +15,9 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { ExternalPropsContext } from "@recidiviz/design-system";
 import React, { useContext } from "react";
+
+import { ExternalPropsContext } from "~design-system";
 
 export function IconGoSvg(): React.ReactElement<any> {
   const { color, ...iconProps } = useContext(ExternalPropsContext);

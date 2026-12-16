@@ -15,7 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { typography } from "@recidiviz/design-system";
 import { useMemo } from "react";
 import styled, { css } from "styled-components";
 
@@ -26,6 +25,7 @@ import {
   DropdownMenuItem,
   DropdownToggle,
   palette,
+  typography,
 } from "~design-system";
 
 import { NumberStepper } from "../NumberStepper";

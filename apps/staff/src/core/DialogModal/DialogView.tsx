@@ -15,11 +15,18 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Sans16, Sans24, spacing, typography } from "@recidiviz/design-system";
 import { rem } from "polished";
 import styled from "styled-components";
 
-import { Button, Icon, palette } from "~design-system";
+import {
+  Button,
+  Icon,
+  palette,
+  Sans16,
+  Sans24,
+  spacing,
+  typography,
+} from "~design-system";
 
 const ModalTitle = styled(Sans24)`
   color: ${palette.pine1};

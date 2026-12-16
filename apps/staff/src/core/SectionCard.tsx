@@ -15,11 +15,10 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Sans12, spacing } from "@recidiviz/design-system";
 import { rem } from "polished";
 import styled from "styled-components";
 
-import { palette } from "~design-system";
+import { palette, Sans12, spacing } from "~design-system";
 
 // Compound primitives for a card-styled section with a slate-tinted header
 // bar. Compose freely: `<SectionCard><SectionCardHeader>…</SectionCardHeader>

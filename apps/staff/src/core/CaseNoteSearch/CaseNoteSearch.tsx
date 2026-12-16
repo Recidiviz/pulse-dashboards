@@ -212,6 +212,7 @@ export const CaseNoteSearch = observer(function CaseNoteSearch() {
               />
             )}
             {isNoteView ? currentNoteTitle : "Case Note Search"}
+            {/* @ts-expect-error gap in types, props supplied via .attrs() */}
             <PrototypePill>Prototype</PrototypePill>
           </ModalTitle>
           <ModalCloseButton
