@@ -67,9 +67,10 @@ export function useDownloadSARReport() {
     void queryClient.ensureQueryData(queryOptions(sar)).catch(() => undefined);
   };
 
-  /** Render + download the SAR PDF on click, reusing the prefetched entry.
-   * Errors are reported to Sentry and swallowed; the caller's in-flight lock
-   * clears regardless because this resolves either way. */
+  /** Render + download the SAR PDF on click, reusing the prefetched entry,
+   * then log a Downloaded event in the SAR's activity log. Errors are reported
+   * to Sentry and swallowed; the caller's in-flight lock clears regardless
+   * because this resolves either way. */
   const downloadSAR = async (sar: SARByClient): Promise<void> => {
     analyticsStore.trackSARDownloadReportClicked({
       viewedBy: sar.staff?.pseudonymizedId,
@@ -85,7 +86,14 @@ export function useDownloadSARReport() {
       );
     } catch (e) {
       Sentry.captureException(e);
+      return;
     }
+
+    // Not awaited, so the row's button doesn't wait on the log. The PDF is
+    // already saved, so a failed log only goes to Sentry.
+    void sentencingStore.apiClient
+      .recordSARDownloaded(sar.id)
+      .catch((e) => Sentry.captureException(e, { extra: { sarId: sar.id } }));
   };
 
   /** Track a "Go to SAR Builder" click on a row that isn't Complete and locked. The link

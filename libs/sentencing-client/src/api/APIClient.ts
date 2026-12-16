@@ -265,6 +265,13 @@ export class APIClient {
     return await this.trpcClient.sar.recordSAROpened.mutate({ id });
   }
 
+  async recordSARDownloaded(id: string) {
+    if (!this.trpcClient)
+      return Promise.reject({ message: "No tRPC client initialized" });
+
+    return await this.trpcClient.sar.recordSARDownloaded.mutate({ id });
+  }
+
   async lockSAR(id: string) {
     if (!this.trpcClient)
       return Promise.reject({ message: "No tRPC client initialized" });

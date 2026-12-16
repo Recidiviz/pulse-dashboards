@@ -72,6 +72,9 @@ beforeEach(() => {
     lockedAt: null,
     isManuallyUnlocked: true,
   });
+  vi.spyOn(sentencingStore.apiClient, "recordSARDownloaded").mockResolvedValue(
+    undefined,
+  );
   vi.spyOn(presenter, "isReadyForDownload", "get").mockReturnValue(true);
   enableLocking(true);
 });
@@ -125,6 +128,10 @@ describe("downloadAndLock", () => {
       presenter.lock.fileName,
     );
     expect(sentencingStore.apiClient.lockSAR).toHaveBeenCalledWith(sarId);
+    // lockSAR logs this download, so the app doesn't log it separately.
+    expect(
+      sentencingStore.apiClient.recordSARDownloaded,
+    ).not.toHaveBeenCalled();
     expect(presenter.isLocked).toBe(true);
     expect(presenter.SARData?.lockedAt).toEqual(lockedAt);
     expect(presenter.lock.isManuallyUnlocked).toBe(false);
@@ -138,6 +145,9 @@ describe("downloadAndLock", () => {
 
     expect(downloadSARPdf).toHaveBeenCalledOnce();
     expect(sentencingStore.apiClient.lockSAR).not.toHaveBeenCalled();
+    expect(sentencingStore.apiClient.recordSARDownloaded).toHaveBeenCalledWith(
+      sarId,
+    );
     expect(presenter.isLocked).toBe(false);
   });
 
@@ -149,7 +159,24 @@ describe("downloadAndLock", () => {
 
     expect(downloadSARPdf).toHaveBeenCalledOnce();
     expect(sentencingStore.apiClient.lockSAR).not.toHaveBeenCalled();
+    expect(sentencingStore.apiClient.recordSARDownloaded).toHaveBeenCalledWith(
+      sarId,
+    );
     expect(presenter.SARData?.lockedAt).toEqual(originalLockedAt);
+  });
+
+  test("only logs the download for a user who can't lock the report", async () => {
+    signInAs(sentencingStore, { pseudonymizedId: "OTHER-PO" });
+    await loadSAR({ lockedAt: null });
+
+    await presenter.lock.downloadAndLock();
+
+    expect(sentencingStore.apiClient.lockSAR).not.toHaveBeenCalled();
+    expect(sentencingStore.apiClient.recordSARDownloaded).toHaveBeenCalledWith(
+      sarId,
+    );
+    expect(toast).not.toHaveBeenCalled();
+    expect(presenter.isLocked).toBe(false);
   });
 
   test("doesn't lock the report when the PDF fails to download", async () => {
@@ -160,6 +187,9 @@ describe("downloadAndLock", () => {
     await presenter.lock.downloadAndLock();
 
     expect(sentencingStore.apiClient.lockSAR).not.toHaveBeenCalled();
+    expect(
+      sentencingStore.apiClient.recordSARDownloaded,
+    ).not.toHaveBeenCalled();
     expect(presenter.isLocked).toBe(false);
     expect(presenter.lock.isDownloading).toBe(false);
   });
@@ -212,6 +242,9 @@ describe("downloadAndLock", () => {
     await presenter.lock.downloadAndLock();
 
     expect(toast).toHaveBeenCalledOnce();
+    expect(sentencingStore.apiClient.recordSARDownloaded).toHaveBeenCalledWith(
+      sarId,
+    );
     expect(presenter.isLocked).toBe(false);
     expect(presenter.lock.isDownloading).toBe(false);
   });
@@ -226,6 +259,16 @@ describe("download", () => {
     expect(downloadSARPdf).toHaveBeenCalledOnce();
     expect(sentencingStore.apiClient.lockSAR).not.toHaveBeenCalled();
     expect(presenter.isLocked).toBe(false);
+  });
+
+  test("logs the download of a locked report", async () => {
+    await loadSAR({ lockedAt });
+
+    await presenter.lock.download();
+
+    expect(sentencingStore.apiClient.recordSARDownloaded).toHaveBeenCalledWith(
+      sarId,
+    );
   });
 });
 

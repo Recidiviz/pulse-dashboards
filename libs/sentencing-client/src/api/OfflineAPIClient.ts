@@ -141,6 +141,11 @@ export class OfflineAPIClient {
     return;
   }
 
+  // Offline downloads aren't logged either.
+  async recordSARDownloaded(_id: string) {
+    return;
+  }
+
   async lockSAR(_id: string) {
     return { lockedAt: new Date(), isManuallyUnlocked: false };
   }

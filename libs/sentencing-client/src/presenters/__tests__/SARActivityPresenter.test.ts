@@ -78,6 +78,31 @@ describe("pageOpened", () => {
   });
 });
 
+describe("downloaded", () => {
+  it("logs a Downloaded event for this SAR", async () => {
+    const record = vi
+      .spyOn(sentencingStore.apiClient, "recordSARDownloaded")
+      .mockResolvedValue(undefined);
+
+    await presenter.activity.downloaded();
+
+    expect(record).toHaveBeenCalledWith(sarId);
+  });
+
+  it("reports a failed log to Sentry without throwing", async () => {
+    const error = new Error("Rejected");
+    vi.spyOn(
+      sentencingStore.apiClient,
+      "recordSARDownloaded",
+    ).mockRejectedValue(error);
+
+    await expect(presenter.activity.downloaded()).resolves.toBeUndefined();
+    expect(captureException).toHaveBeenCalledWith(error, {
+      extra: { sarId },
+    });
+  });
+});
+
 describe("downloadClicked", () => {
   it("tracks a download click for this SAR and viewer", () => {
     const track = mockAnalytics("trackSARDownloadReportClicked");

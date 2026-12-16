@@ -142,6 +142,10 @@ describe("SAR router", () => {
     return findEvents(sarId, SAREventType.Unlocked);
   }
 
+  function findDownloadedEvents(sarId: string) {
+    return findEvents(sarId, SAREventType.Downloaded);
+  }
+
   // The district supervisor that setUpAssigneesDistrictSupervisor creates.
   const districtSupervisor = {
     externalId: "district-supervisor-ext",
@@ -1149,6 +1153,21 @@ describe("SAR router", () => {
       expect(returned).toEqual(saved);
     });
 
+    test("logs a Downloaded event with the assignee's name and no role", async () => {
+      await makeCallerForStaff(fakeStaff.pseudonymizedId).sar.lockSAR({
+        id: fakeSAR.id,
+      });
+
+      expect(await findDownloadedEvents(fakeSAR.id)).toEqual([
+        expect.objectContaining({
+          actorType: SAREventActorType.Staff,
+          staffId: fakeStaff.externalId,
+          staffName: fakeStaff.fullName,
+          staffRole: null,
+        }),
+      ]);
+    });
+
     test("should keep the original lockedAt of a SAR that's already locked", async () => {
       const returned = await makeCallerForStaff(
         fakeStaff.pseudonymizedId,
@@ -1160,12 +1179,28 @@ describe("SAR router", () => {
       );
     });
 
+    test("still logs a Downloaded event for a SAR that's already locked", async () => {
+      await makeCallerForStaff(fakeStaff.pseudonymizedId).sar.lockSAR({
+        id: fakeLockedSAR.id,
+      });
+
+      expect(await findDownloadedEvents(fakeLockedSAR.id)).toHaveLength(1);
+    });
+
     test("a Recidiviz user can lock any SAR", async () => {
       await makeCallerForStaff(undefined).sar.lockSAR({ id: fakeSAR.id });
 
       expect((await findLockState(fakeSAR.id)).lockedAt).toEqual(
         expect.any(Date),
       );
+      expect(await findDownloadedEvents(fakeSAR.id)).toEqual([
+        expect.objectContaining({
+          actorType: SAREventActorType.Recidiviz,
+          staffId: null,
+          staffName: null,
+          staffRole: null,
+        }),
+      ]);
     });
 
     test("an unrelated PO cannot lock a SAR they can't read", async () => {
@@ -1175,6 +1210,7 @@ describe("SAR router", () => {
         caller.sar.lockSAR({ id: fakeSAR.id }),
       ).rejects.toThrowError(lockForbiddenError);
       expect((await findLockState(fakeSAR.id)).lockedAt).toBeNull();
+      expect(await findDownloadedEvents(fakeSAR.id)).toEqual([]);
     });
 
     // A Complete and locked SAR is the only kind an unrelated PO can read.
@@ -1195,6 +1231,9 @@ describe("SAR router", () => {
       expect((await findLockState(fakeSAR.id)).lockedAt).toEqual(
         expect.any(Date),
       );
+      expect(await findDownloadedEvents(fakeSAR.id)).toEqual([
+        expect.objectContaining({ staffId: districtSupervisor.externalId }),
+      ]);
 
       await caller.sar.unlockSAR({ id: fakeSAR.id });
       expect(await findLockState(fakeSAR.id)).toEqual({
@@ -1220,6 +1259,7 @@ describe("SAR router", () => {
         caller.sar.lockSAR({ id: fakeSAR.id }),
       ).rejects.toThrowError(lockForbiddenError);
       expect((await findLockState(fakeSAR.id)).lockedAt).toBeNull();
+      expect(await findDownloadedEvents(fakeSAR.id)).toEqual([]);
     });
 
     test("a caller without a staff id who isn't a Recidiviz user cannot lock a SAR", async () => {
@@ -1229,6 +1269,7 @@ describe("SAR router", () => {
         caller.sar.lockSAR({ id: fakeSAR.id }),
       ).rejects.toThrowError(lockForbiddenError);
       expect((await findLockState(fakeSAR.id)).lockedAt).toBeNull();
+      expect(await findDownloadedEvents(fakeSAR.id)).toEqual([]);
     });
   });
 
@@ -2583,6 +2624,50 @@ describe("SAR router", () => {
       await caller.sar.recordSAROpened({ id: fakeSAR.id });
 
       expect(await findEvents(fakeSAR.id, SAREventType.Opened)).toHaveLength(2);
+    });
+  });
+
+  // recordSARDownloaded shares recordSAROpened's access checks
+  // (recordSARReaderEvent), which the recordSAROpened tests cover in full.
+  describe("recordSARDownloaded", () => {
+    test("logs the assignee's download of a locked report without locking it again", async () => {
+      await makeCallerForStaff(
+        fakeStaff.pseudonymizedId,
+      ).sar.recordSARDownloaded({ id: fakeLockedSAR.id });
+
+      expect(await findDownloadedEvents(fakeLockedSAR.id)).toEqual([
+        expect.objectContaining({
+          actorType: SAREventActorType.Staff,
+          staffId: fakeStaff.externalId,
+          staffName: fakeStaff.fullName,
+          staffRole: null,
+        }),
+      ]);
+      expect((await findLockState(fakeLockedSAR.id)).lockedAt).toEqual(
+        fakeLockedSAR.lockedAt,
+      );
+    });
+
+    test("logs an unrelated PO's download of a Complete and locked SAR", async () => {
+      await finishSAR(fakeSAR.id);
+
+      await makeCallerForStaff(
+        fakeSARStaff.pseudonymizedId,
+      ).sar.recordSARDownloaded({ id: fakeSAR.id });
+
+      expect(await findDownloadedEvents(fakeSAR.id)).toEqual([
+        expect.objectContaining({ staffId: fakeSARStaff.externalId }),
+      ]);
+    });
+
+    test("throws NOT_FOUND and logs nothing for a SAR the caller can't read", async () => {
+      await expect(() =>
+        makeCallerForStaff(
+          fakeSARStaff.pseudonymizedId,
+        ).sar.recordSARDownloaded({ id: fakeSAR.id }),
+      ).rejects.toThrowError(expect.objectContaining({ code: "NOT_FOUND" }));
+
+      expect(await findDownloadedEvents(fakeSAR.id)).toEqual([]);
     });
   });
 });

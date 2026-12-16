@@ -31,7 +31,8 @@ type SARLockState = Pick<SAR, "lockedAt" | "isManuallyUnlocked">;
  * again without changing its lock, and unlocking it lets the user update and
  * edit it again. Both download through this presenter, so they share one
  * isDownloading, and a download and an unlock can't run at the same time.
- * Without the SARLocking feature variant, a download doesn't lock the report.
+ * Every download is logged as a Downloaded event. Without the SARLocking
+ * feature variant, a download doesn't lock the report.
  */
 export class SARLockPresenter {
   isDownloading = false;
@@ -57,9 +58,9 @@ export class SARLockPresenter {
   /**
    * Whether this user can lock and unlock the report: its assignee, their
    * district supervisor, or a Recidiviz user. Any other PO who can
-   * open the report can download it but not unlock it. The server checks this
-   * too (lockableSARWhere) and returns FORBIDDEN to anyone it rejects, so this
-   * only decides whether the app offers unlocking.
+   * open the report can download it but not lock or unlock it. The server
+   * checks this too (lockableSARWhere) and returns FORBIDDEN to anyone it
+   * rejects, so this only decides whether the app tries.
    */
   get canLock(): boolean {
     const { signatures } = this.sarDetailsPresenter;
@@ -108,6 +109,19 @@ export class SARLockPresenter {
     );
   }
 
+  /**
+   * Whether a download from the Summary page locks the report. lockSAR then
+   * logs the download on the server, so the app logs it only when this is
+   * false.
+   */
+  private get downloadLocks(): boolean {
+    return (
+      this.isLockingEnabled &&
+      this.canLock &&
+      !this.sarDetailsPresenter.isLocked
+    );
+  }
+
   get fileName(): string {
     return `Sentencing Assessment Report - ${this.sarDetailsPresenter.SARAttributes.client?.fullName ?? ""}`;
   }
@@ -129,9 +143,9 @@ export class SARLockPresenter {
     await this.downloadPdf({ lock: true });
   }
 
-  // Downloads the PDF, then locks the report if lock is set and the download
-  // worked. isDownloading stays true until the lock finishes, so the user
-  // can't unlock the report while it's locking.
+  // Downloads the PDF, then, if it worked, locks the report (see
+  // downloadLocks) or logs the download. isDownloading stays true until the
+  // lock finishes, so the user can't unlock the report while it's locking.
   private async downloadPdf({ lock }: { lock: boolean }): Promise<void> {
     const sarData = this.SARData;
     if (!sarData || !this.canDownload) return;
@@ -151,7 +165,12 @@ export class SARLockPresenter {
         console.error("SAR PDF export failed:", e);
         return;
       }
-      if (lock) await this.lockAfterDownload(sarData);
+      if (lock && this.downloadLocks) {
+        await this.lockAfterDownload(sarData);
+      } else {
+        // Not awaited, so the buttons don't wait on a log the user never sees.
+        void this.sarDetailsPresenter.activity.downloaded();
+      }
     } finally {
       runInAction(() => {
         this.isDownloading = false;
@@ -185,12 +204,7 @@ export class SARLockPresenter {
     }
   }
 
-  // Only the SAR's assignee, their supervisor and Recidiviz users can lock it.
-  // Any other PO can only open a SAR that's Complete and locked, so their
-  // download returns before calling the server.
   private async lockAfterDownload(sarData: SAR): Promise<void> {
-    if (!this.isLockingEnabled || this.sarDetailsPresenter.isLocked) return;
-
     try {
       this.applyLockState(
         sarData,
@@ -198,6 +212,10 @@ export class SARLockPresenter {
       );
     } catch (e) {
       console.error("Locking the SAR after its download failed:", e);
+      // The lock may not have logged the download, but the PDF still went
+      // out, so log it here. If the lock did commit and only its response
+      // was lost, the download is logged twice, which beats not at all.
+      void this.sarDetailsPresenter.activity.downloaded();
       toast(
         "Your report downloaded, but it couldn't be locked. Download it again to lock it.",
         { duration: ERROR_TOAST_DURATION },

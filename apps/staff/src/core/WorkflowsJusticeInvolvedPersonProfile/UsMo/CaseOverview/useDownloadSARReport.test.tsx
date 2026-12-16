@@ -46,6 +46,7 @@ const loadSARInsightMock = loadSARInsight as Mock;
 const captureExceptionMock = Sentry.captureException as Mock;
 
 const getSARDetails = vi.fn();
+const recordSARDownloaded = vi.fn();
 const trackSARDownloadReportClicked = vi.fn();
 const trackSARClientsPageBuilderLinkClicked = vi.fn();
 
@@ -77,8 +78,9 @@ describe("useDownloadSARReport", () => {
     });
     loadSARInsightMock.mockResolvedValue(null);
     downloadSARPdfMock.mockResolvedValue(undefined);
+    recordSARDownloaded.mockResolvedValue(undefined);
     useRootStoreMock.mockReturnValue({
-      sentencingStore: { apiClient: { getSARDetails } },
+      sentencingStore: { apiClient: { getSARDetails, recordSARDownloaded } },
       analyticsStore: {
         trackSARDownloadReportClicked,
         trackSARClientsPageBuilderLinkClicked,
@@ -147,6 +149,51 @@ describe("useDownloadSARReport", () => {
 
     expect(captureExceptionMock).toHaveBeenCalledTimes(1);
     expect(downloadSARPdfMock).not.toHaveBeenCalled();
+    expect(recordSARDownloaded).not.toHaveBeenCalled();
+  });
+
+  it("logs a Downloaded event after the PDF downloads", async () => {
+    const { result } = renderHook(() => useDownloadSARReport(), {
+      wrapper: createWrapper(),
+    });
+
+    await act(async () => {
+      await result.current.downloadSAR(sar);
+    });
+
+    expect(recordSARDownloaded).toHaveBeenCalledWith("sar-1");
+  });
+
+  it("doesn't log a download when the PDF fails to download", async () => {
+    downloadSARPdfMock.mockRejectedValue(new Error("Render failed"));
+    const { result } = renderHook(() => useDownloadSARReport(), {
+      wrapper: createWrapper(),
+    });
+
+    await act(async () => {
+      await result.current.downloadSAR(sar);
+    });
+
+    expect(recordSARDownloaded).not.toHaveBeenCalled();
+  });
+
+  it("reports a failed log to Sentry and still resolves", async () => {
+    const error = new Error("Rejected");
+    recordSARDownloaded.mockRejectedValue(error);
+    const { result } = renderHook(() => useDownloadSARReport(), {
+      wrapper: createWrapper(),
+    });
+
+    await act(async () => {
+      await result.current.downloadSAR(sar);
+    });
+
+    expect(downloadSARPdfMock).toHaveBeenCalledTimes(1);
+    await waitFor(() =>
+      expect(captureExceptionMock).toHaveBeenCalledWith(error, {
+        extra: { sarId: "sar-1" },
+      }),
+    );
   });
 
   it("passes the SAR to the PDF unchanged; the template decides which jobs to show", async () => {

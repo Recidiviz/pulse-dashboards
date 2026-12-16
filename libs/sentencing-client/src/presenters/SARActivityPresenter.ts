@@ -36,6 +36,10 @@ export class SARActivityPresenter {
     };
   }
 
+  private get apiClient() {
+    return this.sarDetailsPresenter.sentencingStore.apiClient;
+  }
+
   private get analyticsStore() {
     return this.sarDetailsPresenter.sentencingStore.analyticsStore;
   }
@@ -51,10 +55,26 @@ export class SARActivityPresenter {
    */
   async pageOpened(): Promise<void> {
     this.analyticsStore.trackSARCaseDetailsPageViewed(this.trackingMetadata);
+    await this.logEvent((sarId) => this.apiClient.recordSAROpened(sarId));
+  }
 
-    const { sarId, sentencingStore } = this.sarDetailsPresenter;
+  /**
+   * Logs a Downloaded event for a download that doesn't lock the report. A
+   * download that locks it is logged by lockSAR. The PDF has already
+   * downloaded, so a failed log goes to Sentry without telling the user.
+   */
+  async downloaded(): Promise<void> {
+    await this.logEvent((sarId) => this.apiClient.recordSARDownloaded(sarId));
+  }
+
+  // Logs an event in the activity log with record. A failed log goes to
+  // Sentry, since the user has nothing to do about it.
+  private async logEvent(
+    record: (sarId: string) => Promise<unknown>,
+  ): Promise<void> {
+    const { sarId } = this.sarDetailsPresenter;
     try {
-      await sentencingStore.apiClient.recordSAROpened(sarId);
+      await record(sarId);
     } catch (error) {
       captureException(error, { extra: { sarId } });
     }

@@ -186,44 +186,80 @@ async function lockableSARWhere(
   return { where: { id, ...sarStaffAccessFilter(staff) }, staff };
 }
 
-// Changes the SAR from fromState to lockState and returns its lock state.
-// Given an eventType, it logs that event by the caller in the same
-// transaction, and only when the SAR actually changed. If nothing changed,
-// the SAR was already in lockState or the caller can't lock it, so this
-// reads it back to tell which, and throws FORBIDDEN in the second case.
+// Changes the SAR from fromState to lockState and returns its lock state. If
+// nothing changed, the SAR was already in lockState or the caller can't lock
+// it, so this reads it back to tell which, and throws FORBIDDEN in the second
+// case. Given an event, it logs it by the caller in the same transaction when
+// the SAR changed, and also when it was already in lockState if
+// logWhenUnchanged is set.
 async function setSARLockState(
   ctx: SARLockContext,
   id: string,
   fromState: Prisma.SentencingAssessmentReportWhereInput,
   lockState: { lockedAt: Date | null; isManuallyUnlocked: boolean },
-  eventType?: SAREventType,
+  event?: { type: SAREventType; logWhenUnchanged: boolean },
 ) {
   const { where, staff } = await lockableSARWhere(ctx, id);
-  const count = await ctx.prisma.$transaction(async (tx) => {
+  return ctx.prisma.$transaction(async (tx) => {
     const { count } = await tx.sentencingAssessmentReport.updateMany({
       where: { ...where, ...fromState },
       data: lockState,
     });
-    if (count > 0 && eventType) {
+
+    let state = lockState;
+    if (count === 0) {
+      const sar = await tx.sentencingAssessmentReport.findFirst({
+        where,
+        select: { lockedAt: true, isManuallyUnlocked: true },
+      });
+      if (!sar) throw sarLockForbiddenError();
+      state = sar;
+    }
+
+    if (event && (count > 0 || event.logWhenUnchanged)) {
       await tx.sAREvent.create({
         data: {
-          type: eventType,
+          type: event.type,
           ...sarEventActor(ctx.isRecidivizUser, staff, null),
           sentencingAssessmentReportId: id,
         },
         select: { id: true },
       });
     }
-    return count;
+    return state;
   });
-  if (count > 0) return lockState;
+}
 
-  const sar = await ctx.prisma.sentencingAssessmentReport.findFirst({
-    where,
-    select: { lockedAt: true, isManuallyUnlocked: true },
+// Logs an event of this type by the caller on the SAR with this id. Anyone who
+// can read the SAR can log one, so locked and archived reports log events too.
+// The event has no staffRole. A caller who can't be attributed gets FORBIDDEN,
+// and a SAR they can't read gets NOT_FOUND.
+async function recordSARReaderEvent(
+  {
+    prisma,
+    staffPseudonymizedId,
+    isRecidivizUser,
+  }: Pick<
+    SARLockContext,
+    "prisma" | "staffPseudonymizedId" | "isRecidivizUser"
+  >,
+  id: string,
+  type: SAREventType,
+) {
+  const staff = await fetchCallerStaff(prisma, staffPseudonymizedId);
+  // Before the lookup, so a caller who can't be attributed gets FORBIDDEN
+  // whether or not the id is real.
+  const actor = sarEventActor(isRecidivizUser, staff, null);
+  const sar = await prisma.sentencingAssessmentReport.findFirst({
+    where: readableSARWhere(id, staff),
+    select: { id: true },
   });
-  if (!sar) throw sarLockForbiddenError();
-  return sar;
+  if (!sar) throw sarNotFoundError();
+
+  await prisma.sAREvent.create({
+    data: { type, ...actor, sentencingAssessmentReportId: sar.id },
+    select: { id: true },
+  });
 }
 
 // Distinct from the FORBIDDEN no-access error so the frontend can tell the
@@ -758,17 +794,21 @@ export const sarRouter = router({
       },
     ),
 
-  // Locks the SAR when its PDF is downloaded, and returns its lock state. A
-  // SAR that's already locked keeps its original lockedAt. Locking clears
-  // isManuallyUnlocked, since the user is done with the edits they unlocked
-  // the report for. See lockableSARWhere for who can lock it.
+  // Locks the SAR when its PDF is downloaded, logs a Downloaded event, and
+  // returns its lock state. A SAR that's already locked keeps its original
+  // lockedAt, but still logs the download, since every call follows one.
+  // Locking clears isManuallyUnlocked, since the user is done with the edits
+  // they unlocked the report for. See lockableSARWhere for who can lock it.
   lockSAR: baseProcedure
     .input(getSARByIDInputSchema)
     .mutation(({ input: { id }, ctx }) =>
-      setSARLockState(ctx, id, UNLOCKED_SAR_WHERE, {
-        lockedAt: new Date(),
-        isManuallyUnlocked: false,
-      }),
+      setSARLockState(
+        ctx,
+        id,
+        UNLOCKED_SAR_WHERE,
+        { lockedAt: new Date(), isManuallyUnlocked: false },
+        { type: SAREventType.Downloaded, logWhenUnchanged: true },
+      ),
     ),
 
   // Unlocks the SAR so the user can update and edit it, logs an Unlocked
@@ -784,39 +824,27 @@ export const sarRouter = router({
         id,
         LOCKED_SAR_WHERE,
         { lockedAt: null, isManuallyUnlocked: true },
-        SAREventType.Unlocked,
+        { type: SAREventType.Unlocked, logWhenUnchanged: false },
       ),
     ),
+
   // Logs an Opened event when someone opens the SAR's report page. Anyone who
   // can read the SAR can open it, so locked reports, including ones an
   // unrelated PO opens once they're Complete and locked, log opens too. The
   // event has no staffRole.
   recordSAROpened: baseProcedure
     .input(recordSAROpenedSchema)
-    .mutation(
-      async ({
-        input: { id },
-        ctx: { prisma, staffPseudonymizedId, isRecidivizUser },
-      }) => {
-        const staff = await fetchCallerStaff(prisma, staffPseudonymizedId);
-        // Before the lookup, so a caller who can't be attributed gets
-        // FORBIDDEN whether or not the id is real.
-        const actor = sarEventActor(isRecidivizUser, staff, null);
-        const sar = await prisma.sentencingAssessmentReport.findFirst({
-          where: readableSARWhere(id, staff),
-          select: { id: true },
-        });
-        if (!sar) throw sarNotFoundError();
+    .mutation(({ input: { id }, ctx }) =>
+      recordSARReaderEvent(ctx, id, SAREventType.Opened),
+    ),
 
-        await prisma.sAREvent.create({
-          data: {
-            type: SAREventType.Opened,
-            ...actor,
-            sentencingAssessmentReportId: sar.id,
-          },
-          select: { id: true },
-        });
-      },
+  // Logs a Downloaded event for a download that doesn't lock the SAR, such as
+  // one of a report that's already locked, or one from Tasks. lockSAR logs the
+  // download that locks it. See recordSARReaderEvent for who can log one.
+  recordSARDownloaded: baseProcedure
+    .input(getSARByIDInputSchema)
+    .mutation(({ input: { id }, ctx }) =>
+      recordSARReaderEvent(ctx, id, SAREventType.Downloaded),
     ),
 
   // Employment History CRUD mutations
