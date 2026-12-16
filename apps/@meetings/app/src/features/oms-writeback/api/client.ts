@@ -16,7 +16,7 @@
 // =============================================================================
 
 import { failureKindForStatus, WritebackRequestError } from "./errors";
-import type { WritebackClient } from "./types";
+import { type WritebackClient, writebackStatusSchema } from "./types";
 
 /**
  * Returns a writeback client that calls case triage directly with a case
@@ -71,6 +71,25 @@ export function createWritebackClient({
           response.status,
         );
       }
+    },
+
+    async getWritebackStatus({ stateCode, idempotencyKey }) {
+      const accessToken = await getAccessToken();
+      if (!accessToken) {
+        throw new Error("Writeback status request failed: no access token");
+      }
+
+      const response = await fetch(
+        `${baseUrl}/workflows/external_request/${stateCode}/contact_note_status/${idempotencyKey}`,
+        { headers: { Authorization: `Bearer ${accessToken}` } },
+      );
+      if (response.status === 404) return null;
+      if (!response.ok) {
+        throw new Error(
+          `Writeback status request failed (HTTP ${response.status})`,
+        );
+      }
+      return writebackStatusSchema.parse(await response.json());
     },
   };
 }

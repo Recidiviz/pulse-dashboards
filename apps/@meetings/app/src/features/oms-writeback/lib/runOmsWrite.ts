@@ -97,6 +97,7 @@ async function recordResult(
 export async function runOmsWrite({
   values,
   config,
+  meetingId,
   meetingStartedAt,
   start,
   send,
@@ -104,6 +105,7 @@ export async function runOmsWrite({
 }: {
   values: OmsFormValues;
   config: OmsWritebackStateConfig;
+  meetingId: string;
   meetingStartedAt: Date;
   start: (values: OmsFormValues) => Promise<StartOmsWriteOutput>;
   send: WritebackClient["postContactNote"];
@@ -113,7 +115,10 @@ export async function runOmsWrite({
   if (!claimed.ok) return claimed;
 
   const sent = await sendToOms(send, () =>
-    config.buildRequest({ ...claimed.ctx, meetingStartedAt }, values),
+    config.buildRequest(
+      { ...claimed.ctx, meetingId, meetingStartedAt },
+      values,
+    ),
   );
 
   const reported = await recordResult(report, sent);

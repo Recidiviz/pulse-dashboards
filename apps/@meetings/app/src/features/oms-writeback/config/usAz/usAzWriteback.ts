@@ -17,6 +17,7 @@
 
 import type { OmsContactNoteRequest } from "../../api/types";
 import { formatContactNoteDateTime } from "../../lib/formatContactNoteDateTime";
+import { getIdempotencyKey } from "../../lib/getIdempotencyKey";
 import type {
   OmsExternalId,
   OmsPerson,
@@ -59,6 +60,7 @@ export function buildUsAzRequest(
     staffId: ctx.staffExternalId,
     staffIdType: US_AZ_STAFF_ID_TYPE,
     contactNoteDateTime: formatContactNoteDateTime(ctx.meetingStartedAt),
+    idempotencyKey: getIdempotencyKey(ctx.meetingId),
     contactCodes: values.contactCodes,
     noteType: values.noteType,
     noteBody: ctx.caseNote,

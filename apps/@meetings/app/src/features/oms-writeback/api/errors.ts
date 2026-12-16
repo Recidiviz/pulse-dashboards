@@ -19,12 +19,19 @@
  * What a failed writeback request means for the note:
  * - "not_sent": the app never sent it, so nothing was written and retrying is
  *   safe.
- * - "rejected": case triage answered 4xx, so nothing was written and the
- *   officer has to fix something before retrying.
+ * - "conflict": case triage answered 409, so it refused this request because of
+ *   an earlier one with the same idempotency key, which may be in progress or
+ *   already written. Check its status.
+ * - "rejected": case triage answered another 4xx, so nothing was written and
+ *   the officer has to fix something before retrying.
  * - "unknown_outcome": a 5xx or network error, so the note may or may not
- *   have reached the OMS.
+ *   have reached the OMS. Check its status.
  */
-export type WritebackFailureKind = "not_sent" | "rejected" | "unknown_outcome";
+export type WritebackFailureKind =
+  | "not_sent"
+  | "conflict"
+  | "rejected"
+  | "unknown_outcome";
 
 /** A failed writeback request. */
 export class WritebackRequestError extends Error {
@@ -48,5 +55,6 @@ export class WritebackRequestError extends Error {
 }
 
 export function failureKindForStatus(status: number): WritebackFailureKind {
+  if (status === 409) return "conflict";
   return status >= 400 && status < 500 ? "rejected" : "unknown_outcome";
 }

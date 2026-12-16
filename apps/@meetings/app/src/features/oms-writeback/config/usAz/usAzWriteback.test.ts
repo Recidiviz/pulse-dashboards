@@ -30,6 +30,7 @@ const ctx: OmsWriteContext = {
   personType: "client",
   person,
   staffExternalId: "STAFF-42",
+  meetingId: "meeting-1",
   // Local time, so the expected string doesn't depend on the test's time zone.
   meetingStartedAt: new Date(2026, 10, 12, 10, 5, 9),
 };
@@ -87,6 +88,7 @@ describe("buildUsAzRequest", () => {
       staffId: "STAFF-42",
       staffIdType: "US_AZ_PERSON_ID",
       contactNoteDateTime: "2026-11-12T10:05:09",
+      idempotencyKey: "meetings-meeting-1",
       contactCodes: ["Phone", "Face to Face"],
       noteType: "Office Visit",
       noteBody: "Met at the office. Discussed the job search.",

@@ -24,6 +24,7 @@ import { runOmsWrite } from "./runOmsWrite";
 
 jest.mock("../config/usAz/UsAzForm", () => ({ UsAzForm: () => null }));
 
+const meetingId = "meeting-1";
 const meetingStartedAt = new Date(2026, 10, 12, 10, 0, 0);
 const values: UsAzFormValues = {
   contactCodes: ["Office"],
@@ -53,6 +54,7 @@ function setup() {
     runOmsWrite({
       values: formValues,
       config: usAzConfig,
+      meetingId,
       meetingStartedAt,
       start,
       send,
@@ -69,7 +71,7 @@ describe("runOmsWrite", () => {
 
     expect(start).toHaveBeenCalledWith(values);
     expect(send).toHaveBeenCalledWith(
-      buildUsAzRequest({ ...startOutput, meetingStartedAt }, values),
+      buildUsAzRequest({ ...startOutput, meetingId, meetingStartedAt }, values),
     );
     expect(report).toHaveBeenCalledWith({
       status: "SUCCESS",

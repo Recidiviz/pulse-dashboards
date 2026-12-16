@@ -15,6 +15,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import { z } from "zod";
+
 /**
  * The fields case triage's insert_contact_note route needs for every state.
  * Each state adds its own fields, such as the note text, as defined by the
@@ -29,13 +31,34 @@ export type OmsContactNoteRequest = {
   staffIdType: string;
   /** ISO 8601 date-time. */
   contactNoteDateTime: string;
+  /**
+   * Identifies the note so getWritebackStatus can look it up. Case triage
+   * rejects a second write with the same key while the first is in progress or
+   * after it succeeds. Build it with getIdempotencyKey.
+   */
+  idempotencyKey: string;
 };
+
+export const writebackStatusSchema = z.object({
+  status: z.enum(["IN_PROGRESS", "SUCCESS", "FAILURE"]),
+  updatedAt: z.coerce.date(),
+});
+
+export type WritebackStatus = z.infer<typeof writebackStatusSchema>;
 
 export interface WritebackClient {
   /**
    * Asks case triage to write a contact note to the state's OMS. Resolves once
-   * case triage queues the note, before it reaches the OMS. Rejects with a
-   * WritebackRequestError.
+   * case triage queues the note, before it reaches the OMS, so poll
+   * getWritebackStatus for the result. Rejects with a WritebackRequestError.
    */
   postContactNote(request: OmsContactNoteRequest): Promise<void>;
+  /**
+   * Returns the status of the note sent with idempotencyKey, or null if case
+   * triage has no note with that key from this officer. Rejects if the status
+   * can't be read, which says nothing about whether the note was written.
+   */
+  getWritebackStatus(
+    note: Pick<OmsContactNoteRequest, "stateCode" | "idempotencyKey">,
+  ): Promise<WritebackStatus | null>;
 }

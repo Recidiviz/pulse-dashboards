@@ -30,7 +30,10 @@ export type OmsPerson = StartOmsWriteOutput["person"];
 
 export type OmsExternalId = { id: string; type: string };
 
-export type OmsWriteContext = StartOmsWriteOutput & { meetingStartedAt: Date };
+export type OmsWriteContext = StartOmsWriteOutput & {
+  meetingId: string;
+  meetingStartedAt: Date;
+};
 
 export type OmsFormValues = Record<string, unknown>;
 
