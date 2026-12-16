@@ -38,6 +38,7 @@ import { Command } from "@commander-js/extra-typings";
 import { spawnSync } from "child_process";
 import { randomBytes } from "crypto";
 import Fastify from "fastify";
+import { userInfo } from "os";
 
 import { MEETINGS_STATE_CODES } from "~@meetings/config";
 import {
@@ -45,6 +46,7 @@ import {
   triggerReprocess,
   uploadReplacementAudio,
   validateMeetingId,
+  validatePersonRef,
   validateStateCode,
   validateStep,
 } from "~@meetings/server/scripts/meetings-oncall/actions";
@@ -55,6 +57,10 @@ import {
 } from "~@meetings/server/scripts/meetings-oncall/data";
 import { buildDeleteMeetingSql } from "~@meetings/server/scripts/meetings-oncall/delete-sql";
 import { diagnoseMeeting } from "~@meetings/server/scripts/meetings-oncall/diagnose";
+import {
+  moveMeeting,
+  previewMeetingMove,
+} from "~@meetings/server/scripts/meetings-oncall/move-meeting";
 import { renderHtml } from "~@meetings/server/scripts/meetings-oncall/render";
 import {
   previewCaseNoteRestore,
@@ -134,6 +140,14 @@ function filtersFromQuery(
         : defaults.meetingId,
     user: typeof user === "string" && user ? user : defaults.user,
   };
+}
+
+function parseEditedAt(raw: unknown): Date | null {
+  const caseNoteEditedAt = typeof raw === "string" ? new Date(raw) : null;
+  if (caseNoteEditedAt && Number.isNaN(caseNoteEditedAt.getTime())) {
+    throw new Error(`Invalid edit time: ${String(raw)}`);
+  }
+  return caseNoteEditedAt;
 }
 
 async function main() {
@@ -309,12 +323,7 @@ async function main() {
       const stateCode = validateStateCode(body["stateCode"]);
       const meetingId = validateMeetingId(body["meetingId"]);
       const pipelineRunId = validateMeetingId(body["pipelineRunId"]);
-      const editedAtRaw = body["caseNoteEditedAt"];
-      const caseNoteEditedAt =
-        typeof editedAtRaw === "string" ? new Date(editedAtRaw) : null;
-      if (caseNoteEditedAt && Number.isNaN(caseNoteEditedAt.getTime())) {
-        throw new Error(`Invalid caseNoteEditedAt: ${String(editedAtRaw)}`);
-      }
+      const caseNoteEditedAt = parseEditedAt(body["caseNoteEditedAt"]);
 
       console.log(
         `\n📝 Restoring case note for ${meetingId} (${stateCode}) from run ${pipelineRunId}`,
@@ -333,6 +342,86 @@ async function main() {
       } finally {
         await prisma.$disconnect();
       }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error(`   ❌ ${message}`);
+      return reply.code(400).type("text/plain; charset=utf-8").send(message);
+    }
+  });
+
+  app.get("/api/move-meeting", async (request, reply) => {
+    const query = request.query as Record<string, unknown>;
+    try {
+      const stateCode = validateStateCode(query["stateCode"]);
+      const meetingId = validateMeetingId(query["meetingId"]);
+      const target = validatePersonRef({
+        type: query["personType"],
+        personId: query["personId"],
+      });
+
+      const prisma = buildPrismaClient(stateCode, dbUrlTemplate);
+      try {
+        return reply.send(await previewMeetingMove(prisma, meetingId, target));
+      } finally {
+        await prisma.$disconnect();
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error(`   ❌ ${message}`);
+      return reply.code(400).type("text/plain; charset=utf-8").send(message);
+    }
+  });
+
+  app.post("/api/move-meeting", async (request, reply) => {
+    const body = (request.body ?? {}) as Record<string, unknown>;
+    try {
+      const stateCode = validateStateCode(body["stateCode"]);
+      const meetingId = validateMeetingId(body["meetingId"]);
+      const target = validatePersonRef(body["target"]);
+      const current =
+        body["current"] == null ? null : validatePersonRef(body["current"]);
+      const caseNoteEditedAt = parseEditedAt(body["caseNoteEditedAt"]);
+      const actionItemsEditedAt = parseEditedAt(body["actionItemsEditedAt"]);
+      const operator = userInfo().username;
+
+      const prisma = buildPrismaClient(stateCode, dbUrlTemplate);
+      const moved = await moveMeeting(prisma, meetingId, target, {
+        current,
+        caseNoteEditedAt,
+        actionItemsEditedAt,
+      }).finally(() => prisma.$disconnect().catch(() => undefined));
+      console.log(
+        JSON.stringify({
+          event: "meeting_moved",
+          operator,
+          stateCode,
+          meetingId,
+          fromPseudonymizedId: moved.from?.pseudonymizedId ?? null,
+          toPseudonymizedId: moved.to.pseudonymizedId,
+        }),
+      );
+
+      let reprocessOutput: string;
+      try {
+        reprocessOutput = triggerReprocess({
+          configuration,
+          stateCode,
+          meetingId,
+          step: moved.reprocessStep,
+        });
+        // The endpoint answers 200 even when queueing fails.
+        if (/task queueing failed/i.test(reprocessOutput)) {
+          throw new Error(reprocessOutput);
+        }
+      } catch (error) {
+        reprocessOutput = `❌ Queuing ${moved.reprocessStep} failed. The old person's notes were cleared; re-run ${moved.reprocessStep} from the meeting's row to write new ones.\n\n${error instanceof Error ? error.message : String(error)}`;
+        console.error(`   ${reprocessOutput}`);
+      }
+      return reply
+        .type("text/plain; charset=utf-8")
+        .send(
+          `Moved to ${moved.to.type} ${moved.to.pseudonymizedId}.\n\n${reprocessOutput}`,
+        );
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       console.error(`   ❌ ${message}`);

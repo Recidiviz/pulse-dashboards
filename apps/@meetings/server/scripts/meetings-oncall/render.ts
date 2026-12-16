@@ -29,6 +29,7 @@ import {
   gcsObjectUrl,
   sentryIssueSearchUrl,
 } from "~@meetings/server/scripts/meetings-oncall/links";
+import { PERSON_TYPES } from "~@meetings/server/scripts/meetings-oncall/move-meeting";
 
 export function escapeHtml(value: string): string {
   return value
@@ -155,6 +156,7 @@ function renderActionsCell({ stateCode, meeting }: DashboardRow): string {
   </div>
   <div class="btn-row">
     <button class="btn" ${attrs} onclick="openRestoreDialog(this)">restore case note…</button>
+    <button class="btn" ${attrs} onclick="openMoveDialog(this)">move…</button>
     <button class="btn danger" ${attrs} data-staff="${escapeHtml(meeting.staffEmail)}" onclick="openDeleteDialog(this)">delete…</button>
   </div>
   <pre class="log" id="log-${escapeHtml(meeting.id)}" hidden></pre>
@@ -272,6 +274,30 @@ function renderRestoreDialog(configuration: string): string {
   </div>
   <div class="btn-row" style="margin-top:12px">
     <button class="btn primary" id="restore-apply" onclick="applyRestore(this)" disabled>restore generated note</button>
+  </div>
+</dialog>`;
+}
+
+/** Previews, then applies, moving a meeting to another person. See move-meeting.ts. */
+function renderMoveDialog(configuration: string): string {
+  return `<dialog id="move-dialog" class="oncall-dialog">
+  <form method="dialog" class="dialog-close"><button class="btn" aria-label="Close">✕</button></form>
+  <h2>Move meeting <code id="move-meeting-id"></code></h2>
+  <p class="meta">State <strong id="move-state"></strong> &middot; ${escapeHtml(configuration)}</p>
+  <div class="notice">
+    Reassigns the meeting to another client or resident in the same state, clears its notes, then
+    re-runs notetaking so the case note and action items regenerate for that person. The person id is the number in the
+    person's app URL (<code>/clients/&lt;id&gt;</code> or <code>/residents/&lt;id&gt;</code>).
+  </div>
+  <form class="btn-row" onsubmit="previewMove(event)">
+    <select id="move-person-type" onchange="resetMove()">${PERSON_TYPES.map((type) => `<option>${type}</option>`).join("")}</select>
+    <input id="move-person-id" oninput="resetMove()" placeholder="target person id" inputmode="numeric" required />
+    <button class="btn" type="submit">preview</button>
+  </form>
+  <div id="move-error" class="log" hidden></div>
+  <pre class="log" id="move-preview" hidden></pre>
+  <div class="btn-row" style="margin-top:12px">
+    <button class="btn primary" id="move-apply" onclick="applyMove(this)" disabled>move + regenerate notes</button>
   </div>
 </dialog>`;
 }
@@ -639,6 +665,91 @@ async function applyRestore(button) {
   }
 }
 
+let movePending = null;
+
+function resetMove() {
+  const apply = document.getElementById("move-apply");
+  apply.disabled = true;
+  apply.textContent = "move + regenerate notes";
+  document.getElementById("move-error").hidden = true;
+  document.getElementById("move-preview").hidden = true;
+  movePending = null;
+}
+
+function openMoveDialog(button) {
+  document.getElementById("move-meeting-id").textContent = button.dataset.meeting;
+  document.getElementById("move-state").textContent = button.dataset.state;
+  document.getElementById("move-person-id").value = "";
+  resetMove();
+  document.getElementById("move-dialog").showModal();
+}
+
+function describeMovePerson(person) {
+  return person
+    ? person.type + " " + person.pseudonymizedId + " (display id " + person.displayPersonExternalId + ", person id " + person.personId + ")"
+    : "none";
+}
+
+async function previewMove(event) {
+  event.preventDefault();
+  const stateCode = document.getElementById("move-state").textContent;
+  const meetingId = document.getElementById("move-meeting-id").textContent;
+  const target = {
+    type: document.getElementById("move-person-type").value,
+    personId: document.getElementById("move-person-id").value.trim(),
+  };
+  const error = document.getElementById("move-error");
+  resetMove();
+
+  try {
+    const query = new URLSearchParams({ stateCode, meetingId, personType: target.type, personId: target.personId });
+    const res = await fetch("/api/move-meeting?" + query, { headers: { "x-oncall-token": TOKEN } });
+    const text = await res.text();
+    if (!res.ok) throw new Error(text || res.statusText);
+    const preview = JSON.parse(text);
+    const blocker = preview.blocker;
+    const out = document.getElementById("move-preview");
+    out.hidden = false;
+    out.textContent = [
+      "Current:        " + describeMovePerson(preview.current),
+      "Target:         " + (preview.target ? describeMovePerson(preview.target) : "NOT FOUND"),
+      "Ended:          " + (preview.endTime || "not ended"),
+      "Status:         " + preview.postMeetingProcessingStatus,
+      "Note edited:    " + (preview.caseNoteEditedAt || "never"),
+      "Items edited:   " + (preview.actionItemsEditedAt || "never"),
+      "Notes approved: " + (preview.noteApproved ? "yes" : "no"),
+      "Regenerates by: " + preview.reprocessStep,
+      (preview.caseNoteEditedAt || preview.actionItemsEditedAt) && "\\n\u26a0\ufe0f Regenerating overwrites the officer's edits to the case note and action items.",
+      blocker && "\\n\u26d4 Can't move: " + blocker + ".",
+    ].filter(Boolean).join("\\n");
+    if (blocker) return;
+    movePending = { stateCode, meetingId, target, current: preview.current, caseNoteEditedAt: preview.caseNoteEditedAt, actionItemsEditedAt: preview.actionItemsEditedAt };
+    document.getElementById("move-apply").disabled = false;
+  } catch (e) {
+    error.hidden = false;
+    error.textContent = "\u274c " + e.message;
+  }
+}
+
+async function applyMove(button) {
+  if (!movePending) return;
+  const error = document.getElementById("move-error");
+  button.disabled = true;
+  button.textContent = "Moving\u2026";
+  try {
+    document.getElementById("move-preview").textContent = await post("/api/move-meeting", JSON.stringify(movePending), {
+      "content-type": "application/json",
+    });
+    movePending = null;
+    button.textContent = "\u2705 moved";
+  } catch (e) {
+    error.hidden = false;
+    error.textContent = "\u274c " + e.message;
+    button.textContent = "move + regenerate notes";
+    button.disabled = false;
+  }
+}
+
 function applyFilters(event) {
   event.preventDefault();
   const form = new FormData(event.target);
@@ -708,6 +819,7 @@ ${rows.length ? rows.map((row) => renderRow(row, configuration)).join("\n") : `<
 </div>
 ${renderDeleteDialog(configuration)}
 ${renderRestoreDialog(configuration)}
+${renderMoveDialog(configuration)}
 <script>${clientScript(token)}</script>
 </body>
 </html>

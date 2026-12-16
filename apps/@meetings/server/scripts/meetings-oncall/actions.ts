@@ -27,6 +27,11 @@ import { extname } from "path";
 import { AUDIO_FORMATS, MEETINGS_STATE_CODES } from "~@meetings/config";
 import { StateCode } from "~@meetings/prisma/client";
 import { fetchMeetingStorageLocation } from "~@meetings/server/scripts/meetings-oncall/data";
+import {
+  PERSON_TYPES,
+  PersonRef,
+  PersonType,
+} from "~@meetings/server/scripts/meetings-oncall/move-meeting";
 
 export const REPROCESS_STEPS = ["transcription", "notetaking"] as const;
 export type ReprocessStep = (typeof REPROCESS_STEPS)[number];
@@ -57,6 +62,18 @@ export function validateMeetingId(value: unknown): string {
     throw new Error(`Invalid meeting id: ${String(value)}`);
   }
   return value;
+}
+
+export function validatePersonRef(value: unknown): PersonRef {
+  const { type, personId } = (value ?? {}) as Record<string, unknown>;
+  if (
+    !PERSON_TYPES.includes(type as PersonType) ||
+    typeof personId !== "string" ||
+    !/^\d{1,19}$/.test(personId)
+  ) {
+    throw new Error(`Invalid person: ${String(type)} ${String(personId)}`);
+  }
+  return { type: type as PersonType, personId: BigInt(personId).toString() };
 }
 
 export function validateStep(value: unknown): ReprocessStep {

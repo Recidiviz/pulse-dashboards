@@ -318,6 +318,23 @@ clears `caseNoteEditedAt`. Action items and staff feedback are left alone. The w
 the officer has approved the case note, or if the meeting was regenerated or edited again after the
 dialog loaded.
 
+### Move meeting action
+
+Use this when an officer recorded a meeting under the wrong client or resident. Each row's
+`move…` button opens a dialog where you pick client or resident and enter the target's `personId`,
+the number in the app's person URL. **Preview** shows the current and target person, the meeting's
+processing status, and whether the officer edited or approved its notes.
+
+**Move + regenerate notes** points the meeting at the target in one transaction, then reprocesses
+`notetaking` so the case note and action items name the right person. The same transaction clears
+the old case note, action items and staff feedback and marks the meeting queued, so nobody sees or
+approves notes naming the old person, even if queueing fails. The officer's edits are lost, so check
+with them first when the preview says the note was edited; `restore-case-note` can still bring back
+the old generated note. The move is
+refused if either note section is approved, if processing is still running, or if the meeting
+changed after the preview loaded. Old notetaking runs and Label Studio tasks keep the previous
+person.
+
 ### Delete action
 
 Each row's `delete…` button opens a dialog with the SQL from `nx delete-meeting-sql` for that

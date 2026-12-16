@@ -46,9 +46,20 @@ export function MeetingModalLayout({
     >
       <View className="h-full flex-1 grow md:h-auto">
         <View className="w-full flex-row items-center justify-between border-b border-subtle px-8 py-5">
-          <View className="flex-row items-center gap-3">
-            <Typography variant="heading-2">New Meeting</Typography>
-            {titleAccessory}
+          <View className="flex-1 gap-1 pr-4">
+            <View className="flex-row items-center gap-3">
+              <Typography
+                variant="heading-2"
+                className="shrink"
+                numberOfLines={2}
+              >
+                New Meeting with {sidebarProps.person.fullName}
+              </Typography>
+              {titleAccessory}
+            </View>
+            <Typography variant="body-m-regular" className="!text-secondary">
+              ID: {sidebarProps.person.displayPersonExternalId}
+            </Typography>
           </View>
           <TouchableOpacity onPress={onClose} accessibilityLabel="Close">
             <XIcon className="size-6 stroke-secondary" />
