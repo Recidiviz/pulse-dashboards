@@ -2484,6 +2484,27 @@ describe("tasks", () => {
       );
     });
 
+    test("Should run the audio issues detector with the timestamped transcript and notes", async () => {
+      const meeting =
+        await createMeetingWithSuccessfulPipelineRun("llmaj-audio-issues");
+      mockRunAllEvaluators.mockClear();
+
+      await testServer.inject({
+        method: "POST",
+        url: "/run-llmaj-evaluation",
+        headers: { authorization: `Bearer token` },
+        body: { stateCode: "US_NE", meetingId: meeting.id },
+      });
+
+      expect(mockRunAllEvaluators).toHaveBeenCalledWith(
+        expect.objectContaining({ runAudioIssues: true }),
+        expect.objectContaining({
+          timestampedBestTranscript: "0:00 [A]: Hello",
+          caseNote: "Test case note",
+        }),
+      );
+    });
+
     test("Should return 200 and skip if the transcript has been redacted", async () => {
       const meeting =
         await createMeetingWithSuccessfulPipelineRun("llmaj-redacted");

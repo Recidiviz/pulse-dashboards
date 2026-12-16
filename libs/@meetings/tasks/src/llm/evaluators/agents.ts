@@ -24,7 +24,13 @@ import {
 } from "~@meetings/tasks/llm/clients/vertex-gemini";
 import { EVALUATOR_PROMPTS } from "~@meetings/tasks/llm/evaluators/prompts";
 import {
+  AUDIO_ISSUES_VERSION,
+  AudioIssuesInputs,
+  AudioIssuesModelOutputSchema,
+  AudioIssuesOutput,
+  AudioIssuesOutputSchema,
   EvaluatorInputs,
+  parseAudioTimeRange,
   TextEvaluatorOutput,
   TextEvaluatorOutputSchema,
   TranscriptComparisonLlmOutputSchema,
@@ -189,6 +195,57 @@ async function runOverallInternal(
   });
 }
 
+async function runAudioIssuesInternal(
+  gemini: GoogleGenAI,
+  inputs: AudioIssuesInputs,
+  timeout?: number,
+  tracingEnabled = true,
+): Promise<AudioIssuesOutput | null> {
+  // Local mode deletes the audio before evaluation runs, and an all-clear
+  // result would look like a clean recording.
+  if (process.env["IS_LOCAL_MODE"] === "true") return null;
+
+  const output = await generateVertexContentWithZodSchema({
+    client: gemini,
+    systemInstruction: EVALUATOR_PROMPTS.AUDIO_ISSUES.SYSTEM,
+    parts: [
+      await audioFilePart(inputs.audioBucket, inputs.audioPath),
+      {
+        text: EVALUATOR_PROMPTS.AUDIO_ISSUES.USER({
+          transcript: inputs.timestampedBestTranscript ?? inputs.bestTranscript,
+          meetingContext: inputs.meetingContext,
+          caseNote: inputs.caseNote,
+          actionItems: JSON.stringify(inputs.actionItems, null, 2),
+        }),
+      },
+    ],
+    schema: AudioIssuesModelOutputSchema,
+    timeout,
+    tracingEnabled,
+  });
+
+  const { rationale, ...issues } = output;
+  return AudioIssuesOutputSchema.parse({
+    rationale,
+    version: AUDIO_ISSUES_VERSION,
+    grade: Object.values(issues).some((issue) => issue.flagged)
+      ? "BAD"
+      : "GOOD",
+    ...Object.fromEntries(
+      Object.entries(issues).map(([type, { flagged, evidence }]) => [
+        type,
+        {
+          flagged,
+          evidence: evidence.map(({ description, time }) => ({
+            description,
+            ...parseAudioTimeRange(time),
+          })),
+        },
+      ]),
+    ),
+  });
+}
+
 export const runTranscriptComparison = traceable(
   runTranscriptComparisonInternal,
   {
@@ -209,6 +266,11 @@ export const runActionItems = traceable(runActionItemsInternal, {
 
 export const runOverall = traceable(runOverallInternal, {
   name: "evaluator-overall",
+  run_type: "chain",
+});
+
+export const runAudioIssues = traceable(runAudioIssuesInternal, {
+  name: "evaluator-audio-issues",
   run_type: "chain",
 });
 
@@ -235,6 +297,7 @@ export type Evaluators = {
   runCaseNote: Evaluator<typeof runCaseNoteInternal>;
   runActionItems: Evaluator<typeof runActionItemsInternal>;
   runOverall: Evaluator<typeof runOverallInternal>;
+  runAudioIssues: Evaluator<typeof runAudioIssuesInternal>;
 };
 
 /**
@@ -245,6 +308,7 @@ export const tracedEvaluators: Evaluators = {
   runCaseNote,
   runActionItems,
   runOverall,
+  runAudioIssues,
 };
 
 /**
@@ -260,4 +324,6 @@ export const untracedEvaluators: Evaluators = {
     runActionItemsInternal(gemini, inputs, timeout, false),
   runOverall: (gemini, inputs, timeout) =>
     runOverallInternal(gemini, inputs, timeout, false),
+  runAudioIssues: (gemini, inputs, timeout) =>
+    runAudioIssuesInternal(gemini, inputs, timeout, false),
 };

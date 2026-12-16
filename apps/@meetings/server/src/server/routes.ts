@@ -779,6 +779,10 @@ export function registerTaskRoutes(app: FastifyInstance) {
             timestampedByProvider: transcriptsByProvider,
             best: bestTranscript,
           } = formatTranscripts(meeting.transcriptions);
+          const bestProvider =
+            meeting.transcriptions[0].provider === "ASSEMBLYAI"
+              ? "assemblyai"
+              : "deepgram";
 
           const person = meeting.client ?? meeting.resident;
           const inputs = {
@@ -786,6 +790,7 @@ export function registerTaskRoutes(app: FastifyInstance) {
             audioPath: meeting.finalRecordingGCSPath,
             transcriptsByProvider,
             bestTranscript,
+            timestampedBestTranscript: transcriptsByProvider[bestProvider],
             caseNote: draftingOutput.caseNote,
             actionItems: verificationOutput.actionItems,
             meetingContext: {
@@ -806,7 +811,10 @@ export function registerTaskRoutes(app: FastifyInstance) {
             },
           };
 
-          const evaluatorClients = createEvaluatorClients(stateCode);
+          const evaluatorClients = {
+            ...createEvaluatorClients(stateCode),
+            runAudioIssues: true,
+          };
           const { scores, langsmithTraceId } = await runAllEvaluators(
             evaluatorClients,
             inputs,

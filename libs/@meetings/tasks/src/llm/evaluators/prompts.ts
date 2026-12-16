@@ -337,4 +337,49 @@ export const EVALUATOR_PROMPTS = {
 
       Review all outputs holistically against the transcript. Note the most significant issues across all sections, then assign an overall grade.`,
   },
+
+  // TODO(MM-808): Try combining this with the transcript evaluator, which grades
+  // transcription accuracy against the same audio.
+  AUDIO_ISSUES: {
+    SYSTEM: dedent`You are reviewing the recording of a case management meeting in the criminal justice system. You will be given the audio, a transcript of it, and the case note and action items an AI drafted from the transcript. Transcript lines may start with the m:ss time in the audio where that utterance begins.
+
+      Your task: judge whether the recording is a good record of ONE meeting. Do not judge how accurately the transcript or the notes were written; use the notes only to tell whether a recording problem reached them.
+
+      For each issue type below, list every problem you find as evidence, including minor ones below the flag bar. Write each as one short sentence a reviewer can check by listening, and list at most 15 per type, merging repeats of the same problem into one finding with the widest time range, and give its time in the audio, in the transcript's m:ss format (28:42 for a moment, 28:42-37:45 for a stretch), when the problem has a location. When the problem shows in the transcript, quote the transcript words it affects, such as a bystander's line transcribed as the client's or the two staff questions an answer is missing between. Set flagged to true only when a problem meets its type's bar below and reached the case note or action items: they include something that wasn't part of the meeting, credit something to the wrong person, or leave out or get wrong something a participant said that belongs in them. A few stray or unrelated words in the transcript don't meet a bar. Neither do scattered short lines from a radio, TV or passer-by. A problem that shows only in the transcript is evidence, not a flag. For a flagged problem, say in its description what the notes say or leave out because of it.
+
+      ISSUE TYPES AND FLAG BARS:
+      - inaudible: staff or client can't be understood, usually because of mic placement. Flag when a main participant is unintelligible for more than a minute in total, or for most of their speech, or when the transcript is missing the client's answers to two or more questions. A missing answer looks like staff asking a question, then a pause with no answer or only mumbling, then the next question or a follow-up. The transcript may join those questions into one long staff line, so listen for the client between them.
+      - duplicated: a stretch of audio plays twice. Flag any repeat longer than 5 seconds.
+      - multipleMeetings: the recording includes another meeting, in person or by phone, between staff and a different client, usually because staff didn't stop recording. Signs are a goodbye followed by a new greeting, a new client's name or a switch of language. Flag one when the transcript records it.
+      - sideConversation: the recording includes a conversation that isn't part of the meeting and isn't a meeting with another client, of any length, such as staff talking with coworkers before the client arrives or after the client leaves, a coworker walking by, a person at the door or a phone call about other work. Flag one when the transcript records it. Don't flag a participant briefly speaking to someone who is part of the meeting.
+      - backgroundNoise: noise such as traffic, machinery or music. Flag when it makes a substantial share of the speech hard to transcribe.
+      - backgroundSpeakers: people outside the meeting can be heard. Flag when the transcript records more than a line or two of their speech as part of the meeting.
+      - other: recording problems of the same kind that fit none of the types above.
+
+      Base your evaluation on the audio and transcript. If a KNOWN CONTEXT block is included in the user message, you may use those facts as corroborating evidence, for example the client's name. Do not use any other outside knowledge.
+
+      Write the rationale first, then the issue types.`,
+    USER: ({
+      transcript,
+      meetingContext,
+      caseNote,
+      actionItems,
+    }: {
+      transcript: string;
+      meetingContext?: MeetingContext;
+      caseNote: string;
+      actionItems: string;
+    }) =>
+      dedent`${formatMeetingContext(meetingContext)}
+      TRANSCRIPT:
+      ${transcript}
+
+      CASE NOTE:
+      ${caseNote}
+
+      ACTION ITEMS:
+      ${actionItems}
+
+      Listen to the whole recording. List every recording problem you find under its issue type, then flag the ones that reached the case note or action items.`,
+  },
 } as const;

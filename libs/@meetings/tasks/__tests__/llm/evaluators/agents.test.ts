@@ -23,11 +23,16 @@ import type { VertexGenerateContentOptions } from "~@meetings/tasks/llm/clients/
 import * as geminiClient from "~@meetings/tasks/llm/clients/vertex-gemini";
 import {
   runActionItems,
+  runAudioIssues,
   runCaseNote,
   runOverall,
   runTranscriptComparison,
 } from "~@meetings/tasks/llm/evaluators/agents";
-import type {
+import { EVALUATOR_PROMPTS } from "~@meetings/tasks/llm/evaluators/prompts";
+import {
+  AUDIO_ISSUES_VERSION,
+  AudioIssuesModelOutputSchema,
+  AudioIssuesOutput,
   EvaluatorInputs,
   TextEvaluatorOutput,
   TranscriptComparisonOutput,
@@ -388,6 +393,139 @@ describe("Evaluator Agents", () => {
 
       const callArgs = generateSpy.mock.calls[0]?.[0];
       expect(String(callArgs?.parts)).toContain("Client was late.");
+    });
+  });
+
+  describe("runAudioIssues", () => {
+    const clean = { flagged: false, evidence: [] };
+    const output = {
+      rationale: "One meeting, clearly audible.",
+      inaudible: clean,
+      duplicated: clean,
+      multipleMeetings: clean,
+      backgroundNoise: clean,
+      sideConversation: clean,
+      backgroundSpeakers: clean,
+      other: clean,
+    };
+
+    const userPrompt = (spy: GenerateSpy) => {
+      const parts = spy.mock.calls[0]?.[0]?.parts as Array<{ text?: string }>;
+      return parts.find((p) => p.text)?.text ?? "";
+    };
+
+    beforeEach(() => {
+      vi.spyOn(geminiClient, "audioFilePart").mockResolvedValue({
+        fileData: { fileUri: "gs://test-bucket/meetings/final.m4a" },
+      });
+    });
+
+    test("sends the audio and returns the detector's output", async () => {
+      const generateSpy = spyOnGenerate().mockResolvedValue(output);
+
+      const result = await runAudioIssues(mockGemini, baseInputs);
+
+      expect(result).toEqual({
+        ...output,
+        version: AUDIO_ISSUES_VERSION,
+        grade: "GOOD",
+      } satisfies AudioIssuesOutput);
+      expect(geminiClient.audioFilePart).toHaveBeenCalledWith(
+        "test-bucket",
+        "meetings/final.m4a",
+      );
+      expect(generateSpy.mock.calls[0]?.[0]).toMatchObject({
+        schema: AudioIssuesModelOutputSchema,
+        systemInstruction: EVALUATOR_PROMPTS.AUDIO_ISSUES.SYSTEM,
+      });
+    });
+
+    test("grades BAD when any issue type is flagged", async () => {
+      spyOnGenerate().mockResolvedValue({
+        ...output,
+        sideConversation: {
+          flagged: true,
+          evidence: [{ description: "Coworker chat reached the case note." }],
+        },
+      });
+
+      const result = await runAudioIssues(mockGemini, baseInputs);
+
+      expect(result?.grade).toBe("BAD");
+    });
+
+    test("converts the detector's m:ss times to milliseconds", async () => {
+      spyOnGenerate().mockResolvedValue({
+        ...output,
+        multipleMeetings: {
+          flagged: true,
+          evidence: [
+            { description: "Second client arrives.", time: "28:42-75:05" },
+            { description: "Unparseable time.", time: "around 3 minutes" },
+            { description: "No time." },
+          ],
+        },
+      });
+
+      const result = await runAudioIssues(mockGemini, baseInputs);
+
+      expect(result?.multipleMeetings.evidence).toEqual([
+        {
+          description: "Second client arrives.",
+          startMs: 1722000,
+          endMs: 4505000,
+        },
+        { description: "Unparseable time." },
+        { description: "No time." },
+      ]);
+    });
+
+    test("prefers the timestamped transcript", async () => {
+      const generateSpy = spyOnGenerate().mockResolvedValue(output);
+
+      await runAudioIssues(mockGemini, {
+        ...baseInputs,
+        timestampedBestTranscript: "0:03 [A]: Hello.",
+      });
+
+      expect(userPrompt(generateSpy)).toContain("0:03 [A]: Hello.");
+    });
+
+    test("falls back to the plain transcript", async () => {
+      const generateSpy = spyOnGenerate().mockResolvedValue(output);
+
+      await runAudioIssues(mockGemini, baseInputs);
+
+      expect(userPrompt(generateSpy)).toContain(baseInputs.bestTranscript);
+    });
+
+    test("includes the case note and action items", async () => {
+      const generateSpy = spyOnGenerate().mockResolvedValue(output);
+
+      await runAudioIssues(mockGemini, baseInputs);
+
+      expect(userPrompt(generateSpy)).toContain(baseInputs.caseNote);
+      expect(userPrompt(generateSpy)).toContain("Submit proof of address");
+    });
+
+    test("returns null in local mode without calling Gemini", async () => {
+      vi.stubEnv("IS_LOCAL_MODE", "true");
+      const generateSpy = spyOnGenerate();
+
+      const result = await runAudioIssues(mockGemini, baseInputs);
+
+      expect(result).toBeNull();
+      expect(geminiClient.audioFilePart).not.toHaveBeenCalled();
+      expect(generateSpy).not.toHaveBeenCalled();
+      vi.unstubAllEnvs();
+    });
+
+    test("forwards the timeout", async () => {
+      const generateSpy = spyOnGenerate().mockResolvedValue(output);
+
+      await runAudioIssues(mockGemini, baseInputs, 1234);
+
+      expect(generateSpy.mock.calls[0]?.[0]?.timeout).toBe(1234);
     });
   });
 });

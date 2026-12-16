@@ -494,9 +494,16 @@ async function evaluateForStateCode(
         );
         console.log(`    ${gradesSummary}\n`);
 
-        for (const [key, score] of Object.entries(scores)) {
-          if (!score) continue;
-          printScoreDetail(key, score);
+        // TODO(MM-822): Loop over Object.entries(scores) again once this script
+        // runs the audio issues detector.
+        for (const key of [
+          "transcriptComparison",
+          "caseNote",
+          "actionItems",
+          "overall",
+        ] as const) {
+          const score = scores[key];
+          if (score) printScoreDetail(key, score);
         }
         success++;
       } catch (err) {

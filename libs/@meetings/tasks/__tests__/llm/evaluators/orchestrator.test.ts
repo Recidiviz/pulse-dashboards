@@ -23,6 +23,7 @@ import {
   runAllEvaluators,
 } from "~@meetings/tasks/llm/evaluators/orchestrator";
 import type {
+  AudioIssuesOutput,
   EvaluationScores,
   EvaluatorClients,
   EvaluatorInputs,
@@ -286,5 +287,74 @@ describe("createEvaluatorClients", () => {
 
     expect(createEvaluatorClients("US_CO").tracingEnabled).toBe(false);
     expect(createEvaluatorClients("US_NE").tracingEnabled).toBe(true);
+  });
+});
+
+const CLEAN_RECORDING: AudioIssuesOutput = {
+  rationale: "One meeting, clearly audible.",
+  version: "1",
+  grade: "GOOD",
+  inaudible: { flagged: false, evidence: [] },
+  duplicated: { flagged: false, evidence: [] },
+  multipleMeetings: { flagged: false, evidence: [] },
+  backgroundNoise: { flagged: false, evidence: [] },
+  sideConversation: { flagged: false, evidence: [] },
+  backgroundSpeakers: { flagged: false, evidence: [] },
+  other: { flagged: false, evidence: [] },
+};
+
+describe("audio issues detector", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(
+      agents.tracedEvaluators,
+      "runTranscriptComparison",
+    ).mockResolvedValue(GOOD_COMPARISON);
+    vi.spyOn(agents.tracedEvaluators, "runCaseNote").mockResolvedValue(
+      GOOD_TEXT,
+    );
+    vi.spyOn(agents.tracedEvaluators, "runActionItems").mockResolvedValue(
+      GOOD_TEXT,
+    );
+    vi.spyOn(agents.tracedEvaluators, "runOverall").mockResolvedValue(
+      GOOD_TEXT,
+    );
+  });
+
+  test("runAllEvaluators leaves it out unless asked", async () => {
+    const recordingSpy = vi.spyOn(agents.tracedEvaluators, "runAudioIssues");
+
+    const { scores } = await runAllEvaluators(mockClients, baseInputs);
+
+    expect("audioIssues" in scores).toBe(false);
+    expect(recordingSpy).not.toHaveBeenCalled();
+  });
+
+  test("runAllEvaluators includes it when asked", async () => {
+    vi.spyOn(agents.tracedEvaluators, "runAudioIssues").mockResolvedValue(
+      CLEAN_RECORDING,
+    );
+
+    const { scores } = await runAllEvaluators(
+      { ...mockClients, runAudioIssues: true },
+      baseInputs,
+    );
+
+    expect(scores.audioIssues).toEqual(CLEAN_RECORDING);
+    expect(scores.caseNote).toEqual(GOOD_TEXT);
+  });
+
+  test("runAllEvaluators stores null when it fails and keeps the other scores", async () => {
+    vi.spyOn(agents.tracedEvaluators, "runAudioIssues").mockRejectedValue(
+      new Error("audio unavailable"),
+    );
+
+    const { scores } = await runAllEvaluators(
+      { ...mockClients, runAudioIssues: true },
+      baseInputs,
+    );
+
+    expect(scores.audioIssues).toBeNull();
+    expect(scores.caseNote).toEqual(GOOD_TEXT);
   });
 });

@@ -46,7 +46,7 @@ const evaluateAll = async (
   const evaluators =
     clients.tracingEnabled === false ? untracedEvaluators : tracedEvaluators;
 
-  const [transcriptComparison, caseNote, actionItems, overall] =
+  const [transcriptComparison, caseNote, actionItems, overall, audioIssues] =
     await Promise.allSettled([
       evaluators.runTranscriptComparison(
         gemini,
@@ -86,6 +86,9 @@ const evaluateAll = async (
         },
         timeout,
       ),
+      clients.runAudioIssues
+        ? evaluators.runAudioIssues(gemini, inputs, timeout)
+        : Promise.resolve(undefined),
     ]);
 
   const logIfRejected = (
@@ -107,6 +110,8 @@ const evaluateAll = async (
   logIfRejected(actionItems, "Action items");
   logIfRejected(overall, "Overall");
 
+  logIfRejected(audioIssues, "Audio issues detector");
+
   return {
     scores: {
       transcriptComparison:
@@ -117,6 +122,10 @@ const evaluateAll = async (
       actionItems:
         actionItems.status === "fulfilled" ? actionItems.value : null,
       overall: overall.status === "fulfilled" ? overall.value : null,
+      ...(clients.runAudioIssues && {
+        audioIssues:
+          audioIssues.status === "fulfilled" ? audioIssues.value ?? null : null,
+      }),
     },
     langsmithTraceId: getLangsmithTraceId(),
   };

@@ -18,7 +18,9 @@
 import { describe, expect, test } from "vitest";
 
 import {
+  AudioIssuesOutputSchema,
   EvaluationScoresSchema,
+  parseAudioTimeRange,
   TextEvaluatorOutputSchema,
   TranscriptComparisonOutputSchema,
 } from "~@meetings/tasks/llm/evaluators/schemas";
@@ -235,5 +237,84 @@ describe("Evaluator Schemas", () => {
 
       expect(EvaluationScoresSchema.safeParse(incomplete).success).toBe(false);
     });
+
+    test("should validate scores without audioIssues, as stored before it existed", () => {
+      const allNull = {
+        transcriptComparison: null,
+        caseNote: null,
+        actionItems: null,
+        overall: null,
+      };
+
+      expect(EvaluationScoresSchema.safeParse(allNull).success).toBe(true);
+      expect(
+        EvaluationScoresSchema.safeParse({
+          ...allNull,
+          audioIssues: null,
+        }).success,
+      ).toBe(true);
+    });
+  });
+
+  describe("AudioIssuesOutputSchema", () => {
+    const clean = { flagged: false, evidence: [] };
+    const valid = {
+      rationale:
+        "A second conversation with a different client starts at 14:20.",
+      version: "1",
+      grade: "BAD",
+      inaudible: clean,
+      duplicated: clean,
+      multipleMeetings: {
+        flagged: true,
+        evidence: [
+          {
+            description:
+              "Second meeting starts at ~14:20: new greeting, switches to Spanish.",
+            startMs: 860000,
+            endMs: 1800000,
+          },
+        ],
+      },
+      backgroundNoise: clean,
+      sideConversation: clean,
+      backgroundSpeakers: clean,
+      other: clean,
+    };
+
+    test("should validate every issue type, with and without times", () => {
+      expect(AudioIssuesOutputSchema.safeParse(valid).success).toBe(true);
+    });
+
+    test("should reject an output missing an issue type", () => {
+      const missingDuplicated: Partial<typeof valid> = { ...valid };
+      delete missingDuplicated.duplicated;
+
+      expect(AudioIssuesOutputSchema.safeParse(missingDuplicated).success).toBe(
+        false,
+      );
+    });
+  });
+
+  describe("parseAudioTimeRange", () => {
+    test.each([
+      ["0:07", { startMs: 7000 }],
+      ["28:42", { startMs: 1722000 }],
+      ["28:42-37:45", { startMs: 1722000, endMs: 2265000 }],
+      ["28:42 – 37:45", { startMs: 1722000, endMs: 2265000 }],
+      ["28:42 to 37:45", { startMs: 1722000, endMs: 2265000 }],
+      ["75:05", { startMs: 4505000 }],
+      ["1:15:05", { startMs: 4505000 }],
+      ["28:42 roughly", { startMs: 1722000 }],
+    ])("parses %s", (text, expected) => {
+      expect(parseAudioTimeRange(text)).toEqual(expected);
+    });
+
+    test.each([undefined, "", "28", "28:4", "1:75", "about 3:00", "1722000"])(
+      "finds no time in %s",
+      (text) => {
+        expect(parseAudioTimeRange(text)).toEqual({});
+      },
+    );
   });
 });
