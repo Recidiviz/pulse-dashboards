@@ -15,12 +15,11 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Sans14, spacing } from "@recidiviz/design-system";
 import { rem, rgba } from "polished";
 import { useEffect, useState } from "react";
 import styled, { css } from "styled-components";
 
-import { palette } from "~design-system";
+import { palette, Sans14, spacing } from "~design-system";
 
 interface PillNavProps {
   items: string[];
@@ -42,7 +41,7 @@ interface PillNavItemProps {
   selected: boolean;
 }
 
-const PillNavItem = styled(Sans14)`
+const PillNavItem = styled(Sans14)<PillNavItemProps>`
   padding: 8px 10px;
   cursor: pointer;
 

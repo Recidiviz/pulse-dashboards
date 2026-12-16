@@ -15,14 +15,19 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { spacing } from "@recidiviz/design-system";
 import { difference } from "lodash";
 import { observer } from "mobx-react-lite";
 import { rem } from "polished";
 import styled from "styled-components";
 
 import { UsIaEarlyDischargeCharge } from "~datatypes";
-import { Checkbox, CheckboxGroup, palette, typography } from "~design-system";
+import {
+  Checkbox,
+  CheckboxGroup,
+  palette,
+  spacing,
+  typography,
+} from "~design-system";
 import { pluralize } from "~utils";
 
 import { UsIaEarlyDischargeForm } from "../../../../WorkflowsStore/Opportunity/Forms/UsIaEarlyDischargeForm";

@@ -15,17 +15,10 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import {
-  // palette,
-  Pill,
-  Sans14,
-  Serif34,
-  spacing,
-} from "@recidiviz/design-system";
 import { rem } from "polished";
 import styled, { CSSProp } from "styled-components";
 
-import { palette } from "~design-system";
+import { palette, Pill, Sans14, Serif34, spacing } from "~design-system";
 
 import { MaxWidth } from "../sharedComponents";
 

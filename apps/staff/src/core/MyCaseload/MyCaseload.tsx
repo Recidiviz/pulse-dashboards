@@ -15,7 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { spacing } from "@recidiviz/design-system";
 import { runInAction } from "mobx";
 import { observer } from "mobx-react-lite";
 import { rem } from "polished";
@@ -23,7 +22,7 @@ import { useCallback, useEffect } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 import styled from "styled-components";
 
-import { palette, typography } from "~design-system";
+import { palette, spacing, typography } from "~design-system";
 import { withPresenterManager } from "~hydration-utils";
 
 import {

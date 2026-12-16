@@ -15,13 +15,12 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Sans18 } from "@recidiviz/design-system";
 import { debounce, xor } from "lodash";
 import { observer } from "mobx-react-lite";
 import { type JSX, useState } from "react";
 import styled from "styled-components";
 
-import { palette } from "~design-system";
+import { palette, Sans18 } from "~design-system";
 
 import Checkbox from "../../components/Checkbox/Checkbox";
 import { useRootStore } from "../../components/StoreProvider";

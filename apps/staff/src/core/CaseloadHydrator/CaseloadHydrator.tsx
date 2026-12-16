@@ -15,11 +15,11 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Loading } from "@recidiviz/design-system";
 import { autorun } from "mobx";
 import { observer } from "mobx-react-lite";
 import React, { useEffect } from "react";
 
+import { Loading } from "~design-system";
 import { isHydrated } from "~hydration-utils";
 
 import { useRootStore } from "../../components/StoreProvider";

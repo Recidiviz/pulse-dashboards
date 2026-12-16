@@ -15,11 +15,12 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { spacing } from "@recidiviz/design-system";
 import { observer } from "mobx-react-lite";
 import { rem } from "polished";
 import React, { useMemo } from "react";
 import styled from "styled-components";
+
+import { spacing } from "~design-system";
 
 import {
   useFeatureVariants,

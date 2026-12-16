@@ -15,13 +15,12 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Sans12, spacing } from "@recidiviz/design-system";
 import { observer } from "mobx-react-lite";
 import { rem } from "polished";
 import { Fragment, useEffect, useState } from "react";
 import styled from "styled-components";
 
-import { palette } from "~design-system";
+import { palette, Sans12, spacing } from "~design-system";
 
 import {
   useFeatureVariants,

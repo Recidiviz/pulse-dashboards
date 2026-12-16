@@ -23,10 +23,10 @@ import { CaseloadTasksHydrator } from "../TasksHydrator";
 
 vi.mock("../../../components/StoreProvider");
 
-// The hydrator imports <Loading /> from @recidiviz/design-system. Stub it so
+// The hydrator imports <Loading /> from ~design-system. Stub it so
 // we can identify it by a stable testid in the DOM regardless of internal
 // styling/animation.
-vi.mock("@recidiviz/design-system", async (importOriginal) => {
+vi.mock("~design-system", async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>;
   return {
     ...actual,

@@ -15,11 +15,10 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { typography } from "@recidiviz/design-system";
 import { rem } from "polished";
 import styled, { css } from "styled-components";
 
-import { palette, spacing } from "~design-system";
+import { palette, spacing, typography } from "~design-system";
 
 export const RNAResultsTable = styled.table`
   margin-bottom: ${rem(spacing.xl)};

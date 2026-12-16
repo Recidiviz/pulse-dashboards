@@ -15,12 +15,11 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { spacing, typography } from "@recidiviz/design-system";
 import { rem, transparentize } from "polished";
 import * as React from "react";
 import styled from "styled-components";
 
-import { Icon, palette } from "~design-system";
+import { Icon, palette, spacing, typography } from "~design-system";
 
 const PromptElement = styled.div`
   background-color: ${transparentize(0.9, palette.signal.highlight)};

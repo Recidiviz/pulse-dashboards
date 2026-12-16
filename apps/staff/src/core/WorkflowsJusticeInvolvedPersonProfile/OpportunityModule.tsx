@@ -15,7 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { spacing, typography } from "@recidiviz/design-system";
 import { parseISO } from "date-fns";
 import { observer } from "mobx-react-lite";
 import { rem } from "polished";
@@ -24,7 +23,7 @@ import toast from "react-hot-toast";
 import { useLocation } from "react-router-dom";
 import styled from "styled-components";
 
-import { palette } from "~design-system";
+import { palette, spacing, typography } from "~design-system";
 
 import {
   useFeatureVariants,

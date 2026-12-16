@@ -15,17 +15,18 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { ButtonProps, spacing } from "@recidiviz/design-system";
 import { darken, rem } from "polished";
 import { type JSX, useState } from "react";
 import { Link, LinkProps, useLocation, useParams } from "react-router-dom";
 import styled from "styled-components";
 
 import {
+  ButtonProps,
   Dropdown,
   DropdownMenu,
   DropdownMenuItem,
   DropdownToggle,
+  spacing,
 } from "~design-system";
 import { palette } from "~design-system";
 

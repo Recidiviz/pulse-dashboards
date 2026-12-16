@@ -15,11 +15,10 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { spacing } from "@recidiviz/design-system";
 import React from "react";
 import styled from "styled-components";
 
-import { Assets, palette } from "~design-system";
+import { Assets, palette, spacing } from "~design-system";
 
 import { headerHeight } from "../../assets/styles/spec/settings/baseColors.scss";
 

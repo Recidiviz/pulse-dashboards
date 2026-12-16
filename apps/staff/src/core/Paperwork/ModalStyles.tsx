@@ -15,11 +15,10 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Modal, Sans24 } from "@recidiviz/design-system";
 import { rem } from "polished";
 import styled from "styled-components";
 
-import { palette } from "~design-system";
+import { Modal, palette, Sans24 } from "~design-system";
 import {
   Dropdown,
   DropdownMenu,

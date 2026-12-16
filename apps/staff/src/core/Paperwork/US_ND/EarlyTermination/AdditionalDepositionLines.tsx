@@ -15,12 +15,11 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { animation, TooltipTrigger } from "@recidiviz/design-system";
 import { observer } from "mobx-react-lite";
 import { rem, transparentize } from "polished";
 import styled from "styled-components";
 
-import { Button, palette } from "~design-system";
+import { animation, Button, palette, TooltipTrigger } from "~design-system";
 
 import { EarlyTerminationForm } from "../../../../WorkflowsStore";
 import { useOpportunityFormContext } from "../../OpportunityFormContext";

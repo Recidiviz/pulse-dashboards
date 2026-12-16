@@ -15,11 +15,11 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { TooltipTrigger } from "@recidiviz/design-system";
 import { Row } from "@tanstack/react-table";
 import simplur from "simplur";
 
 import { UsMiSolitarySessionType } from "~datatypes";
+import { TooltipTrigger } from "~design-system";
 
 import { Opportunity } from "../../../WorkflowsStore";
 import { usMiAddInPersonSecurityClassificationCommitteeReviewV2Opportunity } from "../../../WorkflowsStore/Opportunity/UsMi/UsMiAddInPersonSecurityClassificationCommitteeReviewV2Opportunity";

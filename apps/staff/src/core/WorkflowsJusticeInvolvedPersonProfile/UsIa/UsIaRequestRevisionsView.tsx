@@ -15,12 +15,13 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { spacing } from "@recidiviz/design-system";
 import { observer } from "mobx-react-lite";
 import { rem } from "polished";
 import { type JSX, useState } from "react";
 import toast from "react-hot-toast";
 import styled from "styled-components";
+
+import { spacing } from "~design-system";
 
 import { CharacterCountTextField } from "../../../components/CharacterCountTextField";
 import Checkbox from "../../../components/Checkbox";

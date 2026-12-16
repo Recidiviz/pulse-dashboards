@@ -15,12 +15,11 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { typography } from "@recidiviz/design-system";
 import { observer } from "mobx-react-lite";
 import { FC } from "react";
 import styled from "styled-components";
 
-import { Button } from "~design-system";
+import { Button, typography } from "~design-system";
 
 import { ResultsPagePresenter } from "./ResultsPagePresenter";
 

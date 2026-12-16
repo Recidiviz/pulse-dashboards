@@ -15,10 +15,9 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Sans14 } from "@recidiviz/design-system";
 import styled from "styled-components";
 
-import { palette } from "~design-system";
+import { palette, Sans14 } from "~design-system";
 
 import {
   formatDueDateFromToday,

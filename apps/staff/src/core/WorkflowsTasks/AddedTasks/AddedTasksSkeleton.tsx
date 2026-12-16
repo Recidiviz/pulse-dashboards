@@ -15,11 +15,10 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { spacing } from "@recidiviz/design-system";
 import { rem } from "polished";
 import styled, { keyframes } from "styled-components";
 
-import { palette } from "~design-system";
+import { palette, spacing } from "~design-system";
 
 const pulse = keyframes`
   0% { opacity: 1; }

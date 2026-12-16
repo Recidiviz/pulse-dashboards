@@ -15,15 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import {
-  animation,
-  Loading,
-  Modal,
-  Sans14,
-  Sans16,
-  Sans24,
-  spacing,
-} from "@recidiviz/design-system";
 import * as Sentry from "@sentry/react";
 import { Timestamp } from "firebase/firestore";
 import { observer } from "mobx-react-lite";
@@ -33,7 +24,18 @@ import toast from "react-hot-toast";
 import useClipboard from "react-use-clipboard";
 import styled from "styled-components";
 
-import { Button, Icon, palette } from "~design-system";
+import {
+  animation,
+  Button,
+  Icon,
+  Loading,
+  Modal,
+  palette,
+  Sans14,
+  Sans16,
+  Sans24,
+  spacing,
+} from "~design-system";
 
 import { Client, UsTnExpirationOpportunity } from "../../WorkflowsStore";
 import {

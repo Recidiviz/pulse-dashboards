@@ -15,13 +15,12 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { spacing, typography } from "@recidiviz/design-system";
 import { observer } from "mobx-react-lite";
 import { rem } from "polished";
 import { Link } from "react-router-dom";
 import styled from "styled-components";
 
-import { Icon, IconSVG, palette } from "~design-system";
+import { Icon, IconSVG, palette, spacing, typography } from "~design-system";
 import { PersonInitialsAvatar } from "~ui";
 
 import { useRootStore } from "../../components/StoreProvider";

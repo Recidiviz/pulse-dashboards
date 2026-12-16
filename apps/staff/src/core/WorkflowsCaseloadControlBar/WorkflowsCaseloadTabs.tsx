@@ -17,13 +17,12 @@
 
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Pill, typography } from "@recidiviz/design-system";
 import { rem } from "polished";
 import { useCallback, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import styled from "styled-components";
 
-import { palette } from "~design-system";
+import { palette, Pill, typography } from "~design-system";
 
 const TabWrapper = styled.div`
   display: flex;

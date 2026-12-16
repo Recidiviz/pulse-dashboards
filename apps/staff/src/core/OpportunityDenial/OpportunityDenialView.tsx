@@ -15,7 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Sans14, typography } from "@recidiviz/design-system";
 import { parseISO, startOfToday } from "date-fns";
 import { isEmpty, isEqual, omit, pick, some, xor } from "lodash";
 import { observer } from "mobx-react-lite";
@@ -23,7 +22,7 @@ import { type JSX, useState } from "react";
 import toast from "react-hot-toast";
 import styled from "styled-components";
 
-import { palette } from "~design-system";
+import { palette, Sans14, typography } from "~design-system";
 
 import { CharacterCountTextField } from "../../components/CharacterCountTextField";
 import Slider from "../../components/Slider";

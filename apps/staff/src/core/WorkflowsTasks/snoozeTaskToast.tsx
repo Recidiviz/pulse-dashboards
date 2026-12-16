@@ -15,9 +15,10 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Sans14, typography } from "@recidiviz/design-system";
 import toast from "react-hot-toast";
 import styled from "styled-components";
+
+import { Sans14, typography } from "~design-system";
 
 import { SupervisionTask, SupervisionTaskType } from "../../WorkflowsStore";
 import { type SnoozeOptions } from "../../WorkflowsStore/Task/types";

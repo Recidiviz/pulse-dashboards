@@ -15,13 +15,12 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Sans14, spacing } from "@recidiviz/design-system";
 import { rem } from "polished";
 import { Link } from "react-router-dom";
 import styled from "styled-components";
 
 import { WorkflowsResidentMetadata } from "~datatypes";
-import { Icon } from "~design-system";
+import { Icon, Sans14, spacing } from "~design-system";
 import { palette } from "~design-system";
 
 import { DateInfo, DatesTable } from "../../DatesTable";

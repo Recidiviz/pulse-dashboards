@@ -15,14 +15,13 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { TooltipTrigger } from "@recidiviz/design-system";
 import { observer } from "mobx-react-lite";
 import { rem } from "polished";
 import useClipboard from "react-use-clipboard";
 import styled from "styled-components";
 
 import { useUsNcTranslations } from "~@jii/translation";
-import { Button, palette, spacing } from "~design-system";
+import { Button, palette, spacing, TooltipTrigger } from "~design-system";
 
 import CopyIcon from "../../../assets/static/images/copy.svg?react";
 import { RNAResultsSectionProps } from "./RNAResultsSection";

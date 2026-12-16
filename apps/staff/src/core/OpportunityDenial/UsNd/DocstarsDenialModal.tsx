@@ -15,7 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Loading, Sans16, Sans24, spacing } from "@recidiviz/design-system";
 import * as Sentry from "@sentry/react";
 import { startOfToday } from "date-fns";
 import { Timestamp } from "firebase/firestore";
@@ -25,7 +24,7 @@ import { type JSX, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import styled from "styled-components";
 
-import { palette } from "~design-system";
+import { Loading, palette, Sans16, Sans24, spacing } from "~design-system";
 
 import Checkbox from "../../../components/Checkbox";
 import { useRootStore } from "../../../components/StoreProvider";

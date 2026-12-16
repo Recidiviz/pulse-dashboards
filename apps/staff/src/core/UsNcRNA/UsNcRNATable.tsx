@@ -16,7 +16,6 @@
 // =============================================================================
 
 import Switch from "@mui/material/Switch";
-import { animation } from "@recidiviz/design-system";
 import { UseSuspenseQueryResult } from "@tanstack/react-query";
 import { ColumnDef, Row } from "@tanstack/react-table";
 import { observer } from "mobx-react-lite";
@@ -24,7 +23,7 @@ import { rem } from "polished";
 import { Link } from "react-router-dom";
 import styled from "styled-components";
 
-import { palette, spacing } from "~design-system";
+import { animation, palette, spacing } from "~design-system";
 
 import {
   useFeatureVariants,

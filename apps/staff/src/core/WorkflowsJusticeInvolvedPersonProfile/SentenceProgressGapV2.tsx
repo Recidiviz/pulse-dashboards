@@ -26,12 +26,11 @@ import {
   useHover,
   useInteractions,
 } from "@floating-ui/react";
-import { spacing } from "@recidiviz/design-system";
 import { rem } from "polished";
 import { useState } from "react";
 import styled from "styled-components";
 
-import { palette } from "~design-system";
+import { palette, spacing } from "~design-system";
 
 export type ProgressGap = {
   label: string;

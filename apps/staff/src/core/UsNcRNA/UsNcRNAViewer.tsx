@@ -15,12 +15,11 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Sans14 } from "@recidiviz/design-system";
 import { observer } from "mobx-react-lite";
 import { Suspense } from "react";
 import styled from "styled-components";
 
-import { palette } from "~design-system";
+import { palette, Sans14 } from "~design-system";
 
 import Loading from "../../components/Loading";
 import { useFeatureVariants } from "../../components/StoreProvider";

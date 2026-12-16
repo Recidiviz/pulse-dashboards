@@ -15,20 +15,23 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import { rem } from "polished";
+import React, { useEffect, useState } from "react";
+import styled from "styled-components";
+
 import {
+  Button,
+  Icon,
+  IconSVG,
   Modal,
+  palette,
   Sans12,
   Sans14,
   Sans16,
   Sans18,
   spacing,
   typography,
-} from "@recidiviz/design-system";
-import { rem } from "polished";
-import React, { useEffect, useState } from "react";
-import styled from "styled-components";
-
-import { Button, Icon, IconSVG, palette } from "~design-system";
+} from "~design-system";
 
 import postDownloadVisual from "../../../../../assets/static/images/us_tn_post_download_visual.png";
 

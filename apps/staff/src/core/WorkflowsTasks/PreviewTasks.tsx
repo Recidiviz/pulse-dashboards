@@ -15,14 +15,13 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Sans16, spacing, typography } from "@recidiviz/design-system";
 import { uniqBy } from "lodash";
 import { observer } from "mobx-react-lite";
 import { rem } from "polished";
 import { useState } from "react";
 import styled from "styled-components";
 
-import { Icon, palette } from "~design-system";
+import { Icon, palette, Sans16, spacing, typography } from "~design-system";
 
 import StopwatchIcon from "../../assets/static/images/stopwatch.svg?react";
 import { useFeatureVariants } from "../../components/StoreProvider";

@@ -15,13 +15,12 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { ButtonProps, spacing } from "@recidiviz/design-system";
 import { rem } from "polished";
 import type { JSX } from "react";
 import { Link, LinkProps, useLocation, useParams } from "react-router-dom";
 import styled from "styled-components";
 
-import { Button } from "~design-system";
+import { Button, ButtonProps, spacing } from "~design-system";
 
 import { desktopLinkGate } from "../../../core/desktopLinkGate";
 import { useStatusColors } from "../../../core/utils/workflowsUtils";

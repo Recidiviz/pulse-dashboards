@@ -15,13 +15,12 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { DrawerModal, spacing } from "@recidiviz/design-system";
 import { observer } from "mobx-react-lite";
 import { rem } from "polished";
 import React, { FC, type JSX, useEffect, useMemo, useState } from "react";
 import styled from "styled-components";
 
-import { Button, Icon, palette } from "~design-system";
+import { Button, DrawerModal, Icon, palette, spacing } from "~design-system";
 
 import {
   useFeatureVariants,

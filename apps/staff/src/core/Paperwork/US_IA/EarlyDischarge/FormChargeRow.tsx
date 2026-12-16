@@ -15,12 +15,16 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { spacing } from "@recidiviz/design-system";
 import { rem, rgba } from "polished";
 import styled from "styled-components";
 
 import { UsIaEarlyDischargeCharge } from "~datatypes";
-import { Checkbox, palette, useCheckboxGroupContext } from "~design-system";
+import {
+  Checkbox,
+  palette,
+  spacing,
+  useCheckboxGroupContext,
+} from "~design-system";
 import { formatDate } from "~utils";
 
 import { UsIaEarlyDischargeStatusDetails } from "../../../../WorkflowsStore/Opportunity/UsIa/UsIaEarlyDischargeOpportunity/types";

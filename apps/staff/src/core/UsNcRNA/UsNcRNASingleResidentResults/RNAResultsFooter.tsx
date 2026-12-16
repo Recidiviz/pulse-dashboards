@@ -15,12 +15,11 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Sans18, spacing } from "@recidiviz/design-system";
 import { observer } from "mobx-react-lite";
 import { rem } from "polished";
 import styled from "styled-components";
 
-import { palette } from "~design-system";
+import { palette, Sans18, spacing } from "~design-system";
 
 import { hideWhenPrintingStyle } from "../../sharedComponents";
 import { RNAMarkSubmittedButton } from "../RNAMarkSubmittedButton";

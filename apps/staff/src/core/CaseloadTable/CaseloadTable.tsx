@@ -15,7 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { spacing, typography } from "@recidiviz/design-system";
 import {
   ColumnDef,
   flexRender,
@@ -34,7 +33,7 @@ import { rem } from "polished";
 import { Dispatch, SetStateAction, useState } from "react";
 import styled from "styled-components";
 
-import { palette } from "~design-system";
+import { palette, spacing, typography } from "~design-system";
 
 import SortIcon from "../../assets/static/images/sortIcon.svg?react";
 import useIsMobile from "../../hooks/useIsMobile";

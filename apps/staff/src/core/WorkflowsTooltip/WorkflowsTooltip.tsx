@@ -15,9 +15,10 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { TooltipTrigger } from "@recidiviz/design-system";
 import { observer } from "mobx-react-lite";
 import React from "react";
+
+import { TooltipTrigger } from "~design-system";
 
 import useHydrateOpportunities from "../../hooks/useHydrateOpportunities";
 import useIsMobile from "../../hooks/useIsMobile";

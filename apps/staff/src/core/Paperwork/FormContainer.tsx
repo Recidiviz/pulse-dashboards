@@ -15,13 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import {
-  Sans12,
-  Sans24,
-  spacing,
-  TooltipTrigger,
-  typography,
-} from "@recidiviz/design-system";
 import * as Sentry from "@sentry/react";
 import { observer } from "mobx-react-lite";
 import { rem, rgba } from "polished";
@@ -37,6 +30,11 @@ import {
   DropdownToggle,
   Icon,
   palette,
+  Sans12,
+  Sans24,
+  spacing,
+  TooltipTrigger,
+  typography,
 } from "~design-system";
 
 import {

@@ -19,13 +19,12 @@
 // ref resolves to; the wrapper component itself is the `PlacePicker` export from `/react`.
 import type { PlacePicker as PlacePickerElement } from "@googlemaps/extended-component-library/place_picker.js";
 import { PlacePicker } from "@googlemaps/extended-component-library/react";
-import { spacing } from "@recidiviz/design-system";
 import { observer } from "mobx-react-lite";
 import { rem } from "polished";
 import { useRef } from "react";
 import styled from "styled-components";
 
-import { palette } from "~design-system";
+import { palette, spacing } from "~design-system";
 
 import Checkbox from "../../components/Checkbox/Checkbox";
 import { RoutePlannerPresenter } from "./RoutePlannerPresenter";

@@ -15,13 +15,12 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Sans16, spacing } from "@recidiviz/design-system";
 import { rem } from "polished";
 import { useState } from "react";
 import MarkdownView from "react-showdown";
 import styled from "styled-components";
 
-import { Button, palette } from "~design-system";
+import { Button, palette, Sans16, spacing } from "~design-system";
 
 import useIsMobile from "../../hooks/useIsMobile";
 

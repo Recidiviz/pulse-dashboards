@@ -15,12 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import {
-  Sans14,
-  Sans24,
-  TooltipTrigger,
-  typography,
-} from "@recidiviz/design-system";
 import * as Sentry from "@sentry/react";
 import { observer } from "mobx-react-lite";
 import { rem } from "polished";
@@ -28,7 +22,17 @@ import React from "react";
 import toast from "react-hot-toast";
 import styled from "styled-components";
 
-import { Button, Icon, IconSVG, palette, spacing } from "~design-system";
+import {
+  Button,
+  Icon,
+  IconSVG,
+  palette,
+  Sans14,
+  Sans24,
+  spacing,
+  TooltipTrigger,
+  typography,
+} from "~design-system";
 
 import CopyIcon from "../../assets/static/images/copy.svg?react";
 import Star from "../../assets/static/images/grayStar.svg?react";

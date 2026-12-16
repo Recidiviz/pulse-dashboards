@@ -15,12 +15,11 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Sans16 } from "@recidiviz/design-system";
 import { rem } from "polished";
 import { useState } from "react";
 import styled from "styled-components";
 
-import { Button, palette } from "~design-system";
+import { Button, palette, Sans16 } from "~design-system";
 
 import { CharacterCountTextField } from "../../components/CharacterCountTextField/CharacterCountTextField";
 

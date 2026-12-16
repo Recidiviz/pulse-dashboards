@@ -15,7 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { spacing } from "@recidiviz/design-system";
 import { observer } from "mobx-react-lite";
 import { rem } from "polished";
 import React from "react";
@@ -27,6 +26,7 @@ import {
   DropdownMenuItem,
   DropdownToggle,
   palette,
+  spacing,
 } from "~design-system";
 
 import Checkbox from "../../components/Checkbox";

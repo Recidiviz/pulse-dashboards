@@ -15,12 +15,11 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { spacing, typography } from "@recidiviz/design-system";
 import { rem } from "polished";
 import { type ReactElement } from "react";
 import styled from "styled-components";
 
-import { palette } from "~design-system";
+import { palette, spacing, typography } from "~design-system";
 
 // Shown while usTnTomisWritebackPaused is on, from the TOMIS 1.0 shutoff until
 // the TOMIS 2.0 contact note writeback goes live.

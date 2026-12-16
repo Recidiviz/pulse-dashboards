@@ -34,14 +34,6 @@ import {
   sortableKeyboardCoordinates,
 } from "@dnd-kit/sortable";
 import {
-  Pill,
-  Sans14,
-  Sans16,
-  Sans18,
-  spacing,
-  TooltipTrigger,
-} from "@recidiviz/design-system";
-import {
   BuiltInSortingFn,
   CellContext,
   ColumnDef,
@@ -65,7 +57,15 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 import styled from "styled-components";
 
 import { OpportunityType } from "~datatypes";
-import { palette } from "~design-system";
+import {
+  palette,
+  Pill,
+  Sans14,
+  Sans16,
+  Sans18,
+  spacing,
+  TooltipTrigger,
+} from "~design-system";
 import { withPresenterManager } from "~hydration-utils";
 
 import {

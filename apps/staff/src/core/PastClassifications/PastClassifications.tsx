@@ -17,7 +17,6 @@
 
 import "react-loading-skeleton/dist/skeleton.css";
 
-import { spacing, typography } from "@recidiviz/design-system";
 import { ErrorBoundary, FallbackRender } from "@sentry/react";
 import { QueryErrorResetBoundary } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
@@ -26,7 +25,7 @@ import React, { Suspense, useState } from "react";
 import Skeleton from "react-loading-skeleton";
 import styled from "styled-components";
 
-import { Button, palette } from "~design-system";
+import { Button, palette, spacing, typography } from "~design-system";
 
 import { useFeatureVariants } from "../../components/StoreProvider";
 import { Link } from "../Link";

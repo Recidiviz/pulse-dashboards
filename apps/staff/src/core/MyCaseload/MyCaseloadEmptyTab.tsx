@@ -15,12 +15,11 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { spacing } from "@recidiviz/design-system";
 import { observer } from "mobx-react-lite";
 import { rem } from "polished";
 import styled from "styled-components";
 
-import { palette, typography } from "~design-system";
+import { palette, spacing, typography } from "~design-system";
 import { pluralizeWord } from "~utils";
 
 import { useRootStore } from "../../components/StoreProvider";

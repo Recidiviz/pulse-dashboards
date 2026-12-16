@@ -31,11 +31,16 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
-import { animation, iconToDataURI } from "@recidiviz/design-system";
 import { darken, rem } from "polished";
 import styled, { css } from "styled-components";
 
-import { Icon, IconSVG, palette } from "~design-system";
+import {
+  animation,
+  Icon,
+  IconSVG,
+  iconToDataURI,
+  palette,
+} from "~design-system";
 
 import type { FormViewerContextData } from "../FormViewer";
 

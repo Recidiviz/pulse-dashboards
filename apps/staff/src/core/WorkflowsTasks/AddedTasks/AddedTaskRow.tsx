@@ -15,14 +15,13 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Sans12, Sans14, spacing } from "@recidiviz/design-system";
 import { addDays, isPast } from "date-fns";
 import { observer } from "mobx-react-lite";
 import { rem } from "polished";
 import { Fragment, useState } from "react";
 import styled from "styled-components";
 
-import { Button, palette } from "~design-system";
+import { Button, palette, Sans12, Sans14, spacing } from "~design-system";
 
 import { CheckboxInput } from "../../../components/Checkbox";
 import { CustomTaskRecord } from "../../../FirestoreStore";

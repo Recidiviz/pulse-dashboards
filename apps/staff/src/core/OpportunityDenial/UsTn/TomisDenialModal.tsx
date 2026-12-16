@@ -15,13 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import {
-  animation,
-  Loading,
-  Sans16,
-  Sans24,
-  spacing,
-} from "@recidiviz/design-system";
 import * as Sentry from "@sentry/react";
 import { Timestamp } from "firebase/firestore";
 import { observer } from "mobx-react-lite";
@@ -31,7 +24,15 @@ import toast from "react-hot-toast";
 import useClipboard from "react-use-clipboard";
 import styled from "styled-components";
 
-import { Button, palette } from "~design-system";
+import {
+  animation,
+  Button,
+  Loading,
+  palette,
+  Sans16,
+  Sans24,
+  spacing,
+} from "~design-system";
 import { FIRESTORE_GENERAL_COLLECTION_MAP } from "~firestore-config";
 
 import { CharacterCountTextField } from "../../../components/CharacterCountTextField";

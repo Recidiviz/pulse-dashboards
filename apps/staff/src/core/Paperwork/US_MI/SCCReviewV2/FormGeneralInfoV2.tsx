@@ -15,9 +15,10 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { spacing } from "@recidiviz/design-system";
 import { rem } from "polished";
 import styled from "styled-components";
+
+import { spacing } from "~design-system";
 
 import {
   reviewTypeOptions,

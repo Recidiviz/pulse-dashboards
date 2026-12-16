@@ -15,7 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { animation } from "@recidiviz/design-system";
 import { observer } from "mobx-react-lite";
 import { transparentize } from "polished";
 import * as React from "react";
@@ -23,7 +22,7 @@ import { useRef } from "react";
 import AutosizeInput from "react-input-autosize";
 import styled from "styled-components";
 
-import { palette } from "~design-system";
+import { animation, palette } from "~design-system";
 
 import { useOpportunityFormContext } from "./OpportunityFormContext";
 import { useAnimatedValue } from "./useAnimatedValue";

@@ -15,7 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { spacing, zindex } from "@recidiviz/design-system";
 import debounce from "lodash/debounce";
 import { observer } from "mobx-react-lite";
 import { rem } from "polished";
@@ -23,7 +22,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import styled from "styled-components";
 
 import { StaffRecord } from "~datatypes";
-import { palette } from "~design-system";
+import { palette, spacing, zindex } from "~design-system";
 
 import { useRootStore } from "../../components/StoreProvider";
 import { JusticeInvolvedPerson } from "../../WorkflowsStore";

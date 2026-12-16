@@ -15,21 +15,21 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import {
-  Sans14,
-  Sans16,
-  Sans18,
-  Sans24,
-  spacing,
-  TooltipTrigger,
-} from "@recidiviz/design-system";
 import { observer } from "mobx-react-lite";
 import { rem } from "polished";
 import React, { type JSX } from "react";
 import { Link } from "react-router-dom";
 import styled, { css } from "styled-components";
 
-import { palette } from "~design-system";
+import {
+  palette,
+  Sans14,
+  Sans16,
+  Sans18,
+  Sans24,
+  spacing,
+  TooltipTrigger,
+} from "~design-system";
 import { PersonInitialsAvatar } from "~ui";
 
 import { JusticeInvolvedPerson, Opportunity } from "../../WorkflowsStore";

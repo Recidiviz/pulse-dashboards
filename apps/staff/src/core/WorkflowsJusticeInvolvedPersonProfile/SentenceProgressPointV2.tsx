@@ -27,13 +27,12 @@ import {
   useHover,
   useInteractions,
 } from "@floating-ui/react";
-import { spacing, typography } from "@recidiviz/design-system";
 import { observer } from "mobx-react-lite";
 import { rem, rgba } from "polished";
 import { useState } from "react";
 import styled from "styled-components";
 
-import { palette } from "~design-system";
+import { palette, spacing, typography } from "~design-system";
 
 import { Client } from "../../WorkflowsStore/Client";
 import { SentenceProgressPresenter } from "../../WorkflowsStore/presenters/SentenceProgressPresenter";

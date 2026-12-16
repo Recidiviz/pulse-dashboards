@@ -17,12 +17,11 @@
 
 /* eslint-disable no-redeclare */
 
-import { spacing } from "@recidiviz/design-system";
 import { rem } from "polished";
 import type { JSX, ReactNode } from "react";
 import styled, { css } from "styled-components";
 
-import { palette } from "~design-system";
+import { palette, spacing } from "~design-system";
 
 import WorkflowsCaseloadTabs from "./WorkflowsCaseloadTabs";
 import { WorkflowsTabGroupSelector } from "./WorkflowsTabGroupSelector";

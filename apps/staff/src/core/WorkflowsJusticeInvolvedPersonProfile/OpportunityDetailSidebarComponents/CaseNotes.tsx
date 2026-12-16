@@ -15,11 +15,12 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { spacing } from "@recidiviz/design-system";
 import { descending } from "d3-array";
 import { rem } from "polished";
 import React from "react";
 import styled from "styled-components";
+
+import { spacing } from "~design-system";
 
 import { formatWorkflowsDate } from "../../../utils";
 import { WithCaseNotes } from "../../../WorkflowsStore";

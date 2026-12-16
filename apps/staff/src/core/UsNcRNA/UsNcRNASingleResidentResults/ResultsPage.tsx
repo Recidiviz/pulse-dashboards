@@ -15,7 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Serif24 } from "@recidiviz/design-system";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { rem } from "polished";
@@ -23,7 +22,7 @@ import { Fragment } from "react";
 import styled from "styled-components";
 
 import { fullRNASpec } from "~@jii/configs";
-import { palette, spacing } from "~design-system";
+import { palette, Serif24, spacing } from "~design-system";
 import { withPresenterManager } from "~hydration-utils";
 
 import {

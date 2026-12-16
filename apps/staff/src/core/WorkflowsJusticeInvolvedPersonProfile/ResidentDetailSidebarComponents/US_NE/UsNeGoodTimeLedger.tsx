@@ -15,14 +15,13 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { spacing, typography } from "@recidiviz/design-system";
 import { sortBy } from "lodash";
 import { rem } from "polished";
 import React from "react";
 import styled from "styled-components";
 
 import { UsNeCreditActivity } from "~datatypes";
-import { palette } from "~design-system";
+import { palette, spacing, typography } from "~design-system";
 
 import { formatWorkflowsDate } from "../../../../utils";
 import { DetailsHeading, DetailsSection } from "../../styles";

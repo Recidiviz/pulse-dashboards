@@ -15,12 +15,18 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { animation, typography } from "@recidiviz/design-system";
 import { useEffect, useState } from "react";
 import MarkdownView from "react-showdown";
 import styled from "styled-components";
 
-import { Button, Icon, IconSVG, palette } from "~design-system";
+import {
+  animation,
+  Button,
+  Icon,
+  IconSVG,
+  palette,
+  typography,
+} from "~design-system";
 
 import { OpportunityNotification } from "../../WorkflowsStore";
 import cssVars from "../CoreConstants.module.scss";
@@ -134,7 +140,7 @@ const OpportunityNotificationDisplay = ({
   const { cta, id, title, body, type } = notification;
   let dismissButton = null;
   if (handleDismiss) {
-    dismissButton = cta ?  (
+    dismissButton = cta ? (
       <DismissButtonCTA onClick={() => setDismissed(true)}>
         {cta}
       </DismissButtonCTA>
@@ -147,15 +153,14 @@ const OpportunityNotificationDisplay = ({
     );
   }
 
-
   return (
     <Notification key={id} cta={!!cta} fade={dismissed} type={type}>
       <NotificationBodyWrapper>
         {title && <Title>{title.toUpperCase()}</Title>}
         {type === "alert" && (
-          <Icon 
-            kind={IconSVG.Warning} 
-            height={16} 
+          <Icon
+            kind={IconSVG.Warning}
+            height={16}
             width={16}
             color={palette.signal.warning}
             fill={palette.signal.warning}
@@ -178,7 +183,9 @@ const OpportunityNotifications = ({
         <OpportunityNotificationDisplay
           key={notification.id}
           notification={notification}
-          handleDismiss={handleDismiss ? () => handleDismiss(notification.id) : undefined}
+          handleDismiss={
+            handleDismiss ? () => handleDismiss(notification.id) : undefined
+          }
         />
       ))}
     </div>

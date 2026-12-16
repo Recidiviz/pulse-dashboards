@@ -15,13 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import {
-  Modal,
-  Pill,
-  Sans14,
-  Serif24,
-  spacing,
-} from "@recidiviz/design-system";
 import { observer } from "mobx-react-lite";
 import { rem, rgba } from "polished";
 import React from "react";
@@ -39,7 +32,17 @@ import ReactSelect, {
 } from "react-select";
 import styled from "styled-components";
 
-import { Button, Icon, IconSVG, palette } from "~design-system";
+import {
+  Button,
+  Icon,
+  IconSVG,
+  Modal,
+  palette,
+  Pill,
+  Sans14,
+  Serif24,
+  spacing,
+} from "~design-system";
 
 import { useRootStore } from "../../components/StoreProvider";
 import useIsMobile from "../../hooks/useIsMobile";
@@ -63,7 +66,7 @@ const SELECTED_SEARCH_LIMIT = 30;
 // written to selectedSearchIds.
 const SEARCH_ALL_CASELOADS_VALUE = "__searchAllCaseloads__";
 
-const ValuePill = styled(Pill).attrs({ color: palette.slate20, filled: false })`
+const ValuePill = styled(Pill)`
   align-self: flex-start;
   border-radius: ${rem(8)};
   font-size: inherit;
@@ -120,7 +123,7 @@ const DistrictIndicator = observer(function DistrictIndicator() {
   return (
     <DistrictIndicatorsWrapper>
       {districtsFilteredBy.map((district) => (
-        <ValuePill key={district}>
+        <ValuePill key={district} color={palette.slate20}>
           {district.match(/^\d/) ? `D${district}` : district}&nbsp;
           <Icon kind="Place" size={12} color={palette.slate60} />
         </ValuePill>

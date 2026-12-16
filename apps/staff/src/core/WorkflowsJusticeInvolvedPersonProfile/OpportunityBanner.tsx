@@ -15,12 +15,11 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Sans14, spacing } from "@recidiviz/design-system";
 import { rem } from "polished";
 import { Link } from "react-router-dom";
 import styled from "styled-components";
 
-import { Icon, palette } from "~design-system";
+import { Icon, palette, Sans14, spacing } from "~design-system";
 
 import { OpportunityBannerInfo } from "../../WorkflowsStore";
 

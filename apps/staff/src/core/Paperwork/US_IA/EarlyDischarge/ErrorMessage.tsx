@@ -15,12 +15,11 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { spacing, typography } from "@recidiviz/design-system";
 import { rem } from "polished";
 import { ReactNode } from "react";
 import styled from "styled-components";
 
-import { Icon, IconSVG, palette } from "~design-system";
+import { Icon, IconSVG, palette, spacing, typography } from "~design-system";
 
 const ErrorRow = styled.p`
   ${typography.Sans14}

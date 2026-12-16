@@ -15,13 +15,12 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Pill, Sans12, Serif24, spacing } from "@recidiviz/design-system";
 import { isThisMonth } from "date-fns";
 import { rem } from "polished";
 import { Link, useLocation } from "react-router-dom";
 import styled from "styled-components";
 
-import { Icon, palette } from "~design-system";
+import { Icon, palette, Pill, Sans12, Serif24, spacing } from "~design-system";
 
 import { useRootStore } from "../../components/StoreProvider";
 import useIsMobile from "../../hooks/useIsMobile";
@@ -63,10 +62,9 @@ const CardHeading = styled(Sans12)`
 `;
 
 // TODO(#8709): Add color to design system or change to design system color
-const CardBadge = styled(Pill).attrs({
-  color: "rgba(226, 244, 255, 1)",
-  filled: true,
-})`
+const CARD_BADGE_COLOR = "rgba(226, 244, 255, 1)";
+
+const CardBadge = styled(Pill)`
   font-size: ${rem(12)};
   padding: ${rem(spacing.xs)} ${rem(spacing.sm)};
   height: ${rem(20)};
@@ -143,7 +141,11 @@ const WorkflowsHomepageCard = function WorkflowsHomepageCard({
     >
       <CardHeaderSection>
         <CardHeading>{heading}</CardHeading>
-        {badgeText !== undefined && <CardBadge>{badgeText}</CardBadge>}
+        {badgeText !== undefined && (
+          <CardBadge color={CARD_BADGE_COLOR} filled>
+            {badgeText}
+          </CardBadge>
+        )}
       </CardHeaderSection>
       <CardCTA>
         <CardCTAText $isMobile={isMobile}>{callToAction}</CardCTAText>

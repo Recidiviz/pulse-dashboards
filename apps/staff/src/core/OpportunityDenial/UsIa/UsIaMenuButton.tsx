@@ -15,10 +15,9 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { TooltipTrigger } from "@recidiviz/design-system";
 import { observer } from "mobx-react-lite";
 
-import { Dropdown, DropdownMenu } from "~design-system";
+import { Dropdown, DropdownMenu, TooltipTrigger } from "~design-system";
 
 import {
   useFeatureVariants,

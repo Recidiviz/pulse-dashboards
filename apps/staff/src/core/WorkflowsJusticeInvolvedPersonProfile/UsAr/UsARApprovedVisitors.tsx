@@ -15,7 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { spacing } from "@recidiviz/design-system";
 import * as Sentry from "@sentry/react";
 import { toJS } from "mobx";
 import { observer } from "mobx-react-lite";
@@ -24,7 +23,7 @@ import toast from "react-hot-toast";
 import styled from "styled-components";
 
 import { type UsArApprovedVisitorWithChecklist } from "~datatypes";
-import { palette } from "~design-system";
+import { palette, spacing } from "~design-system";
 
 import { formatWorkflowsDate } from "../../../utils";
 import { Opportunity } from "../../../WorkflowsStore";

@@ -15,7 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { spacing, typography } from "@recidiviz/design-system";
 import { ErrorBoundary, FallbackRender } from "@sentry/react";
 import { QueryErrorResetBoundary } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
@@ -24,7 +23,7 @@ import React, { Suspense } from "react";
 import { useParams } from "react-router-dom";
 import styled from "styled-components";
 
-import { Button, palette } from "~design-system";
+import { Button, palette, spacing, typography } from "~design-system";
 
 import Loading from "../../components/Loading";
 import NotFound from "../../components/NotFound";

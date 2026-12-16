@@ -15,7 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Sans12, spacing } from "@recidiviz/design-system";
 import { addDays } from "date-fns";
 import { Timestamp } from "firebase/firestore";
 import { observer } from "mobx-react-lite";
@@ -23,6 +22,7 @@ import React from "react";
 import styled from "styled-components";
 
 import { getStableStaffExternalId, StaffRecord, SystemId } from "~datatypes";
+import { Sans12, spacing } from "~design-system";
 
 import {
   formatWorkflowsDate,

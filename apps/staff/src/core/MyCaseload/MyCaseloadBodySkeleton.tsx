@@ -17,12 +17,11 @@
 
 import "react-loading-skeleton/dist/skeleton.css";
 
-import { spacing } from "@recidiviz/design-system";
 import { rem } from "polished";
 import Skeleton from "react-loading-skeleton";
 import styled from "styled-components";
 
-import { palette } from "~design-system";
+import { palette, spacing } from "~design-system";
 
 import WorkflowsCaseloadTabs from "../WorkflowsCaseloadControlBar";
 import {

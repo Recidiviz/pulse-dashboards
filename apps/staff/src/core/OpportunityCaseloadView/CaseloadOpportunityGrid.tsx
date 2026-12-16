@@ -15,13 +15,14 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { spacing } from "@recidiviz/design-system";
 import { rem } from "polished";
 import { useCallback } from "react";
 import WindowScroller from "react-virtualized/dist/commonjs/WindowScroller";
 import AutoSizer from "react-virtualized-auto-sizer";
 import { FixedSizeList as List } from "react-window";
 import styled from "styled-components";
+
+import { spacing } from "~design-system";
 
 import useIsMobile from "../../hooks/useIsMobile";
 import { JusticeInvolvedPerson, Opportunity } from "../../WorkflowsStore";

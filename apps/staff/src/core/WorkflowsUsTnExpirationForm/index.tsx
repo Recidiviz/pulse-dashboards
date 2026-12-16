@@ -15,19 +15,20 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import {
-  animation,
-  Sans14,
-  spacing,
-  TooltipTrigger,
-} from "@recidiviz/design-system";
 import { observer } from "mobx-react-lite";
 import { rem } from "polished";
 import { useEffect, useState } from "react";
 import useClipboard from "react-use-clipboard";
 import styled from "styled-components";
 
-import { Button, palette } from "~design-system";
+import {
+  animation,
+  Button,
+  palette,
+  Sans14,
+  spacing,
+  TooltipTrigger,
+} from "~design-system";
 import { formatDate } from "~utils";
 
 import { useRootStore } from "../../components/StoreProvider";

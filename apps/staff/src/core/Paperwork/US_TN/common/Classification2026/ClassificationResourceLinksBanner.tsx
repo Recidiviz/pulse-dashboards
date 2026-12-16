@@ -15,12 +15,11 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { spacing, typography } from "@recidiviz/design-system";
 import { rem, rgba } from "polished";
 import { type ReactElement } from "react";
 import styled from "styled-components";
 
-import { Icon, IconSVG, palette } from "~design-system";
+import { Icon, IconSVG, palette, spacing, typography } from "~design-system";
 
 // These Drive URLs stay the same when the docs are updated, so staff always
 // land on the latest version.

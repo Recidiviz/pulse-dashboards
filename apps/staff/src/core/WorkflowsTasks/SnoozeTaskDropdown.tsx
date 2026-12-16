@@ -15,7 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Sans14, typography } from "@recidiviz/design-system";
 import { observer } from "mobx-react-lite";
 import styled from "styled-components";
 
@@ -25,6 +24,8 @@ import {
   DropdownMenuItem,
   DropdownToggle,
   palette,
+  Sans14,
+  typography,
 } from "~design-system";
 
 import { useFeatureVariants } from "../../components/StoreProvider";

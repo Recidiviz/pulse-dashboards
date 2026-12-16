@@ -15,8 +15,9 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Sans12, Sans16 } from "@recidiviz/design-system";
 import toast from "react-hot-toast";
+
+import { Sans12, Sans16 } from "~design-system";
 
 import { breakpoints } from "../hooks/useIsMobile";
 

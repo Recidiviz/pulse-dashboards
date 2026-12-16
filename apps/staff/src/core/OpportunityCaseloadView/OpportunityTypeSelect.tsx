@@ -15,7 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { spacing } from "@recidiviz/design-system";
 import { observer } from "mobx-react-lite";
 import { rem } from "polished";
 import { useNavigate } from "react-router-dom";
@@ -28,6 +27,7 @@ import {
   DropdownToggle,
   Icon,
   IconSVG,
+  spacing,
 } from "~design-system";
 
 import { OpportunityPersonListPresenter } from "../../WorkflowsStore/presenters/OpportunityPersonListPresenter";

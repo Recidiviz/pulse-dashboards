@@ -15,7 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { spacing } from "@recidiviz/design-system";
 import {
   createColumnHelper,
   flexRender,
@@ -27,6 +26,7 @@ import * as React from "react";
 import { useState } from "react";
 import styled from "styled-components";
 
+import { spacing } from "~design-system";
 import stateSeal from "~shared-assets/images/state-seals/US_TN_BW.png";
 
 import DOCXFormInput from "../../DOCXFormInput";

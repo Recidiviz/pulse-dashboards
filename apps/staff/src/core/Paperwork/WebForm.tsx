@@ -15,9 +15,10 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { spacing } from "@recidiviz/design-system";
 import { rem } from "polished";
 import type { JSX } from "react";
+
+import { spacing } from "~design-system";
 
 import WebFormField, { WebFormFieldProps } from "./WebFormField";
 

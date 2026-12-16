@@ -15,12 +15,11 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { TooltipTrigger, typography } from "@recidiviz/design-system";
 import { observer } from "mobx-react-lite";
 import React, { useState } from "react";
 import styled from "styled-components";
 
-import { Icon, palette } from "~design-system";
+import { Icon, palette, TooltipTrigger, typography } from "~design-system";
 
 import { useRootStore } from "../../components/StoreProvider";
 import { Client, UNKNOWN } from "../../WorkflowsStore";

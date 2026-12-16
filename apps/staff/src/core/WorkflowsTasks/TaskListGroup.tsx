@@ -15,7 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Pill } from "@recidiviz/design-system";
 import React, { ReactNode } from "react";
 import {
   AccordionItem,
@@ -26,7 +25,7 @@ import {
 } from "react-accessible-accordion";
 import styled from "styled-components";
 
-import { palette } from "~design-system";
+import { palette, Pill } from "~design-system";
 
 import { useRootStore } from "../../components/StoreProvider";
 import { AlignedIcon } from "../sharedComponents";

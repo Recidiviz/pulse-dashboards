@@ -16,7 +16,6 @@
 // =============================================================================
 
 import { toTitleCase } from "@artsy/to-title-case";
-import { typography } from "@recidiviz/design-system";
 import styled from "styled-components";
 
 import {
@@ -25,6 +24,7 @@ import {
   DropdownMenuItem,
   DropdownToggle,
   palette,
+  typography,
 } from "~design-system";
 
 const SelectorDropdown = styled(Dropdown)``;

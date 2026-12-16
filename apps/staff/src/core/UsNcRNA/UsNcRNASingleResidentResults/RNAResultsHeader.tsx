@@ -15,12 +15,11 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Sans18, Sans24, Serif34 } from "@recidiviz/design-system";
 import { observer } from "mobx-react-lite";
 import { rem } from "polished";
 import styled from "styled-components";
 
-import { palette, spacing } from "~design-system";
+import { palette, Sans18, Sans24, Serif34, spacing } from "~design-system";
 
 import { useFeatureVariants } from "../../../components/StoreProvider";
 import { WorkflowsBadgePill } from "../../BadgePill/BadgePill";

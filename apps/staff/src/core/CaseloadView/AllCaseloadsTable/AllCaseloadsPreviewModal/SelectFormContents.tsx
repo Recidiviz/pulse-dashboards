@@ -15,13 +15,12 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Sans16, Sans18 } from "@recidiviz/design-system";
 import { observer } from "mobx-react-lite";
 import { rem } from "polished";
 import { Link } from "react-router-dom";
 import styled from "styled-components";
 
-import { Button, palette, spacing } from "~design-system";
+import { Button, palette, Sans16, Sans18, spacing } from "~design-system";
 
 import { useRootStore } from "../../../../components/StoreProvider";
 import { Resident } from "../../../../WorkflowsStore/Resident";

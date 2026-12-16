@@ -15,20 +15,22 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import { observer } from "mobx-react-lite";
+import { rem } from "polished";
+import { useState } from "react";
+import styled from "styled-components";
+
 import {
+  Button,
+  Icon,
+  palette,
   Pill,
   Sans12,
   Sans14,
   Sans16,
   spacing,
   TooltipTrigger,
-} from "@recidiviz/design-system";
-import { observer } from "mobx-react-lite";
-import { rem } from "polished";
-import { useState } from "react";
-import styled from "styled-components";
-
-import { Button, Icon, palette } from "~design-system";
+} from "~design-system";
 
 import LocationIcon from "../../assets/static/images/locationPin.svg?react";
 import PhoneIcon from "../../assets/static/images/phone.svg?react";
