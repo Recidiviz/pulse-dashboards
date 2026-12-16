@@ -94,7 +94,7 @@ describe("TrusteeOutcome", () => {
     expect(screen.getByText(/^Question 15 is False:/)).toBeInTheDocument();
   });
 
-  it("lists every failed hard bar, not just the first", () => {
+  it("lists every failed hard criterion, not just the first", () => {
     renderOutcomes({
       ...allTrue,
       [keyFor(1)]: "false",

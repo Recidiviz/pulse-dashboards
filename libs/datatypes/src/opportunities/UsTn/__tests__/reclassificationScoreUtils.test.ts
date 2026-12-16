@@ -274,7 +274,7 @@ describe("isTrusteeAssessmentComplete", () => {
     ).toBeFalse();
   });
 
-  it("is true once a hard bar retires the criteria that follow it", () => {
+  it("is true once a hard criterion makes the criteria that follow it not required", () => {
     expect(isTrusteeAssessmentComplete({ [keyFor(1)]: "false" })).toBeTrue();
   });
 

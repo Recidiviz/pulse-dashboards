@@ -110,7 +110,7 @@ describe("trusteeExportColumns on a criteria-checklist draft", () => {
     expect(columns["TrusteeEligible"]).toBe("T");
   });
 
-  it("reports a failed hard bar as not eligible", () => {
+  it("reports a failed hard criterion as not eligible", () => {
     const columns = trusteeExportColumns({
       ...allCriteriaMet,
       trusteeNoDetainersOrWarrants: "false",

@@ -67,8 +67,8 @@ type TrusteeCriterionShape = {
   text: string;
   helper?: string;
   group: TrusteeCriterionGroup;
-  /** False disqualifies outright; False on a non-hard-bar adds a required approver. */
-  isHardBar: boolean;
+  /** False on a hard criterion disqualifies outright; False on a conditional criterion adds a required approver. */
+  isHardCriterion: boolean;
   affectsAnnex: boolean;
 };
 
@@ -82,21 +82,21 @@ export const TRUSTEE_CRITERIA = [
     key: "trusteeHas10YearsOrLessRemaining",
     text: "Inmate has **10 years or less** remaining on their sentence AND is **not** serving a life or death sentence.",
     group: "A",
-    isHardBar: true,
+    isHardCriterion: true,
     affectsAnnex: true,
   },
   {
     key: "trusteeNotConvictedOfFirstDegreeMurder",
     text: "Inmate has **no** conviction for First Degree Murder, or for facilitation, solicitation, attempt, or conspiracy to commit First Degree Murder.",
     group: "A",
-    isHardBar: true,
+    isHardCriterion: true,
     affectsAnnex: true,
   },
   {
     key: "trusteeNotServingForSexualOffense",
     text: "Inmate is **not** a sex offender.",
     group: "A",
-    isHardBar: true,
+    isHardCriterion: true,
     affectsAnnex: true,
   },
   {
@@ -106,35 +106,35 @@ export const TRUSTEE_CRITERIA = [
     // offense is not violent, since the 12-month requirement does not apply.
     helper: "See Offense Severity List for assaultive offenses.",
     group: "A",
-    isHardBar: true,
+    isHardCriterion: true,
     affectsAnnex: true,
   },
   {
     key: "trusteeNotOnClinicalAlertStatus",
     text: "Inmate is **not** currently on clinical alert status.",
     group: "B",
-    isHardBar: true,
+    isHardCriterion: true,
     affectsAnnex: true,
   },
   {
     key: "trusteeNotOnLevelOfCare3Or4Or5",
     text: "Inmate is **not** on a level of care (LOC) of 3, 4, or 5.",
     group: "B",
-    isHardBar: true,
+    isHardCriterion: true,
     affectsAnnex: true,
   },
   {
     key: "trusteeNoViolentFelonyConvictionPast5YearsIncarceration",
     text: "Inmate has **no** court-prosecuted felony convictions for a violent/assaultive offense committed during the past 5 years of incarceration.",
     group: "C",
-    isHardBar: true,
+    isHardCriterion: true,
     affectsAnnex: false,
   },
   {
     key: "trusteeNoEscapeFromMediumCloseMaxPast10Years",
     text: "Inmate has **no** escape or attempted escape from medium, close, or maximum custody within the last 10 years of incarceration.",
     group: "C",
-    isHardBar: true,
+    isHardCriterion: true,
     affectsAnnex: false,
   },
   {
@@ -143,49 +143,49 @@ export const TRUSTEE_CRITERIA = [
     helper:
       '"Low custody" includes prior placements at minimum direct, minimum restrict, or minimum Trustee custody levels.',
     group: "C",
-    isHardBar: true,
+    isHardCriterion: true,
     affectsAnnex: false,
   },
   {
     key: "trusteeNoAssaultiveDisciplinaryWithSeriousInjuryLast5Years",
     text: "Inmate has **no** disciplinary convictions for assaultive conduct that resulted in serious injury or the death of another individual within the past 5 years of incarceration.",
     group: "C",
-    isHardBar: true,
+    isHardCriterion: true,
     affectsAnnex: false,
   },
   {
     key: "trusteeNoDetainersOrWarrants",
     text: "Inmate has **no** felony or misdemeanor detainers and/or active warrants.",
     group: "D",
-    isHardBar: true,
+    isHardCriterion: true,
     affectsAnnex: false,
   },
   {
     key: "trusteeNoPendingFelonyCharges",
     text: "Inmate has **no** pending felony charges.",
     group: "D",
-    isHardBar: true,
+    isHardCriterion: true,
     affectsAnnex: false,
   },
   {
     key: "trusteeNoPendingImmigrationActions",
     text: "Inmate has **no** pending immigration deportation actions.",
     group: "D",
-    isHardBar: true,
+    isHardCriterion: true,
     affectsAnnex: false,
   },
   {
     key: "trusteeNoAssaultiveDisciplinaryWithSeriousInjuryMoreThan5YearsAgo",
     text: "Inmate has **no** disciplinary convictions for assaultive conduct that resulted in serious injury or the death of another individual more than 5 years ago.",
     group: "E",
-    isHardBar: false,
+    isHardCriterion: false,
     affectsAnnex: false,
   },
   {
     key: "trusteeNotScoredHighForViolence",
     text: "Inmate has **not** scored high for violence on the risk assessment.",
     group: "E",
-    isHardBar: false,
+    isHardCriterion: false,
     affectsAnnex: false,
   },
 ] as const satisfies readonly TrusteeCriterionShape[];

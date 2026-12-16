@@ -361,7 +361,7 @@ describe("CriteriaSection", () => {
       expect(screen.getAllByRole("radio")).toHaveLength(18);
     });
 
-    it("retires the rest of a range once a hard bar fails", () => {
+    it("marks the rest of a range not required once a hard criterion fails", () => {
       renderSection(1, {
         trusteeNoViolentFelonyConvictionPast5YearsIncarceration: "false",
       });
@@ -422,13 +422,13 @@ describe("TrusteeAssessmentHeader", () => {
   it("reads its question numbers off the criteria list", () => {
     render(<TrusteeAssessmentHeader />);
 
-    const hardBars = TRUSTEE_CRITERIA.filter((c) => c.isHardBar);
-    const conditional = TRUSTEE_CRITERIA.filter((c) => !c.isHardBar);
+    const hardCriteria = TRUSTEE_CRITERIA.filter((c) => c.isHardCriterion);
+    const conditional = TRUSTEE_CRITERIA.filter((c) => !c.isHardCriterion);
 
     expect(
       screen.getByText(
         new RegExp(
-          `Questions 1 to ${hardBars.length} must be marked True for placement on Trustee custody`,
+          `Questions 1 to ${hardCriteria.length} must be marked True for placement on Trustee custody`,
         ),
       ),
     ).toBeInTheDocument();

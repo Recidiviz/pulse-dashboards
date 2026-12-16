@@ -506,7 +506,7 @@ export const TRUSTEE_PRINT_PAGES = [
   { groups: ["A"], blocks: [] },
   { groups: ["B", "C", "D"], blocks: [] },
   // Eligibility sits under the last group rather than on a sheet of its own.
-  // Measured at 671 against 698 with every hard bar failed.
+  // Measured at 671 against 698 with every hard criterion failed.
   { groups: ["E"], blocks: ["eligibility"] },
   // Approvals starts a sheet, so the table and what follows it stay together.
   { groups: [], blocks: ["approvals", "notes"] },
@@ -522,7 +522,7 @@ export const TRUSTEE_PRINT_PAGES = [
  * page gives, so the DOCX has room the screen does not. It can also paginate:
  * a `PrintablePage` clips whatever runs past its bottom edge, while Word pushes
  * the overflow onto another sheet. Only the eligibility block can reach that
- * size, and only when most of the hard bars failed.
+ * size, and only when most of the hard criteria failed.
  *
  * Nothing in the app reads this. It is dumped for the template generator, and
  * `TrusteePrintPages.test.ts` holds it to the same completeness rules as the

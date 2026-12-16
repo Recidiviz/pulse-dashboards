@@ -44,9 +44,9 @@ const requiredSchemaFields = {
 };
 
 describe("TRUSTEE_CRITERIA", () => {
-  it("has fifteen criteria, thirteen of them hard bars", () => {
+  it("has fifteen criteria, thirteen of them hard criteria", () => {
     expect(TRUSTEE_CRITERIA).toHaveLength(15);
-    expect(TRUSTEE_CRITERIA.filter((c) => c.isHardBar)).toHaveLength(13);
+    expect(TRUSTEE_CRITERIA.filter((c) => c.isHardCriterion)).toHaveLength(13);
   });
 
   it("makes only criteria 1 through 6 relevant to Annex", () => {
@@ -58,7 +58,7 @@ describe("TRUSTEE_CRITERIA", () => {
   });
 
   it("classifies criteria 14 and 15 as conditional, and no others", () => {
-    const conditional = TRUSTEE_CRITERIA.filter((c) => !c.isHardBar);
+    const conditional = TRUSTEE_CRITERIA.filter((c) => !c.isHardCriterion);
 
     expect(conditional.map((c) => c.group)).toEqual(["E", "E"]);
     expect(conditional.map((c) => getTrusteeCriterionNumber(c.key))).toEqual([
@@ -210,27 +210,29 @@ describe("resolveTrusteeOutcome", () => {
     });
 
     expect(outcome.status).toBe("INCOMPLETE");
-    expect(outcome.failedHardBars).toEqual([]);
+    expect(outcome.failedHardCriteria).toEqual([]);
   });
 
   it("is eligible when all fifteen are True", () => {
     const outcome = resolveTrusteeOutcome(allTrue);
 
     expect(outcome.status).toBe("ELIGIBLE");
-    expect(outcome.failedHardBars).toEqual([]);
+    expect(outcome.failedHardCriteria).toEqual([]);
     expect(outcome.failedConditionalCriteria).toEqual([]);
   });
 
-  it("resolves to not eligible on a single hard bar without the rest answered", () => {
+  it("resolves to not eligible on a single hard criterion without the rest answered", () => {
     const outcome = resolveTrusteeOutcome({
       trusteeNotServingForSexualOffense: "false",
     });
 
     expect(outcome.status).toBe("NOT_ELIGIBLE");
-    expect(outcome.failedHardBars.map(getTrusteeCriterionNumber)).toEqual([3]);
+    expect(outcome.failedHardCriteria.map(getTrusteeCriterionNumber)).toEqual([
+      3,
+    ]);
   });
 
-  it("reports every failed hard bar in criterion order", () => {
+  it("reports every failed hard criterion in criterion order", () => {
     const outcome = resolveTrusteeOutcome({
       ...allTrue,
       trusteeNoPendingFelonyCharges: "false",
@@ -238,12 +240,12 @@ describe("resolveTrusteeOutcome", () => {
     });
 
     expect(outcome.status).toBe("NOT_ELIGIBLE");
-    expect(outcome.failedHardBars.map(getTrusteeCriterionNumber)).toEqual([
+    expect(outcome.failedHardCriteria.map(getTrusteeCriterionNumber)).toEqual([
       1, 12,
     ]);
   });
 
-  it("still reports a Group E failure alongside a failed hard bar", () => {
+  it("still reports a Group E failure alongside a failed hard criterion", () => {
     const blocked = resolveTrusteeOutcome({
       ...allTrue,
       trusteeNotServingForSexualOffense: "false",
@@ -274,7 +276,7 @@ describe("resolveTrusteeOutcome", () => {
     });
 
     expect(outcome.status).toBe("ELIGIBLE_REQUIRES_AC_APPROVAL");
-    expect(outcome.failedHardBars).toEqual([]);
+    expect(outcome.failedHardCriteria).toEqual([]);
     expect(
       outcome.failedConditionalCriteria.map(getTrusteeCriterionNumber),
     ).toEqual([15]);
@@ -294,14 +296,14 @@ describe("resolveTrusteeOutcome", () => {
     ).toEqual([14, 15]);
   });
 
-  it("stays incomplete when a Group E criterion is False but hard bars are unanswered", () => {
+  it("stays incomplete when a Group E criterion is False but hard criteria are unanswered", () => {
     expect(
       resolveTrusteeOutcome({ trusteeNotScoredHighForViolence: "false" })
         .status,
     ).toBe("INCOMPLETE");
   });
 
-  it("lets a hard bar failure win over a Group E failure", () => {
+  it("lets a hard criterion failure win over a Group E failure", () => {
     const outcome = resolveTrusteeOutcome({
       ...allTrue,
       trusteeNoDetainersOrWarrants: "false",
@@ -428,13 +430,13 @@ describe("resolveTrusteeSkipState", () => {
     expect(resolveTrusteeSkipState(allFalse).notRequired).toEqual([]);
   });
 
-  it("retires the rest of 7 through 15 but keeps 1 through 6 live", () => {
+  it("marks the rest of 7 through 15 not required but keeps 1 through 6 live", () => {
     const state = resolveTrusteeSkipState({ [keyFor(9)]: "false" });
 
     expect(numbers(state.notRequired)).toEqual([7, 8, 10, 11, 12, 13, 14, 15]);
   });
 
-  it("retires both ranges when an Annex criterion fails", () => {
+  it("marks both ranges not required when an Annex criterion fails", () => {
     const state = resolveTrusteeSkipState({ [keyFor(1)]: "false" });
 
     expect(numbers(state.notRequired)).toEqual([
@@ -451,7 +453,7 @@ describe("resolveTrusteeSkipState", () => {
     expect(state.subQuestionNotRequired).toBeFalse();
   });
 
-  it("retires 1 through 6 once the sub-question settles Annex", () => {
+  it("marks 1 through 6 not required once the sub-question settles Annex", () => {
     const state = resolveTrusteeSkipState({
       [sexOffenderKey]: "false",
       [subKey]: "false",
@@ -483,7 +485,7 @@ describe("resolveTrusteeSkipState", () => {
     expect(numbers(state.notRequired)).not.toContain(12);
   });
 
-  it("does not let a Group E False retire anything", () => {
+  it("does not let a Group E False make anything not required", () => {
     expect(
       resolveTrusteeSkipState({ [keyFor(15)]: "false" }).notRequired,
     ).toEqual([]);
@@ -497,7 +499,7 @@ describe("resolveTrusteeSkipState", () => {
     expect(reopened.notRequired).toEqual([]);
   });
 
-  it("retires the sub-question when another criterion already settled Annex", () => {
+  it("marks the sub-question not required when another criterion already settled Annex", () => {
     const state = resolveTrusteeSkipState({
       [keyFor(1)]: "false",
       [sexOffenderKey]: "false",
@@ -506,7 +508,7 @@ describe("resolveTrusteeSkipState", () => {
     expect(state.subQuestionNotRequired).toBeTrue();
   });
 
-  it("never retires an answered sub-question", () => {
+  it("never marks an answered sub-question not required", () => {
     const state = resolveTrusteeSkipState({
       [keyFor(1)]: "false",
       [sexOffenderKey]: "false",

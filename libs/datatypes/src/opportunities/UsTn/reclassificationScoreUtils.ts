@@ -168,22 +168,24 @@ export type TrusteeOutcomeStatus =
 
 export type TrusteeOutcome = {
   status: TrusteeOutcomeStatus;
-  failedHardBars: TrusteeCriterionKey[];
+  failedHardCriteria: TrusteeCriterionKey[];
   failedConditionalCriteria: TrusteeCriterionKey[];
 };
 
 export function resolveTrusteeOutcome(
   formData: Partial<TrusteeFormSchema>,
 ): TrusteeOutcome {
-  const failedHardBars: TrusteeCriterionKey[] = [];
+  const failedHardCriteria: TrusteeCriterionKey[] = [];
   const failedConditionalCriteria: TrusteeCriterionKey[] = [];
   let anyUnanswered = false;
 
-  for (const { key, isHardBar } of TRUSTEE_CRITERIA) {
+  for (const { key, isHardCriterion } of TRUSTEE_CRITERIA) {
     const answer = formData[key];
 
     if (answer === "false") {
-      (isHardBar ? failedHardBars : failedConditionalCriteria).push(key);
+      (isHardCriterion ? failedHardCriteria : failedConditionalCriteria).push(
+        key,
+      );
     } else if (answer !== "true") {
       anyUnanswered = true;
     }
@@ -191,9 +193,10 @@ export function resolveTrusteeOutcome(
 
   // Both lists report what was actually answered False. Whether a failure is
   // worth acting on is the caller's decision, made against the status.
-  const failures = { failedHardBars, failedConditionalCriteria };
+  const failures = { failedHardCriteria, failedConditionalCriteria };
 
-  if (failedHardBars.length > 0) return { status: "NOT_ELIGIBLE", ...failures };
+  if (failedHardCriteria.length > 0)
+    return { status: "NOT_ELIGIBLE", ...failures };
 
   if (anyUnanswered) return { status: "INCOMPLETE", ...failures };
 
@@ -269,10 +272,10 @@ export type TrusteeSkipState = {
 export function resolveTrusteeSkipState(
   formData: Partial<TrusteeFormSchema>,
 ): TrusteeSkipState {
-  const { failedHardBars } = resolveTrusteeOutcome(formData);
+  const { failedHardCriteria } = resolveTrusteeOutcome(formData);
   const annexOutcome = resolveAnnexOutcome(formData);
 
-  const trusteeResolved = failedHardBars.length > 0;
+  const trusteeResolved = failedHardCriteria.length > 0;
   const annexResolved = annexOutcome.status !== "INCOMPLETE";
 
   const notRequired = TRUSTEE_CRITERIA.filter(({ key, affectsAnnex }) => {
@@ -322,12 +325,12 @@ export function trusteeRequirementNotMetText(key: TrusteeCriterionKey): string {
   return `${trusteeCriterionNotMetHeading(key)} ${TRUSTEE_REQUIREMENT_LABEL} ${trusteeCriterionPlainText(key)}`;
 }
 
-/** One paragraph per failed hard bar, phrased as the requirement that was not met. */
+/** One paragraph per failed hard criterion, phrased as the requirement that was not met. */
 export function buildTrusteeDenialReasons(
   formData: Partial<TrusteeFormSchema>,
 ): string {
   return resolveTrusteeOutcome(formData)
-    .failedHardBars.map(trusteeRequirementNotMetText)
+    .failedHardCriteria.map(trusteeRequirementNotMetText)
     .join("\n\n");
 }
 

@@ -272,11 +272,11 @@ const criterionNumbersWhere = (
   );
 
 /** Read off the criteria list rather than hardcoded; the set has been reordered before. */
-const HARD_BAR_RANGE = criterionRange(
-  criterionNumbersWhere((c) => c.isHardBar),
+const HARD_CRITERIA_RANGE = criterionRange(
+  criterionNumbersWhere((c) => c.isHardCriterion),
 );
 
-const CONDITIONAL_NUMBERS = criterionNumbersWhere((c) => !c.isHardBar);
+const CONDITIONAL_NUMBERS = criterionNumbersWhere((c) => !c.isHardCriterion);
 
 /** "questions 14 or 15", the group whose False adds the Assistant Commissioner. */
 export const CONDITIONAL_QUESTIONS_PHRASE = `${
@@ -313,7 +313,7 @@ export function TrusteeAssessmentHeader() {
       <PartHeading>Eligibility questions</PartHeading>
       <InstructionList>
         <li>
-          Questions {HARD_BAR_RANGE} must be marked True for placement on
+          Questions {HARD_CRITERIA_RANGE} must be marked True for placement on
           Trustee custody. True always means the inmate clears the requirement.
         </li>
         <li>
@@ -362,7 +362,7 @@ export function criterionFailureNote(
   if (answer !== "false") return undefined;
 
   // Criteria 14 and 15 do not disqualify; a False adds an approver.
-  if (!criterion.isHardBar) return ROW_NOTE_COPY.acApproval;
+  if (!criterion.isHardCriterion) return ROW_NOTE_COPY.acApproval;
 
   if (criterion.key === TRUSTEE_ANNEX_SUB_QUESTION.parentKey) {
     // The sub-question decides Annex here, so that half of the note waits for it.

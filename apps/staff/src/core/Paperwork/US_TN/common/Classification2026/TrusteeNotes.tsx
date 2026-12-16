@@ -61,11 +61,11 @@ export const DENIAL_COPY = {
 export function trusteeDenialSummary(
   formData: Partial<TrusteeFormSchema>,
 ): string {
-  const { failedHardBars } = resolveTrusteeOutcome(formData);
+  const { failedHardCriteria } = resolveTrusteeOutcome(formData);
 
-  return failedHardBars.length === 0
+  return failedHardCriteria.length === 0
     ? DENIAL_COPY.empty
-    : failedHardBars.map(trusteeFalseQuestionText).join("\n");
+    : failedHardCriteria.map(trusteeFalseQuestionText).join("\n");
 }
 
 /** Margins zeroed: the printed page is measured to the pixel, and a list carries its own. */
@@ -83,16 +83,18 @@ export const TrusteeDenialReasons = observer(function TrusteeDenialReasons() {
   const opportunityForm =
     useOpportunityFormContext() as UsTnReclassification2026FormV2;
 
-  const { failedHardBars } = resolveTrusteeOutcome(opportunityForm.formData);
+  const { failedHardCriteria } = resolveTrusteeOutcome(
+    opportunityForm.formData,
+  );
 
   return (
     <Block>
       <Bold>Reasons for Denial</Bold>
-      {failedHardBars.length === 0 ? (
+      {failedHardCriteria.length === 0 ? (
         <HelperText>{DENIAL_COPY.empty}</HelperText>
       ) : (
         <DenialList>
-          {failedHardBars.map((key) => (
+          {failedHardCriteria.map((key) => (
             <li key={key}>{trusteeFalseQuestionText(key)}</li>
           ))}
         </DenialList>

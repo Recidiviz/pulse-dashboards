@@ -56,17 +56,17 @@ describe("the spec's sample cases", () => {
     });
   });
 
-  describe(`${TRUSTEE_SAMPLE_CASES.hardBarFailure.name}, hard bar failure at criterion 3`, () => {
-    const { formData } = TRUSTEE_SAMPLE_CASES.hardBarFailure;
+  describe(`${TRUSTEE_SAMPLE_CASES.hardCriterionFailure.name}, hard criterion failure at criterion 3`, () => {
+    const { formData } = TRUSTEE_SAMPLE_CASES.hardCriterionFailure;
 
     it("resolves without the rest of the form being answered", () => {
       const trustee = resolveTrusteeOutcome(formData);
 
       expect(trustee.status).toBe("NOT_ELIGIBLE");
-      expect(numbers(trustee.failedHardBars)).toEqual([3]);
+      expect(numbers(trustee.failedHardCriteria)).toEqual([3]);
     });
 
-    it("retires criteria 7 through 15 but keeps 1 through 6 live", () => {
+    it("marks criteria 7 through 15 not required but keeps 1 through 6 live", () => {
       const { notRequired, subQuestionNotRequired } =
         resolveTrusteeSkipState(formData);
 
@@ -92,7 +92,7 @@ describe("the spec's sample cases", () => {
       const trustee = resolveTrusteeOutcome(formData);
 
       expect(trustee.status).toBe("ELIGIBLE_REQUIRES_AC_APPROVAL");
-      expect(trustee.failedHardBars).toEqual([]);
+      expect(trustee.failedHardCriteria).toEqual([]);
       expect(numbers(trustee.failedConditionalCriteria)).toEqual([15]);
     });
 
@@ -132,7 +132,7 @@ describe("reversibility", () => {
   const sexOffenderKey = TRUSTEE_ANNEX_SUB_QUESTION.parentKey;
   const { formData: allTrue } = TRUSTEE_SAMPLE_CASES.allTrue;
 
-  it("reopens everything when a hard bar goes back to True", () => {
+  it("reopens everything when a hard criterion goes back to True", () => {
     const failed = { ...allTrue, [sexOffenderKey]: "false" };
 
     expect(resolveTrusteeOutcome(failed).status).toBe("NOT_ELIGIBLE");
@@ -144,7 +144,7 @@ describe("reversibility", () => {
     expect(resolveTrusteeSkipState(restored).notRequired).toEqual([]);
   });
 
-  it("reopens retired criteria when the failure clears", () => {
+  it("reopens not-required criteria when the failure clears", () => {
     const partial = { [TRUSTEE_CRITERIA[0].key]: "false" };
     expect(resolveTrusteeSkipState(partial).notRequired.length).toBeGreaterThan(
       0,

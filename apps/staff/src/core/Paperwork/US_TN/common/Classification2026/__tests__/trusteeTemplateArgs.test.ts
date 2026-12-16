@@ -80,7 +80,7 @@ describe("getTrusteeReworkTemplateContents", () => {
 
   it("prints Not required rather than a blank for a criterion made moot", () => {
     const contents = getTrusteeReworkTemplateContents(
-      TRUSTEE_SAMPLE_CASES.hardBarFailure.formData,
+      TRUSTEE_SAMPLE_CASES.hardCriterionFailure.formData,
     );
 
     expect(contents.q3f).toBe("X");
@@ -126,7 +126,7 @@ describe("getTrusteeReworkTemplateContents", () => {
     });
   });
 
-  it("lists every failed hard bar under the Trustee outcome", () => {
+  it("lists every failed hard criterion under the Trustee outcome", () => {
     const contents = getTrusteeReworkTemplateContents(
       TRUSTEE_SAMPLE_CASES.annexOnly.formData,
     );

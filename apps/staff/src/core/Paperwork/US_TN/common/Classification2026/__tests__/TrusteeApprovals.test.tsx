@@ -179,7 +179,7 @@ describe("TrusteeApprovals", () => {
     ).toBeInTheDocument();
   });
 
-  it("names no trigger when a hard bar already failed alongside criterion 14", () => {
+  it("names no trigger when a hard criterion already failed alongside criterion 14", () => {
     renderApprovals({
       ...allTrue,
       [keyFor(10)]: "false",

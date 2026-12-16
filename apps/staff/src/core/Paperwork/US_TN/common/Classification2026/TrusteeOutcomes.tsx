@@ -102,7 +102,7 @@ function outcomeHeadingText(copy: OutcomeHeadingCopy): string {
 export function trusteeOutcomeLines(
   formData: Partial<TrusteeFormSchema>,
 ): string[] {
-  const { status, failedHardBars, failedConditionalCriteria } =
+  const { status, failedHardCriteria, failedConditionalCriteria } =
     resolveTrusteeOutcome(formData);
 
   switch (status) {
@@ -111,7 +111,7 @@ export function trusteeOutcomeLines(
     case "NOT_ELIGIBLE":
       return [
         outcomeHeadingText(TRUSTEE_OUTCOME_COPY.notEligible),
-        ...failedHardBars.map(trusteeFalseQuestionText),
+        ...failedHardCriteria.map(trusteeFalseQuestionText),
       ];
     case "ELIGIBLE":
       return [
@@ -219,7 +219,7 @@ export const TrusteeOutcome = observer(function TrusteeOutcome() {
   const opportunityForm =
     useOpportunityFormContext() as UsTnReclassification2026FormV2;
 
-  const { status, failedHardBars, failedConditionalCriteria } =
+  const { status, failedHardCriteria, failedConditionalCriteria } =
     resolveTrusteeOutcome(opportunityForm.formData);
 
   // A switch, so a new status fails the build rather than rendering an empty box.
@@ -234,7 +234,7 @@ export const TrusteeOutcome = observer(function TrusteeOutcome() {
       return (
         <>
           <OutcomeHeading copy={TRUSTEE_OUTCOME_COPY.notEligible} />
-          <FalseQuestions keys={failedHardBars} />
+          <FalseQuestions keys={failedHardCriteria} />
         </>
       );
     case "ELIGIBLE":

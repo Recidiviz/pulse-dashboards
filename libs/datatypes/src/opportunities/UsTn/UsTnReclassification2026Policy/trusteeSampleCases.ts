@@ -62,7 +62,7 @@ export const TRUSTEE_SAMPLE_CASES = {
   },
 
   /** Marion Cole. The sex offender criterion fails, and nothing after it is answered. */
-  hardBarFailure: {
+  hardCriterionFailure: {
     name: "Marion Cole",
     formData: answers({
       [criterionKey(1)]: true,
@@ -71,7 +71,7 @@ export const TRUSTEE_SAMPLE_CASES = {
     }),
   },
 
-  /** Rowan Diaz. All hard bars met, violence risk high, private facility. */
+  /** Rowan Diaz. All hard criteria met, violence risk high, private facility. */
   conditionalFailure: {
     name: "Rowan Diaz",
     formData: answers(allAnsweredExcept([15])),

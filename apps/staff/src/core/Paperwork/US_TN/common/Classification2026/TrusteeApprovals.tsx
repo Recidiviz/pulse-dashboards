@@ -46,7 +46,7 @@ type ApprovalRowState =
   | { kind: "pending"; text: string }
   | { kind: "notApplicable"; text: string };
 
-/** The three rows a failed hard bar closes all say this, so they say it once. */
+/** The three rows a failed hard criterion closes all say this, so they say it once. */
 const NOT_ELIGIBLE_FOR_TRUSTEE =
   "Not applicable. Inmate is not eligible for Trustee custody.";
 
@@ -251,7 +251,7 @@ export const TrusteeApprovals = observer(function TrusteeApprovals() {
   );
 
   // Only a Group E failure that actually triggers the approval belongs here: a
-  // failed hard bar already makes the placement moot.
+  // failed hard criterion already makes the placement moot.
   const acCriteria =
     trustee.status === "ELIGIBLE_REQUIRES_AC_APPROVAL"
       ? trustee.failedConditionalCriteria.map(getTrusteeCriterionNumber)
@@ -264,7 +264,7 @@ export const TrusteeApprovals = observer(function TrusteeApprovals() {
     NOT_ELIGIBLE_FOR_TRUSTEE,
   );
 
-  // A failed hard bar closes this row for the same reason it closes the Warden
+  // A failed hard criterion closes this row for the same reason it closes the Warden
   // row, so it gives the same reason. Naming the trigger instead would sit
   // beside a conditional question the reader can see was marked False.
   const acState = rowState(
