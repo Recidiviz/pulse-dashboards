@@ -68,12 +68,19 @@ export const GroupLabel = styled.h3`
   color: ${palette.slate80};
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  margin: 0 0 ${rem(spacing.md)};
+  margin: 0 0 ${rem(spacing.xs)};
+`;
+
+export const GroupDescription = styled.p`
+  ${typography.Sans14}
+
+  color: ${palette.slate80};
+  margin: 0;
 `;
 
 export const GroupOptions = styled.div`
   display: flex;
   flex-wrap: wrap;
   gap: ${rem(spacing.sm)};
-  margin-bottom: ${rem(spacing.xl)};
+  margin: ${rem(spacing.md)} 0 ${rem(spacing.xl)};
 `;

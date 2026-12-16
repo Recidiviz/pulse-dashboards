@@ -30,6 +30,7 @@ import {
 } from "../filters/filterConfig";
 import { FilterGroup, SelectedFilters } from "../filters/types";
 import {
+  GroupDescription,
   GroupLabel,
   GroupOptions,
   Header,
@@ -101,9 +102,12 @@ export const FilterSheet = ({
 
       {groups
         .filter(({ options }) => options.length > 0)
-        .map(({ param, label, options }) => (
+        .map(({ param, label, description, options }) => (
           <section key={param} aria-labelledby={`filter-group-${param}`}>
             <GroupLabel id={`filter-group-${param}`}>{label(t)}</GroupLabel>
+            {description && (
+              <GroupDescription>{description(t)}</GroupDescription>
+            )}
             <GroupOptions>
               {options.map((option) => (
                 <Chip

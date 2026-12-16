@@ -773,6 +773,9 @@
           "apply": "[US_MA]reentry.resources.filters.sheet.apply",
           "ariaLabel": "[US_MA]reentry.resources.filters.sheet.ariaLabel"
         },
+        "groupDescriptions": {
+          "accepts": "[US_MA]reentry.resources.filters.groupDescriptions.accepts"
+        },
         "lengthOfStay": {
           "upTo3": "[US_MA]reentry.resources.filters.lengthOfStay.upTo3",
           "from4To6": "[US_MA]reentry.resources.filters.lengthOfStay.from4To6",

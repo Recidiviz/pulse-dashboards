@@ -91,6 +91,14 @@ function matchesAny<Match>(
   return options.length === 0 || options.some(({ match }) => matches(match));
 }
 
+/** Returns whether matches is true for every option (or true if options is empty) */
+function matchesAll<Match>(
+  options: FilterOption<Match>[],
+  matches: (match: Match) => boolean,
+): boolean {
+  return options.every(({ match }) => matches(match));
+}
+
 // TODO(REE-234): Move to the filter pattern in US_ID's filterConfig.ts
 /** Returns whether resource matches every group in filters that has a selection. */
 export function matchesFilters(
@@ -114,6 +122,6 @@ export function matchesFilters(
     matchesAny(filters.rent, (option) =>
       matchesRentOption(housingAttrs, option),
     ) &&
-    matchesAny(filters.accepts, (tag) => resource.tags.includes(tag))
+    matchesAll(filters.accepts, (tag) => resource.tags.includes(tag))
   );
 }

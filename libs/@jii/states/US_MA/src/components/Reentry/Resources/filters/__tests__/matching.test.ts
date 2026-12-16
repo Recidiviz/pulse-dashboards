@@ -211,3 +211,33 @@ describe("tags, county, and subcategory", () => {
     );
   });
 });
+
+describe("accepts", () => {
+  const resources = [
+    housing("Parolees Only", {}, { tags: ["Parolees Accepted"] }),
+    housing("Arson Only", {}, { tags: ["Arson Offenders Accepted"] }),
+    housing(
+      "Parolees and Arson",
+      {},
+      { tags: ["Parolees Accepted", "Arson Offenders Accepted"] },
+    ),
+  ];
+  const groups = getFilterGroups(resources, "Housing");
+
+  test.each([
+    [
+      "one option matches every house that accepts it",
+      ["parolees"],
+      ["Parolees Only", "Parolees and Arson"],
+    ],
+    [
+      "options in the group must all match",
+      ["parolees", "arsonOffenses"],
+      ["Parolees and Arson"],
+    ],
+  ])("%s", (_, accepts, expected) => {
+    expect(
+      matchingNames(resources, selectFilters(groups, { accepts })),
+    ).toEqual(expected);
+  });
+});

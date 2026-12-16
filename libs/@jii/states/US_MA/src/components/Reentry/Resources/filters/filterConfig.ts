@@ -191,6 +191,8 @@ export function getFilterGroups(
     {
       param: "accepts",
       label: (t) => t(($) => $.reentry.resources.filters.groups.accepts),
+      description: (t) =>
+        t(($) => $.reentry.resources.filters.groupDescriptions.accepts),
       options: ACCEPTS_OPTIONS,
     },
   ];

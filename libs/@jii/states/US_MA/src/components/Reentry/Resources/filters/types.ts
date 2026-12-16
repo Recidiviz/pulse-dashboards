@@ -68,5 +68,6 @@ export type FilterParam = keyof SelectedFilters;
 export type FilterGroup = {
   param: FilterParam;
   label: (t: UsMaTFunction) => string;
+  description?: (t: UsMaTFunction) => string;
   options: FilterOption<unknown>[];
 };

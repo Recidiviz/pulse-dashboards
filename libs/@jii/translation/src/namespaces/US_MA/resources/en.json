@@ -773,6 +773,9 @@
           "apply": "Apply selected ({{count}})",
           "ariaLabel": "Filter housing resources"
         },
+        "groupDescriptions": {
+          "accepts": "Shows only houses that accept everything you select."
+        },
         "lengthOfStay": {
           "upTo3": "Up to 3 months",
           "from4To6": "4–6 months",
