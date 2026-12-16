@@ -61,13 +61,16 @@ export type UsIaEarlyDischargeStatus =
   | "UNKNOWN";
 
 /**
- * A charge's or jurisdiction's status, with the date it got there and any
- * ICON error.
+ * A charge's or jurisdiction's status, with the date it got there, any ICON
+ * error, and for a sent-back charge, who sent it back and their note.
  */
 export type UsIaEarlyDischargeStatusDetails = {
   status: UsIaEarlyDischargeStatus;
   date?: Date;
   errorMessage?: string;
+  /** The name of the supervisor who sent the charge back. */
+  revisionsRequestedBy?: string;
+  revisionsRequestedNote?: string;
 };
 
 /**
@@ -105,8 +108,15 @@ export type UsIaEarlyDischargeChargeEntry = {
   submittedForApproval?: UpdateLog & {
     officerDetails: UsIaEarlyDischargeOfficerDetails;
   };
-  /** Which supervisor sent the charge back for revisions, and when. */
-  revisionsRequested?: UpdateLog;
+  /**
+   * Which supervisor sent the charge back for revisions, when, and their
+   * note to the officer. by is the sender's email. Set only while the
+   * charge is sent back; resubmitting clears it.
+   */
+  revisionsRequested?: UpdateLog & {
+    supervisorDetails: UsIaEarlyDischargeOfficerDetails;
+    note: string;
+  };
   /**
    * Who approved the charge and sent it to ICON, and when. Set on each
    * approval; by is the approver's email.

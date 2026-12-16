@@ -460,6 +460,8 @@ describe("locked rows", () => {
           revisionsRequested: {
             by: "supervisor@example.com",
             date: SEP_1,
+            supervisorDetails: {},
+            note: "Add restitution.",
           },
         },
       });
@@ -476,7 +478,30 @@ describe("locked rows", () => {
           screen
             .getByText("CRIMINAL MISCHIEF")
             .closest("[data-locked]") as HTMLElement,
-        ).getByText("Sent back by your supervisor on Sep 1, 2026"),
+        ).getByText("Sent back for revisions on Sep 1, 2026"),
+      ).toBeInTheDocument();
+    });
+
+    it("a sent-back locked row names the sender", () => {
+      renderWithStatuses(polkCharges, {
+        FECR001: inReviewSep1,
+        FECR003: {
+          iconSubmissionStatus: "REVISIONS_REQUESTED",
+          revisionsRequested: {
+            by: "supervisor@example.com",
+            date: SEP_1,
+            supervisorDetails: { name: "Jo Supervisor" },
+            note: "Add restitution.",
+          },
+        },
+      });
+
+      expect(
+        within(
+          screen
+            .getByText("CRIMINAL MISCHIEF")
+            .closest("[data-locked]") as HTMLElement,
+        ).getByText("Sent back by Jo Supervisor on Sep 1, 2026"),
       ).toBeInTheDocument();
     });
 

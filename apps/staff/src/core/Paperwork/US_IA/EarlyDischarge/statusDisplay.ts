@@ -25,9 +25,9 @@ type StatusDisplay = {
   pill?: { text: string; palette: PaletteKey };
   /**
    * Returns the status line, given the formatted date (undefined when the
-   * status has none) and the name of the supervisor reviewing the report
-   * (undefined when it can't be found). Undefined means the block shows no
-   * line.
+   * status has none), the name of the supervisor reviewing the report, and
+   * the name of the supervisor who sent it back (each undefined when it can't
+   * be found). Undefined means the block shows no line.
    */
   line: (details: StatusLineDetails) => string | undefined;
   lineIsError?: boolean;
@@ -36,6 +36,7 @@ type StatusDisplay = {
 type StatusLineDetails = {
   date: string | undefined;
   supervisorName: string | undefined;
+  revisionsRequestedBy: string | undefined;
 };
 
 // Returns a line that appends the date after the joiner, or the text alone
@@ -63,7 +64,12 @@ export const STATUS_DISPLAY: Record<UsIaEarlyDischargeStatus, StatusDisplay> = {
   REVISIONS_REQUESTED: {
     dotColor: palette.pine4,
     pill: { text: "Revisions requested", palette: "ORANGE" },
-    line: withOptionalDate("Sent back by your supervisor", " on "),
+    line: (details) => {
+      const text = details.revisionsRequestedBy
+        ? `Sent back by ${details.revisionsRequestedBy}`
+        : "Sent back for revisions";
+      return withOptionalDate(text, " on ")(details);
+    },
   },
   IN_PROGRESS: {
     dotColor: palette.signal.notification,

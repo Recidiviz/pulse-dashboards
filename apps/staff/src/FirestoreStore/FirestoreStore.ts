@@ -1692,8 +1692,8 @@ export default class FirestoreStore {
 
   /**
    * Marks the given charges as sent to the supervisor by the given officer,
-   * leaving other charges' statuses alone. An empty list indicates no updates
-   * to be made and returns without writing.
+   * clearing any earlier send-back and leaving other charges' statuses alone.
+   * An empty list indicates no updates to be made and returns without writing.
    */
   async updateUsIaEarlyDischargeChargesSentToSupervisor(
     userEmail: string,
@@ -1711,6 +1711,7 @@ export default class FirestoreStore {
           date: serverTimestamp(),
           officerDetails: staffDetailsUpdate(officerDetails),
         },
+        revisionsRequested: deleteField(),
       },
     );
   }

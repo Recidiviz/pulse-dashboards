@@ -785,7 +785,7 @@ describe("FirestoreStore", () => {
       ]);
     });
 
-    test("updateUsIaEarlyDischargeChargesSentToSupervisor", async () => {
+    test("updateUsIaEarlyDischargeChargesSentToSupervisor puts the charges in review and clears the previous send-back", async () => {
       await store.updateUsIaEarlyDischargeChargesSentToSupervisor(
         "test-email",
         opp,
@@ -808,10 +808,12 @@ describe("FirestoreStore", () => {
           charges: {
             C1: {
               iconSubmissionStatus: "SUPERVISOR_REVIEW",
+              revisionsRequested: "mock-delete-fn",
               submittedForApproval,
             },
             C2: {
               iconSubmissionStatus: "SUPERVISOR_REVIEW",
+              revisionsRequested: "mock-delete-fn",
               submittedForApproval,
             },
           },
@@ -836,6 +838,7 @@ describe("FirestoreStore", () => {
           charges: {
             C1: {
               iconSubmissionStatus: "SUPERVISOR_REVIEW",
+              revisionsRequested: "mock-delete-fn",
               submittedForApproval: {
                 by: "test-email",
                 date: "mock-timestamp",
@@ -866,6 +869,7 @@ describe("FirestoreStore", () => {
           charges: {
             C1: {
               iconSubmissionStatus: "SUPERVISOR_REVIEW",
+              revisionsRequested: "mock-delete-fn",
               submittedForApproval: {
                 by: "test-email",
                 date: "mock-timestamp",

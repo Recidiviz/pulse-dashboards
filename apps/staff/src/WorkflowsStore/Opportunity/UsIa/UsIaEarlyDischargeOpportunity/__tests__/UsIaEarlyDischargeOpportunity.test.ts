@@ -571,6 +571,50 @@ describe("charge statuses", () => {
     expect(opportunity.chargeStatus("C1")).toBe("UNKNOWN");
   });
 
+  const SENT_BACK_DATE = new Date(2026, 11, 14);
+  const sentBackLog = {
+    by: "supervisor@example.com",
+    date: Timestamp.fromDate(SENT_BACK_DATE),
+    supervisorDetails: { externalId: "S1", name: "Jo Supervisor" },
+    note: "Add restitution.",
+  };
+
+  it("chargeStatusDetails gives a sent-back charge its sender's name and note", () => {
+    withCharges({
+      C1: {
+        iconSubmissionStatus: "REVISIONS_REQUESTED",
+        revisionsRequested: sentBackLog,
+      },
+    });
+
+    expect(opportunity.chargeStatusDetails("C1")).toEqual({
+      status: "REVISIONS_REQUESTED",
+      date: SENT_BACK_DATE,
+      revisionsRequestedBy: "Jo Supervisor",
+      revisionsRequestedNote: "Add restitution.",
+    });
+  });
+
+  it("leaves out the sender and note for other statuses", () => {
+    const SUBMITTED_DATE = new Date(2026, 11, 15);
+    withCharges({
+      C1: {
+        iconSubmissionStatus: "SUPERVISOR_REVIEW",
+        submittedForApproval: {
+          by: "officer@example.com",
+          date: Timestamp.fromDate(SUBMITTED_DATE),
+          officerDetails: {},
+        },
+        revisionsRequested: sentBackLog,
+      },
+    });
+
+    expect(opportunity.chargeStatusDetails("C1")).toEqual({
+      status: "SUPERVISOR_REVIEW",
+      date: SUBMITTED_DATE,
+    });
+  });
+
   describe("reporting unrecognized statuses", () => {
     const bad = (value: string) =>
       value as unknown as UsIaEarlyDischargeChargeStatus;
@@ -747,7 +791,11 @@ describe("charge statuses", () => {
           C1: {
             iconSubmissionStatus: "REVISIONS_REQUESTED",
             submittedForApproval: { ...log(AUG_31), officerDetails: {} },
-            revisionsRequested: log(SEP_1),
+            revisionsRequested: {
+              ...log(SEP_1),
+              supervisorDetails: { name: "Jo Supervisor" },
+              note: "Add restitution.",
+            },
           },
         },
         { withEligible: true },
@@ -756,6 +804,30 @@ describe("charge statuses", () => {
       expect(opportunity.jurisdictionStatus("POLK")).toEqual({
         status: "REVISIONS_REQUESTED",
         date: SEP_1,
+        revisionsRequestedBy: "Jo Supervisor",
+        revisionsRequestedNote: "Add restitution.",
+      });
+    });
+
+    it("a sent-back jurisdiction takes the sender and note of its latest sent-back charge", () => {
+      const sentBack = (date: Date, name: string, note: string) => ({
+        iconSubmissionStatus: "REVISIONS_REQUESTED" as const,
+        revisionsRequested: {
+          ...log(date),
+          supervisorDetails: { name },
+          note,
+        },
+      });
+      inPolk({
+        C1: sentBack(AUG_31, "Old Supervisor", "Old note."),
+        C2: sentBack(SEP_1, "Jo Supervisor", "Add restitution."),
+      });
+
+      expect(opportunity.jurisdictionStatus("POLK")).toEqual({
+        status: "REVISIONS_REQUESTED",
+        date: SEP_1,
+        revisionsRequestedBy: "Jo Supervisor",
+        revisionsRequestedNote: "Add restitution.",
       });
     });
 

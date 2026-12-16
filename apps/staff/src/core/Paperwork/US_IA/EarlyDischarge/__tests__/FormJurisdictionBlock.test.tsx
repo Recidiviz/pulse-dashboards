@@ -572,7 +572,7 @@ describe("FormJurisdictionBlock", () => {
       [
         "REVISIONS_REQUESTED",
         "Revisions requested",
-        "Sent back by your supervisor on Aug 31, 2026",
+        "Sent back for revisions on Aug 31, 2026",
       ],
       [
         "IN_PROGRESS",
@@ -637,9 +637,61 @@ describe("FormJurisdictionBlock", () => {
     it("a sent-back block with no date leaves out the date", () => {
       renderWithStatus({ status: "REVISIONS_REQUESTED" });
 
+      expect(screen.getByText("Sent back for revisions")).toBeInTheDocument();
+    });
+
+    it("a sent-back block names the sender in its status line", () => {
+      renderWithStatus({
+        status: "REVISIONS_REQUESTED",
+        date: AUG_31,
+        revisionsRequestedBy: "Jo Supervisor",
+      });
+
       expect(
-        screen.getByText("Sent back by your supervisor"),
+        within(screen.getByTestId("jurisdiction-status")).getByText(
+          "Sent back by Jo Supervisor on Aug 31, 2026",
+        ),
       ).toBeInTheDocument();
+    });
+
+    it("a sent-back block shows the supervisor's note under its status line", () => {
+      renderWithStatus({
+        status: "REVISIONS_REQUESTED",
+        date: AUG_31,
+        revisionsRequestedBy: "Jo Supervisor",
+        revisionsRequestedNote: "Add restitution.",
+      });
+
+      const note = within(screen.getByTestId("jurisdiction-status")).getByText(
+        /Add restitution\./,
+      );
+      expect(note.closest(".fs-exclude")).not.toBeNull();
+    });
+
+    it("a sent-back block's narrative is described by the supervisor's note", () => {
+      renderWithStatus({
+        status: "REVISIONS_REQUESTED",
+        date: AUG_31,
+        revisionsRequestedNote: "Add restitution.",
+      });
+
+      expect(screen.getByRole("textbox")).toHaveAccessibleDescription(
+        expect.stringContaining("Add restitution."),
+      );
+    });
+
+    it("keeps the line breaks in the supervisor's note", () => {
+      renderWithStatus({
+        status: "REVISIONS_REQUESTED",
+        date: AUG_31,
+        revisionsRequestedNote: "Add restitution.\nFix the TDD.",
+      });
+
+      expect(
+        within(screen.getByTestId("jurisdiction-status")).getByText(
+          /Add restitution\./,
+        ),
+      ).toHaveStyle({ whiteSpace: "pre-wrap" });
     });
 
     it("an unknown status shows Unknown status", () => {

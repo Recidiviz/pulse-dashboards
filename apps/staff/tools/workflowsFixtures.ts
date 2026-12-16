@@ -594,7 +594,12 @@ type UsIaEarlyDischargeFixtureCharge = Omit<
     date: Timestamp;
     supervisorDetails: UsIaEarlyDischargeOfficerDetails;
   };
-  revisionsRequested?: { by: string; date: Timestamp };
+  revisionsRequested?: {
+    by: string;
+    date: Timestamp;
+    supervisorDetails: UsIaEarlyDischargeOfficerDetails;
+    note: string;
+  };
   __loadedAt?: Timestamp;
 };
 
@@ -623,17 +628,21 @@ function writeUsIaEarlyDischargeUpdates(bulkWriter: BulkWriter): void {
   const supervisorLog = (days: number) => ({
     by: "supervisor@recidiviz.org",
     date: daysAgo(days),
-  });
-  // An approval shares its charge's __loadedAt day, since the backend writes
-  // the status as soon as the approval reaches it.
-  const approvalLog = (days: number) => ({
-    ...supervisorLog(days),
     supervisorDetails: {
       externalId: "SUPERVISOR-001",
       name: "Jo Supervisor",
       title: "District Supervisor",
     },
   });
+  // An approval shares its charge's __loadedAt day, since the backend writes
+  // the status as soon as the approval reaches it.
+  const approvalLog = supervisorLog;
+  const revisionsLog = (days: number, note: string) => ({
+    ...supervisorLog(days),
+    note,
+  });
+  const sentBackNote =
+    "Please add the restitution balance and the date treatment was completed.";
 
   const clients: Array<{
     recordId: string;
@@ -677,12 +686,12 @@ function writeUsIaEarlyDischargeUpdates(bulkWriter: BulkWriter): void {
         "CHARGE-004": {
           iconSubmissionStatus: "REVISIONS_REQUESTED",
           submittedForApproval: officerLog(6),
-          revisionsRequested: supervisorLog(4),
+          revisionsRequested: revisionsLog(4, sentBackNote),
         },
         "CHARGE-007": {
           iconSubmissionStatus: "REVISIONS_REQUESTED",
           submittedForApproval: officerLog(6),
-          revisionsRequested: supervisorLog(4),
+          revisionsRequested: revisionsLog(4, sentBackNote),
         },
       },
       narratives: {

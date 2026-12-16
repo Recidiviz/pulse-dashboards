@@ -147,11 +147,12 @@ export function LockedChargeRow({
   statusDetails,
   supervisorName,
 }: LockedChargeRowProps) {
-  const { status, date } = statusDetails;
+  const { status, date, revisionsRequestedBy } = statusDetails;
   const display = STATUS_DISPLAY[status];
   const line = display.line({
     date: date && formatDate(date, "MMM d, yyyy"),
     supervisorName,
+    revisionsRequestedBy,
   });
 
   return (

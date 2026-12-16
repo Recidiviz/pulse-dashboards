@@ -26,7 +26,7 @@ import { ErrorMessage } from "./ErrorMessage";
 const IconError = styled.p.attrs({ className: "fs-exclude" })`
   ${typography.Sans14}
   margin: 0 0 0 ${rem(spacing.lg)};
-  color: ${palette.slate80};
+  color: ${palette.slate85};
 
   code {
     color: ${palette.pine1};

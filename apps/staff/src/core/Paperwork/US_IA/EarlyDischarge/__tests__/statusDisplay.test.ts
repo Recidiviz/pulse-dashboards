@@ -29,8 +29,41 @@ describe("STATUS_DISPLAY", () => {
     ])(
       "with date %j and supervisor %j reads %j",
       (date, supervisorName, expected) => {
-        expect(line({ date, supervisorName })).toBe(expected);
+        expect(
+          line({ date, supervisorName, revisionsRequestedBy: undefined }),
+        ).toBe(expected);
       },
     );
+  });
+
+  describe("REVISIONS_REQUESTED line", () => {
+    const { line } = STATUS_DISPLAY.REVISIONS_REQUESTED;
+
+    it("REVISIONS_REQUESTED names the sender", () => {
+      expect(
+        line({
+          date: "Dec 14, 2026",
+          supervisorName: undefined,
+          revisionsRequestedBy: "Jo Supervisor",
+        }),
+      ).toBe("Sent back by Jo Supervisor on Dec 14, 2026");
+    });
+
+    it("REVISIONS_REQUESTED falls back without a sender", () => {
+      expect(
+        line({
+          date: "Dec 14, 2026",
+          supervisorName: "Pat Reviewer",
+          revisionsRequestedBy: undefined,
+        }),
+      ).toBe("Sent back for revisions on Dec 14, 2026");
+      expect(
+        line({
+          date: undefined,
+          supervisorName: undefined,
+          revisionsRequestedBy: undefined,
+        }),
+      ).toBe("Sent back for revisions");
+    });
   });
 });

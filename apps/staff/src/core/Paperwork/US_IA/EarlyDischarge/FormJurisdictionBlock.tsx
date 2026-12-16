@@ -29,6 +29,7 @@ import {
   narrativeKey,
   UsIaEarlyDischargeForm,
 } from "../../../../WorkflowsStore/Opportunity/Forms/UsIaEarlyDischargeForm";
+import { UsIaEarlyDischargeStatus } from "../../../../WorkflowsStore/Opportunity/UsIa/UsIaEarlyDischargeOpportunity/types";
 import { statusStyles, WorkflowsBadgePill } from "../../../BadgePill/BadgePill";
 import { DEFAULT_MAX_CHAR_LENGTH } from "../../../constants";
 import { hideWhenPrintingStyle } from "../../../sharedComponents";
@@ -76,15 +77,29 @@ const BlockHeader = styled.div`
   border-bottom: 1px solid ${palette.slate10};
 `;
 
-const StatusArea = styled.div<{ $failed: boolean }>`
+const statusAreaBackground = (status: UsIaEarlyDischargeStatus) => {
+  if (status === "FAILURE") return statusStyles.RED.backgroundColor;
+  if (status === "REVISIONS_REQUESTED")
+    return statusStyles.ORANGE.backgroundColor;
+  return "transparent";
+};
+
+const StatusArea = styled.div<{ $status: UsIaEarlyDischargeStatus }>`
   display: flex;
   flex-direction: column;
   gap: ${rem(spacing.xs)};
   padding: ${rem(spacing.sm)} ${rem(spacing.md)};
   border-bottom: 1px solid ${palette.slate10};
-  background-color: ${({ $failed }) =>
-    $failed ? statusStyles.RED.backgroundColor : "transparent"};
+  background-color: ${({ $status }) => statusAreaBackground($status)};
   ${hideWhenPrintingStyle}
+`;
+
+const RevisionsRequestedNote = styled.p.attrs({ className: "fs-exclude" })`
+  ${typography.Sans14}
+  margin: 0;
+  color: ${palette.slate85};
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 `;
 
 const StatusRow = styled.div`
@@ -97,7 +112,7 @@ const StatusRow = styled.div`
 const StatusLine = styled.span<{ $isError?: boolean }>`
   ${typography.Sans14}
   color: ${({ $isError }) =>
-    $isError ? palette.signal.error : palette.slate80};
+    $isError ? palette.signal.error : palette.slate85};
 `;
 
 const FailedReportNotice = styled.div.attrs({ className: "fs-exclude" })`
@@ -295,13 +310,20 @@ export const FormJurisdictionBlock = observer(function FormJurisdictionBlock({
     if (shown.status === "UNKNOWN") return shown;
     return form.opportunity.latestIconCharge(jurisdiction)?.details ?? shown;
   };
-  const { status, date, errorMessage } = sentToIcon
+  const {
+    status,
+    date,
+    errorMessage,
+    revisionsRequestedBy,
+    revisionsRequestedNote,
+  } = sentToIcon
     ? sentToIconStatus()
     : form.opportunity.jurisdictionStatus(jurisdiction);
   const display = STATUS_DISPLAY[status];
   const statusLine = display.line({
     date: date && formatDate(date, "MMM d, yyyy"),
     supervisorName: form.supervisorName(submission?.officerDetails.externalId),
+    revisionsRequestedBy,
   });
   // A draft's narrative still holds the text of the jurisdiction's most
   // recent submission, so warn before it's edited when ICON rejected that one.
@@ -332,11 +354,14 @@ export const FormJurisdictionBlock = observer(function FormJurisdictionBlock({
   const showSubmittedNote = !!submittedNote;
   const submittedNoteId = `narrative-${slug}-submitted-note`;
   const failedNoticeId = `narrative-${slug}-failed-notice`;
-  // Screen readers read the error, note, or warning with the narrative, since
-  // a keyboard user tabs past them into the field. A block shows the note or
-  // the warning, not both, and only a draft block shows the error.
+  const revisionsNoteId = `narrative-${slug}-revisions-note`;
+  // Screen readers read the error, the supervisor's note, and the submitted
+  // note or warning with the narrative, since a keyboard user tabs past them
+  // into the field. A block shows the submitted note or the warning, not
+  // both, and only a draft block shows the error.
   const narrativeDescriptionIds = [
     showNarrativeError && narrativeErrorId,
+    revisionsRequestedNote && revisionsNoteId,
     showSubmittedNote ? submittedNoteId : latestFailure && failedNoticeId,
   ].filter(Boolean);
   const narrativeDescribedBy = narrativeDescriptionIds.join(" ") || undefined;
@@ -351,10 +376,7 @@ export const FormJurisdictionBlock = observer(function FormJurisdictionBlock({
         <BlockTitle id={`jurisdiction-${slug}-label`}>{headerLabel}</BlockTitle>
       </BlockHeader>
       {status !== "ELIGIBLE" && (
-        <StatusArea
-          data-testid="jurisdiction-status"
-          $failed={status === "FAILURE"}
-        >
+        <StatusArea data-testid="jurisdiction-status" $status={status}>
           <StatusRow>
             {display.pill && (
               <WorkflowsBadgePill
@@ -370,6 +392,11 @@ export const FormJurisdictionBlock = observer(function FormJurisdictionBlock({
           </StatusRow>
           {status === "FAILURE" && (
             <IconFailureNotice errorMessage={errorMessage} />
+          )}
+          {revisionsRequestedNote && (
+            <RevisionsRequestedNote id={revisionsNoteId}>
+              “{revisionsRequestedNote}”
+            </RevisionsRequestedNote>
           )}
         </StatusArea>
       )}

@@ -630,8 +630,9 @@ export class UsIaEarlyDischargeOpportunity extends OpportunityBase<
   }
 
   /**
-   * Returns the charge's status with the date it got there and, for a
-   * failure, ICON's error. ELIGIBLE and UNKNOWN carry no date.
+   * Returns the charge's status with the date it got there, ICON's error for
+   * a failure, and the sender's name and note for a sent-back charge.
+   * ELIGIBLE and UNKNOWN carry no date.
    */
   chargeStatusDetails(
     chargeExternalId: string,
@@ -646,12 +647,18 @@ export class UsIaEarlyDischargeOpportunity extends OpportunityBase<
       ...(date && { date }),
       ...(status === "FAILURE" &&
         entry?.errorMessage && { errorMessage: entry.errorMessage }),
+      ...(status === "REVISIONS_REQUESTED" && {
+        revisionsRequestedBy:
+          entry?.revisionsRequested?.supervisorDetails?.name,
+        revisionsRequestedNote: entry?.revisionsRequested?.note,
+      }),
     };
   }
 
   /**
-   * Returns the jurisdiction's status from its charges, with the date and ICON
-   * error of the latest charge that has that status.
+   * Returns the jurisdiction's status from its charges, with the details
+   * (date, ICON error, sender and note) of the latest charge that has that
+   * status.
    */
   jurisdictionStatus(jurisdiction: string): UsIaEarlyDischargeStatusDetails {
     return this.statusOfCharges(
@@ -660,8 +667,8 @@ export class UsIaEarlyDischargeOpportunity extends OpportunityBase<
   }
 
   /**
-   * Returns the combined status of the given charges, with the date and ICON
-   * error of the latest charge that has that status.
+   * Returns the combined status of the given charges, with the details of
+   * the latest charge that has that status.
    */
   statusOfCharges(
     chargeList: UsIaEarlyDischargeCharge[],
