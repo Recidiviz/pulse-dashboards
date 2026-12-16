@@ -15,9 +15,10 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Loading } from "@recidiviz/design-system";
 import { useStore } from "@tanstack/react-form";
 import { plural } from "pluralize";
+
+import { Loading } from "~design-system";
 
 import { SupervisionSupervisorRosterModalPresenter } from "../../../InsightsStore/presenters/SupervisionSupervisorRosterModalPresenter";
 import { RosterRequestViewContainer } from "../styles";
@@ -110,7 +111,10 @@ export const InsightsRosterChangeRequestForm = ({
             <SupervisionOfficerRosterView manager={manager} />
           )}
           {presenter.view === "FORM" && (
-            <RosterChangeRequestSubmissionView manager={manager} supervisorLabel={supervisorLabel} />
+            <RosterChangeRequestSubmissionView
+              manager={manager}
+              supervisorLabel={supervisorLabel}
+            />
           )}
         </RosterRequestViewContainer>
       )}

@@ -15,12 +15,12 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { spacing } from "@recidiviz/design-system";
 import { observer } from "mobx-react-lite";
 import { rem } from "polished";
 import { ReactNode, useState } from "react";
 
 import { SHPModule } from "~datatypes";
+import { spacing } from "~design-system";
 import { withPresenterManager } from "~hydration-utils";
 
 import {

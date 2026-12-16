@@ -15,7 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { spacing, zindex } from "@recidiviz/design-system";
 import { rem } from "polished";
 import ReactSelect, {
   ActionMeta,
@@ -24,7 +23,7 @@ import ReactSelect, {
   PropsValue,
 } from "react-select";
 
-import { palette } from "~design-system";
+import { palette, spacing, zindex } from "~design-system";
 
 import useIsMobile from "../../../../hooks/useIsMobile";
 import {

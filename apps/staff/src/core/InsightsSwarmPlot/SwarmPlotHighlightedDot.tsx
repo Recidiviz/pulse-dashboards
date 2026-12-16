@@ -25,10 +25,11 @@ import {
   useHover,
   useInteractions,
 } from "@floating-ui/react";
-import { spacing } from "@recidiviz/design-system";
 import { observer } from "mobx-react-lite";
 import { ReactNode, useEffect, useState } from "react";
 import { Link, LinkProps, matchPath, useLocation } from "react-router-dom";
+
+import { spacing } from "~design-system";
 
 import {
   HIGHLIGHT_MARK_STROKE_WIDTH,

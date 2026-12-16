@@ -15,14 +15,13 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Sans16, Sans24, spacing } from "@recidiviz/design-system";
 import { rem } from "polished";
 import React from "react";
 import { Link } from "react-router-dom";
 import styled from "styled-components";
 
 import { OpportunityCardInfo } from "~datatypes";
-import { palette } from "~design-system";
+import { palette, Sans16, Sans24, spacing } from "~design-system";
 
 import { useRootStore } from "../../components/StoreProvider";
 import useIsMobile from "../../hooks/useIsMobile";

@@ -15,7 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { spacing, TooltipTrigger, typography } from "@recidiviz/design-system";
 import { observer } from "mobx-react-lite";
 import { now } from "mobx-utils";
 import { rem } from "polished";
@@ -23,7 +22,15 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import styled from "styled-components";
 
-import { Button, Icon, IconSVG, palette } from "~design-system";
+import {
+  Button,
+  Icon,
+  IconSVG,
+  palette,
+  spacing,
+  TooltipTrigger,
+  typography,
+} from "~design-system";
 import { PersonInitialsAvatar } from "~ui";
 
 import {

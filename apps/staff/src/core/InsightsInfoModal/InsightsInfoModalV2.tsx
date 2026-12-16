@@ -15,19 +15,21 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import {
-  DrawerModal,
-  spacing,
-  TooltipTrigger,
-  typography,
-} from "@recidiviz/design-system";
 import { rem } from "polished";
 import React from "react";
 import { Link } from "react-router-dom";
 import MarkdownView from "react-showdown";
 import styled from "styled-components";
 
-import { Button, Icon, palette } from "~design-system";
+import {
+  Button,
+  DrawerModal,
+  Icon,
+  palette,
+  spacing,
+  TooltipTrigger,
+  typography,
+} from "~design-system";
 
 import useIsMobile from "../../hooks/useIsMobile";
 import { NAV_BAR_HEIGHT } from "../NavigationLayout";

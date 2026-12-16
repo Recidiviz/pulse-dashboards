@@ -15,7 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { spacing, typography } from "@recidiviz/design-system";
 import { defer } from "lodash";
 import { rem, rgba } from "polished";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -26,7 +25,7 @@ import AutoSizer from "react-virtualized-auto-sizer";
 import { FixedSizeList, FixedSizeList as List } from "react-window";
 import styled from "styled-components";
 
-import { palette } from "~design-system";
+import { palette, spacing, typography } from "~design-system";
 
 import useIsMobile from "../../hooks/useIsMobile";
 

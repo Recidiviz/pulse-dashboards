@@ -16,11 +16,11 @@
 // =============================================================================
 
 import { toTitleCase } from "@artsy/to-title-case";
-import { spacing } from "@recidiviz/design-system";
 import { observer } from "mobx-react-lite";
 import { rem } from "polished";
 import styled from "styled-components";
 
+import { spacing } from "~design-system";
 import { withPresenterManager } from "~hydration-utils";
 
 import {

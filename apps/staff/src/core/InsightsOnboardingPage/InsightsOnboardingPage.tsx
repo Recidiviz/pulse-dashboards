@@ -15,12 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import {
-  Loading,
-  spacing,
-  TooltipTrigger,
-  typography,
-} from "@recidiviz/design-system";
 import { observer } from "mobx-react-lite";
 import { rem } from "polished";
 import { useEffect, useState } from "react";
@@ -28,7 +22,14 @@ import { Navigate, useNavigate } from "react-router-dom";
 import MarkdownView from "react-showdown";
 import styled from "styled-components";
 
-import { Button, palette } from "~design-system";
+import {
+  Button,
+  Loading,
+  palette,
+  spacing,
+  TooltipTrigger,
+  typography,
+} from "~design-system";
 
 import Checkbox from "../../components/Checkbox";
 import {

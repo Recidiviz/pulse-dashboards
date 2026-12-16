@@ -15,14 +15,13 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { spacing, typography } from "@recidiviz/design-system";
 import { observer } from "mobx-react-lite";
 import { rem } from "polished";
 import type { JSX } from "react";
 import styled from "styled-components";
 
 import { ClientInfo } from "~datatypes";
-import { palette } from "~design-system";
+import { palette, spacing, typography } from "~design-system";
 import { PersonInitialsAvatar } from "~ui";
 
 import { humanReadableTitleCase } from "../../utils";

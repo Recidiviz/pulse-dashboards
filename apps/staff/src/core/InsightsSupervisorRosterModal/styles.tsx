@@ -15,13 +15,17 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { spacing, typography } from "@recidiviz/design-system";
 import { rem, rgba } from "polished";
 import { Button as LinkButton, ListGroup } from "react-bootstrap";
 import { Link } from "react-router-dom";
 import styled from "styled-components";
 
-import { Button as ActionButton, palette } from "~design-system";
+import {
+  Button as ActionButton,
+  palette,
+  spacing,
+  typography,
+} from "~design-system";
 
 export const RosterRequestViewContainer = styled.div`
   display: flex;

@@ -15,14 +15,13 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { spacing, typography } from "@recidiviz/design-system";
 import { rem } from "polished";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import useMeasure from "react-use-measure";
 import styled from "styled-components";
 
-import { Icon, IconSVG, palette } from "~design-system";
+import { Icon, IconSVG, palette, spacing, typography } from "~design-system";
 
 import useIsMobile from "../../hooks/useIsMobile";
 

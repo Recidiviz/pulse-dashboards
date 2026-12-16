@@ -15,7 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { TooltipTrigger } from "@recidiviz/design-system";
 import {
   ColumnDef,
   flexRender,
@@ -30,7 +29,7 @@ import { useMemo } from "react";
 import styled from "styled-components";
 
 import { VitalsSupervisionContacts } from "~datatypes";
-import { spacing, typography } from "~design-system";
+import { spacing, TooltipTrigger, typography } from "~design-system";
 import { palette } from "~design-system";
 
 import SortIcon from "../../assets/static/images/sortIcon.svg?react";

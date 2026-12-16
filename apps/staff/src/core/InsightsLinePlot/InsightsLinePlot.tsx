@@ -15,7 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { spacing, Tooltip, typography } from "@recidiviz/design-system";
 import { rem } from "polished";
 import React, { type JSX, useState } from "react";
 import { Link } from "react-router-dom";
@@ -24,7 +23,7 @@ import { ResponsiveXYFrame } from "semiotic";
 import styled from "styled-components";
 
 import { TargetStatus } from "~datatypes";
-import { palette } from "~design-system";
+import { palette, spacing, Tooltip, typography } from "~design-system";
 import { formatDate, getTicks } from "~utils";
 
 import useIsMobile from "../../hooks/useIsMobile";

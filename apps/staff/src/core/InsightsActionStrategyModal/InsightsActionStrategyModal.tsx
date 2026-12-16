@@ -15,7 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { DrawerModal, spacing, typography } from "@recidiviz/design-system";
 import { observer } from "mobx-react-lite";
 import { now } from "mobx-utils";
 import { rem } from "polished";
@@ -24,7 +23,14 @@ import MarkdownView from "react-showdown";
 import styled from "styled-components";
 
 import { ActionStrategyCopy } from "~datatypes";
-import { Button, Icon, palette } from "~design-system";
+import {
+  Button,
+  DrawerModal,
+  Icon,
+  palette,
+  spacing,
+  typography,
+} from "~design-system";
 
 import { useRootStore } from "../../components/StoreProvider";
 import useIsMobile from "../../hooks/useIsMobile";

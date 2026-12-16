@@ -15,12 +15,11 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Pill, typography } from "@recidiviz/design-system";
 import { rem } from "polished";
 import { FC } from "react";
 import styled from "styled-components";
 
-import { palette } from "~design-system";
+import { palette, Pill, typography } from "~design-system";
 
 import { InsightsTooltip } from "../InsightsPageLayout/InsightsPageLayout";
 

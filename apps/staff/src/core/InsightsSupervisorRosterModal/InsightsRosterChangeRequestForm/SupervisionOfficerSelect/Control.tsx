@@ -15,7 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { typography } from "@recidiviz/design-system";
 import { memoize } from "lodash";
 import { rem } from "polished";
 import React from "react";
@@ -29,6 +28,7 @@ import {
   DropdownMenu,
   DropdownMenuItem,
   DropdownToggle as DropdownToggleButton,
+  typography,
 } from "~design-system";
 import { palette } from "~design-system";
 
