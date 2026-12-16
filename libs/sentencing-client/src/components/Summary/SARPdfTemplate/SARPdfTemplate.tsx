@@ -48,8 +48,13 @@ export interface SARPdfTemplateProps {
 }
 
 // Uniform gap between top-level blocks, owned here by the page rather than by
-// each block's first child. Passed down to every flowing block via `style`.
-const blockSpacing = { marginBottom: space.blockGap };
+// each block's first child. The page passes it through the style prop to every
+// flowing block after the first.
+//
+// The gap goes above each block, not below it. react-pdf moves a block to the
+// next page whole when the block fits but its bottom margin doesn't, so a
+// bottom gap would push a section that nearly fills a page onto the next one.
+const blockSpacing = { marginTop: space.blockGap };
 
 /**
  * The whole report is one `<Page wrap>` holding an ordered, flat list of
@@ -87,7 +92,7 @@ export const SARPdfTemplate: React.FC<SARPdfTemplateProps> = ({
         }}
       >
         <SARHeader />
-        <TopHeaderRow style={blockSpacing} />
+        <TopHeaderRow />
         <RequestedOfSection style={blockSpacing} />
         <OffenderInfoSection style={blockSpacing} />
         <KeyConsiderationsBlock style={blockSpacing} />
@@ -104,7 +109,10 @@ export const SARPdfTemplate: React.FC<SARPdfTemplateProps> = ({
             pages, so the space reserved for the pill always stays on the
             signature's page instead of overflowing onto a blank one. */}
         <SignatureBlock
-          style={{ paddingBottom: LEARN_MORE_PILL_HEIGHT + space.blockGap }}
+          style={{
+            ...blockSpacing,
+            paddingBottom: LEARN_MORE_PILL_HEIGHT + space.blockGap,
+          }}
         />
         <LearnMorePill />
 
