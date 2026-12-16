@@ -34,7 +34,7 @@ services:
       - net
 
   redis:
-    image: redis:latest
+    image: redis:7.2.17@sha256:8ee762cfc4d740ebe5f1371b108487a129cf5fd68b40156d183fc17f0ae512dc
     restart: always
     ports:
       - "6379:6379"
