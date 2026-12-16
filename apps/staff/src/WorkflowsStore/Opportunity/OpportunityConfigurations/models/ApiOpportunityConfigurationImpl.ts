@@ -556,6 +556,10 @@ export class ApiOpportunityConfiguration implements OpportunityConfiguration {
     );
   }
 
+  get companionOpportunityTypes(): OpportunityType[] {
+    return [];
+  }
+
   get snoozeCompanionOpportunityTypes(): OpportunityType[] {
     // TODO(#8022): Once this configuration is available via the admin panel, it should be appear here
     return (this.configurationObject.snoozeCompanionOpportunityTypes ??

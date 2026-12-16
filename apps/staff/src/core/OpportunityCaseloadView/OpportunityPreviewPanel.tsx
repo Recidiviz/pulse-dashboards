@@ -63,6 +63,12 @@ export function OpportunityPreviewPanel({
     resetPreviewView();
   }, [selectedPerson, resetPreviewView]);
 
+  // Lists load only their own types, but the preview shows details from the
+  // person's other types too, so load the rest when the preview opens.
+  useEffect(() => {
+    if (opportunity) selectedPerson?.opportunityManager.hydrate();
+  }, [selectedPerson, opportunity]);
+
   if (!opportunity) return null;
 
   const handleTrackPreviewed = () =>

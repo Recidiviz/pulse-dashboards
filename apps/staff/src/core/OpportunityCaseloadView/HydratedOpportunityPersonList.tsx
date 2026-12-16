@@ -126,6 +126,7 @@ import { OpportunityPreviewPanel } from "./OpportunityPreviewPanel";
 import OpportunitySubheading from "./OpportunitySubheading";
 import { OpportunityTypeSelect } from "./OpportunityTypeSelect";
 import { TableViewToggle } from "./TableViewToggle";
+import { useTrackListViewedOnce } from "./useTrackListViewedOnce";
 import { UsMiDaysUntilClassificationDueCell } from "./UsMi/UsMiDaysUntilClassificationDueCell";
 import { UsMiSegDurationCellWrapper } from "./UsMi/UsMiSegDurationCell";
 
@@ -557,6 +558,7 @@ const OpportunityCaseloadTable = observer(function OpportunityCaseloadTable({
   const { pathname } = useLocation();
   const { officerPseudoId, supervisorPseudoId } = useParams();
   const displayedColumns = presenter.orderedColumnDefs(allColumns);
+  const trackListViewed = useTrackListViewedOnce();
 
   return (
     <CaseloadTable
@@ -571,9 +573,7 @@ const OpportunityCaseloadTable = observer(function OpportunityCaseloadTable({
           );
         }
       }}
-      onRowRender={(opp) => {
-        opp.trackListViewed();
-      }}
+      onRowRender={trackListViewed}
       shouldHighlightRow={(opp) => presenter.shouldHighlightOpportunity(opp)}
       manualSorting={manualSorting}
       enableMultiSort={false}

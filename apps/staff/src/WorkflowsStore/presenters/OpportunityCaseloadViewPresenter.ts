@@ -15,6 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import { uniq } from "lodash";
 import { computed, makeObservable } from "mobx";
 
 import { OpportunityType } from "~datatypes";
@@ -54,6 +55,17 @@ export class OpportunityCaseloadViewPresenter extends CaseloadOpportunitiesPrese
   private get surfacedOpportunityTypes(): OpportunityType[] {
     const linked = this.opportunityConfiguration?.linkedOverdueOpportunityType;
     return linked ? [this.opportunityType, linked] : [this.opportunityType];
+  }
+
+  // A person can have records of many types, but this view lists only these and
+  // the types they read, so loading the rest would multiply Firestore requests.
+  protected override get typesToHydrate(): OpportunityType[] {
+    const config = this.opportunityConfiguration;
+    return uniq([
+      ...this.surfacedOpportunityTypes,
+      ...(config?.companionOpportunityTypes ?? []),
+      ...(config?.snoozeCompanionOpportunityTypes ?? []),
+    ]);
   }
 
   protected override get personsToHydrate(): JusticeInvolvedPerson[] {

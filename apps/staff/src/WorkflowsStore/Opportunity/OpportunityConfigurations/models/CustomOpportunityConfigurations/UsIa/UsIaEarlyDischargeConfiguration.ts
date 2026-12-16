@@ -15,11 +15,18 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import { OpportunityType } from "~datatypes";
+
 import { DenialInputSettings } from "../../../../types";
 import { ApiOpportunityConfiguration } from "../../ApiOpportunityConfigurationImpl";
 
 export class UsIaEarlyDischargeConfiguration extends ApiOpportunityConfiguration {
   enableProgressiveLoading = true;
+
+  // A pending SLD changes this opportunity's banner and denial text.
+  get companionOpportunityTypes(): OpportunityType[] {
+    return ["usIaCompleteSupervisionLevelDowngrade"];
+  }
 
   get markSubmittedOnFormDownload(): boolean {
     // IA ED has customized opportunity submission flow

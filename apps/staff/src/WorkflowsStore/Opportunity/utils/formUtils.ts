@@ -19,7 +19,6 @@ import { DocumentData } from "firebase/firestore";
 import moment from "moment";
 
 import { OpportunityType } from "~datatypes";
-import { isHydrated } from "~hydration-utils";
 
 import FirestoreStore from "../../../FirestoreStore";
 import { JusticeInvolvedPerson } from "../../types";
@@ -34,13 +33,16 @@ export const formatFormValueDateMMDDYYYYY = (date: string | Date): string =>
 
 /**
  * Returns whether or not a given client has ever been eligible (either now, almost, or was but
- * then marked ineligible) for a given opportunityType
+ * then marked ineligible) for a given opportunityType. Only that type needs to have loaded, since
+ * opportunity lists load just the types they show.
  */
 export function isEligibleOrAlmostEligible(
   person: JusticeInvolvedPerson,
   oppType: OpportunityType,
 ): boolean {
-  if (!isHydrated(person.opportunityManager)) {
+  if (
+    person.opportunityManager.hydrationStateFor([oppType]).status !== "hydrated"
+  ) {
     throw new Error("isEligibleOrAlmostEligible: unhydrated person passed in.");
   }
 

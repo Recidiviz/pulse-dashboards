@@ -15,6 +15,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import { OpportunityType } from "~datatypes";
+
 import { PartialRecord } from "../../../../../../utils/typeUtils";
 import { OpportunityTab } from "../../../../types";
 import { ApiOpportunityConfiguration } from "../../ApiOpportunityConfigurationImpl";
@@ -22,6 +24,11 @@ import { ApiOpportunityConfiguration } from "../../ApiOpportunityConfigurationIm
 export class UsIaSupervisionLevelDowngradeConfiguration extends ApiOpportunityConfiguration {
   get supportsAlmostEligible() {
     return true;
+  }
+
+  // An early discharge denial moves this opportunity into Pending Eligibility.
+  get companionOpportunityTypes(): OpportunityType[] {
+    return ["usIaEarlyDischarge"];
   }
 
   countFromTabCounts = (counts: PartialRecord<OpportunityTab, number>) =>

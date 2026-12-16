@@ -48,6 +48,7 @@ import {
   LSUReferralRecordFixture,
   pastFTRDRecordEligibleFixture,
 } from "../UsId/__fixtures__";
+import { isEligibleOrAlmostEligible } from "../utils/formUtils";
 
 let rootStore: RootStore;
 let person: JusticeInvolvedPerson;
@@ -734,5 +735,96 @@ describe("a request for a person's opportunities that rejects", () => {
 
     expect(fetchSpy).toHaveBeenCalledOnce();
     expect(isHydrated(person.opportunityManager)).toBeTrue();
+  });
+});
+
+describe("loading only some of a person's types", () => {
+  let fetchSpy: MockInstance;
+
+  beforeEach(() => {
+    setTestEnabledOppTypes(["earnedDischarge", "pastFTRD"]);
+    rootStore.tenantStore.currentTenantId = "US_ID";
+    rootStore.workflowsRootStore.opportunityConfigurationStore.mockHydrated();
+    person = new Client(
+      {
+        ...ineligibleClientRecord,
+        allEligibleOpportunities: ["earnedDischarge", "pastFTRD"],
+      },
+      rootStore,
+    );
+    vi.spyOn(
+      OpportunityBase.prototype,
+      "hydrationState",
+      "get",
+    ).mockReturnValue({ status: "hydrated" });
+    fetchSpy = vi
+      .spyOn(
+        FirestoreStore.prototype,
+        "getOpportunitiesForJIIAndOpportunityType",
+      )
+      .mockImplementation(async (_id, collection) =>
+        collection.includes("pastFTRD")
+          ? [{ ...pastFTRDRecordEligibleFixture }]
+          : [{ ...EarnedDischargeReferralRecordFixture }],
+      );
+  });
+
+  test("hydrateTypes requests only the given types", async () => {
+    await person.opportunityManager.hydrateTypes(["earnedDischarge"]);
+
+    expect(fetchSpy).toHaveBeenCalledOnce();
+    expect(
+      person.opportunityManager.hydrationStateFor(["earnedDischarge"]),
+    ).toEqual({ status: "hydrated" });
+  });
+
+  test("the person's full hydration state waits for the other types", async () => {
+    await person.opportunityManager.hydrateTypes(["earnedDischarge"]);
+
+    expect(isHydrated(person.opportunityManager)).toBeFalse();
+    expect(person.opportunityManager.hydrationStateFor(["pastFTRD"])).toEqual({
+      status: "needs hydration",
+    });
+  });
+
+  test("a loaded type shows before the others load", async () => {
+    await person.opportunityManager.hydrateTypes(["earnedDischarge"]);
+
+    expect(Object.keys(person.opportunities)).toEqual(["earnedDischarge"]);
+  });
+
+  test("a later hydrate requests only the types not yet loaded", async () => {
+    await person.opportunityManager.hydrateTypes(["earnedDischarge"]);
+    await person.opportunityManager.hydrate();
+
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    expect(isHydrated(person.opportunityManager)).toBeTrue();
+    expect(Object.keys(person.opportunities).sort()).toEqual([
+      "earnedDischarge",
+      "pastFTRD",
+    ]);
+  });
+
+  test("eligibility for a loaded type can be checked before the others load", async () => {
+    await person.opportunityManager.hydrateTypes(["earnedDischarge"]);
+
+    expect(isEligibleOrAlmostEligible(person, "earnedDischarge")).toBeTrue();
+  });
+
+  test("eligibility for a type that has not loaded still throws", async () => {
+    await person.opportunityManager.hydrateTypes(["earnedDischarge"]);
+
+    expect(() => isEligibleOrAlmostEligible(person, "pastFTRD")).toThrow(
+      "unhydrated person",
+    );
+  });
+
+  test("a type that is not enabled for the person is ignored", async () => {
+    await person.opportunityManager.hydrateTypes(["LSU"]);
+
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(person.opportunityManager.hydrationStateFor(["LSU"])).toEqual({
+      status: "hydrated",
+    });
   });
 });
