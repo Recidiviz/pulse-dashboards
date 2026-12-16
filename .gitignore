@@ -118,7 +118,10 @@ node_modules/
 .expo/
 .yarn/*
 # Dependency patches made with yarn patch, which package.json points to.
-!.yarn/patches/
+# Keep this line without a trailing slash. EAS CLI applies this file with the
+# ignore package when it uploads the working tree, and that package does not
+# match "!.yarn/patches/" against the directory, so EAS would skip the patches.
+!.yarn/patches
 dist/
 npm-debug.*
 *.jks
