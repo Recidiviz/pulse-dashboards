@@ -385,28 +385,6 @@ export const joinNonEmptyParts = (
   separator: string,
 ): string => parts.filter((part): part is string => !!part).join(separator);
 
-// e.g. "Administered By: Officer Smith, March 27, 2026 | Age at Assessment: 34"
-export const formatAssessmentNote = (
-  administeredBy: string | null | undefined,
-  formattedDate: string | null | undefined,
-  ageAtAssessment?: number | null,
-): string | undefined => {
-  const note = joinNonEmptyParts(
-    [
-      joinNonEmptyParts(
-        [
-          administeredBy ? `Administered By: Officer ${administeredBy}` : null,
-          formattedDate,
-        ],
-        ", ",
-      ),
-      ageAtAssessment != null ? `Age at Assessment: ${ageAtAssessment}` : null,
-    ],
-    " | ",
-  );
-  return note || undefined;
-};
-
 // Subtitle for the ORAS-SRT age point, which counts toward Criminal History.
 // The age is left out when the client has no birthdate on file.
 // e.g. "Age 26. Included in the Criminal History risk score."

@@ -23,6 +23,7 @@ import { SAR } from "../../api";
 import { SARDetailsFixture } from "../../api/offlineFixtures";
 import { ORAS_EMPTY_FORM } from "../../components/OffenderAssessment/utils";
 import { SARSection } from "../../components/SARDetails/constants";
+import { shouldShowInSARReport } from "../../components/SARDetails/utils";
 import { SentencingStore } from "../../datastores/SentencingStore";
 import {
   SAR_LOCKED_TOAST_ID,
@@ -424,7 +425,7 @@ describe("defendant declined to participate", () => {
       expect(presenter.shouldShowInSummary(SARSection.RECOMMENDATION)).toBe(
         false,
       );
-      expect(presenter.shouldShowInReport(SARSection.RECOMMENDATION)).toBe(
+      expect(shouldShowInSARReport(SARSection.RECOMMENDATION, presenter)).toBe(
         true,
       );
     });
@@ -435,7 +436,7 @@ describe("defendant declined to participate", () => {
       expect(presenter.shouldShowInSummary(SARSection.RECOMMENDATION)).toBe(
         true,
       );
-      expect(presenter.shouldShowInReport(SARSection.RECOMMENDATION)).toBe(
+      expect(shouldShowInSARReport(SARSection.RECOMMENDATION, presenter)).toBe(
         true,
       );
     });

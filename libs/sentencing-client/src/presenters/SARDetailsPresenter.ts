@@ -75,7 +75,6 @@ import {
   getVisibleSARDispositionData,
   isPSRAllExceptVictimImpact,
   isPSRVictimImpactOnly,
-  shouldShowInSARReport,
   shouldShowInSARSummary,
 } from "../components/SARDetails/utils";
 import {
@@ -274,8 +273,8 @@ export class SARDetailsPresenter implements Hydratable {
   }
 
   /**
-   * The "Insights reflect data from <date>" note for the Summary panel and the
-   * legacy report, or undefined when there's no date to show. Without an ORAS
+   * The "Insights reflect data from <date>" note for the Summary panel, or
+   * undefined when there's no date to show. Without an ORAS
    * assessment there's no insight data to put a date on, so the note is hidden.
    */
   get insightDataDateText() {
@@ -336,12 +335,6 @@ export class SARDetailsPresenter implements Hydratable {
    * see shouldShowInSARSummary. */
   shouldShowInSummary(section: SARSectionName): boolean {
     return shouldShowInSARSummary(section, this);
-  }
-
-  /** Whether a section should render in the DOM report; see
-   * shouldShowInSARReport. */
-  shouldShowInReport(section: SARSectionName): boolean {
-    return shouldShowInSARReport(section, this);
   }
 
   get formattedClientName(): string {

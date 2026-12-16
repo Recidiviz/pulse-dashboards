@@ -46,9 +46,8 @@ export const PriorTreatmentSection: React.FC<{ style?: PdfStyle }> = ({
   const groups = docTreatmentGroups(sar);
   const communitySummary = sar.priorTreatmentHistorySummary;
   const communityHistories = sar.priorTreatmentHistories ?? [];
-  // Mirrors ReportPriorTreatmentHistory's `hasCommunity`: the community block
-  // (summary + history table) is suppressed entirely when the defendant
-  // declined to participate.
+  // The community block (summary + history table) is suppressed entirely when
+  // the defendant declined to participate.
   const hasCommunity =
     !sar.defendantDeclinedToParticipate &&
     (communityHistories.length > 0 || !!communitySummary);

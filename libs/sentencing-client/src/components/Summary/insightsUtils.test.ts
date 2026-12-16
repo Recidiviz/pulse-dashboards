@@ -69,18 +69,12 @@ describe("buildInsightsDataDateText", () => {
 });
 
 describe("buildInsightsFootnoteText", () => {
-  it("lists the score range for each ORAS tool, without a record count", () => {
+  it("lists the score range for each ORAS tool", () => {
     expect(buildInsightsFootnoteText("MALE", "LOW")).toBe(
       "*These rates are based on records of men with low risk scores (0-14 for the ORAS-CST, 0-14 for the ORAS-SRT, 0-8 for the ORAS-PIT, or 0-9 for the ORAS-RT)",
     );
     expect(buildInsightsFootnoteText("MALE", "HIGH")).toBe(
       "*These rates are based on records of men with high risk scores (24+ for the ORAS-CST, 21+ for the ORAS-SRT, 17+ for the ORAS-PIT, or 16+ for the ORAS-RT)",
-    );
-  });
-
-  it("includes the record count when one is passed", () => {
-    expect(buildInsightsFootnoteText("MALE", "LOW", 1234)).toBe(
-      "*These rates are based on 1,234 records of men with low risk scores (0-14 for the ORAS-CST, 0-14 for the ORAS-SRT, 0-8 for the ORAS-PIT, or 0-9 for the ORAS-RT)",
     );
   });
 

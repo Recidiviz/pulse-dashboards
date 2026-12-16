@@ -26,7 +26,7 @@ import { color, font, space } from "../tokens";
 /**
  * Fixed report-identity header, declared once as a direct child of `<Page>` —
  * react-pdf repeats it on every physical page. The date/time reflect when the
- * report is generated (matching the DOM report), not the SAR's completion date.
+ * report is generated, not the SAR's completion date.
  */
 export const SARHeader: React.FC<{ style?: PdfStyle }> = ({ style = {} }) => {
   const generatedAt = moment();

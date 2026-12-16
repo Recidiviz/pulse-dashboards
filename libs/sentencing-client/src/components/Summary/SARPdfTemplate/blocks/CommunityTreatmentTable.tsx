@@ -38,9 +38,8 @@ type CommunityTreatmentRow = NonNullable<
 >[number];
 
 /**
- * Community prior-treatment table — mirrors the DOM report's
- * `ReportPriorTreatmentHistoryTable` (Year Completed / Program / Verified),
- * built on the same PDF table primitives as the Employment/Substance-Use
+ * Community prior-treatment table (Year Completed / Program / Verified), built
+ * on the same PDF table primitives as the Employment/Substance-Use
  * tables. Presentational leaf: receives the already-filtered history rows.
  */
 export const CommunityTreatmentTable: React.FC<{

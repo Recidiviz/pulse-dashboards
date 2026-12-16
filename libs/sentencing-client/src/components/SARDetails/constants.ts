@@ -70,8 +70,7 @@ export const DISPOSITION_TYPE_ORDER: Record<string, number> = {
   Suspended: 3,
 };
 
-// Canonical set of disposition legend labels, shared by the DOM report's
-// DISPOSITION_FILL (ReportDispositionPatterns.tsx) and the PDF report's
+// Canonical set of disposition legend labels, keyed by the PDF report's
 // GLYPH_BY_LABEL (SARPdfTemplate/blocks/HistoricalOutcomeBlock.tsx).
 export const DISPOSITION_LEGEND_LABELS = [
   "Treatment Court/Deferred Prosecution",

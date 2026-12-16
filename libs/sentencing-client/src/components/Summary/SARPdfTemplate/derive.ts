@@ -161,7 +161,7 @@ export const docNumber = (externalId?: string | null): string | null =>
 
 /** Whether the Risk Profile Summary card and the ORAS paragraph above it
  * render. Unlike the web view, the PDF also needs an assessment type to put in
- * the card's title, as the legacy report did. */
+ * the card's title. */
 export const shouldShowRiskProfile = (sar: SAR): boolean =>
   !!sar.assessmentType && shouldShowRiskProfileSummary(sar);
 
@@ -187,7 +187,7 @@ export const ageAtAssessment = (sar: SAR): number | null => {
 
 /**
  * Groups the assessment's ORAS domains by their risk level for the Risk Profile
- * Summary three-column chip table. Mirrors `presenter.riskProfileCardData`.
+ * Summary three-column chip table.
  */
 export const riskProfileGroups = (sar: SAR): Record<RiskLevelKey, string[]> => {
   const grouped: Record<RiskLevelKey, string[]> = {
@@ -330,35 +330,3 @@ export const sentenceDistributionRows = (
     pct: d.percentage,
     recommendationType: d.recommendationType,
   }));
-
-// --- Signature derivations ------------------------------------------------
-
-export interface SignatureData {
-  signature: string | null;
-  title: string | null;
-  lastSignedAt: Date | null;
-}
-
-/**
- * True when a signature is fully in place. Mirrors the DOM report's
- * `isSignatureComplete` (ReportSignature.tsx); re-implemented here so the
- * react-pdf import graph stays free of that styled-components module.
- */
-export const isSignatureComplete = (
-  data: SignatureData,
-): data is { signature: string; title: string; lastSignedAt: Date } =>
-  !!data.signature && !!data.title && !!data.lastSignedAt;
-
-/** Officer signature projection; mirrors `presenter.signatures.officerSignatureData`. */
-export const officerSignatureData = (sar: SAR): SignatureData => ({
-  signature: sar.officerSignature ?? null,
-  title: sar.officerTitle ?? null,
-  lastSignedAt: sar.officerLastSignedAt ?? null,
-});
-
-/** Supervisor signature projection; mirrors `presenter.signatures.supervisorSignatureData`. */
-export const supervisorSignatureData = (sar: SAR): SignatureData => ({
-  signature: sar.supervisorSignature ?? null,
-  title: sar.supervisorTitle ?? null,
-  lastSignedAt: sar.supervisorLastSignedAt ?? null,
-});

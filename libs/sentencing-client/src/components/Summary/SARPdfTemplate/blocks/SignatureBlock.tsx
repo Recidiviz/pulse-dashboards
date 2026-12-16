@@ -24,7 +24,7 @@ import {
   officerSignatureData,
   type SignatureData,
   supervisorSignatureData,
-} from "../derive";
+} from "../../signatures";
 import { SignatureField } from "../primitives/SignatureField";
 import { useSAR } from "../SARContext";
 import type { PdfStyle } from "../SARPdfTemplate.types";
@@ -33,9 +33,8 @@ import { styles } from "./SignatureBlock.styles";
 /**
  * One signatory column. When the signature is in place it renders the typed
  * "/s/ name" on the line plus the signer's title and signed date; otherwise it
- * falls back to the blank Printed Name / Date fill-in fields. Mirrors the DOM
- * report's per-signatory signed/unsigned logic (ReportSignature.tsx) — officer
- * and supervisor are independent, so one can be signed while the other is not.
+ * falls back to the blank Printed Name / Date fill-in fields. Officer and
+ * supervisor are independent, so one can be signed while the other is not.
  */
 const SignatoryColumn: React.FC<{
   data: SignatureData;

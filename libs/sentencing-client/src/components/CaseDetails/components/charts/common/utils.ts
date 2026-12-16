@@ -113,59 +113,6 @@ export function getSentenceLengthBucketLabel(
   return `${sentenceLengthBucketStart}-${sentenceLengthBucketEnd} Years Incarceration`;
 }
 
-// Flat types (Probation, Treatment In Prison, Deferred Prosecution, Suspended) use {0, -1} as the
-// convention for "no sentence length bucket".
-export const CANONICAL_DISPOSITION_SLOTS = [
-  {
-    recommendationType: "Deferred Prosecution",
-    sentenceLengthBucketStart: 0,
-    sentenceLengthBucketEnd: -1,
-  },
-  {
-    recommendationType: "Probation",
-    sentenceLengthBucketStart: 0,
-    sentenceLengthBucketEnd: -1,
-  },
-  {
-    recommendationType: "Treatment In Prison",
-    sentenceLengthBucketStart: 0,
-    sentenceLengthBucketEnd: -1,
-  },
-  {
-    recommendationType: "Suspended",
-    sentenceLengthBucketStart: 0,
-    sentenceLengthBucketEnd: -1,
-  },
-  {
-    recommendationType: "Incarceration",
-    sentenceLengthBucketStart: 1,
-    sentenceLengthBucketEnd: 2,
-  },
-  {
-    recommendationType: "Incarceration",
-    sentenceLengthBucketStart: 3,
-    sentenceLengthBucketEnd: 5,
-  },
-  {
-    recommendationType: "Incarceration",
-    sentenceLengthBucketStart: 6,
-    sentenceLengthBucketEnd: -1,
-  },
-] satisfies Array<{
-  recommendationType: string;
-  sentenceLengthBucketStart: number;
-  sentenceLengthBucketEnd: number;
-}>;
-
-export const LEGEND_LABELS: ReadonlyArray<string> =
-  CANONICAL_DISPOSITION_SLOTS.map((s) =>
-    getSentenceLengthBucketLabel(
-      s.recommendationType,
-      s.sentenceLengthBucketStart,
-      s.sentenceLengthBucketEnd,
-    ),
-  );
-
 export function getDispositionSlotKey(slot: {
   recommendationType: string | null;
   sentenceLengthBucketStart: number;

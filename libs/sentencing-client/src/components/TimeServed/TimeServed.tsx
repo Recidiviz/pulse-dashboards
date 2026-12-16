@@ -33,7 +33,7 @@ const TimeServedSVG = styled.svg`
 interface TimeServedProps {
   /** Percentage of sentence served (0–100), as returned by BigQuery avg_pct_served. */
   avgPctServed: number;
-  /** Bar fill height in px. Defaults to 31 (SAR PDF). Pass 100 for CaseDetails. */
+  /** Bar fill height in px. Defaults to 31. */
   barHeight?: number;
   /** Fill color for the served portion rect. Defaults to rgba(0,0,0,0.30). */
   fillColor?: string;
@@ -41,11 +41,6 @@ interface TimeServedProps {
   labelColor?: string;
   /** Style applied to all SVG text labels. Defaults to 11px. */
   labelStyle?: React.CSSProperties;
-  /**
-   * When false, the "Start"/"End" labels are omitted from above the bar and
-   * "Start" is rendered below-left instead (panel view). Defaults to true (PDF).
-   */
-  showLabelsAbove?: boolean;
 }
 
 export const TimeServed: React.FC<TimeServedProps> = ({
@@ -54,48 +49,21 @@ export const TimeServed: React.FC<TimeServedProps> = ({
   fillColor,
   labelColor = "black",
   labelStyle = { fontSize: `${LABEL_FONT_SIZE}px` },
-  showLabelsAbove = true,
 }) => {
   const chartColor = fillColor ?? DEFAULT_CHART_COLOR;
   const pct = formatTimeServedPct(avgPctServed);
   const filledPct = `${avgPctServed}%`;
 
-  const labelAboveY = LABEL_FONT_SIZE;
-  const barY = showLabelsAbove ? labelAboveY + 6 : 0;
-  const barMidY = barY + barHeight / 2;
-  const labelBelowY = barY + barHeight + LINE_HEIGHT;
+  const barMidY = barHeight / 2;
+  const labelBelowY = barHeight + LINE_HEIGHT;
   const svgHeight = labelBelowY + 4;
 
   return (
     <TimeServedSVG height={svgHeight}>
-      {/* Labels above bar (PDF mode only) */}
-      {showLabelsAbove && (
-        <>
-          <text
-            x="0"
-            y={labelAboveY}
-            textAnchor="start"
-            fill={labelColor}
-            style={labelStyle}
-          >
-            Start
-          </text>
-          <text
-            x="100%"
-            y={labelAboveY}
-            textAnchor="end"
-            fill={labelColor}
-            style={labelStyle}
-          >
-            End
-          </text>
-        </>
-      )}
-
       {/* Filled (served) rect */}
       <rect
         x="0"
-        y={barY}
+        y="0"
         width={filledPct}
         height={barHeight}
         fill={chartColor}
@@ -103,17 +71,17 @@ export const TimeServed: React.FC<TimeServedProps> = ({
       {/* 3px black borders on left and right edges of the filled rect */}
       <line
         x1="0"
-        y1={barY}
+        y1="0"
         x2="0"
-        y2={barY + barHeight}
+        y2={barHeight}
         stroke="black"
         strokeWidth={3}
       />
       <line
         x1={filledPct}
-        y1={barY}
+        y1="0"
         x2={filledPct}
-        y2={barY + barHeight}
+        y2={barHeight}
         stroke="black"
         strokeWidth={3}
       />
@@ -132,25 +100,23 @@ export const TimeServed: React.FC<TimeServedProps> = ({
       {/* Vertical end-cap at full sentence length */}
       <line
         x1="100%"
-        y1={barY}
+        y1="0"
         x2="100%"
-        y2={barY + barHeight}
+        y2={barHeight}
         stroke="black"
         strokeWidth={2}
       />
 
-      {/* "Start" label below-left (panel mode only) */}
-      {!showLabelsAbove && (
-        <text
-          x="0"
-          y={labelBelowY}
-          textAnchor="start"
-          fill={labelColor}
-          style={labelStyle}
-        >
-          Start
-        </text>
-      )}
+      {/* "Start" label below-left */}
+      <text
+        x="0"
+        y={labelBelowY}
+        textAnchor="start"
+        fill={labelColor}
+        style={labelStyle}
+      >
+        Start
+      </text>
 
       {/* Label below — served endpoint */}
       <text

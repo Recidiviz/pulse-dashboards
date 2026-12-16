@@ -192,7 +192,6 @@ export const InsightsSummaryPanel: React.FC<{
             barHeight={100}
             labelColor={palette.slate70}
             labelStyle={Styled.timeServedPanelLabelStyle}
-            showLabelsAbove={false}
           />
         </Styled.TimeServedChartWrapper>
       </Styled.InsightsChartCard>

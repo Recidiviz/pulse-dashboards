@@ -27,7 +27,6 @@ import {
   ORAS_TOOL_KEYS,
 } from "../OffenderAssessment/assessmentTypeUtils";
 import { RiskLevelKey } from "../OffenderAssessment/constants";
-import { getKeyFindingValues } from "../SARDetails/utils";
 
 export type InsightDescriptionContext = {
   gender: NonNullable<SARInsight>["gender"];
@@ -123,22 +122,15 @@ export function InsightSubjectSpans({
 /**
  * Builds the footnote that defines the risk-score range behind "risk scores*",
  * e.g. "*These rates are based on records of men with moderate risk scores
- * (15-23 for the ORAS-CST, ...)". With numRecords it also states the count,
- * "based on 1,234 records".
+ * (15-23 for the ORAS-CST, ...)".
  */
 export function buildInsightsFootnoteText(
   gender: NonNullable<SARInsight>["gender"],
   riskLevel: RiskLevelKey | null,
-  // TODO(MO-13185): Remove numRecords once the legacy report, its only caller
-  // that passes a count, is deleted. The count repeats the chart's record count
-  // and isn't in the Figma design.
-  numRecords?: number,
 ): string {
   const genderString = getDescriptionGender(gender).trim();
-  const records =
-    numRecords == null ? "records" : `${numRecords.toLocaleString()} records`;
   if (riskLevel == null) {
-    return `*These rates are based on ${records} of ${genderString}`;
+    return `*These rates are based on records of ${genderString}`;
   }
   const rangeFragments = ORAS_TOOL_KEYS.map((tool, i) => {
     const range = getOrasRiskLevelScoreRange(riskLevel, tool, gender);
@@ -146,40 +138,5 @@ export function buildInsightsFootnoteText(
     const prefix = i === ORAS_TOOL_KEYS.length - 1 ? "or " : "";
     return `${prefix}${range} for the ${shortName}`;
   });
-  return `*These rates are based on ${records} of ${genderString} with ${getRiskLevelDescription(riskLevel)} scores (${rangeFragments.join(", ")})`;
-}
-
-/**
- * Builds the Key Finding paragraph for the time-served section.
- * The most common sentence label, incarceration %, and avg pct served are bolded.
- * e.g. "The most common sentence given for previous, similar cases was probation. Of the 23% of
- *       defendants sentenced to incarceration, on average individuals served 16% of their sentence
- *       in custody before being granted parole."
- * e.g. "The most common sentence given for previous, similar cases was probation." (no time-served data)
- */
-export function buildKeyFindingText(
-  dispositionData: NonNullable<SARInsight>["dispositionData"],
-  avgPctServed?: number | null,
-): React.ReactNode {
-  const values = getKeyFindingValues(dispositionData, avgPctServed);
-  if (!values) return null;
-
-  const baseText = (
-    <>
-      The most common sentence given for previous, similar cases was{" "}
-      <strong>{values.mostCommonLabel}</strong>.
-    </>
-  );
-
-  if (!values.incarceration) return baseText;
-  const { incarceration } = values;
-
-  return (
-    <>
-      {baseText} Of the <strong>{incarceration.pct}%</strong> of defendants
-      sentenced to incarceration, on average individuals served{" "}
-      <strong>{incarceration.avgPctServed}%</strong> of their sentence in
-      custody before being granted parole.
-    </>
-  );
+  return `*These rates are based on records of ${genderString} with ${getRiskLevelDescription(riskLevel)} scores (${rangeFragments.join(", ")})`;
 }

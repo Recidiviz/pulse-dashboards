@@ -521,7 +521,6 @@ async function addOpportunities() {
 }
 
 // MO SAR disposition buckets match the sentence types used by case_insights_record for US_MO.
-// Must stay in sync with CANONICAL_DISPOSITION_SLOTS in sentencing-client.
 const MO_DISPOSITION_DATA = (malePercentages: number[]) => [
   {
     recommendationType: "Incarceration",

@@ -29,7 +29,7 @@ import { font } from "../tokens";
 /**
  * The bold inline "subject" shared by the two Historical Outcome sentences,
  * e.g. "men with high risk scores* with DRUG TRAFFICKING convictions". A pure
- * react-pdf port of the DOM report's `InsightSubjectSpans` (insightsUtils.tsx):
+ * react-pdf port of the web view's `InsightSubjectSpans` (insightsUtils.tsx):
  * bold segments are nested <Text> (so it must be rendered INSIDE a parent
  * <Text>), whitespace between segments is explicit (react-pdf does not collapse
  * whitespace between inline nodes the way the browser does between <span>s), and

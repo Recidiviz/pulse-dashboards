@@ -74,8 +74,7 @@ export const RecommendationAndPlan: React.FC<{ style?: PdfStyle }> = ({
   const { sar } = useSAR();
   if (!shouldShowInSARReport(SARSection.RECOMMENDATION, sar)) return null;
 
-  // Mirror the DOM report (ReportRecommendation): a declined defendant gets a
-  // fixed fallback line; an explicitly skipped section is omitted entirely;
+  // A declined defendant gets a fixed fallback line; an explicitly skipped section is omitted entirely;
   // otherwise render whichever strategy groups have content.
   if (sar.defendantDeclinedToParticipate) {
     return (

@@ -57,8 +57,8 @@ export const fonts = {
 Font.register(fonts.publicSans);
 
 // react-pdf hyphenates long words by default, splitting words like
-// "rep-resents". Keeping words whole means lines only break between words, as
-// the legacy PDF did. A token longer than MAX_UNHYPHENATED_LENGTH, such as an
+// "rep-resents". Keeping words whole means lines only break between words. A
+// token longer than MAX_UNHYPHENATED_LENGTH, such as an
 // offense name joined by slashes, still gets react-pdf's built-in hyphenation
 // so it can't run past its box.
 //

@@ -31,7 +31,7 @@ import { RiskProfileSummary } from "./RiskProfileSummary";
 /**
  * Key Considerations block — Risk Profile Summary + Additional Considerations.
  * Hidden entirely when the defendant declined to participate, or when this
- * officer isn't assigned this section (mirrors the DOM report).
+ * officer isn't assigned this section.
  */
 export const KeyConsiderationsBlock: React.FC<{ style?: PdfStyle }> = ({
   style = {},

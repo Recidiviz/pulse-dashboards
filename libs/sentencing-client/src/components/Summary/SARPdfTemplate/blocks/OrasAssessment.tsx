@@ -42,8 +42,7 @@ import { OrasDomainSection } from "./OrasDomainSection";
  * for this assessment type. Responsivity Issues & Barriers is just another
  * domain config entry (no risk pip), so it falls out of the same map.
  *
- * When the defendant declined to participate, this mirrors the DOM report
- * (ReportOffenderAssessment): the title drops the ORAS type, the "Administered
+ * When the defendant declined to participate, the title drops the ORAS type, the "Administered
  * By" note is omitted, the defendant statement (the officer's contact-attempt
  * notes) shows under the heading, and only the Criminal History domain renders
  * — `getDomainsForAssessmentType(null)` returns just that config, and
