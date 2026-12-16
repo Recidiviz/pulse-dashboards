@@ -26,7 +26,21 @@ import { env } from "~@meetings/app/shared/config";
 let initialized = false;
 
 export function useIntercom() {
-  const { name, email, segmentId, intercomId, intercomJwt } = useUserContext();
+  const {
+    name,
+    email,
+    segmentId,
+    intercomId,
+    intercomJwtIos,
+    intercomJwtAndroid,
+  } = useUserContext();
+  // Intercom scopes Messenger Security secrets per platform, so a token signed
+  // with the Web SDK secret is rejected by the native SDKs. Pick the one that
+  // matches the platform we are running on.
+  const intercomJwt = Platform.select({
+    ios: intercomJwtIos,
+    android: intercomJwtAndroid,
+  });
 
   useEffect(() => {
     if (initialized) return;
@@ -51,11 +65,13 @@ export function useIntercom() {
     if (!env.EXPO_PUBLIC_INTERCOM_APP_ID || !(intercomJwt || intercomId))
       return;
     // Intercom deprecated Identity Verification (setUserHash) in favour of a
-    // signed JWT. Keep falling back to the hash so the Messenger stays
-    // verified if this ships before the Auth0 action that mints the token.
+    // signed JWT. Fall back to the hash whenever the platform token is absent
+    // or rejected, so the Messenger stays verified rather than dropping to an
+    // anonymous session.
     if (intercomJwt) {
       Intercom.setUserJwt(intercomJwt).catch((error) => {
         Sentry.captureException(error);
+        if (intercomId) Intercom.setUserHash(intercomId);
       });
     } else if (intercomId) {
       Intercom.setUserHash(intercomId);

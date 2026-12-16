@@ -84,8 +84,15 @@ interface UserContextType {
   segmentId?: string;
   /** Deprecated Intercom Identity Verification hash; prefer intercomJwt. */
   intercomId?: string;
-  /** Intercom Messenger Security JWT, which replaced the identity hash. */
+  /** Intercom Messenger Security JWT for the web Messenger. */
   intercomJwt?: string;
+  /**
+   * Intercom scopes Messenger Security secrets per platform, so the native
+   * SDKs reject a token signed with the Web SDK secret. These are the same
+   * payload signed with the iOS and Android secrets.
+   */
+  intercomJwtIos?: string;
+  intercomJwtAndroid?: string;
 }
 
 /** Returns whether error is a react-native-auth0 WebAuthError for a dismissed prompt. */
@@ -302,6 +309,8 @@ export const UserContextProvider: React.FC<{
           segmentId: undefined,
           intercomId: undefined,
           intercomJwt: undefined,
+          intercomJwtIos: undefined,
+          intercomJwtAndroid: undefined,
         }}
       >
         {children}
@@ -365,6 +374,8 @@ export const UserContextProvider: React.FC<{
         segmentId: userAppMetadata?.segmentId,
         intercomId: userAppMetadata?.intercomId,
         intercomJwt: userAppMetadata?.intercomJwt,
+        intercomJwtIos: userAppMetadata?.intercomJwtIos,
+        intercomJwtAndroid: userAppMetadata?.intercomJwtAndroid,
       }}
     >
       {children}

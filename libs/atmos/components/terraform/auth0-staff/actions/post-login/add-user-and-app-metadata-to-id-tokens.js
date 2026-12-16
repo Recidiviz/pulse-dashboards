@@ -41,15 +41,19 @@ function generateIntercomId(event) {
  * must match the user_id the client sends to the Messenger, which is the
  * segment ID.
  *
+ * Intercom scopes these secrets per platform: a token signed with the Web SDK
+ * secret is rejected by the iOS and Android SDKs, and vice versa. So we mint
+ * one token per platform and let each client pick the one it needs.
+ *
  * Emitted alongside intercomId so each Messenger install can migrate on its own
  * schedule; drop generateIntercomId once none of them read the hash.
  */
-function generateIntercomJwt(event) {
+function signIntercomJwt(event, secretName) {
   // This action runs on every login to the tenant, so it must never throw: a
   // failure here blocks sign-in to every app, which is far worse than an
   // unverified Messenger session. Clients fall back to intercomId when this
   // returns undefined.
-  const secret = event.secrets.INTERCOM_WEB_SDK_SECRET_KEY;
+  const secret = event.secrets[secretName];
   if (!secret) return undefined;
   try {
     const jwt = require("jsonwebtoken");
@@ -81,7 +85,9 @@ exports.onExecutePostLogin = async (event, api) => {
     ...event.user.app_metadata,
     segmentId: generateSegmentId(event),
     intercomId: generateIntercomId(event),
-    intercomJwt: generateIntercomJwt(event),
+    intercomJwt: signIntercomJwt(event, "INTERCOM_WEB_SDK_SECRET_KEY"),
+    intercomJwtIos: signIntercomJwt(event, "INTERCOM_IOS_SECRET_KEY"),
+    intercomJwtAndroid: signIntercomJwt(event, "INTERCOM_ANDROID_SECRET_KEY"),
     // TODO #3170 Remove these once UserAppMetadata has been transitioned
     segment_id: generateSegmentId(event),
     intercom_id: generateIntercomId(event),

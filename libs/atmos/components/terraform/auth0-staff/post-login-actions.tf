@@ -253,6 +253,17 @@ resource "auth0_action" "add_user_and_app_metadata_to_id_tokens" {
     name  = "INTERCOM_WEB_SDK_SECRET_KEY"
     value = data.sops_file.action_configs.data["INTERCOM_WEB_SDK_SECRET_KEY"]
   }
+  # Intercom scopes Messenger Security secrets per platform: a token signed
+  # with the Web SDK secret is rejected by the iOS and Android SDKs. The native
+  # Meetings app picks the token matching the platform it is running on.
+  secrets {
+    name  = "INTERCOM_IOS_SECRET_KEY"
+    value = data.sops_file.action_configs.data["INTERCOM_IOS_SECRET_KEY"]
+  }
+  secrets {
+    name  = "INTERCOM_ANDROID_SECRET_KEY"
+    value = data.sops_file.action_configs.data["INTERCOM_ANDROID_SECRET_KEY"]
+  }
 }
 
 resource "auth0_action" "log_success_login_to_segment" {
