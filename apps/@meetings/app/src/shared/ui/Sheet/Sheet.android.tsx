@@ -21,6 +21,7 @@ import {
   type ModalBottomSheetRef,
   RNHostView,
 } from "@expo/ui/jetpack-compose";
+import clsx from "clsx";
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 
@@ -31,7 +32,7 @@ import { useSheetMaxHeight } from "./useSheetMaxHeight";
 const DRAG_HANDLE_HEIGHT = 48;
 
 /**
- * A bottom sheet that sizes to its content.
+ * A bottom sheet that sizes to its content, or opens at full height.
  *
  * Android uses Compose's ModalBottomSheet directly rather than Expo UI's
  * universal BottomSheet, which can't skip the half-expanded state without
@@ -45,6 +46,7 @@ export function Sheet({
   onDismissed,
   showDragIndicator = true,
   dismissible = true,
+  fullHeight = false,
   className,
   children,
 }: SheetProps) {
@@ -86,8 +88,11 @@ export function Sheet({
         showDragHandle={showDragIndicator}
         containerColor={theme["backgroundColor"]["primary"]}
       >
-        <RNHostView matchContents={{ vertical: true }}>
-          <View className={className} style={{ maxHeight }}>
+        <RNHostView matchContents={fullHeight ? false : { vertical: true }}>
+          <View
+            className={clsx(fullHeight && "flex-1", className)}
+            style={fullHeight ? undefined : { maxHeight }}
+          >
             {children}
           </View>
         </RNHostView>

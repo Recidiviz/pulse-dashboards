@@ -30,6 +30,7 @@ export type FeatureVariantValue =
 export type FeatureVariant =
   | "TEST"
   | "feedbackTab"
+  | "meetingsWriteback"
   | "showCNI"
   | "usNeSuccessPlanner";
 

@@ -20,8 +20,10 @@ import {
   frame,
   interactiveDismissDisabled,
   presentationBackground,
+  presentationDetents,
   presentationDragIndicator,
 } from "@expo/ui/swift-ui/modifiers";
+import clsx from "clsx";
 import { View } from "react-native";
 
 import { theme } from "../../config/theme";
@@ -31,7 +33,7 @@ import { useSheetMaxHeight } from "./useSheetMaxHeight";
 const IOS_SHEET_CHROME_HEIGHT = 24;
 
 /**
- * A bottom sheet that sizes to its content.
+ * A bottom sheet that sizes to its content, or opens at full height.
  *
  * Uses SwiftUI's sheet directly rather than Expo UI's universal BottomSheet,
  * which doesn't report when the sheet has finished dismissing (onDismissed).
@@ -42,6 +44,7 @@ export function Sheet({
   onDismissed,
   showDragIndicator = true,
   dismissible = true,
+  fullHeight = false,
   className,
   children,
 }: SheetProps) {
@@ -56,18 +59,22 @@ export function Sheet({
           if (!isPresented) onClose();
         }}
         onDismiss={onDismissed}
-        fitToContents
+        fitToContents={!fullHeight}
       >
         <Group
           modifiers={[
+            ...(fullHeight ? [presentationDetents(["large"])] : []),
             frame({ maxWidth: Infinity, alignment: "topLeading" }),
             presentationDragIndicator(showDragIndicator ? "visible" : "hidden"),
             presentationBackground(theme["backgroundColor"]["primary"]),
             interactiveDismissDisabled(!dismissible),
           ]}
         >
-          <RNHostView matchContents={{ vertical: true }}>
-            <View className={className} style={{ maxHeight }}>
+          <RNHostView matchContents={fullHeight ? false : { vertical: true }}>
+            <View
+              className={clsx(fullHeight && "flex-1", className)}
+              style={fullHeight ? undefined : { maxHeight }}
+            >
               {children}
             </View>
           </RNHostView>

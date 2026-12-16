@@ -17,11 +17,12 @@
 
 import { useEffect, useState } from "react";
 
-import { MeetingDetails } from "~@meetings/app/entities/meeting";
 import {
   type ApprovableSectionKey,
+  canMarkReviewed,
+  MeetingDetails,
   useApproveSection,
-} from "~@meetings/app/features/meeting-section-approval";
+} from "~@meetings/app/entities/meeting";
 import { useAnalytics } from "~@meetings/app/shared/analytics";
 
 import { Tab } from "../ui/MeetingTabs";
@@ -61,12 +62,10 @@ export function useApprovalFooter(
     meetingDetails.approvals,
   );
 
-  // The reviewer must have actually changed something before they can mark
-  // it reviewed — untouched LLM output can't be "confirmed accurate".
-  const hasBeenEdited =
-    (footerTab === Tab.DraftCaseNotes
-      ? meetingDetails.caseNoteEditedAt
-      : meetingDetails.actionItemsEditedAt) !== null;
+  const hasBeenEdited = canMarkReviewed(
+    meetingDetails,
+    footerTab === Tab.DraftCaseNotes ? "caseNote" : "actionItems",
+  );
 
   const isFooterChecked = isApprovalChecked;
 

@@ -15,17 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import type { NoteSection } from "~@meetings/trpc-types";
-
-// Keys of MeetingDetails["approvals"] — the UI-facing names for the two
-// approvable sections of a meeting's notes.
-export type ApprovableSectionKey = "caseNote" | "actionItems";
-
-export const APPROVABLE_SECTION_TO_NOTE_SECTION = {
-  caseNote: "CASE_NOTE",
-  actionItems: "ACTION_ITEMS",
-} as const satisfies Record<ApprovableSectionKey, NoteSection>;
-
 export type ReviewIndicatorProps = {
   isApproved: boolean;
   // The LLM judge graded the section BAD and nobody has edited it since.

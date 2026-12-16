@@ -29,6 +29,11 @@ export type SheetProps = {
    * @default true
    */
   dismissible?: boolean;
+  /**
+   * Open the sheet at full height instead of sizing it to its content.
+   * @default false
+   */
+  fullHeight?: boolean;
   className?: string;
   children: ReactNode;
 };

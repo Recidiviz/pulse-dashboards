@@ -20,6 +20,7 @@ export type {
   MeetingDetails,
   ResidentMeetings,
 } from "./api/meeting";
+export { canMarkReviewed } from "./lib/canMarkReviewed";
 export {
   formatDraftCaseNoteMeetingDate,
   formatMeetingDuration,
@@ -33,6 +34,11 @@ export {
   getFlaggedSections,
 } from "./lib/getFlaggedSections";
 export { isMeetingProcessing } from "./lib/isMeetingProcessing";
+export {
+  APPROVABLE_SECTION_TO_NOTE_SECTION,
+  type ApprovableSectionKey,
+} from "./model/approvableSection";
+export { useApproveSection } from "./model/useApproveSection";
 export { useCompleteActionItem } from "./model/useCompleteActionItem";
 export { useCreateMeeting } from "./model/useCreateMeeting";
 export { useDiscardMeeting } from "./model/useDiscardMeeting";

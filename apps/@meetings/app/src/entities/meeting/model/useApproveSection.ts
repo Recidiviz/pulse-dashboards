@@ -19,8 +19,8 @@ import { trpc } from "~@meetings/app/shared/api";
 import { useSnackbar } from "~@meetings/app/shared/ui/Snackbar";
 import type { ApprovalValue } from "~@meetings/trpc-types";
 
-import type { ApprovableSectionKey } from "./types";
-import { APPROVABLE_SECTION_TO_NOTE_SECTION } from "./types";
+import type { ApprovableSectionKey } from "./approvableSection";
+import { APPROVABLE_SECTION_TO_NOTE_SECTION } from "./approvableSection";
 
 export function useApproveSection(meetingId: string) {
   const utils = trpc.useUtils();

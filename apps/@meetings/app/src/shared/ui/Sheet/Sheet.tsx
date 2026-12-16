@@ -16,6 +16,7 @@
 // =============================================================================
 
 import { BottomSheet, RNHostView } from "@expo/ui";
+import clsx from "clsx";
 import { useEffect } from "react";
 import { View } from "react-native";
 
@@ -23,13 +24,14 @@ import { theme } from "../../config/theme";
 import type { SheetProps } from "./types";
 
 /**
- * A bottom sheet that sizes to its content, on web
+ * A bottom sheet that sizes to its content, or opens at full height, on web
  */
 export function Sheet({
   visible,
   onClose,
   onDismissed,
   showDragIndicator = true,
+  fullHeight = false,
   className,
   children,
 }: SheetProps) {
@@ -46,9 +48,12 @@ export function Sheet({
       showDragIndicator={showDragIndicator}
       contentPadding={0}
       containerColor={theme["backgroundColor"]["primary"]}
+      snapPoints={fullHeight ? ["full"] : undefined}
     >
-      <RNHostView matchContents={{ vertical: true }}>
-        <View className={className}>{children}</View>
+      <RNHostView matchContents={fullHeight ? false : { vertical: true }}>
+        <View className={clsx(fullHeight && "flex-1", className)}>
+          {children}
+        </View>
       </RNHostView>
     </BottomSheet>
   );

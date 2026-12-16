@@ -15,10 +15,5 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-export {
-  APPROVABLE_SECTION_TO_NOTE_SECTION,
-  type ApprovableSectionKey,
-} from "./model/types";
-export { useApproveSection } from "./model/useApproveSection";
 export { ReviewBeforeCopyModal } from "./ui/ReviewBeforeCopyModal";
 export { ReviewIndicator } from "./ui/ReviewIndicator";
