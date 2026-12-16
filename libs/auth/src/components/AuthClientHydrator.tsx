@@ -15,10 +15,10 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { typography } from "@recidiviz/design-system";
 import { FC, memo, ReactNode } from "react";
 import styled from "styled-components";
 
+import { typography } from "~design-system";
 import { Hydrator } from "~hydration-utils";
 
 import { AuthClient } from "../models/AuthClient";

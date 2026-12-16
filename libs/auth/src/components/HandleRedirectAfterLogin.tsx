@@ -15,12 +15,12 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Loading } from "@recidiviz/design-system";
 import { captureException } from "@sentry/react";
 import { observer } from "mobx-react-lite";
 import { ComponentType, FC, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
+import { Loading } from "~design-system";
 import { castToError } from "~hydration-utils";
 
 import { AuthClient } from "../models/AuthClient";

@@ -15,9 +15,10 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Loading } from "@recidiviz/design-system";
 import { observer } from "mobx-react-lite";
 import { FC, ReactNode, useEffect } from "react";
+
+import { Loading } from "~design-system";
 
 import { AuthClient } from "../models/AuthClient";
 import { EmailVerificationRequired } from "./EmailVerificationRequired";

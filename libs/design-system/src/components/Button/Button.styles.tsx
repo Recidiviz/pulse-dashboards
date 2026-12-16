@@ -15,11 +15,10 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { animation, spacing } from "@recidiviz/design-system";
 import { rem } from "polished";
 import styled, { css } from "styled-components";
 
-import { typography } from "../../styles";
+import { animation, spacing, typography } from "../../styles";
 import { palette } from "../../styles/palette";
 import { ButtonProps } from "./Button.types";
 

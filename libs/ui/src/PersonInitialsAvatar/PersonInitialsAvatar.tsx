@@ -15,13 +15,12 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Sans14 } from "@recidiviz/design-system";
 import Avatar from "boring-avatars";
 import { rem } from "polished";
 import React from "react";
 import styled, { css } from "styled-components";
 
-import { palette } from "~design-system";
+import { palette, Sans14 } from "~design-system";
 
 interface AvatarProps {
   name: string;

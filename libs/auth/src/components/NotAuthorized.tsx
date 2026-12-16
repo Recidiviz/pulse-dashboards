@@ -15,8 +15,9 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Body19, Header34 } from "@recidiviz/design-system";
 import { FC } from "react";
+
+import { Body19, Header34 } from "~design-system";
 
 export const NotAuthorized: FC = () => {
   return (

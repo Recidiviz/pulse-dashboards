@@ -15,11 +15,12 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Loading } from "@recidiviz/design-system";
 import { observer } from "mobx-react-lite";
 import { rem } from "polished";
 import React, { useEffect } from "react";
 import styled from "styled-components";
+
+import { Loading } from "~design-system";
 
 import { isHydrationUntouched } from "../Hydratable/utils";
 import { HydratorProps } from "./types";
