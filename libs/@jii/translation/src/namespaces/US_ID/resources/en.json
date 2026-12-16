@@ -63,7 +63,6 @@
           },
           "populationServed": {
             "heading": "Population served",
-            "description": "Some houses take both men and women.",
             "options": {
               "men": "Men",
               "women": "Women",

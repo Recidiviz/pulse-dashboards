@@ -63,7 +63,6 @@
           },
           "populationServed": {
             "heading": "[US_ID]reentry.resources.filters.groups.populationServed.heading",
-            "description": "[US_ID]reentry.resources.filters.groups.populationServed.description",
             "options": {
               "men": "[US_ID]reentry.resources.filters.groups.populationServed.options.men",
               "women": "[US_ID]reentry.resources.filters.groups.populationServed.options.women",

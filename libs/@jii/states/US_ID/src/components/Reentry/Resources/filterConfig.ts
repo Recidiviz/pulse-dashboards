@@ -107,8 +107,6 @@ export const RESOURCE_FILTERS: ResourceFilter[] = [
     filterKey: "gender",
     heading: (t) =>
       t(($) => $.reentry.resources.filters.groups.populationServed.heading),
-    description: (t) =>
-      t(($) => $.reentry.resources.filters.groups.populationServed.description),
     getOptions: () => POPULATION_SERVED_OPTIONS,
     matchesSelection: (resource, selectedPopulationIds) =>
       getSelectedTags(POPULATION_SERVED_OPTIONS, selectedPopulationIds).some(
