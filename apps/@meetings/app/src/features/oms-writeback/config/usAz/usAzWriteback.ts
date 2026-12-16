@@ -15,9 +15,9 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import type { OmsContactNoteRequest } from "../../api/types";
 import { formatContactNoteDateTime } from "../../lib/formatContactNoteDateTime";
 import type {
-  OmsContactNoteRequest,
   OmsExternalId,
   OmsPerson,
   OmsWriteContext,

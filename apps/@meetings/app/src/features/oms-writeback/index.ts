@@ -17,3 +17,4 @@
 
 export type { OmsWritebackStateConfig } from "./model/types";
 export { useOmsWritebackConfig } from "./model/useOmsWritebackConfig";
+export { useWritebackClient } from "./model/useWritebackClient";

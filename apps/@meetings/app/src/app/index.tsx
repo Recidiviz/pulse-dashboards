@@ -147,6 +147,9 @@ const App = () => {
             // on native.
             {...{
               useRefreshTokens: true,
+              // Lets getApiCredentials get a token for another API (case
+              // triage) from the Meetings refresh token.
+              useMrrt: true,
               cacheLocation: "localstorage",
               legacySameSiteCookie: false,
               audience: env.EXPO_PUBLIC_AUTH0_AUDIENCE,

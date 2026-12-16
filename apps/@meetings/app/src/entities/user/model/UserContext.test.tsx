@@ -766,6 +766,40 @@ describe("UserContext", () => {
       expect(mockGetCredentials).toHaveBeenCalledTimes(1);
     });
 
+    it("clears credentials and resolves to undefined when getApiCredentials hits login_required", async () => {
+      const loginRequiredError = Object.assign(new Error("Login required"), {
+        name: "login_required",
+        code: "login_required",
+      });
+      const mockGetApiCredentials = jest
+        .fn()
+        .mockRejectedValue(loginRequiredError);
+      mockGetCredentials.mockResolvedValue({ accessToken: "meetings-token" });
+      mockClearCredentials.mockResolvedValue(undefined);
+      mockUseAuth0.mockReturnValue({
+        user: mockUser,
+        isLoading: false,
+        getCredentials: mockGetCredentials,
+        getApiCredentials: mockGetApiCredentials,
+        clearSession: mockClearSession,
+        clearCredentials: mockClearCredentials,
+      });
+
+      const wrapper = ({ children }: { children: React.ReactNode }) => (
+        <UserContextProvider isSkipAuthUser={false}>
+          {children}
+        </UserContextProvider>
+      );
+
+      const { result } = renderHook(() => useUserContext(), { wrapper });
+      await waitFor(() => expect(mockGetCredentials).toHaveBeenCalled());
+
+      await expect(
+        result.current.getApiCredentials("case-triage-audience"),
+      ).resolves.toBeUndefined();
+      expect(mockClearCredentials).toHaveBeenCalled();
+    });
+
     it("does not reuse a settled exchange for a later, separate call", async () => {
       mockGetCredentials.mockResolvedValue({ accessToken: "token" });
 

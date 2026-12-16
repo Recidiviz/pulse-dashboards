@@ -140,6 +140,7 @@ describe("DrawerNavigator", () => {
         recidivizAllowedStates: [],
         onLogout: jest.fn(),
         getCredentials: jest.fn(),
+        getApiCredentials: jest.fn(),
         isRecidivizUser: false,
       });
       mockUseStateSelection.mockReturnValue({
@@ -167,6 +168,7 @@ describe("DrawerNavigator", () => {
         recidivizAllowedStates: ["US_NE"],
         onLogout: jest.fn(),
         getCredentials: jest.fn(),
+        getApiCredentials: jest.fn(),
         isRecidivizUser: false,
       });
       mockUseStateSelection.mockReturnValue({
@@ -194,6 +196,7 @@ describe("DrawerNavigator", () => {
         recidivizAllowedStates: ["US_NE"],
         onLogout: jest.fn(),
         getCredentials: jest.fn(),
+        getApiCredentials: jest.fn(),
         isRecidivizUser: false,
       });
       mockUseStateSelection.mockReturnValue({
@@ -228,6 +231,7 @@ describe("DrawerNavigator", () => {
         recidivizAllowedStates: ["US_TX"],
         onLogout: jest.fn(),
         getCredentials: jest.fn(),
+        getApiCredentials: jest.fn(),
         isRecidivizUser: false,
       });
       mockUseStateSelection.mockReturnValue({
@@ -255,6 +259,7 @@ describe("DrawerNavigator", () => {
         recidivizAllowedStates: ["US_NE", "US_CO", "US_NC"],
         onLogout: jest.fn(),
         getCredentials: jest.fn(),
+        getApiCredentials: jest.fn(),
         isRecidivizUser: false,
       });
       mockUseStateSelection.mockReturnValue({
@@ -282,6 +287,7 @@ describe("DrawerNavigator", () => {
         recidivizAllowedStates: ["US_NE"],
         onLogout: jest.fn(),
         getCredentials: jest.fn(),
+        getApiCredentials: jest.fn(),
         isRecidivizUser: false,
       });
       mockUseStateSelection.mockReturnValue({
@@ -309,6 +315,7 @@ describe("DrawerNavigator", () => {
         recidivizAllowedStates: ["us_ne"],
         onLogout: jest.fn(),
         getCredentials: jest.fn(),
+        getApiCredentials: jest.fn(),
         isRecidivizUser: false,
       });
       mockUseStateSelection.mockReturnValue({
@@ -338,6 +345,7 @@ describe("DrawerNavigator", () => {
         recidivizAllowedStates: ["US_NE"],
         onLogout: jest.fn(),
         getCredentials: jest.fn(),
+        getApiCredentials: jest.fn(),
         isRecidivizUser: false,
       });
       mockUseStateSelection.mockReturnValue({
@@ -390,6 +398,7 @@ describe("DrawerNavigator", () => {
         recidivizAllowedStates: ["US_NE"],
         onLogout: jest.fn(),
         getCredentials: jest.fn(),
+        getApiCredentials: jest.fn(),
         isRecidivizUser: true,
       });
 
@@ -412,6 +421,7 @@ describe("DrawerNavigator", () => {
         recidivizAllowedStates: ["US_NE"],
         onLogout: jest.fn(),
         getCredentials: jest.fn(),
+        getApiCredentials: jest.fn(),
         isRecidivizUser: false,
       });
       mockUseStateSelection.mockReturnValue({

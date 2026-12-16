@@ -24,7 +24,7 @@ import React, {
   useRef,
 } from "react";
 import { AppState, AppStateStatus } from "react-native";
-import type { Credentials } from "react-native-auth0";
+import type { ApiCredentials, Credentials } from "react-native-auth0";
 import { useAuth0 } from "react-native-auth0";
 
 import { env } from "~@meetings/app/shared/config";
@@ -80,6 +80,16 @@ interface UserContextType {
     parameters?: Record<string, unknown>,
     forceRefresh?: boolean,
   ) => Promise<Credentials | undefined>;
+  /**
+   * Wrapped Auth0 getApiCredentials, which uses Multi-Resource Refresh Tokens
+   * to get an access token for a second API (e.g. case triage) from the same
+   * refresh token. Same session-expiry contract as getCredentials.
+   */
+  getApiCredentials: (
+    audience: string,
+    scope?: string,
+    minTtl?: number,
+  ) => Promise<ApiCredentials | undefined>;
   featureVariants?: FeatureVariantRecord;
   segmentId?: string;
   /** Deprecated Intercom Identity Verification hash; prefer intercomJwt. */
@@ -108,105 +118,119 @@ export const UserContextProvider: React.FC<{
   isSkipAuthUser: boolean;
   children: React.ReactNode;
 }> = ({ isSkipAuthUser, children }) => {
-  const { user, isLoading, clearSession, getCredentials, clearCredentials } =
-    useAuth0();
+  const {
+    user,
+    isLoading,
+    clearSession,
+    getCredentials,
+    getApiCredentials,
+    clearCredentials,
+  } = useAuth0();
   const saveMeetingAndSignOut = useSignOutStore(
     (state) => state.saveMeetingAndSignOut,
   );
 
   // Concurrent getCredentials() calls (e.g. several tRPC requests firing close
-  // together) can each try to exchange the same refresh token at once. Auth0's
-  // Refresh Token Rotation treats that as suspicious reuse and invalidates the
-  // whole token family, permanently killing the refresh token and forcing a
-  // full re-auth. Funneling every call through one shared in-flight promise
-  // ensures at most one real SDK exchange is ever in flight at a time.
-  // See https://github.com/auth0/react-native-auth0/issues/1374.
+  // together) share one in-flight promise, so the SDK runs one exchange for
+  // all of them instead of one each.
   const inFlightRef = useRef<Promise<Credentials | undefined> | null>(null);
 
   // When Auth0 rejected the session, clear local credentials so `user` becomes null and
   // AppNavigator routes to login. clearCredentials (not clearSession) avoids a
   // federated-logout page redirect on web.
-  const getCredentialsWithReauth = useCallback<
-    UserContextType["getCredentials"]
-  >(
+  const getCredentialsWithReauth = useCallback(
+    async <T,>(
+      request: string,
+      fetchFromAuth0: () => Promise<T>,
+      attempt = 0,
+    ): Promise<T | undefined> => {
+      try {
+        return await fetchFromAuth0();
+      } catch (error) {
+        if (isLoginRequiredError(error)) {
+          // extractErrorDetails surfaces the normalized `errorType`
+          // (NO_CREDENTIALS vs NO_REFRESH_TOKEN vs RENEW_FAILED), which
+          // distinguishes a truly-empty store from a failed renewal — the
+          // free-text message alone is scrubbed to `[Filtered]` on Android.
+          Sentry.logger.warn("auth.session_expired.redirect_to_login", {
+            ...extractErrorDetails(error),
+            request,
+          });
+          // Honor the resolve-to-undefined contract even if clearing fails.
+          try {
+            await saveMeetingAndSignOut(clearCredentials);
+          } catch (clearError) {
+            Sentry.logger.error(
+              "auth.clear_credentials.error",
+              extractErrorDetails(clearError),
+            );
+            Sentry.captureException(clearError);
+          }
+          return undefined;
+        }
+        // A Keystore/secure-store crypto failure. This is on-device (never
+        // reaches Auth0's servers) and, on Android, the SDK has already
+        // wiped the stored credentials before throwing — so a later
+        // getCredentials() will throw NO_CREDENTIALS and force a logout.
+        // Logging it distinctly (with the native `errorCause`) is what makes
+        // that otherwise-invisible root cause diagnosable. Still rethrow so
+        // callers keep their existing non-session-expiry handling.
+        if (isKeystoreCredentialError(error)) {
+          Sentry.logger.error(
+            "auth.keystore_failure",
+            extractErrorDetails(error),
+          );
+          throw error;
+        }
+        if (attempt >= TRANSIENT_RETRY_DELAYS_MS.length) {
+          // Keep the stored session: signing out here would end an
+          // in-progress recording over a failure the next attempt can
+          // recover from.
+          Sentry.logger.warn("auth.refresh_transient_failure", {
+            ...extractErrorDetails(error),
+            request,
+          });
+          throw error;
+        }
+        Sentry.logger.warn("auth.get_credentials.transient_retry", {
+          ...extractErrorDetails(error),
+          attempt: attempt + 1,
+          request,
+        });
+        await new Promise((resolve) =>
+          setTimeout(resolve, TRANSIENT_RETRY_DELAYS_MS[attempt]),
+        );
+        return getCredentialsWithReauth(request, fetchFromAuth0, attempt + 1);
+      }
+    },
+    [clearCredentials, saveMeetingAndSignOut],
+  );
+
+  const getMeetingsCredentials = useCallback<UserContextType["getCredentials"]>(
     (...args) => {
       if (inFlightRef.current) return inFlightRef.current;
 
-      const fetchCredentials = async (attempt: number) => {
-        try {
-          return await getCredentials(...args);
-        } catch (error) {
-          if (isLoginRequiredError(error)) {
-            // extractErrorDetails surfaces the normalized `errorType`
-            // (NO_CREDENTIALS vs NO_REFRESH_TOKEN vs RENEW_FAILED), which
-            // distinguishes a truly-empty store from a failed renewal — the
-            // free-text message alone is scrubbed to `[Filtered]` on Android.
-            Sentry.logger.warn(
-              "auth.session_expired.redirect_to_login",
-              extractErrorDetails(error),
-            );
-            // Honor the resolve-to-undefined contract even if clearing fails.
-            try {
-              await saveMeetingAndSignOut(clearCredentials);
-            } catch (clearError) {
-              Sentry.logger.error(
-                "auth.clear_credentials.error",
-                extractErrorDetails(clearError),
-              );
-              Sentry.captureException(clearError);
-            }
-            return undefined;
-          }
-          // A Keystore/secure-store crypto failure. This is on-device (never
-          // reaches Auth0's servers) and, on Android, the SDK has already
-          // wiped the stored credentials before throwing — so a later
-          // getCredentials() will throw NO_CREDENTIALS and force a logout.
-          // Logging it distinctly (with the native `errorCause`) is what makes
-          // that otherwise-invisible root cause diagnosable. Still rethrow so
-          // callers keep their existing non-session-expiry handling.
-          if (isKeystoreCredentialError(error)) {
-            Sentry.logger.error(
-              "auth.keystore_failure",
-              extractErrorDetails(error),
-            );
-            throw error;
-          }
-          if (attempt >= TRANSIENT_RETRY_DELAYS_MS.length) {
-            // Keep the stored session: signing out here would end an
-            // in-progress recording over a failure the next attempt can
-            // recover from.
-            Sentry.logger.warn(
-              "auth.refresh_transient_failure",
-              extractErrorDetails(error),
-            );
-            throw error;
-          }
-          Sentry.logger.warn("auth.get_credentials.transient_retry", {
-            ...extractErrorDetails(error),
-            attempt: attempt + 1,
-          });
-          await new Promise((resolve) =>
-            setTimeout(resolve, TRANSIENT_RETRY_DELAYS_MS[attempt]),
-          );
-          return fetchCredentials(attempt + 1);
-        }
-      };
-
-      const request = fetchCredentials(0);
-
+      const request = getCredentialsWithReauth("credentials", () =>
+        getCredentials(...args),
+      );
       inFlightRef.current = request;
-      // Clears the in-flight ref once settled. `request` itself is returned
-      // to (and handled by) the caller below, so this chained catch only
-      // exists to prevent an unhandled-rejection warning on this internal
-      // `.finally()` continuation, not to swallow the error for callers.
-      request
-        .finally(() => {
-          inFlightRef.current = null;
-        })
-        .catch(() => undefined);
+      const clearInFlight = () => {
+        inFlightRef.current = null;
+      };
+      request.then(clearInFlight, clearInFlight);
       return request;
     },
-    [getCredentials, clearCredentials, saveMeetingAndSignOut],
+    [getCredentialsWithReauth, getCredentials],
+  );
+
+  const getApiCredentialsWithReauth = useCallback<
+    UserContextType["getApiCredentials"]
+  >(
+    (audience, scope, minTtl) =>
+      getCredentialsWithReauth("api_credentials", () =>
+        getApiCredentials(audience, scope, minTtl),
+      ),
+    [getCredentialsWithReauth, getApiCredentials],
   );
 
   // Fetch credentials when user first loads to populate app_metadata. For some reason this only
@@ -214,7 +238,7 @@ export const UserContextProvider: React.FC<{
   useEffect(() => {
     if (!isSkipAuthUser && user && !isLoading) {
       // Fire-and-forget; .catch prevents an unhandled rejection.
-      void getCredentialsWithReauth(undefined, undefined, {
+      void getMeetingsCredentials(undefined, undefined, {
         audience: env.EXPO_PUBLIC_AUTH0_AUDIENCE,
       }).catch((error) => {
         Sentry.logger.error(
@@ -224,7 +248,7 @@ export const UserContextProvider: React.FC<{
         Sentry.captureException(error);
       });
     }
-  }, [isSkipAuthUser, user, isLoading, getCredentialsWithReauth]);
+  }, [isSkipAuthUser, user, isLoading, getMeetingsCredentials]);
 
   // Proactively refresh credentials whenever the app returns to the
   // foreground. Without this, a token that quietly expires while the app is
@@ -251,13 +275,9 @@ export const UserContextProvider: React.FC<{
           appStateRef.current.match(/inactive|background/) &&
           next === "active"
         ) {
-          void getCredentialsWithReauth(
-            undefined,
-            ACCESS_TOKEN_MIN_TTL_SECONDS,
-            {
-              audience: env.EXPO_PUBLIC_AUTH0_AUDIENCE,
-            },
-          ).catch((error) => {
+          void getMeetingsCredentials(undefined, ACCESS_TOKEN_MIN_TTL_SECONDS, {
+            audience: env.EXPO_PUBLIC_AUTH0_AUDIENCE,
+          }).catch((error) => {
             Sentry.logger.error(
               "auth.foreground_refresh.error",
               extractErrorDetails(error),
@@ -270,7 +290,7 @@ export const UserContextProvider: React.FC<{
     );
 
     return () => subscription?.remove();
-  }, [isSkipAuthUser, user, getCredentialsWithReauth]);
+  }, [isSkipAuthUser, user, getMeetingsCredentials]);
 
   useEffect(() => {
     if (isSkipAuthUser) {
@@ -301,7 +321,8 @@ export const UserContextProvider: React.FC<{
           hasFacilitiesAssistantAccess: true,
           hasCasePlanningAssistantAccess: true,
           onLogout: () => Promise.resolve(),
-          getCredentials: getCredentialsWithReauth,
+          getCredentials: getMeetingsCredentials,
+          getApiCredentials: getApiCredentialsWithReauth,
           isRecidivizUser: true,
           featureVariants: undefined,
           email: "staff-email-1@example.com",
@@ -368,7 +389,8 @@ export const UserContextProvider: React.FC<{
             throw error;
           }
         },
-        getCredentials: getCredentialsWithReauth,
+        getCredentials: getMeetingsCredentials,
+        getApiCredentials: getApiCredentialsWithReauth,
         isRecidivizUser: isRecidiviz,
         featureVariants,
         segmentId: userAppMetadata?.segmentId,

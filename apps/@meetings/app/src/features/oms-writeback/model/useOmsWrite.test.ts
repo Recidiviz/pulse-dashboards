@@ -17,9 +17,9 @@
 
 import { act, renderHook } from "@testing-library/react-native";
 
+import type { WritebackClient } from "../api/types";
 import { usAzConfig } from "../config/usAz";
 import type { UsAzFormValues } from "../config/usAz/schema";
-import type { OmsSend } from "../lib/runOmsWrite";
 import { useOmsWrite } from "./useOmsWrite";
 
 const mockStart = jest.fn();
@@ -64,7 +64,7 @@ const startOutput = {
   staffExternalId: "STAFF-42",
 };
 
-function renderUseOmsWrite(send: OmsSend) {
+function renderUseOmsWrite(send: WritebackClient["postContactNote"]) {
   return renderHook(() =>
     useOmsWrite({
       meetingId: MEETING_ID,

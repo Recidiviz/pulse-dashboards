@@ -17,8 +17,8 @@
 
 import { extractError } from "~@meetings/app/shared/lib/errors";
 
+import type { OmsContactNoteRequest, WritebackClient } from "../api/types";
 import type {
-  OmsContactNoteRequest,
   OmsFormValues,
   OmsWritebackStateConfig,
   StartOmsWriteOutput,
@@ -36,10 +36,6 @@ export type OmsWriteError =
   | { kind: "report"; written: boolean; message: string };
 
 export type OmsWriteResult = { ok: true } | { ok: false; error: OmsWriteError };
-
-export type OmsSend = (
-  request: OmsContactNoteRequest & Record<string, unknown>,
-) => Promise<unknown>;
 
 export type OmsReport = {
   status: "SUCCESS" | "FAILURE";
@@ -69,8 +65,8 @@ async function claim(
 }
 
 async function sendToOms(
-  send: OmsSend,
-  buildRequest: () => OmsContactNoteRequest & Record<string, unknown>,
+  send: WritebackClient["postContactNote"],
+  buildRequest: () => OmsContactNoteRequest,
 ): Promise<Sent> {
   try {
     await send(buildRequest());
@@ -110,7 +106,7 @@ export async function runOmsWrite({
   config: OmsWritebackStateConfig;
   meetingStartedAt: Date;
   start: (values: OmsFormValues) => Promise<StartOmsWriteOutput>;
-  send: OmsSend;
+  send: WritebackClient["postContactNote"];
   report: (result: OmsReport) => Promise<unknown>;
 }): Promise<OmsWriteResult> {
   const claimed = await claim(start, values);

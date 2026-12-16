@@ -19,11 +19,8 @@ import { useRef, useState } from "react";
 
 import { trpc } from "~@meetings/app/shared/api";
 
-import {
-  type OmsSend,
-  type OmsWriteError,
-  runOmsWrite,
-} from "../lib/runOmsWrite";
+import type { WritebackClient } from "../api/types";
+import { type OmsWriteError, runOmsWrite } from "../lib/runOmsWrite";
 import type { OmsFormValues, OmsWritebackStateConfig } from "./types";
 
 export type OmsWriteStatus = "idle" | "writing" | "succeeded" | "failed";
@@ -44,7 +41,7 @@ export function useOmsWrite({
   meetingId: string;
   meetingStartedAt: Date;
   config: OmsWritebackStateConfig;
-  send: OmsSend;
+  send: WritebackClient["postContactNote"];
 }) {
   const utils = trpc.useUtils();
   const start = trpc.v1.meeting.startOmsWrite.useMutation();

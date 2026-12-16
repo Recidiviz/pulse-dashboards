@@ -20,6 +20,8 @@ import type { z } from "zod";
 
 import type { AppRouter } from "~@meetings/trpc-types";
 
+import type { OmsContactNoteRequest } from "../api/types";
+
 export type StartOmsWriteOutput = Awaited<
   ReturnType<AppRouter["v1"]["meeting"]["startOmsWrite"]>
 >;
@@ -29,15 +31,6 @@ export type OmsPerson = StartOmsWriteOutput["person"];
 export type OmsExternalId = { id: string; type: string };
 
 export type OmsWriteContext = StartOmsWriteOutput & { meetingStartedAt: Date };
-
-export type OmsContactNoteRequest = {
-  stateCode: string;
-  personExternalId: string;
-  personExternalIdType: string;
-  staffId: string;
-  staffIdType: string;
-  contactNoteDateTime: string;
-};
 
 export type OmsFormValues = Record<string, unknown>;
 
@@ -56,8 +49,5 @@ export type OmsWritebackStateConfig<V extends OmsFormValues = OmsFormValues> = {
   schema: z.ZodType<unknown, z.ZodTypeDef, V>;
   defaultValues: V;
   Form: ComponentType<OmsFormProps<V>>;
-  buildRequest: (
-    ctx: OmsWriteContext,
-    values: V,
-  ) => OmsContactNoteRequest & Record<string, unknown>;
+  buildRequest: (ctx: OmsWriteContext, values: V) => OmsContactNoteRequest;
 };

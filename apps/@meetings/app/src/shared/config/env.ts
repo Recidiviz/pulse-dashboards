@@ -45,6 +45,10 @@ const envSchema = z.object({
   EXPO_PUBLIC_INTERCOM_APP_ID: z.string().optional(),
   EXPO_PUBLIC_INTERCOM_IOS_API_KEY: z.string().optional(),
   EXPO_PUBLIC_INTERCOM_ANDROID_API_KEY: z.string().optional(),
+  // Case triage (the Recidiviz dashboard API) base URL and Auth0 audience, for
+  // OMS writeback. Builds without them cannot write notes to an OMS.
+  EXPO_PUBLIC_CASE_TRIAGE_API_URL: z.string().optional(),
+  EXPO_PUBLIC_CASE_TRIAGE_AUDIENCE: z.string().optional(),
 });
 
 const envObj = {
@@ -69,6 +73,10 @@ const envObj = {
     process.env["EXPO_PUBLIC_INTERCOM_IOS_API_KEY"],
   EXPO_PUBLIC_INTERCOM_ANDROID_API_KEY:
     process.env["EXPO_PUBLIC_INTERCOM_ANDROID_API_KEY"],
+  EXPO_PUBLIC_CASE_TRIAGE_API_URL:
+    process.env["EXPO_PUBLIC_CASE_TRIAGE_API_URL"],
+  EXPO_PUBLIC_CASE_TRIAGE_AUDIENCE:
+    process.env["EXPO_PUBLIC_CASE_TRIAGE_AUDIENCE"],
 };
 
 export const env = envSchema.parse(envObj);
