@@ -206,6 +206,8 @@ export const ProfileMeetings = ({
         return;
       }
 
+      setIsNewMeetingSheetOpen(false);
+      setIsNewMeetingModalOpen(false);
       track("meeting_started", {
         meetingId,
         personId: person.personId.toString(),
@@ -466,17 +468,12 @@ export const ProfileMeetings = ({
         person={person}
         onClose={() => setIsNewMeetingSheetOpen(false)}
         onStartMeeting={() => {
-          const startMeeting = () => {
-            setIsNewMeetingSheetOpen(false);
-            handleCreateMeeting();
-          };
-
           validateAndStart({
             meetingTypes,
             meetingType: meetingTypeValue,
             meetingTypeCategoryValue,
             setMeetingTypeCategoryError,
-            startCallback: startMeeting,
+            startCallback: () => handleCreateMeeting(),
           });
         }}
         onUploadFile={handleAudioUpload}
@@ -496,17 +493,12 @@ export const ProfileMeetings = ({
             setPreMeetingNote("");
           }}
           onStartMeeting={() => {
-            const startMeeting = () => {
-              setIsNewMeetingModalOpen(false);
-              handleCreateMeeting();
-            };
-
             validateAndStart({
               meetingTypes,
               meetingType: meetingTypeValue,
               meetingTypeCategoryValue,
               setMeetingTypeCategoryError,
-              startCallback: startMeeting,
+              startCallback: () => handleCreateMeeting(),
             });
           }}
           onUploadFile={handleAudioUpload}

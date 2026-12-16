@@ -17,7 +17,14 @@
 
 import * as Sentry from "@sentry/react-native";
 import { useAudioPlayer } from "expo-audio";
-import { createContext, ReactNode, useContext, useState } from "react";
+import {
+  createContext,
+  ReactNode,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 
 import pingSound from "~@meetings/app/shared/assets/sounds/ping.wav";
 import { useSnackbar } from "~@meetings/app/shared/ui/Snackbar";
@@ -80,6 +87,7 @@ export function RecordingProvider({ children }: { children: ReactNode }) {
   const { markActivity } = useActiveMeetingStore();
   const [durationReached, setDurationReached] = useState(false);
   const trackRecordingEvent = useTrackRecordingEvent();
+  const startupRef = useRef(false);
 
   const onDurationLimitReached = () => {
     ping.play();
@@ -93,10 +101,34 @@ export function RecordingProvider({ children }: { children: ReactNode }) {
   useLeavePageWarning(recorder.state !== "idle");
   useScreenWakeLock(recorder.state === "recording");
 
+  useEffect(
+    function resetStartupWatcher() {
+      // Can't be starting up if we're not in an idle state
+      if (recorder.state !== "idle") {
+        startupRef.current = false;
+      }
+    },
+    [recorder.state],
+  );
+
   // Returns why the recorder failed to start, or null if it started.
   const tryStartRecording = async (
     options?: StartRecordingOptions,
   ): Promise<MicErrorType | null> => {
+    if (startupRef.current) {
+      // We're currently starting up, so just ignore the request!
+      return "in-use";
+    }
+
+    if (recorder.state !== "idle") {
+      showSnackbar(
+        "Please end your current recording before starting a new one!",
+      );
+      Sentry.logger.warn("recording.start.already_recording");
+      return "in-use";
+    }
+
+    startupRef.current = true;
     try {
       setDurationReached(false);
       await recorder.start(options);
@@ -104,6 +136,8 @@ export function RecordingProvider({ children }: { children: ReactNode }) {
       Sentry.logger.info("recording.start");
       return null;
     } catch (err) {
+      startupRef.current = false;
+
       const micError = getMicError(err);
       const { title, message } = MIC_ERROR_MESSAGES[micError.type];
       showSnackbar(`${title}: ${message}`, 6000);
@@ -114,6 +148,7 @@ export function RecordingProvider({ children }: { children: ReactNode }) {
         errorMessage: micError.message,
       });
       Sentry.captureException(err, { tags: { mic_error: micError.type } });
+
       return micError.type;
     }
   };

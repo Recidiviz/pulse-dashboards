@@ -21,6 +21,7 @@ import { CodedError } from "expo";
 import React from "react";
 
 import { MicErrorType } from "../../lib/micError";
+import { RecorderState } from "../recorderStates";
 import { RecordingProvider, useAudioRecording } from "../RecordingProvider";
 
 const mockStart = jest.fn().mockResolvedValue(undefined);
@@ -31,6 +32,7 @@ const mockPause = jest.fn();
 const mockResume = jest.fn();
 const mockTogglePauseResume = jest.fn();
 let mockOnDurationLimitReached: () => void = jest.fn();
+let mockRecorderState: RecorderState = "idle";
 
 jest.mock("../useRecorder", () => ({
   useRecorder: (props: { config: { onDurationLimitReached: () => void } }) => {
@@ -43,7 +45,7 @@ jest.mock("../useRecorder", () => ({
       pause: mockPause,
       resume: mockResume,
       togglePauseResume: mockTogglePauseResume,
-      state: "idle",
+      state: mockRecorderState,
       audioLevel: 0,
       durationMs: 0,
     };
@@ -67,6 +69,7 @@ jest.mock("../live-transcription/useLiveTranscription", () => ({
 jest.mock("@sentry/react-native", () => ({
   logger: {
     info: jest.fn(),
+    warn: jest.fn(),
     error: jest.fn(),
   },
   captureException: jest.fn(),
@@ -89,6 +92,7 @@ function wrapper({ children }: { children: React.ReactNode }) {
 describe("RecordingProvider", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockRecorderState = "idle";
   });
 
   it("provides correct initial values", () => {
@@ -116,6 +120,99 @@ describe("RecordingProvider", () => {
 
       expect(mockStart).toHaveBeenCalled();
       expect(Sentry.logger.info).toHaveBeenCalledWith("recording.start");
+      expect(micError).toBeNull();
+    });
+
+    it.each<RecorderState>(["recording", "paused"])(
+      "refuses to start while the recorder is %s",
+      async (state) => {
+        mockRecorderState = state;
+        const { result } = renderHook(() => useAudioRecording(), { wrapper });
+
+        let micError: MicErrorType | null | undefined;
+        await act(async () => {
+          micError = await result.current.tryStartRecording();
+        });
+
+        expect(micError).toBe("in-use");
+        expect(mockStart).not.toHaveBeenCalled();
+        expect(mockShowSnackbar).toHaveBeenCalledWith(
+          "Please end your current recording before starting a new one!",
+        );
+        expect(Sentry.logger.warn).toHaveBeenCalledWith(
+          "recording.start.already_recording",
+        );
+        expect(Sentry.captureException).not.toHaveBeenCalled();
+      },
+    );
+
+    it("ignores a second start while the first is still starting", async () => {
+      let finishStart: () => void = () => undefined;
+      mockStart.mockReturnValueOnce(
+        new Promise<void>((resolve) => {
+          finishStart = resolve;
+        }),
+      );
+      const { result } = renderHook(() => useAudioRecording(), { wrapper });
+
+      await act(async () => {
+        const first = result.current.tryStartRecording();
+        const second = result.current.tryStartRecording();
+        finishStart();
+        await Promise.all([first, second]);
+      });
+
+      expect(mockStart).toHaveBeenCalledTimes(1);
+    });
+
+    it("refuses a start from an earlier render after the first start finishes", async () => {
+      const { result } = renderHook(() => useAudioRecording(), { wrapper });
+      const startFromFirstRender = result.current.tryStartRecording;
+
+      await act(async () => {
+        await startFromFirstRender();
+      });
+      let micError: MicErrorType | null | undefined;
+      await act(async () => {
+        micError = await startFromFirstRender();
+      });
+
+      expect(micError).toBe("in-use");
+      expect(mockStart).toHaveBeenCalledTimes(1);
+    });
+
+    it("allows a new start once the recording has ended", async () => {
+      const { result, rerender } = renderHook(() => useAudioRecording(), {
+        wrapper,
+      });
+
+      await act(async () => {
+        await result.current.tryStartRecording();
+      });
+      mockRecorderState = "recording";
+      rerender({});
+      mockRecorderState = "idle";
+      rerender({});
+      await act(async () => {
+        await result.current.tryStartRecording();
+      });
+
+      expect(mockStart).toHaveBeenCalledTimes(2);
+    });
+
+    it("allows a new start after the previous start failed", async () => {
+      mockStart.mockRejectedValueOnce(new Error("Failed to start recording."));
+      const { result } = renderHook(() => useAudioRecording(), { wrapper });
+
+      await act(async () => {
+        await result.current.tryStartRecording();
+      });
+      let micError: MicErrorType | null | undefined;
+      await act(async () => {
+        micError = await result.current.tryStartRecording();
+      });
+
+      expect(mockStart).toHaveBeenCalledTimes(2);
       expect(micError).toBeNull();
     });
 
