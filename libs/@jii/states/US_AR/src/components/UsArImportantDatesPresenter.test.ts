@@ -54,6 +54,7 @@ const usArResourceFixture = {
     eligibilityDate: {
       card: {
         "Release Eligibility Date": {
+          programUnitsRequired_zero: "not eligible for units",
           programUnitsRequired_one: "{{count}} unit",
           programUnitsRequired_other: "{{count}} units",
           goodTimeOverlay: overlayFixture("RE good time"),
@@ -108,18 +109,25 @@ describe("dateLabels", () => {
     expect(eligibilityLabel.description).toBe("RE description");
   });
 
-  it.each([0, undefined])(
-    "leaves out the program units when maxCpus is %s",
-    (maxCpus) => {
-      const resident = { ...releaseEligibilityResident, maxCpus };
-      const [eligibilityLabel] = createPresenter(
-        resident,
-        allFlagsOn,
-      ).dateLabels;
+  it("adds the not eligible text to the RE description when maxCpus is 0", () => {
+    const [eligibilityLabel] = createPresenter(
+      { ...releaseEligibilityResident, maxCpus: 0 },
+      allFlagsOn,
+    ).dateLabels;
 
-      expect(eligibilityLabel.description).toBe("RE description");
-    },
-  );
+    expect(eligibilityLabel.description).toBe(
+      "RE description not eligible for units",
+    );
+  });
+
+  it("leaves out the program units when maxCpus is undefined", () => {
+    const [eligibilityLabel] = createPresenter(
+      { ...releaseEligibilityResident, maxCpus: undefined },
+      allFlagsOn,
+    ).dateLabels;
+
+    expect(eligibilityLabel.description).toBe("RE description");
+  });
 
   it("leaves out the program units for TE", () => {
     const [eligibilityLabel] = createPresenter(
@@ -156,15 +164,25 @@ describe("overlays", () => {
     expect(overlays?.[1].body).toBe("RE programming body");
   });
 
-  it.each([0, undefined])(
-    "leaves out the program units when maxCpus is %s",
-    (maxCpus) => {
-      const resident = { ...releaseEligibilityResident, maxCpus };
-      const { overlays } = createPresenter(resident, allFlagsOn);
+  it("adds the not eligible text to the RE programming overlay when maxCpus is 0", () => {
+    const { overlays } = createPresenter(
+      { ...releaseEligibilityResident, maxCpus: 0 },
+      allFlagsOn,
+    );
 
-      expect(overlays?.[1].body).toBe("RE programming body");
-    },
-  );
+    expect(overlays?.[1].body).toBe(
+      "not eligible for units\n\nRE programming body",
+    );
+  });
+
+  it("leaves out the program units when maxCpus is undefined", () => {
+    const { overlays } = createPresenter(
+      { ...releaseEligibilityResident, maxCpus: undefined },
+      allFlagsOn,
+    );
+
+    expect(overlays?.[1].body).toBe("RE programming body");
+  });
 
   it("has no overlays for TE", () => {
     const { overlays } = createPresenter(

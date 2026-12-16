@@ -13,6 +13,7 @@
         "Release Eligibility Date": {
           "programUnitsRequired_one": "[US_AR]importantDates.eligibilityDate.card.Release Eligibility Date.programUnitsRequired_one",
           "programUnitsRequired_other": "[US_AR]importantDates.eligibilityDate.card.Release Eligibility Date.programUnitsRequired_other",
+          "programUnitsRequired_zero": "[US_AR]importantDates.eligibilityDate.card.Release Eligibility Date.programUnitsRequired_zero",
           "goodTimeOverlay": {
             "heading": "[US_AR]importantDates.eligibilityDate.card.Release Eligibility Date.goodTimeOverlay.heading",
             "body": "[US_AR]importantDates.eligibilityDate.card.Release Eligibility Date.goodTimeOverlay.body",

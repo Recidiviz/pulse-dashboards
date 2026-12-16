@@ -28,5 +28,6 @@ export const usArResidentsConfig: ResidentsConfig = {
   enabledResidentFlags: {
     usArReBanner: parseISO("2026-12-04T08:00:00-06:00"),
     usArEdovoHistory: parseISO("2026-12-07T08:00:00-06:00"),
+    usArMaxCpus: parseISO("2026-12-14T08:00:00-06:00"),
   },
 };

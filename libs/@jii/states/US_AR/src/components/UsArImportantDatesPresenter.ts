@@ -94,7 +94,7 @@ export class UsArImportantDatesPresenter {
   private get programUnitsText(): string | undefined {
     const { metadata, t } = this;
     return this.residentFlags.usArMaxCpus &&
-      metadata.maxCpus && // hide if null or 0
+      metadata.maxCpus !== undefined &&
       metadata.eligibilityDateName === "Release Eligibility Date"
       ? t(
           ($) =>

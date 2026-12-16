@@ -13,6 +13,7 @@
         "Release Eligibility Date": {
           "programUnitsRequired_one": "You are required to complete **{{count}} program unit** to earn all available programming credit.",
           "programUnitsRequired_other": "You are required to complete **{{count}} program units** to earn all available programming credit.",
+          "programUnitsRequired_zero": "You are not currently eligible to earn programming credit.",
           "goodTimeOverlay": {
             "heading": "Behavior and your Class",
             "body": "To earn credit for work and behavior:\n\n- Follow the rules and stay out of trouble.\n- Once you are eligible, apply for a higher earning Class. For example, Class I earns time off faster than Class II.\n- The better your Class, the more you can earn — up to 1 day off for every day you serve.",
