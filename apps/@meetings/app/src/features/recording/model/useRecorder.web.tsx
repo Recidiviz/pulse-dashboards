@@ -112,6 +112,12 @@ const downmixToMono = (sample: AudioSample): AudioSample => {
   });
 };
 
+const PREFERRED_AAC_BITRATE = 48_000;
+// Chrome and Edge on Windows use the Windows AAC encoder, which rejects
+// bitrates below 96 kbps:
+// https://learn.microsoft.com/en-us/windows/win32/medfound/aac-encoder
+const FALLBACK_AAC_BITRATE = 96_000;
+
 export function useRecorder({
   config,
 }: AudioRecorderProps = {}): AudioRecorder {
@@ -205,7 +211,10 @@ export function useRecorder({
     setAudioLevel(0);
   };
 
-  const _openMicAndStartOutput = async (options: StartRecordingOptions) => {
+  const _openMicAndStartOutput = async (
+    options: StartRecordingOptions,
+    bitrate: number,
+  ) => {
     const stream = await grabMic();
     micStreamRef.current = stream;
 
@@ -231,7 +240,7 @@ export function useRecorder({
     const audioTrack = stream.getAudioTracks()[0];
     const audioSource = new MediaStreamAudioTrackSource(audioTrack, {
       codec: "aac",
-      quality: new Quality({ bitrate: 48_000 }),
+      quality: new Quality({ bitrate }),
       transform: { process: downmixToMono }, // Downmix stereo audio into mono
       onEncodedPacket: (packet, meta) => {
         // during packet encoding is our only hook into recording duration
@@ -254,12 +263,20 @@ export function useRecorder({
     if (!(await canEncodeAudio("aac"))) {
       registerAacEncoder();
     }
+    let bitrate = PREFERRED_AAC_BITRATE;
+    const canEncodePreferred = await canEncodeAudio("aac", {
+      numberOfChannels: 1,
+      quality: new Quality({ bitrate: PREFERRED_AAC_BITRATE }),
+    });
+    if (!canEncodePreferred) {
+      bitrate = FALLBACK_AAC_BITRATE;
+    }
 
     setDurationSec(0);
     recordedSecondsRef.current = 0;
 
     try {
-      await _openMicAndStartOutput(options);
+      await _openMicAndStartOutput(options, bitrate);
     } catch (err) {
       // Release the mic and level monitor if we failed partway through. Log but
       // swallow any discard error so the original start error still propagates.
