@@ -28,7 +28,6 @@ import { SARSection } from "../../../SARDetails/constants";
 import { shouldShowInSARReport } from "../../../SARDetails/utils";
 import { ageAtAssessment as getAgeAtAssessment } from "../derive";
 import { HeadingMeta } from "../primitives/HeadingMeta";
-import { KeepWithNext } from "../primitives/KeepWithNext";
 import { Paragraph } from "../primitives/Paragraph";
 import { UnderlinedContinuableSection } from "../primitives/UnderlinedContinuableSection";
 import { UnderlinedHeading } from "../primitives/UnderlinedHeading";
@@ -93,18 +92,25 @@ export const OrasAssessment: React.FC<{ style?: PdfStyle }> = ({
     !shouldShowOrasContent(sar.ORASDomainsAvailable) && sar.noORASDomainReason
       ? sar.noORASDomainReason
       : null;
-  // Keeps the heading on the same page as what follows it: the first domain's
-  // banner plus a few lines of its body, or the first lines of the statement
-  // paragraph.
+  const opensWithParagraph = !!(statement || noOrasReason);
   const heading = (
-    <KeepWithNext minPresenceAhead={space.headingBeforeHeadingMinPresence}>
+    <>
       <UnderlinedHeading>{title}</UnderlinedHeading>
       {meta ? <HeadingMeta>{meta}</HeadingMeta> : null}
-    </KeepWithNext>
+    </>
   );
 
   return (
-    <UnderlinedContinuableSection title={title} style={style} heading={heading}>
+    <UnderlinedContinuableSection
+      title={title}
+      style={style}
+      heading={heading}
+      // Without a paragraph first, the first domain's header comes directly
+      // under the heading and needs room of its own.
+      minPresenceAhead={
+        opensWithParagraph ? undefined : space.headingBeforeHeadingMinPresence
+      }
+    >
       {statement ? <Paragraph>{statement}</Paragraph> : null}
       {noOrasReason ? <Paragraph>{noOrasReason}</Paragraph> : null}
       {domains.map((domain) => (

@@ -46,7 +46,21 @@ export const ContinuableSection: React.FC<{
   heading: React.ReactNode;
   continuedHeading: React.ReactElement;
   frameStyle?: PdfStyle;
-  /** Space the heading needs below it on the same page; see KeepWithNext. */
+  /**
+   * How much of children must fit on the page below the heading. If less
+   * room is left, the heading moves to the next page, so it doesn't end a
+   * page with nothing under it. Defaults to space.headingMinPresence, a few
+   * lines of text.
+   *
+   * If children start with their own heading, such as a subheading or a
+   * banner, the default can leave the section heading alone at the bottom of
+   * a page. Move that heading into the heading prop, or set this to
+   * space.headingBeforeHeadingMinPresence.
+   *
+   * Set it here, not inside the heading prop. react-pdf never checks a
+   * minPresenceAhead inside the heading prop, because the heading block
+   * can't split.
+   */
   minPresenceAhead?: number;
   style?: PdfStyle;
   children?: React.ReactNode;

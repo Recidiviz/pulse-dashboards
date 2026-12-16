@@ -30,11 +30,14 @@ import { Banner, type BannerProps } from "../primitives/Banner";
 import { ContinuableSection } from "../primitives/ContinuableSection";
 import { HomeIcon } from "../primitives/icons/HomeIcon";
 import { Paragraph } from "../primitives/Paragraph";
+import { UnderlinedContinuableSection } from "../primitives/UnderlinedContinuableSection";
 import { UnderlinedHeading } from "../primitives/UnderlinedHeading";
 import { useSAR } from "../SARContext";
 import type { PdfStyle } from "../SARPdfTemplate.types";
 import { space } from "../tokens";
 import { styles } from "./RecommendationAndPlan.styles";
+
+const SECTION_TITLE = "Recommendation and Supervision Plan";
 
 const DECLINED_TEXT =
   "This officer is unable to complete this section due to the fact that the defendant declined to participate in the assessment process.";
@@ -77,13 +80,21 @@ export const RecommendationAndPlan: React.FC<{ style?: PdfStyle }> = ({
   // A declined defendant gets a fixed fallback line; an explicitly skipped section is omitted entirely;
   // otherwise render whichever strategy groups have content.
   if (sar.defendantDeclinedToParticipate) {
+    // DECLINED_TEXT is the section's only content, so it goes in the heading
+    // prop rather than in children. The heading block can't split across
+    // pages, so the heading never ends a page without the text under it. The
+    // text is one short paragraph, so the block always fits on a page.
     return (
-      <View style={style} wrap={false}>
-        <UnderlinedHeading>
-          Recommendation and Supervision Plan
-        </UnderlinedHeading>
-        <Paragraph>{DECLINED_TEXT}</Paragraph>
-      </View>
+      <UnderlinedContinuableSection
+        title={SECTION_TITLE}
+        style={style}
+        heading={
+          <>
+            <UnderlinedHeading>{SECTION_TITLE}</UnderlinedHeading>
+            <Paragraph>{DECLINED_TEXT}</Paragraph>
+          </>
+        }
+      />
     );
   }
 
@@ -128,18 +139,18 @@ export const RecommendationAndPlan: React.FC<{ style?: PdfStyle }> = ({
     });
   }
 
-  // This makes sure the heading stays with the first banner on a page break.
-  const headingMinPresence =
-    space.headingBeforeHeadingMinPresence + (banners[0].minPresenceAhead ?? 0);
-
   return (
-    <View style={style}>
-      <UnderlinedHeading minPresenceAhead={headingMinPresence}>
-        Recommendation and Supervision Plan
-      </UnderlinedHeading>
+    <UnderlinedContinuableSection
+      title={SECTION_TITLE}
+      style={style}
+      minPresenceAhead={
+        space.headingBeforeHeadingMinPresence +
+        (banners[0].minPresenceAhead ?? 0)
+      }
+    >
       {banners.map(({ key, ...props }) => (
         <Banner key={key} {...props} />
       ))}
-    </View>
+    </UnderlinedContinuableSection>
   );
 };

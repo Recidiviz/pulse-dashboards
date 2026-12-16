@@ -33,6 +33,8 @@ import {
 export const UnderlinedContinuableSection: React.FC<{
   title: string;
   heading?: React.ReactNode;
+  /** See ContinuableSection. */
+  minPresenceAhead?: number;
   style?: PdfStyle;
   children?: React.ReactNode;
 }> = ({ title, heading, ...props }) => (

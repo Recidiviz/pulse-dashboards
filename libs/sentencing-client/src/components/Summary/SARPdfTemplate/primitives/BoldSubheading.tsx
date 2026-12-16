@@ -24,15 +24,18 @@ import { KeepWithNext } from "./KeepWithNext";
 
 export const BoldSubheading: React.FC<{
   children: React.ReactNode;
+  /** Adds an 8pt gap above the usual 6pt top margin, for a subheading that
+   * starts a new block after other content. */
+  startsNewBlock?: boolean;
   style?: PdfStyle;
-}> = ({ children, style = {} }) => (
+}> = ({ children, startsNewBlock, style = {} }) => (
   <KeepWithNext>
     <Text
       style={[
         {
           fontSize: font.size.base,
           fontWeight: font.weight.bold,
-          marginTop: space[6],
+          marginTop: startsNewBlock ? space[8] + space[6] : space[6],
           marginBottom: space[4],
         },
         style,

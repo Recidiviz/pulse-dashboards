@@ -53,12 +53,14 @@ export const PriorTreatmentSection: React.FC<{ style?: PdfStyle }> = ({
     (communityHistories.length > 0 || !!communitySummary);
   if (!groups.length && !hasCommunity) return null;
 
-  // Without DOC tiles, the heading is followed directly by the community
-  // subheading, so it needs room for that heading too.
-  const heading = (
-    <UnderlinedHeading minPresenceAhead={space.headingBeforeHeadingMinPresence}>
-      {SECTION_TITLE}
-    </UnderlinedHeading>
+  const heading = <UnderlinedHeading>{SECTION_TITLE}</UnderlinedHeading>;
+  // Keep the subheading a direct sibling of the content it introduces. Its
+  // KeepWithNext needs that content after it in the same parent, or it can sit
+  // alone at the bottom of a page.
+  const communityHeading = (
+    <BoldSubheading startsNewBlock>
+      Community Treatments and Programming
+    </BoldSubheading>
   );
 
   // The DOC block (heading + subheading + tile grid) lands on one page, since
@@ -129,7 +131,13 @@ export const PriorTreatmentSection: React.FC<{ style?: PdfStyle }> = ({
       </View>
     </View>
   ) : (
-    heading
+    // Without DOC tiles, the community subheading comes directly under the
+    // heading, so it joins the heading's opening block and the two can't be
+    // split across pages.
+    <>
+      {heading}
+      {communityHeading}
+    </>
   );
 
   return (
@@ -139,8 +147,8 @@ export const PriorTreatmentSection: React.FC<{ style?: PdfStyle }> = ({
       heading={openingBlock}
     >
       {hasCommunity ? (
-        <View style={{ marginTop: space[8] }}>
-          <BoldSubheading>Community Treatments and Programming</BoldSubheading>
+        <>
+          {groups.length ? communityHeading : null}
           {communitySummary ? <Paragraph>{communitySummary}</Paragraph> : null}
           {communityHistories.length ? (
             <>
@@ -157,7 +165,7 @@ export const PriorTreatmentSection: React.FC<{ style?: PdfStyle }> = ({
               </Text>
             </>
           ) : null}
-        </View>
+        </>
       ) : null}
     </UnderlinedContinuableSection>
   );
