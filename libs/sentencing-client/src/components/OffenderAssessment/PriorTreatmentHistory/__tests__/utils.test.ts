@@ -16,7 +16,10 @@
 // =============================================================================
 
 import { DOCTreatmentHistory } from "../types";
-import { getReportDOCTreatmentHistories } from "../utils";
+import {
+  getReportDOCTreatmentHistories,
+  sortCategoriesByProgramCount,
+} from "../utils";
 
 const DUE_DATE = new Date("2026-06-01T00:00:00.000Z");
 const LOCKED_AT = new Date("2026-05-01T00:00:00.000Z");
@@ -87,5 +90,54 @@ describe("getReportDOCTreatmentHistories", () => {
     expect(
       ids(getReportDOCTreatmentHistories(histories, DUE_DATE, null)),
     ).toEqual(["after-lock"]);
+  });
+});
+
+describe("sortCategoriesByProgramCount", () => {
+  const programs = (count: number) =>
+    Array.from({ length: count }, (_, i) => createProgram(`program-${i}`));
+
+  const categories = (entries: [string, DOCTreatmentHistory[]][]) =>
+    entries.map(([category]) => category);
+
+  test("should put the categories with the most programs first", () => {
+    const entries: [string, DOCTreatmentHistory[]][] = [
+      ["one", programs(1)],
+      ["three", programs(3)],
+      ["two", programs(2)],
+    ];
+
+    expect(categories(sortCategoriesByProgramCount(entries))).toEqual([
+      "three",
+      "two",
+      "one",
+    ]);
+  });
+
+  test("should keep the order of categories with the same count", () => {
+    const entries: [string, DOCTreatmentHistory[]][] = [
+      ["first", programs(2)],
+      ["more", programs(4)],
+      ["second", programs(2)],
+      ["third", programs(2)],
+    ];
+
+    expect(categories(sortCategoriesByProgramCount(entries))).toEqual([
+      "more",
+      "first",
+      "second",
+      "third",
+    ]);
+  });
+
+  test("should not change the entries it's given", () => {
+    const entries: [string, DOCTreatmentHistory[]][] = [
+      ["one", programs(1)],
+      ["two", programs(2)],
+    ];
+
+    sortCategoriesByProgramCount(entries);
+
+    expect(categories(entries)).toEqual(["one", "two"]);
   });
 });

@@ -20,21 +20,59 @@
 /* eslint-disable react/no-array-index-key */
 
 import { Text, View } from "@react-pdf/renderer";
+import { chunk } from "lodash";
 import React from "react";
 
+import { MAX_DOC_CATEGORIES_PER_ROW } from "../../../OffenderAssessment/PriorTreatmentHistory/constants";
 import { SARSection } from "../../../SARDetails/constants";
 import { shouldShowInSARReport } from "../../../SARDetails/utils";
-import { docTreatmentGroups } from "../derive";
+import { type DocTreatmentGroup, docTreatmentGroups } from "../derive";
 import { BoldSubheading } from "../primitives/BoldSubheading";
 import { Paragraph } from "../primitives/Paragraph";
 import { UnderlinedContinuableSection } from "../primitives/UnderlinedContinuableSection";
 import { UnderlinedHeading } from "../primitives/UnderlinedHeading";
 import { useSAR } from "../SARContext";
 import type { PdfStyle } from "../SARPdfTemplate.types";
-import { color, font, space } from "../tokens";
 import { CommunityTreatmentTable } from "./CommunityTreatmentTable";
+import { styles } from "./PriorTreatmentSection.styles";
 
 const SECTION_TITLE = "Prior Treatment and Programming History";
+
+/** One DOC program category: its count and label, then its programs. */
+const DOCTile: React.FC<{ group: DocTreatmentGroup }> = ({ group }) => (
+  <View style={styles.tile}>
+    <Text style={styles.tileTitle}>{group.title}</Text>
+    {group.entries.map((e, ei) => (
+      <View key={ei} style={styles.tileEntry}>
+        {e.date ? <Text>{e.date}</Text> : null}
+        <Text>{e.name}</Text>
+      </View>
+    ))}
+    {group.overflowCount > 0 ? (
+      <Text style={styles.tileOverflow}>and {group.overflowCount} more</Text>
+    ) : null}
+  </View>
+);
+
+/**
+ * One row of DOC tiles. A row can't split across pages, since splitting it
+ * mid-column leaves part of each tile on each page. A row with fewer groups
+ * than columns gets empty space after its tiles, so they match the width of
+ * the tiles in the full rows above.
+ */
+const DOCTileRow: React.FC<{
+  groups: DocTreatmentGroup[];
+  columns: number;
+}> = ({ groups, columns }) => (
+  <View wrap={false} style={styles.tileRow}>
+    {groups.map((g, gi) => (
+      <DOCTile key={gi} group={g} />
+    ))}
+    {Array.from({ length: columns - groups.length }, (_, i) => (
+      <View key={`pad-${i}`} style={styles.tilePad} />
+    ))}
+  </View>
+);
 
 export const PriorTreatmentSection: React.FC<{ style?: PdfStyle }> = ({
   style = {},
@@ -63,9 +101,14 @@ export const PriorTreatmentSection: React.FC<{ style?: PdfStyle }> = ({
     </BoldSubheading>
   );
 
-  // The DOC block (heading + subheading + tile grid) lands on one page, since
-  // splitting the tile grid mid-column produces an orphan row across the page
-  // break. The community block can run longer than a page, so it wraps.
+  const tileRows = chunk(groups, MAX_DOC_CATEGORIES_PER_ROW);
+  // A single row of a few tiles fills the page width. With more than one row,
+  // every row has MAX_DOC_CATEGORIES_PER_ROW columns.
+  const columns =
+    tileRows.length > 1 ? MAX_DOC_CATEGORIES_PER_ROW : groups.length;
+
+  // The DOC heading, subheading, description and first row of tiles land on
+  // one page. Later rows and the community block can move to the next page.
   const openingBlock = groups.length ? (
     <View wrap={false}>
       {heading}
@@ -78,57 +121,7 @@ export const PriorTreatmentSection: React.FC<{ style?: PdfStyle }> = ({
         programming only. This summary does not account for external, private,
         or non-DOC-affiliated services completed by the defendant.
       </Text>
-      <View
-        style={{
-          flexDirection: "row",
-          gap: space[8],
-          marginTop: space[6],
-        }}
-      >
-        {groups.map((g, gi) => (
-          <View
-            key={gi}
-            style={{
-              flex: 1,
-              backgroundColor: color.surface.section,
-              paddingVertical: space[8],
-              paddingHorizontal: space[10],
-            }}
-          >
-            <Text
-              style={{
-                fontSize: font.size.md,
-                fontWeight: font.weight.bold,
-                marginBottom: space[6],
-              }}
-            >
-              {g.title}
-            </Text>
-            {g.entries.map((e, ei) => (
-              <View
-                key={ei}
-                style={{
-                  marginBottom: space[6],
-                  fontSize: font.size.base,
-                }}
-              >
-                {e.date ? <Text>{e.date}</Text> : null}
-                <Text>{e.name}</Text>
-              </View>
-            ))}
-            {g.overflowCount > 0 ? (
-              <Text
-                style={{
-                  fontSize: font.size.base,
-                  fontStyle: "italic",
-                }}
-              >
-                and {g.overflowCount} more
-              </Text>
-            ) : null}
-          </View>
-        ))}
-      </View>
+      <DOCTileRow groups={tileRows[0]} columns={columns} />
     </View>
   ) : (
     // Without DOC tiles, the community subheading comes directly under the
@@ -146,6 +139,9 @@ export const PriorTreatmentSection: React.FC<{ style?: PdfStyle }> = ({
       style={style}
       heading={openingBlock}
     >
+      {tileRows.slice(1).map((row, ri) => (
+        <DOCTileRow key={ri} groups={row} columns={columns} />
+      ))}
       {hasCommunity ? (
         <>
           {groups.length ? communityHeading : null}
@@ -157,7 +153,7 @@ export const PriorTreatmentSection: React.FC<{ style?: PdfStyle }> = ({
                 community based treatments/programs.
               </Paragraph>
               <CommunityTreatmentTable rows={communityHistories} />
-              <Text style={{ fontSize: font.size.base, marginTop: space[2] }}>
+              <Text style={styles.verificationNote}>
                 * The defendant&apos;s community treatment participation was
                 verified through independent documentation (such as program
                 certificates or discharge summaries), direct communication with

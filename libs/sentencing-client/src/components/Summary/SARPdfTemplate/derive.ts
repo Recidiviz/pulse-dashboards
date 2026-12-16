@@ -45,7 +45,10 @@ import {
   TREATMENT_PROGRAM_CATEGORY_LABELS,
 } from "../../OffenderAssessment/PriorTreatmentHistory/constants";
 import { TreatmentProgramCategory } from "../../OffenderAssessment/PriorTreatmentHistory/types";
-import { getReportDOCTreatmentHistories } from "../../OffenderAssessment/PriorTreatmentHistory/utils";
+import {
+  getReportDOCTreatmentHistories,
+  sortCategoriesByProgramCount,
+} from "../../OffenderAssessment/PriorTreatmentHistory/utils";
 import {
   getDomainsForAssessmentType,
   ORASDomainRiskLevelField,
@@ -262,8 +265,9 @@ export interface DocTreatmentGroup {
 /**
  * DOC incarceration-program histories the report shows (see
  * `getReportDOCTreatmentHistories`), grouped by category with a count+label
- * title and capped per category. Mirrors
- * `PriorTreatmentHistoryPresenter.DOCTreatmentHistoriesByCategory`.
+ * title and capped per category, in sortCategoriesByProgramCount order.
+ * Mirrors
+ * PriorTreatmentHistoryPresenter.DOCTreatmentHistoriesByCategoryEntries.
  */
 export const docTreatmentGroups = (sar: SAR): DocTreatmentGroup[] => {
   const histories = getReportDOCTreatmentHistories(
@@ -279,19 +283,21 @@ export const docTreatmentGroups = (sar: SAR): DocTreatmentGroup[] => {
     grouped.set(h.programCategory, [...existing, h]);
   }
 
-  return [...grouped.entries()].map(([category, rows]) => {
-    const labels = TREATMENT_PROGRAM_CATEGORY_LABELS[category];
-    const title = `${rows.length} ${rows.length === 1 ? labels.singular : labels.plural}`;
-    const visible = rows.slice(0, MAX_DOC_HISTORIES_PER_CATEGORY);
-    return {
-      title,
-      entries: visible.map((h) => ({
-        date: formatDisplayDate(h.completedOn),
-        name: h.programName ?? "—",
-      })),
-      overflowCount: rows.length - visible.length,
-    };
-  });
+  return sortCategoriesByProgramCount([...grouped.entries()]).map(
+    ([category, rows]) => {
+      const labels = TREATMENT_PROGRAM_CATEGORY_LABELS[category];
+      const title = `${rows.length} ${rows.length === 1 ? labels.singular : labels.plural}`;
+      const visible = rows.slice(0, MAX_DOC_HISTORIES_PER_CATEGORY);
+      return {
+        title,
+        entries: visible.map((h) => ({
+          date: formatDisplayDate(h.completedOn),
+          name: h.programName ?? "—",
+        })),
+        overflowCount: rows.length - visible.length,
+      };
+    },
+  );
 };
 
 /** Splits a recommendation free-text field into lines, keeping blank lines

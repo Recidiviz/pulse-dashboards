@@ -42,7 +42,6 @@ import {
   PriorTreatmentSection,
 } from "./PriorTreatmentHistory.styles";
 import { PriorTreatmentHistoryCard } from "./PriorTreatmentHistoryCard";
-import { TreatmentProgramCategory } from "./types";
 
 interface PriorTreatmentHistorySectionProps {
   presenter: PriorTreatmentHistoryPresenter;
@@ -50,11 +49,8 @@ interface PriorTreatmentHistorySectionProps {
 
 export const PriorTreatmentHistorySection: React.FC<PriorTreatmentHistorySectionProps> =
   observer(function PriorTreatmentHistorySection({ presenter }) {
-    const docHistoriesByCategory = presenter.DOCTreatmentHistoriesByCategory;
-
-    const hasDOCHistories = Object.values(docHistoriesByCategory).some(
-      (histories) => histories.length > 0,
-    );
+    const docCategoryEntries = presenter.DOCTreatmentHistoriesByCategoryEntries;
+    const hasDOCHistories = docCategoryEntries.length > 0;
     const isDeclined = presenter.defendantDeclinedToParticipate;
     const isDisabled = presenter.isLocked;
 
@@ -70,50 +66,46 @@ export const PriorTreatmentHistorySection: React.FC<PriorTreatmentHistorySection
               review. They will appear in the report along with any community
               treatments you add.
             </DOCPriorTreatmentHistorySubheader>
-            <DOCPriorTreatmentCategoryContainer>
-              {Object.entries(docHistoriesByCategory).map(
-                ([category, histories]) => {
-                  if (histories.length === 0) return null;
-                  const labels =
-                    TREATMENT_PROGRAM_CATEGORY_LABELS[
-                      category as TreatmentProgramCategory
-                    ];
-                  const label =
-                    histories.length === 1 ? labels.singular : labels.plural;
-                  return (
-                    <DOCPriorTreatmentCategory key={category}>
-                      <DOCPriorTreatmentCategoryHeader>
-                        {histories.length} {label}
-                      </DOCPriorTreatmentCategoryHeader>
-                      {histories
-                        .slice(0, MAX_DOC_HISTORIES_PER_CATEGORY)
-                        .map((history) => {
-                          const completedDate = history.completedOn
-                            ? formatDisplayDate(history.completedOn)
-                            : null;
-                          return (
-                            <React.Fragment key={history.id}>
-                              {completedDate && (
-                                <DOCPriorTreatmentCategoryContent>
-                                  {completedDate}
-                                </DOCPriorTreatmentCategoryContent>
-                              )}
+            <DOCPriorTreatmentCategoryContainer
+              $count={docCategoryEntries.length}
+            >
+              {docCategoryEntries.map(([category, histories]) => {
+                const labels = TREATMENT_PROGRAM_CATEGORY_LABELS[category];
+                const label =
+                  histories.length === 1 ? labels.singular : labels.plural;
+                return (
+                  <DOCPriorTreatmentCategory key={category}>
+                    <DOCPriorTreatmentCategoryHeader>
+                      {histories.length} {label}
+                    </DOCPriorTreatmentCategoryHeader>
+                    {histories
+                      .slice(0, MAX_DOC_HISTORIES_PER_CATEGORY)
+                      .map((history) => {
+                        const completedDate = history.completedOn
+                          ? formatDisplayDate(history.completedOn)
+                          : null;
+                        return (
+                          <React.Fragment key={history.id}>
+                            {completedDate && (
                               <DOCPriorTreatmentCategoryContent>
-                                {history.programName}
+                                {completedDate}
                               </DOCPriorTreatmentCategoryContent>
-                            </React.Fragment>
-                          );
-                        })}
-                      {histories.length > MAX_DOC_HISTORIES_PER_CATEGORY && (
-                        <DOCPriorTreatmentCategoryContent>
-                          + {histories.length - MAX_DOC_HISTORIES_PER_CATEGORY}{" "}
-                          more
-                        </DOCPriorTreatmentCategoryContent>
-                      )}
-                    </DOCPriorTreatmentCategory>
-                  );
-                },
-              )}
+                            )}
+                            <DOCPriorTreatmentCategoryContent>
+                              {history.programName}
+                            </DOCPriorTreatmentCategoryContent>
+                          </React.Fragment>
+                        );
+                      })}
+                    {histories.length > MAX_DOC_HISTORIES_PER_CATEGORY && (
+                      <DOCPriorTreatmentCategoryContent>
+                        + {histories.length - MAX_DOC_HISTORIES_PER_CATEGORY}{" "}
+                        more
+                      </DOCPriorTreatmentCategoryContent>
+                    )}
+                  </DOCPriorTreatmentCategory>
+                );
+              })}
             </DOCPriorTreatmentCategoryContainer>
           </>
         ) : (

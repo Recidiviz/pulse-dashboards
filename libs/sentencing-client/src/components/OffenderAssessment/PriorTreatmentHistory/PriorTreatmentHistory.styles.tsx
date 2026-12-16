@@ -19,6 +19,8 @@ import styled from "styled-components";
 
 import { palette } from "~design-system";
 
+import { MAX_DOC_CATEGORIES_PER_ROW } from "./constants";
+
 export const PriorTreatmentSection = styled.div`
   display: flex;
   flex-direction: column;
@@ -52,12 +54,21 @@ export const DOCPriorTreatmentHistorySubheader = styled.h2`
   align-self: stretch;
 `;
 
-export const DOCPriorTreatmentCategoryContainer = styled.div`
-  display: flex;
-  flex-direction: row;
-  align-items: flex-start;
-  gap: 6px;
-  flex: 1 0 0;
+/**
+ * Equal-width columns, one per DOC program category, wrapping after
+ * MAX_DOC_CATEGORIES_PER_ROW. $count is the number of categories. The Summary
+ * page reuses this grid.
+ */
+export const DOCPriorTreatmentCategoryContainer = styled.div<{
+  $count: number;
+}>`
+  display: grid;
+  grid-template-columns: repeat(
+    ${({ $count }) => Math.min($count, MAX_DOC_CATEGORIES_PER_ROW)},
+    minmax(0, 1fr)
+  );
+  align-items: start;
+  gap: 24px 6px;
 `;
 
 export const DOCPriorTreatmentCategory = styled.div`
@@ -65,7 +76,6 @@ export const DOCPriorTreatmentCategory = styled.div`
   flex-direction: column;
   align-items: flex-start;
   gap: 6px;
-  flex: 1 0 0;
 `;
 
 export const DOCPriorTreatmentCategoryHeader = styled.div`

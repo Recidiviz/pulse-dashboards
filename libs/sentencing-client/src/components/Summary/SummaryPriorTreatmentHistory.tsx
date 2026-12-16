@@ -42,7 +42,7 @@ export const SummaryPriorTreatmentHistory: React.FC<SummaryPriorTreatmentHistory
       presenter.priorTreatmentHistory.DOCTreatmentHistoriesByCategoryEntries;
 
     const docCategoryContent = (
-      <Styled.CategoryRow>
+      <Styled.DOCCategoryGrid $count={docCategoryEntries.length}>
         {docCategoryEntries.map(([category, histories]) => {
           const labels = TREATMENT_PROGRAM_CATEGORY_LABELS[category];
           const label =
@@ -66,7 +66,7 @@ export const SummaryPriorTreatmentHistory: React.FC<SummaryPriorTreatmentHistory
             </Styled.CategoryColumn>
           );
         })}
-      </Styled.CategoryRow>
+      </Styled.DOCCategoryGrid>
     );
 
     if (declined) {

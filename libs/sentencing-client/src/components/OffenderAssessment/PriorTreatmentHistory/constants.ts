@@ -82,6 +82,11 @@ export const TREATMENT_PROGRAM_CATEGORY_LABELS: Record<
 
 export const MAX_DOC_HISTORIES_PER_CATEGORY = 5;
 
+/** The maximum number of DOC program categories in a row, on the builder
+ * page, the Summary page and in the PDF. Further categories wrap onto the next
+ * row. */
+export const MAX_DOC_CATEGORIES_PER_ROW = 5;
+
 export const DOC_INCARCERATION_DESCRIPTION =
   "The defendant has participated in the following treatments/programs while previously incarcerated. Records limited to DOC-tracked programming only. This summary does not account for external, private, or non-DOC-affiliated services completed by the defendant.";
 

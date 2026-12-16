@@ -25,7 +25,10 @@ import {
   TreatmentProgramCategory,
   UpdatePriorTreatmentHistoryInput,
 } from "../components/OffenderAssessment/PriorTreatmentHistory/types";
-import { getReportDOCTreatmentHistories } from "../components/OffenderAssessment/PriorTreatmentHistory/utils";
+import {
+  getReportDOCTreatmentHistories,
+  sortCategoriesByProgramCount,
+} from "../components/OffenderAssessment/PriorTreatmentHistory/utils";
 import { SARDetailsPresenter } from "./SARDetailsPresenter";
 
 /**
@@ -113,19 +116,24 @@ export class PriorTreatmentHistoryPresenter {
     return grouped;
   }
 
-  /** DOC histories grouped by category, filtered to non-empty categories only. */
+  /**
+   * DOC histories grouped by category, filtered to non-empty categories only,
+   * in sortCategoriesByProgramCount order.
+   */
   get DOCTreatmentHistoriesByCategoryEntries(): [
     TreatmentProgramCategory,
     DOCTreatmentHistory[],
   ][] {
-    return (
-      Object.entries(this.DOCTreatmentHistoriesByCategory) as [
-        TreatmentProgramCategory,
-        DOCTreatmentHistory[] | undefined,
-      ][]
-    ).filter(
-      (entry): entry is [TreatmentProgramCategory, DOCTreatmentHistory[]] =>
-        entry[1] !== undefined && entry[1].length > 0,
+    return sortCategoriesByProgramCount(
+      (
+        Object.entries(this.DOCTreatmentHistoriesByCategory) as [
+          TreatmentProgramCategory,
+          DOCTreatmentHistory[] | undefined,
+        ][]
+      ).filter(
+        (entry): entry is [TreatmentProgramCategory, DOCTreatmentHistory[]] =>
+          entry[1] !== undefined && entry[1].length > 0,
+      ),
     );
   }
 

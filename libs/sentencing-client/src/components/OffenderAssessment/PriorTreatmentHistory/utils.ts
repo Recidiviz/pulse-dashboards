@@ -42,3 +42,15 @@ export function getReportDOCTreatmentHistories(
         new Date(a.completedOn as Date).getTime(),
     );
 }
+
+/**
+ * Returns DOC program categories with the most programs first, so tall
+ * category columns share a row with other tall ones. Categories with the same
+ * count keep their order. The builder page, the Summary page and the PDF all
+ * use this order.
+ */
+export function sortCategoriesByProgramCount<C>(
+  entries: [C, DOCTreatmentHistory[]][],
+): [C, DOCTreatmentHistory[]][] {
+  return [...entries].sort((a, b) => b[1].length - a[1].length);
+}

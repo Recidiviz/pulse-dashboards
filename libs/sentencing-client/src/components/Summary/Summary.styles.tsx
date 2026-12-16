@@ -20,6 +20,8 @@ import styled, { css } from "styled-components";
 
 import { palette, typography } from "~design-system";
 
+import { DOCPriorTreatmentCategoryContainer } from "../OffenderAssessment/PriorTreatmentHistory/PriorTreatmentHistory.styles";
+
 const flexColumn = css`
   display: flex;
   flex-direction: column;
@@ -338,6 +340,10 @@ export const CategoryRow = styled.div`
   ${flexRow}
   align-items: flex-start;
   gap: 1rem;
+`;
+
+export const DOCCategoryGrid = styled(DOCPriorTreatmentCategoryContainer)`
+  column-gap: 1rem;
 `;
 
 export const CategoryColumnHeader = styled.span`
