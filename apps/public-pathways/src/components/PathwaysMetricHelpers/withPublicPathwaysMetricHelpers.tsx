@@ -15,11 +15,11 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { typography } from "@recidiviz/design-system";
 import { observer } from "mobx-react-lite";
 import React from "react";
 import styled, { css } from "styled-components";
 
+import { typography } from "~design-system";
 import { Hydrator } from "~hydration-utils";
 import {
   FiltersStoreBase,

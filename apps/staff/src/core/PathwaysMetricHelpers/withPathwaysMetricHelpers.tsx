@@ -15,10 +15,10 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { typography } from "@recidiviz/design-system";
 import React from "react";
 import styled from "styled-components";
 
+import { typography } from "~design-system";
 import { HydratablePathwaysMetric } from "~shared-pathways";
 
 import styles from "../CoreConstants.module.scss";

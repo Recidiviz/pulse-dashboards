@@ -15,12 +15,12 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { spacing } from "@recidiviz/design-system";
 import { observer } from "mobx-react-lite";
 import { rem } from "polished";
 import { ReactNode } from "react";
 import styled from "styled-components";
 
+import { spacing } from "~design-system";
 import { HydratablePathwaysMetric } from "~shared-pathways";
 
 import NoDataLogo from "../../assets/static/images/no_data_logo.svg?react";

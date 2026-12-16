@@ -15,14 +15,20 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
+import "@fontsource/libre-baskerville";
+import "@fontsource/public-sans/400.css";
+import "@fontsource/public-sans/500.css";
+import "@fontsource/public-sans/600.css";
+import "@fontsource/public-sans/700.css";
 import "./global.css";
 
-import { GlobalStyle as GlobalStyleBase } from "@recidiviz/design-system";
 import { ErrorBoundary, withSentryReactRouterV6Routing } from "@sentry/react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import styled, { createGlobalStyle, ThemeProvider } from "styled-components";
 import { QueryParamProvider } from "use-query-params";
 import { ReactRouter6Adapter } from "use-query-params/adapters/react-router-6";
+
+import { GlobalStyle as GlobalStyleBase } from "~design-system";
 
 import { initializeSentry } from "../../initializeSentry";
 import { publicPathwaysPalette } from "../../styles/publicPathwaysPalette";

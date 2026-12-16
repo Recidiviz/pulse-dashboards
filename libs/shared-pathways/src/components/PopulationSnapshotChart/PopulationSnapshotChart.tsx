@@ -15,12 +15,12 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { typography } from "@recidiviz/design-system";
 import React, { useCallback, useEffect, useState } from "react";
 import { ResponsiveOrdinalFrame } from "semiotic";
 import { ResponsiveFrameProps } from "semiotic/lib/ResponsiveFrame";
 import styled, { css, useTheme } from "styled-components";
 
+import { typography } from "~design-system";
 import { getTicks, pluralize, pluralizeWord } from "~utils";
 
 import { SupervisionPopulationSnapshotRecord } from "../../types";

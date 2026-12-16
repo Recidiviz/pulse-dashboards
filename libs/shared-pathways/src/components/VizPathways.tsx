@@ -15,9 +15,10 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { typography } from "@recidiviz/design-system";
 import React, { useEffect, useRef } from "react";
 import styled from "styled-components";
+
+import { typography } from "~design-system";
 
 const Wrapper = styled.div`
   .VizPathways__point {

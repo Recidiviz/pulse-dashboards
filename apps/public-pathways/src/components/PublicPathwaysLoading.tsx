@@ -15,9 +15,10 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Loading } from "@recidiviz/design-system";
 import React from "react";
 import styled from "styled-components";
+
+import { Loading } from "~design-system";
 
 import { publicPathwaysPalette } from "../styles/publicPathwaysPalette";
 

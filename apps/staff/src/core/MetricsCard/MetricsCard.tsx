@@ -15,9 +15,10 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { Card, typography } from "@recidiviz/design-system";
 import React from "react";
 import styled from "styled-components";
+
+import { Card, typography } from "~design-system";
 
 import coreStyles from "../CoreConstants.module.scss";
 

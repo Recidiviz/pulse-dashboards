@@ -15,10 +15,11 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { typography } from "@recidiviz/design-system";
 import { format } from "date-fns";
 import React from "react";
 import styled from "styled-components";
+
+import { typography } from "~design-system";
 
 const TooltipWrapper = styled.div`
   background: ${({ theme }) => theme.palette.signal.tooltip};
