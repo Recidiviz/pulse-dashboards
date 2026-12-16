@@ -25,7 +25,7 @@ import { ERROR_TOAST_DURATION } from "../../datastores/constants";
 import { SARSignaturePresenter } from "../../presenters/SARSignaturePresenter";
 import { formatDisplayDate } from "../../utils/utils";
 import * as Styled from "./ESignatureSection.styles";
-import { isSignatureComplete } from "./ReportSignature";
+import { isSignatureComplete } from "./signatures";
 import * as SummaryStyled from "./Summary.styles";
 
 const OFFICER_DEFAULT_TITLE = "Probation & Parole Officer";

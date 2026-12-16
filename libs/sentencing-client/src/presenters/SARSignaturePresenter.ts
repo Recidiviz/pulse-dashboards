@@ -19,7 +19,7 @@ import { makeAutoObservable, runInAction } from "mobx";
 
 import { SAR } from "../api";
 import { SignatureRole } from "../components/CaseDetails/types";
-import { SignatureData } from "../components/Summary/ReportSignature";
+import { SignatureData } from "../components/Summary/signatures";
 import { SARDetailsPresenter } from "./SARDetailsPresenter";
 
 function setSignature(sar: SAR, role: SignatureRole, data: SignatureData) {

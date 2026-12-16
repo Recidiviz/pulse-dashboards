@@ -50,12 +50,10 @@ import {
 import { KEY_CONSIDERATIONS_REQUIRED_FIELDS } from "../components/KeyConsiderations/constants";
 import { mapEnumKeysToDisplay } from "../components/KeyConsiderations/utils";
 import {
-  AssessmentTypeKey,
   Boundaries,
   deriveDomainRiskLevel,
   getAssessmentRiskLevel,
 } from "../components/OffenderAssessment/assessmentTypeUtils";
-import { RiskLevelKey } from "../components/OffenderAssessment/constants";
 import { EmploymentHistory } from "../components/OffenderAssessment/EmploymentHistory/constants";
 import { sortEmploymentHistories } from "../components/OffenderAssessment/EmploymentHistory/utils";
 import {
@@ -85,7 +83,6 @@ import {
   getInsightDescriptionContext,
   InsightDescriptionContext,
 } from "../components/Summary/insightsUtils";
-import { RiskProfileCardData } from "../components/Summary/ReportRiskProfileSummaryCard";
 import { ERROR_TOAST_DURATION } from "../datastores/constants";
 import { SentencingStore } from "../datastores/SentencingStore";
 import { FormCharge } from "../datastores/types";
@@ -93,7 +90,6 @@ import {
   formatClientFullName,
   formatDisplayDate,
   formatJudgeName,
-  formatLongDate,
   formatPersonName,
   titleCase,
 } from "../utils/utils";
@@ -1588,46 +1584,6 @@ export class SARDetailsPresenter implements Hydratable {
       items.push(this.SARData.otherMitigatingFactor);
     }
     return items;
-  }
-
-  /**
-   * Data for the Risk Profile Summary card in the SAR report.
-   * Groups domains by risk level (HIGH/MODERATE/LOW) for display.
-   * Returns null when assessmentType is missing, no ORAS was administered,
-   * or the defendant declined to participate.
-   */
-  get riskProfileCardData(): RiskProfileCardData | null {
-    const sarData = this.SARData;
-    if (!sarData?.assessmentType || !this.hasOrasAssessment) return null;
-
-    const domains = getDomainsForAssessmentType(sarData.assessmentType);
-    const grouped: Record<RiskLevelKey, string[]> = {
-      HIGH: [],
-      MODERATE: [],
-      LOW: [],
-    };
-
-    for (const domain of domains) {
-      if (!domain.riskLevelField) continue;
-      // Dynamic field access is necessary here: domain configs store risk-level
-      // field names as strings, so keyof-narrowing is the best available approach.
-      const level = sarData[
-        domain.riskLevelField as keyof typeof sarData
-      ] as RiskLevelKey | null;
-      if (level && level in grouped) {
-        grouped[level].push(domain.title);
-      }
-    }
-
-    return {
-      assessmentType: sarData.assessmentType as AssessmentTypeKey,
-      administeredBy: this.assessmentAdministeredBy,
-      assessmentDate: sarData.assessmentDate
-        ? formatLongDate(sarData.assessmentDate)
-        : null,
-      ageAtAssessment: this.offenderAssessment.ageAtAssessment,
-      groupedDomains: grouped,
-    };
   }
 
   get victimImpactStatementSkipped(): boolean {

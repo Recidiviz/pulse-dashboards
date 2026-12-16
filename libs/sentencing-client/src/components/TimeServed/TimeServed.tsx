@@ -16,13 +16,19 @@
 // =============================================================================
 
 import React from "react";
+import styled from "styled-components";
 
 import { formatTimeServedPct } from "../../utils/utils";
-import * as Styled from "../Summary/SentencingAssessmentReport.styles";
 
 const DEFAULT_CHART_COLOR = "rgba(0, 0, 0, 0.30)";
 const LABEL_FONT_SIZE = 11;
 const LINE_HEIGHT = 14;
+
+const TimeServedSVG = styled.svg`
+  display: block;
+  overflow: visible;
+  width: 100%;
+`;
 
 interface TimeServedProps {
   /** Percentage of sentence served (0–100), as returned by BigQuery avg_pct_served. */
@@ -61,7 +67,7 @@ export const TimeServed: React.FC<TimeServedProps> = ({
   const svgHeight = labelBelowY + 4;
 
   return (
-    <Styled.TimeServedSVG height={svgHeight}>
+    <TimeServedSVG height={svgHeight}>
       {/* Labels above bar (PDF mode only) */}
       {showLabelsAbove && (
         <>
@@ -167,6 +173,6 @@ export const TimeServed: React.FC<TimeServedProps> = ({
       >
         100%
       </text>
-    </Styled.TimeServedSVG>
+    </TimeServedSVG>
   );
 };

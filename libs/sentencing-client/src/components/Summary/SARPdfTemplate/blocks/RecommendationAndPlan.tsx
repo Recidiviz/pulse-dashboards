@@ -25,7 +25,6 @@ import React from "react";
 import { nonBlankText } from "../../../../utils/utils";
 import { SARSection } from "../../../SARDetails/constants";
 import { shouldShowInSARReport } from "../../../SARDetails/utils";
-import { DECLINED_TEXT } from "../../SentencingAssessmentReport.constants";
 import { sectionSkipped, splitParagraphs } from "../derive";
 import { Banner, type BannerProps } from "../primitives/Banner";
 import { ContinuableSection } from "../primitives/ContinuableSection";
@@ -36,6 +35,9 @@ import { useSAR } from "../SARContext";
 import type { PdfStyle } from "../SARPdfTemplate.types";
 import { space } from "../tokens";
 import { styles } from "./RecommendationAndPlan.styles";
+
+const DECLINED_TEXT =
+  "This officer is unable to complete this section due to the fact that the defendant declined to participate in the assessment process.";
 
 /** The Home Plan title row. Has no hooks, so ContinuableSection can draw it
  * as the continued heading. */
