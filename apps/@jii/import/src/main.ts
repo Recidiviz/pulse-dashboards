@@ -30,7 +30,17 @@ async function importData() {
 
   const importHandler = getImportHandler();
 
-  await importHandler.import(stateCode, files);
+  try {
+    await importHandler.import(stateCode, files);
+  } finally {
+    console.log(
+      JSON.stringify({
+        msg: "import memory usage",
+        maxRSS: process.resourceUsage().maxRSS,
+        stateCode,
+      }),
+    );
+  }
 }
 
 await runImportJob(importData);

@@ -24,6 +24,7 @@ locals {
   server_image_name     = "jii-server"
   migrate_db_image_name = "jii-server"
   import_image_name     = "jii-data-import"
+  import_job_memory_gib = 2
 
   secrets = yamldecode(data.sops_file.secrets.raw)
 
@@ -340,7 +341,7 @@ module "import_job" {
   }]
 
   limits = {
-    memory = "2Gi"
+    memory = "${local.import_job_memory_gib}Gi"
     cpu    = 2
   }
 }
