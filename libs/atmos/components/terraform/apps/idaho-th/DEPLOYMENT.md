@@ -121,7 +121,7 @@ yarn atmos:apply apps/idaho-th -s <stack> -- \
 
 Otherwise Terraform redeploys whatever `:latest` resolves to at apply time, which may not be the version already running.
 
-Important: every `apps/idaho-th` apply starts the migrate job. The `vendor/cloud-run-job-exec` module posts to the Cloud Run Jobs API with a newly fetched OAuth token on each apply, which causes Terraform to execute `yarn prisma migrate deploy` every time. The API call returns after the job execution is created; Terraform does not wait for the migration to finish. Always review the migration job logs after applying, especially before sending traffic to code that depends on a new schema.
+Important: every `apps/idaho-th` apply starts the migrate job. The `vendor/cloud-run-job-exec` module replaces its run request on every apply, so Terraform posts to the Cloud Run Jobs API and executes `yarn prisma migrate deploy` every time. The API call returns after the job execution is created; Terraform does not wait for the migration to finish. Always review the migration job logs after applying, especially before sending traffic to code that depends on a new schema.
 
 ### 4.3 Manual Job Execution
 

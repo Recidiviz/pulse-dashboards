@@ -106,15 +106,43 @@ resource "google_cloud_run_v2_job" "job" {
 
 data "google_client_config" "default" {}
 
-resource "terracurl_request" "exec" {
+# Changes on every plan so that each apply replaces terracurl_request.run and
+# starts a new job execution.
+resource "terraform_data" "exec_trigger" {
+  count            = var.exec ? 1 : 0
+  triggers_replace = plantimestamp()
+}
+
+resource "terracurl_request" "run" {
   count  = var.exec ? 1 : 0
   name   = "exec-job"
   url    = "https://run.googleapis.com/v2/${google_cloud_run_v2_job.job.id}:run"
   method = "POST"
-  headers = {
+  # Write-only keeps the access token out of the plan and the resource's
+  # attributes. terracurl 2.11.0 still copies these headers into the resource's
+  # private state, so the token is not yet absent from the state file. The
+  # provider rejects headers alongside headers_wo, so Content-Type goes here too.
+  headers_wo = {
     Authorization = "Bearer ${data.google_client_config.default.access_token}"
-    Content-Type  = "application/json",
+    Content-Type  = "application/json"
   }
-  response_codes = [200]
-  destroy_skip   = true
+  headers_wo_version = 1
+  response_codes     = [200]
+  # The run response includes the execution's task template, env values included.
+  response_sensitive = true
+  skip_destroy       = true
+
+  lifecycle {
+    replace_triggered_by = [terraform_data.exec_trigger]
+  }
+}
+
+# Forgets instances created by terracurl 1.x without destroying them. The 2.x
+# state upgrade loses destroy_skip, so destroying one fails. Delete this block
+# once every consuming stack has applied.
+removed {
+  from = terracurl_request.exec
+  lifecycle {
+    destroy = false
+  }
 }

@@ -5,7 +5,9 @@
 > at `v0.16.1`, with these local changes:
 >
 > - `vpc_access` accepts `network_interfaces` for Direct VPC egress, and `connector` and `egress` are optional.
-> - The terracurl request sets `destroy_skip = true` instead of issuing a no-op GET on destroy.
+> - The terracurl request sets `skip_destroy = true` instead of issuing a no-op GET on destroy.
+> - The terracurl request sends the access token through write-only `headers_wo` and stores the response as sensitive. This needs terracurl 2.11 and Terraform 1.11.
+> - `terraform_data.exec_trigger` changes on every plan, so each apply starts a new job execution.
 >
 > Make changes here, not in a consumer's `vendor/` directory, which `atmos vendor pull` overwrites.
 
