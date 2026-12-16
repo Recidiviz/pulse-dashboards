@@ -42,10 +42,15 @@ const ManagedComponent = observer(function ManagedComponent({
   );
 });
 
-function usePresenter({ onHomepage }: { onHomepage: boolean }) {
+function usePresenter({
+  onHomepage,
+  hideDismissButton,
+}:
+  | { onHomepage: boolean; hideDismissButton?: never }
+  | { onHomepage?: never; hideDismissButton: true }) {
   const { residentsStore } = useResidentsContext();
 
-  return new AboutVideoPresenter(onHomepage, residentsStore);
+  return new AboutVideoPresenter(onHomepage, residentsStore, hideDismissButton);
 }
 
 export const AboutVideoCta = withPresenterManager({

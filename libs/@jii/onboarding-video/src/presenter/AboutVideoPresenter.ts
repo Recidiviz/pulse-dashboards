@@ -25,6 +25,8 @@ import UsAzAboutVideo from "../assets/UsAzAboutVideo.mp4";
 import UsAzAboutVideoCaptions from "../assets/UsAzAboutVideo.vtt";
 import UsNdAboutVideo from "../assets/UsNdAboutVideo.mp4";
 import UsNdAboutVideoCaptions from "../assets/UsNdAboutVideo.vtt";
+import UsNycAboutVideo from "../assets/UsNycAboutVideo.mp4";
+import UsNycAboutVideoCaptions from "../assets/UsNycAboutVideo.vtt";
 
 export type OnboardingVideoAssets = {
   source: string;
@@ -39,18 +41,15 @@ export class AboutVideoPresenter {
   userRequestedCtaHide = false;
 
   constructor(
-    public onHomepage: boolean,
+    public onHomepage: boolean | undefined,
     private residentsStore: ResidentsStore,
+    public hideDismissButton = false,
   ) {
     makeAutoObservable(this);
   }
 
   get stateCode(): keyof I18nResources & StateCode {
-    if (
-      this.residentsStore.stateCode === "US_UT" ||
-      // TODO(OBT-41633): remove US_NYC from this check once NYC is added to the translations library
-      this.residentsStore.stateCode === "US_NYC"
-    ) {
+    if (this.residentsStore.stateCode === "US_UT") {
       throw new Error(
         `Onboarding Video feature not enabled for ${this.residentsStore.stateCode}`,
       );
@@ -59,12 +58,15 @@ export class AboutVideoPresenter {
   }
 
   /**
-   * The CTA is hidden either
+   * The CTA is never hidden when hideDismissButton is set, because the user has no way
+   * to move the video. Otherwise, it is hidden either
    * - when we're on the homepage and the user has moved the video from the homepage, or
    * - when we're not on the homepage (i.e. on the about page) and the user hasn't
    *   moved the video from the homepage.
    */
   get ctaIsHidden(): boolean {
+    if (this.hideDismissButton) return false;
+
     const userMovedVideo =
       !!this.residentsStore.userProperties?.hideAboutVideoFromHomePage;
     return (
@@ -85,6 +87,10 @@ export class AboutVideoPresenter {
     this.videoIsOpen = false;
   }
 
+  get showDismissButton(): boolean {
+    return !!this.onHomepage && !this.hideDismissButton;
+  }
+
   get videoAssets(): OnboardingVideoAssets | undefined {
     switch (this.residentsStore.stateCode) {
       case "US_AZ":
@@ -101,6 +107,15 @@ export class AboutVideoPresenter {
           source: UsNdAboutVideo,
           captions: {
             src: UsNdAboutVideoCaptions,
+            srcLang: "en",
+            label: "English",
+          },
+        };
+      case "US_NYC":
+        return {
+          source: UsNycAboutVideo,
+          captions: {
+            src: UsNycAboutVideoCaptions,
             srcLang: "en",
             label: "English",
           },

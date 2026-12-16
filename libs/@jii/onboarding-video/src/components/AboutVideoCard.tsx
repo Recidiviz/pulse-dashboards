@@ -132,7 +132,7 @@ export const AboutVideoCtaCard = observer(function AboutVideoCtaCard({
         }}
       >
         <CardContent>
-          {presenter.onHomepage && (
+          {presenter.showDismissButton && (
             <StyledDropdown>
               <StyledDropdownToggle>
                 {/* @ts-expect-error https://github.com/styled-components/styled-components/issues/4314 */}

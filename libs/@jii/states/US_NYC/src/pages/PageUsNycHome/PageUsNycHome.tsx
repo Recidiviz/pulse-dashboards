@@ -29,6 +29,7 @@ import {
   useTrackEvent,
 } from "~@jii/data";
 import { LastUpdatedBanner } from "~@jii/layout";
+import { AboutVideoCta } from "~@jii/onboarding-video";
 import { State } from "~@jii/paths";
 import { useUsNycTranslations } from "~@jii/translation";
 import { palette } from "~design-system";
@@ -85,6 +86,8 @@ const ManagedComponent: React.FC<{ presenter: UsNycHomePresenter }> = observer(
           lastUpdatedDate={stateSpecificData.lastUpdatedDate}
         />
         <PageContainer>
+          {/* TODO(OBT-59441): Add option to dismiss onboarding video */}
+          <AboutVideoCta hideDismissButton={true} />
           <SpacedDiv>
             <HomepageSectionHeading>{COPY.title}</HomepageSectionHeading>
             <CaseInfo />

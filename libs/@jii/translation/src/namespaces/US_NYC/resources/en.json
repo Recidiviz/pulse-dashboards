@@ -198,5 +198,8 @@
     "programsAttendedDescription": "since {{firstProgramAttendedDate, datetime}}",
     "sessionsAttendedTitle": "Sessions attended",
     "sessionsAttendedDescription": "across all programs"
+  },
+  "onboardingVideo": {
+    "description": "Opportunities shows your court and sentence dates and lists NYC organizations that can help with housing, jobs, health care, and more. Watch this video to learn how it works."
   }
 }
