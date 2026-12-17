@@ -60,7 +60,6 @@ export const usAzResidentJiiDataFixtures: RawUsAzResidentJiiData[] = [
     mostRecentClassificationType: "INITIAL",
 
     // res002: STP tentative
-    signedReleaseProgramAgreementForm: true,
     tprIneligibleReasons: [
       { criteriaName: "US_AZ_ENROLLED_IN_OR_MEETS_MANDATORY_LITERACY_TPR" },
     ],
@@ -133,10 +132,10 @@ export const usAzResidentJiiDataFixtures: RawUsAzResidentJiiData[] = [
     irAssignedRiskLevelNumeric: "3",
     mostRecentClassificationType: "RECLASSIFICATION",
 
-    // res014: DTP tentative
-    signedReleaseProgramAgreementForm: true,
+    // res015: DTP tentative
     tprIneligibleReasons: [],
     dtpIneligibleReasons: [
+      { criteriaName: "SIGNED_RELEASE_PROGRAM_AGREEMENT_FORM" },
       { criteriaName: "US_AZ_ENROLLED_IN_OR_MEETS_MANDATORY_LITERACY_DTP" },
       { criteriaName: "CUSTODY_LEVEL_IS_MINIMUM_OR_MEDIUM" },
     ],
@@ -362,7 +361,7 @@ export const usAzResidentJiiDataFixtures: RawUsAzResidentJiiData[] = [
     mostRecentClassificationType: "INITIAL",
 
     // res030: STP tentative, in the past
-    signedReleaseProgramAgreementForm: true,
+    signedReleaseProgramAgreementForm: false,
     tprIneligibleReasons: [],
     dtpIneligibleReasons: [],
   },

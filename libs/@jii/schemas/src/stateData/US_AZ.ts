@@ -31,6 +31,7 @@ export const usAzTprEligibilityReasons = [
   "US_AZ_NO_ACTIVE_FELONY_DETAINERS",
   "US_AZ_NO_MAJOR_NONVIOLENT_INCARCERATION_VIOLATION_WITHIN_6_MONTHS_OF_CSBD",
   "US_AZ_TPR_DATE_AT_LEAST_24_MONTHS_SINCE_LAST_CSED",
+  "SIGNED_RELEASE_PROGRAM_AGREEMENT_FORM",
 ] as const;
 export type UsAzTprEligibilityReason =
   (typeof usAzTprEligibilityReasons)[number];
@@ -89,9 +90,9 @@ export const usAzStateDataSchema = usAzResidentCommonSchema
     dtpIneligibleReasons: eligibilityReasonSchema,
 
     hasApprovedHomePlan: nullishAsUndefined(z.boolean()).default(false),
-    signedReleaseProgramAgreementForm: nullishAsUndefined(z.boolean()).default(
-      false,
-    ),
+
+    // TODO(JII2-228): Remove this field entirely once the data fix is in prod
+    signedReleaseProgramAgreementForm: nullishAsUndefined(z.boolean()),
   })
   .or(
     /* TODO(OBT-57884): remove this backward-compatibility logic once the data fix is in prod */
@@ -134,9 +135,7 @@ export const usAzStateDataSchema = usAzResidentCommonSchema
       ineligibleReleaseProgramReasons: eligibilityReasonSchema,
       eligibleReleaseProgramReasons: eligibilityReasonSchema,
       hasApprovedHomePlan: nullishAsUndefined(z.boolean()).default(false),
-      signedReleaseProgramAgreementForm: nullishAsUndefined(
-        z.boolean(),
-      ).default(false),
+      signedReleaseProgramAgreementForm: nullishAsUndefined(z.boolean()),
     }),
   );
 export type UsAzResidentJiiData = z.output<typeof usAzStateDataSchema>;

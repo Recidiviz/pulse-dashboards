@@ -28,11 +28,10 @@ import { UsAzDateField } from "../UsAzSingleResidentContext/SingleResidentContex
 import { linkToDateSection } from "../utils/utils";
 
 type TprEligibilityReason =
-  // these reasons come from the backend and are TES criteria names
+  // these reasons come from the backend and are TES criteria names,
+  // exceot for SIGNED_RELEASE_PROGRAM_AGREEMENT_FORM, which is computed separately
+  // but arrives in the same array
   | UsAzTprEligibilityReason
-
-  // calculated here based on other information
-  | "SIGNED_RELEASE_PROGRAM_AGREEMENT_FORM"
 
   // we implicitly assume that anyone with a TPR date in ACIS has met these.
   // they are used as keys for translation copy describing each requirement from policy
@@ -117,7 +116,8 @@ export class TPREligibilityPresenter {
 
     const reasons: TprEligibilityReason[] = [...this.ineligibleReasons];
 
-    if (!this.metadata.signedReleaseProgramAgreementForm) {
+    // TODO(JII2-228): Remove this backward-compatibility logic once the data fix is in prod
+    if (this.metadata.signedReleaseProgramAgreementForm === false) {
       reasons.push("SIGNED_RELEASE_PROGRAM_AGREEMENT_FORM");
     }
 

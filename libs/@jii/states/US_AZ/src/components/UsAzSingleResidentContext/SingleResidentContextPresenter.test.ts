@@ -26,7 +26,6 @@ const additionalFields = {
   dtpIneligibleReasons: [],
   dtpEligibleReasons: [],
   hasApprovedHomePlan: false,
-  signedReleaseProgramAgreementForm: false,
 };
 
 const testData: UsAzResidentJiiData = {
