@@ -114,7 +114,7 @@ function renderBlock(
       isChargeSendable: vi.fn().mockReturnValue(false),
       canApproveReport: false,
       chargesInReviewByJurisdiction: new Map(),
-      hasRecordChargesInReview: false,
+      hasChargesInSupervisorReview: false,
       ...opportunityOverrides,
     },
   } as unknown as UsIaEarlyDischargeForm;
@@ -451,7 +451,7 @@ describe("FormJurisdictionBlock", () => {
         },
         ...options,
         opportunityOverrides: {
-          hasRecordChargesInReview: true,
+          hasChargesInSupervisorReview: true,
           ...options.opportunityOverrides,
         },
       });

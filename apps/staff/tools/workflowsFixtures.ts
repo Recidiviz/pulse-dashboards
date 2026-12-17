@@ -751,6 +751,30 @@ function writeUsIaEarlyDischargeUpdates(bulkWriter: BulkWriter): void {
           "Completed treatment and has no new arrests. Recommend discharge.",
       },
     },
+    {
+      recordId: "us_ia_007",
+      charges: {
+        "CHARGE-001": {
+          iconSubmissionStatus: "SUCCESS",
+          submittedForApproval: officerLog(7),
+          approved: approvalLog(5),
+          __loadedAt: daysAgo(5),
+        },
+        "CHARGE-002": {
+          iconSubmissionStatus: "FAILURE",
+          submittedForApproval: officerLog(7),
+          errorMessage: "ATG: offender record locked",
+          approved: approvalLog(5),
+          __loadedAt: daysAgo(5),
+        },
+      },
+      narratives: {
+        "narrative-STORY":
+          "Completed all programming required in Story County. Recommend discharge.",
+        "narrative-JOHNSON":
+          "Fees paid in full and no violations during supervision. Recommend discharge.",
+      },
+    },
   ];
 
   for (const { recordId, charges, narratives } of clients) {

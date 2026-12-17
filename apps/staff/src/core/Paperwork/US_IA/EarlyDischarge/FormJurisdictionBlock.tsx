@@ -293,7 +293,7 @@ export const FormJurisdictionBlock = observer(function FormJurisdictionBlock({
   const narrativeText = String(narrative ?? "");
   // While the report is in review, its narratives stay as the officer sent
   // them.
-  const readOnly = sentToIcon || form.opportunity.hasRecordChargesInReview;
+  const readOnly = sentToIcon || form.opportunity.hasChargesInSupervisorReview;
   const showNarrativeError =
     !readOnly && submitAttempted && !narrativeText.trim();
   const narrativeErrorId = `${narrativeFieldId(jurisdiction)}-error`;

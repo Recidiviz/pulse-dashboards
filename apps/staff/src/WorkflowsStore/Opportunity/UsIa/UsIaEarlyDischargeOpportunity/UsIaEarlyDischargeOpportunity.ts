@@ -62,17 +62,45 @@ import {
 
 export const PUBLIC_SAFETY_KEY = "PUBLIC SAFETY";
 
-// A jurisdiction takes the first of these that any of its charges has.
-// UNKNOWN leads so a bad value is never hidden behind a known one.
-const JURISDICTION_STATUS_PRECEDENCE: UsIaEarlyDischargeStatus[] = [
-  "UNKNOWN",
+// A group of charges takes the first of these that any of them has. UNKNOWN
+// leads the sent statuses, so a sent jurisdiction never hides a bad value. It
+// still ranks below work the officer or supervisor can do.
+const STATUS_PRECEDENCE: UsIaEarlyDischargeStatus[] = [
   "SUPERVISOR_REVIEW",
   "REVISIONS_REQUESTED",
   "ELIGIBLE",
+  "UNKNOWN",
   "FAILURE",
   "IN_PROGRESS",
   "SUCCESS",
 ];
+
+const STATUS_RANK = Object.fromEntries(
+  STATUS_PRECEDENCE.map((status, rank) => [status, rank]),
+) as Record<UsIaEarlyDischargeStatus, number>;
+
+/**
+ * Returns the item whose status comes first in STATUS_PRECEDENCE, the latest
+ * dated on a tie, or undefined when there are no items.
+ */
+function leadingStatusDetails<
+  T extends { status: UsIaEarlyDischargeStatus; date?: Date },
+>(items: T[]): T | undefined {
+  let leader: T | undefined;
+  for (const item of items) {
+    const rankDiff = leader
+      ? STATUS_RANK[item.status] - STATUS_RANK[leader.status]
+      : -1;
+    if (
+      rankDiff < 0 ||
+      (rankDiff === 0 &&
+        (item.date?.getTime() ?? 0) > (leader?.date?.getTime() ?? 0))
+    ) {
+      leader = item;
+    }
+  }
+  return leader;
+}
 
 // Returns when the charge reached the given status: the officer's submit, the
 // supervisor's send-back, or the backend's last ICON write.
@@ -173,6 +201,34 @@ export class UsIaEarlyDischargeOpportunity extends OpportunityBase<
     return this.actionHistory?.slice(-2);
   }
 
+  /** Returns whether the user has the stepped V2 form. */
+  get usesV2Form(): boolean {
+    return !!this.rootStore.userStore.activeFeatureVariants
+      .usIaEarlyDischargeV2;
+  }
+
+  /**
+   * Returns the status of a snooze or action plan request that is waiting on
+   * the supervisor or was sent back by them, or undefined when there's none.
+   */
+  private get denialRequestStatus():
+    | "ACTION_PLAN_REVIEW"
+    | "SNOOZE_REVIEW"
+    | "ACTION_PLAN_REVIEW_REVISION"
+    | undefined {
+    const officerAction = this.latestAction;
+    if (officerAction?.type !== "DENIAL" || officerAction.isStale)
+      return undefined;
+    const { supervisorResponse } = officerAction;
+    if (!supervisorResponse)
+      return officerAction.denialReasons.includes(PUBLIC_SAFETY_KEY)
+        ? "ACTION_PLAN_REVIEW"
+        : "SNOOZE_REVIEW";
+    if (supervisorResponse.type === "DENIAL")
+      return "ACTION_PLAN_REVIEW_REVISION";
+    return undefined;
+  }
+
   get clientStatus(): UsIaEarlyDischargeClientStatus {
     const officerAction = this.latestAction;
     const supervisorResponse = officerAction?.supervisorResponse;
@@ -182,7 +238,37 @@ export class UsIaEarlyDischargeOpportunity extends OpportunityBase<
     }
 
     // The V2 form records review per charge instead of in the action history.
-    if (this.hasChargesInSupervisorReview) return "DISCHARGE_FORM_REVIEW";
+    // A V1 user keeps V1's tabs, since the V1 form can't act on charges.
+    if (this.usesV2Form) {
+      const report = this.reportStatusDetails;
+      const reportStatus = report.status;
+      const request = this.denialRequestStatus;
+      // Only an approver can act on a report in review, so anyone else sees a
+      // snooze or action plan request first.
+      if (
+        reportStatus === "SUPERVISOR_REVIEW" &&
+        (!request || this.userCanApprove)
+      )
+        return "DISCHARGE_FORM_REVIEW";
+      if (
+        request === "ACTION_PLAN_REVIEW_REVISION" &&
+        reportStatus === "REVISIONS_REQUESTED"
+      ) {
+        // Both are the officer's to revise, so the later send-back wins. The
+        // report wins a tie, and a missing date, which is a send-back the
+        // server hasn't confirmed yet.
+        const planSentBack = supervisorResponse?.date.toDate();
+        return planSentBack && report.date && planSentBack > report.date
+          ? "ACTION_PLAN_REVIEW_REVISION"
+          : "DISCHARGE_FORM_REVISION";
+      }
+      // A snooze or action plan request keeps its V1 tab, where the supervisor
+      // can approve it or the officer can revise it.
+      if (request) return request;
+      if (reportStatus === "REVISIONS_REQUESTED")
+        return "DISCHARGE_FORM_REVISION";
+      if (reportStatus !== "ELIGIBLE") return "SUBMITTED";
+    }
 
     if (this.isSubmitted) {
       return "SUBMITTED";
@@ -194,11 +280,7 @@ export class UsIaEarlyDischargeOpportunity extends OpportunityBase<
     if (officerAction.type === "APPROVAL" && !supervisorResponse)
       return "DISCHARGE_FORM_REVIEW";
 
-    // A denial request has been submitted
-    if (officerAction.type === "DENIAL" && !supervisorResponse)
-      return officerAction.denialReasons.includes(PUBLIC_SAFETY_KEY)
-        ? "ACTION_PLAN_REVIEW"
-        : "SNOOZE_REVIEW";
+    if (this.denialRequestStatus) return this.denialRequestStatus;
 
     // A discharge request has been approved
     if (
@@ -213,23 +295,6 @@ export class UsIaEarlyDischargeOpportunity extends OpportunityBase<
       supervisorResponse?.type === "APPROVAL"
     )
       return "READY_FOR_DISCHARGE";
-
-    // A denial request has been denied
-    if (
-      officerAction.type === "DENIAL" &&
-      supervisorResponse?.type === "DENIAL"
-    )
-      return "ACTION_PLAN_REVIEW_REVISION";
-
-    // A discharge request has been denied - with the current opportunity lifecycle,
-    // this state should be unreachable.
-    if (
-      officerAction.type === "APPROVAL" &&
-      supervisorResponse?.type === "DENIAL"
-    )
-      throw new Error(
-        "Expected to be unreachable state. A discharge request was denied without creating a new denial request or action being marked stale.",
-      );
 
     return "ELIGIBLE_NOW";
   }
@@ -241,8 +306,16 @@ export class UsIaEarlyDischargeOpportunity extends OpportunityBase<
     if (this.clientStatus === "ACTION_PLAN_REVIEW_REVISION") {
       return "Action Plan Review";
     }
-    if (this.clientStatus === "DISCHARGE_FORM_REVIEW") {
+    if (
+      this.clientStatus === "DISCHARGE_FORM_REVIEW" ||
+      this.clientStatus === "DISCHARGE_FORM_REVISION"
+    ) {
       return "Discharge Form Review";
+    }
+    // eligibilityStatusLabel labels a client marked submitted before reading
+    // this. Only a V2 client whose charges all went to ICON gets here.
+    if (this.clientStatus === "SUBMITTED") {
+      return this.submittedTabTitle;
     }
 
     return "Eligible Now";
@@ -255,17 +328,28 @@ export class UsIaEarlyDischargeOpportunity extends OpportunityBase<
     if (this.clientStatus === "SNOOZE_REVIEW") {
       return "Indefinite Snooze Review";
     }
+    // A pending request labels the client through this message, even when an
+    // approver sees the report in review instead.
+    if (this.clientStatus === "DISCHARGE_FORM_REVIEW") {
+      return "Discharge Form Review";
+    }
     return super.snoozeReviewStatusMessage;
   }
 
   get customStatusPalette() {
     if (
       this.clientStatus === "ACTION_PLAN_REVIEW" ||
-      this.clientStatus === "ACTION_PLAN_REVIEW_REVISION"
+      this.clientStatus === "ACTION_PLAN_REVIEW_REVISION" ||
+      this.clientStatus === "DISCHARGE_FORM_REVISION"
     ) {
       return OPPORTUNITY_STATUS_COLORS.almostEligible;
     }
-    if (this.clientStatus === "DISCHARGE_FORM_REVIEW") {
+    // A client marked submitted keeps the base palette, which can show the
+    // submission overdue. V2 reaches SUBMITTED from its charges instead.
+    if (
+      this.clientStatus === "DISCHARGE_FORM_REVIEW" ||
+      (this.clientStatus === "SUBMITTED" && !this.isSubmitted)
+    ) {
       return OPPORTUNITY_STATUS_COLORS.submitted;
     }
   }
@@ -277,6 +361,7 @@ export class UsIaEarlyDischargeOpportunity extends OpportunityBase<
       case "SUBMITTED":
         return this.submittedTabTitle;
       case "ACTION_PLAN_REVIEW_REVISION":
+      case "DISCHARGE_FORM_REVISION":
         return "Revisions Requests";
       case "ACTION_PLAN_REVIEW":
       case "SNOOZE_REVIEW":
@@ -673,18 +758,13 @@ export class UsIaEarlyDischargeOpportunity extends OpportunityBase<
   statusOfCharges(
     chargeList: UsIaEarlyDischargeCharge[],
   ): UsIaEarlyDischargeStatusDetails {
-    const charges = chargeList.map(({ chargeExternalId }) =>
-      this.chargeStatusDetails(chargeExternalId),
+    return (
+      leadingStatusDetails(
+        chargeList.map(({ chargeExternalId }) =>
+          this.chargeStatusDetails(chargeExternalId),
+        ),
+      ) ?? { status: "ELIGIBLE" }
     );
-    const status =
-      JURISDICTION_STATUS_PRECEDENCE.find((s) =>
-        charges.some((charge) => charge.status === s),
-      ) ?? "ELIGIBLE";
-
-    const [latest] = charges
-      .filter((charge) => charge.status === status)
-      .sort((a, b) => (b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0));
-    return latest ?? { status };
   }
 
   /**
@@ -723,28 +803,42 @@ export class UsIaEarlyDischargeOpportunity extends OpportunityBase<
   }
 
   /**
-   * Returns whether any Firestore charge entry is with the supervisor, which
-   * decides the client's tab. Search builds tabs without the record's charges,
-   * so this can't check them. The page reads hasRecordChargesInReview instead.
+   * Returns the combined status of the record's charges, which picks the
+   * client's tab. A Firestore entry whose charge left the record (its sentence
+   * or supervision status ended) doesn't count. The search census builds an
+   * opportunity whose record has no formInformation, so there this reads the
+   * Firestore entries instead.
    */
-  get hasChargesInSupervisorReview(): boolean {
-    return Object.values(this.updates?.charges ?? {}).some(
-      ({ iconSubmissionStatus }) =>
-        iconSubmissionStatus === "SUPERVISOR_REVIEW",
+  get reportStatus(): UsIaEarlyDischargeStatus {
+    return this.reportStatusDetails.status;
+  }
+
+  /**
+   * Returns reportStatus with the date of the latest charge that has it.
+   */
+  private get reportStatusDetails(): UsIaEarlyDischargeStatusDetails {
+    const { formInformation } = this.record as Partial<
+      UsIaEarlyDischargeRecord["output"]
+    >;
+    const chargeIds =
+      formInformation === undefined
+        ? Object.keys(this.updates?.charges ?? {})
+        : formInformation.charges.map(
+            ({ chargeExternalId }) => chargeExternalId,
+          );
+    return (
+      leadingStatusDetails(
+        chargeIds.map((id) => this.chargeStatusDetails(id)),
+      ) ?? { status: "ELIGIBLE" }
     );
   }
 
   /**
-   * Returns whether any of the record's charges is with the supervisor, which
-   * locks the form page. A Firestore entry can outlive its record charge (a
-   * charge leaves the record when its sentence or supervision status ends), and
-   * counting that entry would lock the page with nothing to approve.
+   * Returns whether any of the report's charges is with the supervisor, which
+   * locks the form page and puts the client in Supervisor Review.
    */
-  get hasRecordChargesInReview(): boolean {
-    return this.record.formInformation.charges.some(
-      ({ chargeExternalId }) =>
-        this.chargeStatus(chargeExternalId) === "SUPERVISOR_REVIEW",
-    );
+  get hasChargesInSupervisorReview(): boolean {
+    return this.reportStatus === "SUPERVISOR_REVIEW";
   }
 
   /**

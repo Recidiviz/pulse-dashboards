@@ -24,6 +24,7 @@ import { configure, getObserverTree } from "mobx";
 import timekeeper from "timekeeper";
 import { Mock } from "vitest";
 
+import { OPPORTUNITY_STATUS_COLORS } from "../../../../../core/utils/workflowsUtils";
 import { RootStore } from "../../../../../RootStore";
 import UserStore from "../../../../../RootStore/UserStore";
 import { Client } from "../../../../Client";
@@ -61,14 +62,30 @@ describe("UsIaEarlyDischargeOpportunity clientStatus", () => {
       hydrate: vi.fn(),
       hydrationState: { status: "hydrated" },
     };
+    opportunity.record = {
+      ...usIaEarlyDischargeRecordFixture,
+      formInformation: {
+        ...usIaEarlyDischargeRecordFixture.formInformation,
+        charges: [
+          {
+            ...usIaEarlyDischargeRecordFixture.formInformation.charges![0],
+            chargeExternalId: "C1",
+          },
+        ],
+      },
+    } as UsIaEarlyDischargeOpportunity["record"];
     // set up a mock configuration for this opportunity
     // @ts-ignore setting a read-only property that is undefined
     opportunity.type = "usIaEarlyDischarge";
     opportunity.rootStore = {
+      userStore: { activeFeatureVariants: {} },
       workflowsRootStore: {
         opportunityConfigurationStore: {
           opportunities: {
-            [opportunity.type]: { supportsSubmitted: true },
+            [opportunity.type]: {
+              supportsSubmitted: true,
+              submittedTabTitle: "Forms Submitted",
+            },
           },
         },
       },
@@ -78,6 +95,328 @@ describe("UsIaEarlyDischargeOpportunity clientStatus", () => {
   afterEach(() => {
     vi.resetAllMocks();
     configure({ safeDescriptors: true });
+  });
+
+  function useV2Form() {
+    opportunity.rootStore = {
+      ...opportunity.rootStore,
+      userStore: { activeFeatureVariants: { usIaEarlyDischargeV2: {} } },
+    } as unknown as RootStore;
+  }
+
+  describe("from charge statuses", () => {
+    const snoozeRequest = {
+      type: "DENIAL",
+      ...updateLog,
+      isStale: false,
+      actionPlan: "",
+      denialReasons: ["reason"],
+      requestedSnoozeLength: 30,
+    } as const;
+    // V1 officer actions, as the latest entry in the action history.
+    const officerActions = {
+      snoozeRequest,
+      staleSnoozeRequest: { ...snoozeRequest, isStale: true },
+      actionPlanSentBack: {
+        ...snoozeRequest,
+        actionPlan: "Action Plan",
+        denialReasons: [PUBLIC_SAFETY_KEY],
+        supervisorResponse: { type: "DENIAL", ...updateLog },
+      },
+      dischargeRequest: { type: "APPROVAL", ...updateLog, isStale: false },
+    } as const;
+
+    // ELIGIBLE gives a record charge with no Firestore entry.
+    it.each([
+      {
+        name: "in review and sent back",
+        charges: ["SUPERVISOR_REVIEW", "REVISIONS_REQUESTED"],
+        expected: "DISCHARGE_FORM_REVIEW",
+      },
+      {
+        name: "sent back, charges left out",
+        charges: ["REVISIONS_REQUESTED", "ELIGIBLE"],
+        expected: "DISCHARGE_FORM_REVISION",
+      },
+      {
+        name: "in review, charges left out",
+        charges: ["SUPERVISOR_REVIEW", "ELIGIBLE"],
+        expected: "DISCHARGE_FORM_REVIEW",
+      },
+      {
+        name: "all sent, one failed",
+        charges: ["SUCCESS", "FAILURE"],
+        expected: "SUBMITTED",
+      },
+      {
+        name: "one sent, one eligible",
+        charges: ["SUCCESS", "ELIGIBLE"],
+        expected: "ELIGIBLE_NOW",
+      },
+      {
+        name: "only unknown",
+        charges: ["UNKNOWN"],
+        expected: "SUBMITTED",
+      },
+      {
+        name: "unknown and eligible",
+        charges: ["UNKNOWN", "ELIGIBLE"],
+        expected: "ELIGIBLE_NOW",
+      },
+      {
+        name: "a snooze request, charges eligible",
+        charges: ["ELIGIBLE"],
+        action: "snoozeRequest",
+        expected: "SNOOZE_REVIEW",
+      },
+      {
+        name: "a snooze request after a send-back",
+        charges: ["REVISIONS_REQUESTED"],
+        action: "snoozeRequest",
+        expected: "SNOOZE_REVIEW",
+      },
+      {
+        name: "a snooze request after every charge was sent",
+        charges: ["SUCCESS"],
+        action: "snoozeRequest",
+        expected: "SNOOZE_REVIEW",
+      },
+      {
+        name: "a stale snooze request after a send-back",
+        charges: ["REVISIONS_REQUESTED"],
+        action: "staleSnoozeRequest",
+        expected: "DISCHARGE_FORM_REVISION",
+      },
+      {
+        name: "an action plan sent back after every charge was sent",
+        charges: ["SUCCESS"],
+        action: "actionPlanSentBack",
+        expected: "ACTION_PLAN_REVIEW_REVISION",
+      },
+      {
+        name: "a V1 discharge request in review, charges eligible",
+        charges: ["ELIGIBLE"],
+        action: "dischargeRequest",
+        expected: "DISCHARGE_FORM_REVIEW",
+      },
+      {
+        name: "a charge in review, for a V1 user",
+        charges: ["SUPERVISOR_REVIEW"],
+        v2: false,
+        expected: "ELIGIBLE_NOW",
+      },
+    ] as const)(
+      "puts a client with $name in $expected",
+      ({ charges, action, v2 = true, expected }) => {
+        if (v2) useV2Form();
+        Object.defineProperty(opportunity, "sentryTrackingId", {
+          value: "pseudo-123",
+        });
+        const baseCharge =
+          usIaEarlyDischargeRecordFixture.formInformation.charges![0];
+        opportunity.record = {
+          ...usIaEarlyDischargeRecordFixture,
+          formInformation: {
+            ...usIaEarlyDischargeRecordFixture.formInformation,
+            charges: charges.map((_, i) => ({
+              ...baseCharge,
+              chargeExternalId: `C${i}`,
+            })),
+          },
+        } as UsIaEarlyDischargeOpportunity["record"];
+        opportunity.updatesSubscription.data = {
+          charges: Object.fromEntries(
+            charges
+              .map((status, i) => [`C${i}`, status] as const)
+              .filter(([, status]) => status !== "ELIGIBLE")
+              .map(([id, status]) => [
+                id,
+                {
+                  iconSubmissionStatus: (status === "UNKNOWN"
+                    ? "ON_HOLD"
+                    : status) as UsIaEarlyDischargeChargeStatus,
+                },
+              ]),
+          ),
+          ...(action && { actionHistory: [officerActions[action]] }),
+        } as typeof opportunity.updatesSubscription.data;
+
+        expect(opportunity.clientStatus).toBe(expected);
+        if (expected === "DISCHARGE_FORM_REVISION") {
+          expect(opportunity.tabTitle()).toBe("Revisions Requests");
+        }
+      },
+    );
+
+    describe("with an action plan and a report both sent back", () => {
+      const planSentBack = new Date(2026, 11, 2);
+
+      it.each([
+        {
+          name: "the plan was sent back later",
+          reportSentBack: new Date(2026, 11, 1),
+          expected: "ACTION_PLAN_REVIEW_REVISION",
+        },
+        {
+          name: "the report was sent back later",
+          reportSentBack: new Date(2026, 11, 3),
+          expected: "DISCHARGE_FORM_REVISION",
+        },
+        {
+          name: "both were sent back at the same time",
+          reportSentBack: planSentBack,
+          expected: "DISCHARGE_FORM_REVISION",
+        },
+        {
+          name: "the report's send-back date hasn't loaded",
+          reportSentBack: undefined,
+          expected: "DISCHARGE_FORM_REVISION",
+        },
+      ])("gives $expected when $name", ({ reportSentBack, expected }) => {
+        useV2Form();
+        opportunity.updatesSubscription.data = {
+          charges: {
+            C1: {
+              iconSubmissionStatus: "REVISIONS_REQUESTED",
+              ...(reportSentBack && {
+                revisionsRequested: {
+                  by: "Supervisor",
+                  date: Timestamp.fromDate(reportSentBack),
+                },
+              }),
+            },
+          },
+          actionHistory: [
+            {
+              ...officerActions.actionPlanSentBack,
+              denialReasons: [PUBLIC_SAFETY_KEY],
+              supervisorResponse: {
+                type: "DENIAL",
+                by: "Supervisor",
+                date: Timestamp.fromDate(planSentBack),
+              },
+            },
+          ],
+        } as typeof opportunity.updatesSubscription.data;
+
+        expect(opportunity.clientStatus).toBe(expected);
+      });
+    });
+
+    describe("with a report in review and a request", () => {
+      it.each([
+        {
+          viewer: "an approver",
+          approver: true,
+          request: "a snooze request",
+          action: "snoozeRequest",
+          expected: "DISCHARGE_FORM_REVIEW",
+        },
+        {
+          viewer: "an approver",
+          approver: true,
+          request: "a sent-back action plan",
+          action: "actionPlanSentBack",
+          expected: "DISCHARGE_FORM_REVIEW",
+        },
+        {
+          viewer: "an officer",
+          approver: false,
+          request: "a snooze request",
+          action: "snoozeRequest",
+          expected: "SNOOZE_REVIEW",
+        },
+        {
+          viewer: "an officer",
+          approver: false,
+          request: "a sent-back action plan",
+          action: "actionPlanSentBack",
+          expected: "ACTION_PLAN_REVIEW_REVISION",
+        },
+      ] as const)(
+        "gives $viewer $expected for $request",
+        ({ approver, action, expected }) => {
+          opportunity.rootStore = {
+            ...opportunity.rootStore,
+            userStore: {
+              externalId: "STAFF-1",
+              activeFeatureVariants: {
+                usIaEarlyDischargeV2: {},
+                ...(approver && { usIaEarlyDischargeApproval: {} }),
+              },
+            },
+          } as unknown as RootStore;
+          const officerAction = officerActions[action];
+          opportunity.updatesSubscription.data = {
+            charges: { C1: { iconSubmissionStatus: "SUPERVISOR_REVIEW" } },
+            actionHistory: [
+              {
+                ...officerAction,
+                denialReasons: [...officerAction.denialReasons],
+              },
+            ],
+          } as typeof opportunity.updatesSubscription.data;
+
+          expect(opportunity.clientStatus).toBe(expected);
+        },
+      );
+
+      it.each([
+        { request: "a snooze request", denialReasons: ["reason"] },
+        { request: "an action plan", denialReasons: [PUBLIC_SAFETY_KEY] },
+      ])(
+        "labels the report for an approver beside $request",
+        ({ denialReasons }) => {
+          opportunity.rootStore = {
+            ...opportunity.rootStore,
+            userStore: {
+              externalId: "STAFF-1",
+              activeFeatureVariants: {
+                usIaEarlyDischargeV2: {},
+                usIaEarlyDischargeApproval: {},
+              },
+            },
+          } as unknown as RootStore;
+          opportunity.updatesSubscription.data = {
+            charges: { C1: { iconSubmissionStatus: "SUPERVISOR_REVIEW" } },
+            actionHistory: [{ ...snoozeRequest, denialReasons }],
+          } as typeof opportunity.updatesSubscription.data;
+
+          expect(opportunity.eligibilityStatusLabel()).toBe(
+            "Discharge Form Review",
+          );
+        },
+      );
+    });
+  });
+
+  it.each([
+    {
+      name: "a sent-back client",
+      chargeStatus: "REVISIONS_REQUESTED",
+      label: "Discharge Form Review",
+      palette: OPPORTUNITY_STATUS_COLORS.almostEligible,
+    },
+    {
+      name: "a V2 client whose charges all went to ICON",
+      chargeStatus: "SUCCESS",
+      label: "Forms Submitted",
+      palette: OPPORTUNITY_STATUS_COLORS.submitted,
+    },
+  ] as const)("labels $name $label", ({ chargeStatus, label, palette }) => {
+    useV2Form();
+    opportunity.updatesSubscription.data = {
+      charges: { C1: { iconSubmissionStatus: chargeStatus } },
+    } as typeof opportunity.updatesSubscription.data;
+
+    expect(opportunity.eligibleStatusMessage).toBe(label);
+    expect(opportunity.customStatusPalette).toBe(palette);
+  });
+
+  it("leaves a client marked submitted to the base palette, which shows an overdue submission", () => {
+    opportunity.updatesSubscription.data!.submitted = updateLog;
+
+    expect(opportunity.customStatusPalette).toBeUndefined();
   });
 
   it("returns ELIGIBLE_NOW status by default", () => {
@@ -103,14 +442,8 @@ describe("UsIaEarlyDischargeOpportunity clientStatus", () => {
     expect(opportunity.clientStatus).toBe("DISCHARGE_FORM_REVIEW");
   });
 
-  it("puts a client whose charges are with the supervisor in Supervisor Review", () => {
-    opportunity.updatesSubscription.data = {
-      charges: { C1: { iconSubmissionStatus: "SUPERVISOR_REVIEW" } },
-    } as typeof opportunity.updatesSubscription.data;
-    expect(opportunity.clientStatus).toBe("DISCHARGE_FORM_REVIEW");
-  });
-
   it("shows a client marked ineligible as denied, even with charges in review", () => {
+    useV2Form();
     opportunity.updatesSubscription.data = {
       charges: { C1: { iconSubmissionStatus: "SUPERVISOR_REVIEW" } },
       denial: { reasons: ["reason"] },
@@ -144,7 +477,7 @@ describe("UsIaEarlyDischargeOpportunity clientStatus", () => {
     expect(opportunity.clientStatus).toBe("READY_FOR_DISCHARGE");
   });
 
-  it("returns ACTION_PLAN_REVIEW status for APPROVAL denied by supervisor", () => {
+  it("returns ELIGIBLE_NOW for an approval the supervisor denied", () => {
     opportunity.updatesSubscription.data!.actionHistory = [
       {
         type: "APPROVAL",
@@ -153,9 +486,7 @@ describe("UsIaEarlyDischargeOpportunity clientStatus", () => {
         ...updateLog,
       },
     ];
-    expect(() => opportunity.clientStatus).toThrow(
-      "Expected to be unreachable state. A discharge request was denied without creating a new denial request or action being marked stale.",
-    );
+    expect(opportunity.clientStatus).toBe("ELIGIBLE_NOW");
   });
 
   it("returns ACTION_PLAN_REVIEW_REVISION status for DENIAL with supervisor denial", () => {
@@ -532,6 +863,7 @@ describe("chargesByJurisdiction", () => {
 describe("charge statuses", () => {
   let opportunity: UsIaEarlyDischargeOpportunity;
 
+  // Gives the record one POLK charge per entry.
   function withCharges(
     charges: UsIaEarlyDischargeOpportunityUpdate["charges"],
   ) {
@@ -543,6 +875,19 @@ describe("charge statuses", () => {
       hydrate: vi.fn(),
       hydrationState: { status: "hydrated" },
     };
+    const baseCharge =
+      usIaEarlyDischargeRecordFixture.formInformation.charges![0];
+    opportunity.record = {
+      ...usIaEarlyDischargeRecordFixture,
+      formInformation: {
+        ...usIaEarlyDischargeRecordFixture.formInformation,
+        charges: Object.keys(charges ?? {}).map((chargeExternalId) => ({
+          ...baseCharge,
+          jurisdiction: "POLK",
+          chargeExternalId,
+        })),
+      },
+    } as UsIaEarlyDischargeOpportunity["record"];
     Object.defineProperty(opportunity, "sentryTrackingId", {
       value: "pseudo-123",
     });
@@ -693,10 +1038,10 @@ describe("charge statuses", () => {
     }
 
     it.each([
-      ["UNKNOWN", "SUPERVISOR_REVIEW"],
       ["SUPERVISOR_REVIEW", "REVISIONS_REQUESTED"],
       ["REVISIONS_REQUESTED", "ELIGIBLE"],
-      ["ELIGIBLE", "FAILURE"],
+      ["ELIGIBLE", "UNKNOWN"],
+      ["UNKNOWN", "FAILURE"],
       ["FAILURE", "IN_PROGRESS"],
       ["IN_PROGRESS", "SUCCESS"],
     ] as const)("puts %s ahead of %s", (higher, lower) => {
@@ -1167,7 +1512,44 @@ describe("charge statuses", () => {
       });
     });
 
-    describe("hasRecordChargesInReview", () => {
+    describe("reportStatus", () => {
+      it("picks by precedence across all the record's charges, eligible when a charge has no entry", () => {
+        withRecordCharges(
+          {
+            C1: { iconSubmissionStatus: "SUCCESS" },
+            C2: { iconSubmissionStatus: "REVISIONS_REQUESTED" },
+          },
+          [
+            ["C1", "POLK"],
+            ["C2", "POLK"],
+            ["C3", "MONROE"],
+          ],
+        );
+
+        expect(opportunity.reportStatus).toBe("REVISIONS_REQUESTED");
+      });
+
+      it("reads the Firestore entries when there are no record charges", () => {
+        withCharges({
+          C1: { iconSubmissionStatus: "SUCCESS" },
+          C2: { iconSubmissionStatus: "FAILURE" },
+        });
+        opportunity.record = {
+          ...usIaEarlyDischargeRecordFixture,
+          formInformation: undefined,
+        } as unknown as UsIaEarlyDischargeOpportunity["record"];
+
+        expect(opportunity.reportStatus).toBe("FAILURE");
+      });
+
+      it("is ELIGIBLE for a record with an empty charge list, even with an in-review entry", () => {
+        withRecordCharges({ GONE: IN_REVIEW }, []);
+
+        expect(opportunity.reportStatus).toBe("ELIGIBLE");
+      });
+    });
+
+    describe("hasChargesInSupervisorReview", () => {
       it("is true when a record charge is in review", () => {
         withRecordCharges(
           { C1: { iconSubmissionStatus: "SUCCESS" }, C2: IN_REVIEW },
@@ -1177,13 +1559,13 @@ describe("charge statuses", () => {
           ],
         );
 
-        expect(opportunity.hasRecordChargesInReview).toBe(true);
+        expect(opportunity.hasChargesInSupervisorReview).toBe(true);
       });
 
-      it("is false when the only in-review entry is for a charge no longer on the record", () => {
-        withRecordCharges({ GONE: IN_REVIEW }, [["C1", "POLK"]]);
+      it("doesn't count an in-review entry whose charge left the record", () => {
+        withRecordCharges({ C2: IN_REVIEW }, [["C1", "POLK"]]);
 
-        expect(opportunity.hasRecordChargesInReview).toBe(false);
+        expect(opportunity.hasChargesInSupervisorReview).toBe(false);
       });
     });
 

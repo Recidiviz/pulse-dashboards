@@ -195,14 +195,23 @@ function personStub() {
 }
 
 /** The real class, the real schema, the real record — nobody having acted. */
-function realTabTitle(type: OpportunityType, input: unknown) {
+function realTabTitle(
+  type: OpportunityType,
+  input: unknown,
+  updates?: unknown,
+) {
   const Ctor = opportunityConstructors[type] as unknown as new (
     person: unknown,
     record: unknown,
     type: unknown,
-  ) => { tabTitle: (group?: never) => string; config: { tabGroups: object } };
+  ) => {
+    tabTitle: (group?: never) => string;
+    config: { tabGroups: object };
+    updatesSubscription: unknown;
+  };
 
   const opportunity = new Ctor(personStub(), input, type);
+  if (updates) opportunity.updatesSubscription = { data: updates };
   const tabGroup = Object.keys(opportunity.config.tabGroups)[0];
   return opportunity.tabTitle(tabGroup as never);
 }
@@ -256,6 +265,57 @@ describe("with an overlay", () => {
 
     expect(untouched).toBe("Overdue");
     expect(denied).not.toBe(untouched);
+  });
+
+  test("puts an IA early discharge client with an in-review entry in Supervisor Review", () => {
+    // The shell's record has no charges, so the tab comes from the entries.
+    vi.spyOn(root.userStore, "activeFeatureVariants", "get").mockReturnValue({
+      usIaEarlyDischargeV2: {},
+    } as never);
+
+    expect(
+      tabTitleForBucket(
+        {
+          opportunityType: "usIaEarlyDischarge",
+          isEligible: true,
+          isAlmostEligible: false,
+        },
+        root,
+        { charges: { C1: { iconSubmissionStatus: "SUPERVISOR_REVIEW" } } },
+      ),
+    ).toBe("Supervisor Review");
+  });
+
+  test("agrees with the real IA early discharge class on a client sent back with every charge", () => {
+    // The parity sweep runs without the V2 variant, so it never reaches the
+    // per-charge tabs.
+    vi.spyOn(root.userStore, "activeFeatureVariants", "get").mockReturnValue({
+      usIaEarlyDischargeV2: {},
+    } as never);
+    const record = usIaEarlyDischargeFixtures.fullyEligible.input;
+    const updates = {
+      charges: Object.fromEntries(
+        (record.formInformation.charges ?? []).map(({ chargeExternalId }) => [
+          chargeExternalId,
+          { iconSubmissionStatus: "REVISIONS_REQUESTED" },
+        ]),
+      ),
+    };
+
+    expect(realTabTitle("usIaEarlyDischarge", record, updates)).toBe(
+      "Revisions Requests",
+    );
+    expect(
+      tabTitleForBucket(
+        {
+          opportunityType: "usIaEarlyDischarge",
+          isEligible: true,
+          isAlmostEligible: false,
+        },
+        root,
+        updates,
+      ),
+    ).toBe("Revisions Requests");
   });
 
   test("an absent overlay is not the same as an empty one", () => {

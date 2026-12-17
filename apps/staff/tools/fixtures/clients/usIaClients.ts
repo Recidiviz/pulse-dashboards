@@ -149,4 +149,23 @@ export const US_IA_CLIENTS: ClientFixture[] = [
     expirationDate: relativeFixtureDate({ months: 8 }),
     allEligibleOpportunities: ["usIaEarlyDischarge"],
   },
+  {
+    personName: {
+      givenNames: "Morgan",
+      surname: "Tillery",
+    },
+    personExternalId: "007",
+    displayId: "12352",
+    pseudonymizedId: "p007",
+    stateCode: "US_IA",
+    officerId: "OFFICER1",
+    supervisionType: "PROBATION",
+    supervisionLevel: "LEVEL 2",
+    supervisionLevelStart: relativeFixtureDate({ months: -8 }),
+    supervisionStartDate: relativeFixtureDate({ months: -10 }),
+    address: "106 Bedrock Lane",
+    phoneNumber: "5555555682",
+    expirationDate: relativeFixtureDate({ months: 6 }),
+    allEligibleOpportunities: ["usIaEarlyDischarge"],
+  },
 ];

@@ -237,13 +237,8 @@ export class UsIaEarlyDischargeForm extends FormBase<
   UsIaEarlyDischargeDraftData,
   UsIaEarlyDischargeOpportunity
 > {
-  get isV2(): boolean {
-    return !!this.rootStore.userStore.activeFeatureVariants
-      .usIaEarlyDischargeV2;
-  }
-
   get formContents(): OpportunityFormComponentName {
-    if (this.isV2) {
+    if (this.opportunity.usesV2Form) {
       return "FormUsIaEarlyDischargeV2";
     }
     if (this.person.supervisionType === "PAROLE") {
@@ -258,7 +253,7 @@ export class UsIaEarlyDischargeForm extends FormBase<
    * sent to ICON.
    */
   get allowRevert(): boolean {
-    return !this.isV2;
+    return !this.opportunity.usesV2Form;
   }
 
   staffAttributesFor(officerExternalId: string | undefined) {
@@ -418,7 +413,7 @@ export class UsIaEarlyDischargeForm extends FormBase<
       return true;
     if (
       !this.opportunity.isChargeSendable(chargeExternalId) ||
-      this.opportunity.hasRecordChargesInReview
+      this.opportunity.hasChargesInSupervisorReview
     )
       return false;
     return this.draftData[deselectedChargeKey(chargeExternalId)] !== true;
@@ -430,7 +425,7 @@ export class UsIaEarlyDischargeForm extends FormBase<
    * with an unknown status is.
    */
   isChargeLocked(chargeExternalId: string): boolean {
-    if (this.opportunity.hasRecordChargesInReview) return true;
+    if (this.opportunity.hasChargesInSupervisorReview) return true;
     return (
       this.opportunity.chargeStatus(chargeExternalId) !== "SUPERVISOR_REVIEW" &&
       !this.opportunity.isChargeSendable(chargeExternalId)

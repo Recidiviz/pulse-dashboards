@@ -690,4 +690,100 @@ export const usIaEarlyDischargeReferralsFixture = fixtureWithIdKey<
     eligibleDate: relativeFixtureDate({ months: -18 }),
     metadata: {},
   },
+  {
+    stateCode: "US_IA",
+    externalId: "007",
+    officerId: "OFFICER1",
+    eligibleCriteria: {
+      usIaNoSupervisionViolationReportWithin6MonthsUsingResponseDate: null,
+      notServingALifeSentenceOnSupervisionOrSupervisionOutOfState: {
+        lifeSentence: false,
+        ineligibleOffenses: null,
+      },
+      notSupervisionPastGroupFullTermCompletionDateOrUpcoming30Days: {
+        eligibleDate: relativeFixtureDate({ months: -2 }),
+      },
+      supervisionCaseTypeIsNotSexOffense: null,
+      supervisionTypeIsNotInvestigation: {
+        rawSupervisionTypes: null,
+      },
+      usIaNoOpenSupervisionModifiers: null,
+      usIaNotExcludedFromEarlyDischargeByParoleCondition: {
+        conditions: null,
+      },
+      usIaNotServingIneligibleOffenseForEarlyDischarge: {
+        ineligibleOffenses: null,
+      },
+      usIaServingSupervisionCaseAtLeast90Days: {
+        supervisionCaseStartDate: relativeFixtureDate({ months: -9 }),
+      },
+      usIaSupervisionFeesPaid: {
+        initialBalance: 1500,
+        currentBalance: 0,
+      },
+      usIaSupervisionLevelIs0NotAvailable12Or3: {
+        supervisionLevelRawText: "LEVEL 2",
+      },
+      supervisionLevelIsNotResidentialProgram: null,
+    },
+    ineligibleCriteria: {},
+    isEligible: true,
+    isAlmostEligible: false,
+    formInformation: {
+      USCitizenshipStatus: "US Citizen",
+      charges: [
+        {
+          causeNumber: "CN995",
+          crimeCdOffenseType: "Misdemeanor",
+          jurisdiction: "STORY",
+          classificationTypeRawText: "Misdemeanor",
+          counts: 1,
+          description: "Example offense",
+          statute: "ABC-123",
+          tdd: "2026-10-10",
+          sdd: "",
+          chargeExternalId: "CHARGE-001",
+        },
+        {
+          causeNumber: "CN996",
+          crimeCdOffenseType: "Misdemeanor",
+          jurisdiction: "JOHNSON",
+          classificationTypeRawText: "Misdemeanor",
+          counts: 1,
+          description: "Example offense",
+          statute: "ABC-123",
+          tdd: "2026-10-10",
+          sdd: "",
+          chargeExternalId: "CHARGE-002",
+        },
+      ],
+      penalties: [
+        {
+          penaltyValue: "2, 1, 15",
+          sentencePenaltyModifier: "Increased",
+          sentencePenaltyType: "Incarceration",
+          sentenceDate: "2024-10-10",
+          chargeExternalId: "CHARGE-001",
+        },
+        {
+          penaltyValue: "2, 1, 15",
+          sentencePenaltyModifier: "Increased",
+          sentencePenaltyType: "Incarceration",
+          sentenceDate: "2024-10-10",
+          chargeExternalId: "CHARGE-002",
+        },
+      ],
+      staffAttributes: [
+        {
+          staffTitle: "Supervisor",
+          workUnit: "Department X",
+          officerExternalId: "OFFICER-007",
+          supervisorExternalId: "SUPERVISOR-001",
+          supervisorTitle: "Supervisor",
+        },
+      ],
+    },
+    eligibleDate: relativeFixtureDate({ months: -18 }),
+    metadata: {},
+  },
 ]);

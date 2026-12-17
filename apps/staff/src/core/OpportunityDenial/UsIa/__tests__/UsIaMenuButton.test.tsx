@@ -18,10 +18,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import toast from "react-hot-toast";
 
-import {
-  useFeatureVariants,
-  useRootStore,
-} from "../../../../components/StoreProvider";
+import { useRootStore } from "../../../../components/StoreProvider";
 import { RootStore } from "../../../../RootStore";
 import { UsIaEarlyDischargeOpportunity } from "../../../../WorkflowsStore/Opportunity/UsIa";
 import {
@@ -35,18 +32,15 @@ import {
 import UsIaMenuButton from "../UsIaMenuButton";
 
 vi.mock("../../../../components/StoreProvider", () => ({
-  useFeatureVariants: vi.fn(),
   useRootStore: vi.fn(),
 }));
 const useRootStoreMock = vi.mocked(useRootStore);
-const useFeatureVariantsMock = vi.mocked(useFeatureVariants);
 vi.mock("react-hot-toast");
 
 describe("UsIaMenuButton", () => {
   let opportunity: UsIaEarlyDischargeOpportunity;
 
   beforeEach(() => {
-    useFeatureVariantsMock.mockReturnValue({});
     useRootStoreMock.mockReturnValue({
       workflowsStore: {
         currentUserEmail: "mock-email",
@@ -72,6 +66,11 @@ describe("UsIaMenuButton", () => {
       "DISCHARGE_FORM_REVIEW",
       "Review",
       ["Approve Discharge and Forms", "Mark as Ineligible"],
+    ],
+    [
+      "DISCHARGE_FORM_REVISION",
+      "Update Eligibility",
+      ["Submit for Supervisor Approval", "Mark as Ineligible"],
     ],
     [
       "READY_FOR_DISCHARGE",
@@ -120,8 +119,8 @@ describe("UsIaMenuButton", () => {
   );
 
   it("leaves V1's Submit for Supervisor Approval out for V2 users", () => {
-    useFeatureVariantsMock.mockReturnValue({ usIaEarlyDischargeV2: {} });
     opportunity = {
+      usesV2Form: true,
       clientStatus: "ELIGIBLE_NOW",
     } as unknown as UsIaEarlyDischargeOpportunity;
 
@@ -141,9 +140,31 @@ describe("UsIaMenuButton", () => {
     ).toEqual(["Mark as Ineligible"]);
   });
 
-  it("leaves V1's Approve Discharge and Forms out for V2 users", () => {
-    useFeatureVariantsMock.mockReturnValue({ usIaEarlyDischargeV2: {} });
+  it("offers a sent-back client the Eligible Now options", () => {
     opportunity = {
+      usesV2Form: true,
+      clientStatus: "DISCHARGE_FORM_REVISION",
+    } as unknown as UsIaEarlyDischargeOpportunity;
+
+    render(
+      <OpportunitySidePanelProvider>
+        <UsIaMenuButton
+          opportunity={opportunity}
+          markSubmittedAndToast={vi.fn()}
+          deleteSubmitted={vi.fn()}
+        />
+      </OpportunitySidePanelProvider>,
+    );
+    fireEvent.click(screen.getByRole("button"));
+
+    expect(
+      screen.getAllByRole("menuitem").map((node) => node.textContent),
+    ).toEqual(["Mark as Ineligible"]);
+  });
+
+  it("leaves V1's Approve Discharge and Forms out for V2 users", () => {
+    opportunity = {
+      usesV2Form: true,
       clientStatus: "DISCHARGE_FORM_REVIEW",
     } as unknown as UsIaEarlyDischargeOpportunity;
 
@@ -169,8 +190,9 @@ describe("UsIaMenuButton", () => {
       return <div data-testid="current-view">{currentView}</div>;
     };
 
-    const renderAndOpenMenu = () => {
+    const renderAndOpenMenu = ({ usesV2Form }: { usesV2Form: boolean }) => {
       opportunity = {
+        usesV2Form,
         clientStatus: "ACTION_PLAN_REVIEW_REVISION",
         markActionHistoryStale: vi.fn(),
         person: { displayName: "Jane Doe" },
@@ -192,8 +214,7 @@ describe("UsIaMenuButton", () => {
     };
 
     it("withdraws the plan in place for V2 users", async () => {
-      useFeatureVariantsMock.mockReturnValue({ usIaEarlyDischargeV2: {} });
-      renderAndOpenMenu();
+      renderAndOpenMenu({ usesV2Form: true });
 
       expect(
         screen.getAllByRole("menuitem").map((node) => node.textContent),
@@ -219,7 +240,7 @@ describe("UsIaMenuButton", () => {
     });
 
     it("opens V1's discharge request view from Mark as Eligible", () => {
-      renderAndOpenMenu();
+      renderAndOpenMenu({ usesV2Form: false });
 
       fireEvent.click(
         screen.getByRole("menuitem", { name: "Mark as Eligible" }),

@@ -91,15 +91,13 @@ export const getEdButtonConfig = ({
   setCurrentView,
   markSubmittedAndToast,
   deleteSubmitted,
-  usesV2Form = false,
 }: {
   opportunity: UsIaEarlyDischargeOpportunity;
   setCurrentView: (view: OPPORTUNITY_SIDE_PANEL_VIEW) => void;
   markSubmittedAndToast: (subcategory?: string) => Promise<void>;
   deleteSubmitted: () => Promise<void>;
-  usesV2Form?: boolean;
 }): MenuLabelWithOptions => {
-  const { latestAction, clientStatus } = opportunity;
+  const { latestAction, clientStatus, usesV2Form } = opportunity;
 
   const supervisorApprovalAndToast = async () => {
     await opportunity.setSupervisorResponse({ type: "APPROVAL" });
@@ -178,27 +176,28 @@ export const getEdButtonConfig = ({
     );
   };
 
+  const eligibleNow: MenuLabelWithOptions = {
+    options: [
+      ...(usesV2Form
+        ? []
+        : [
+            {
+              label: "Submit for Supervisor Approval",
+              onClick: () => setCurrentView("US_IA_MARK_ELIGIBLE_FOR_APPROVAL"),
+              tooltip: "To confirm all requirements checked",
+            },
+          ]),
+      {
+        label: "Mark as Ineligible",
+        onClick: () => setCurrentView("MARK_INELIGIBLE"),
+        tooltip: "To select a denial reason",
+      },
+    ],
+  };
+
   // TODO(#8669): Add tooltip copy to menu options
   const menuConfig: EarlyDischargeMenuConfig = {
-    ELIGIBLE_NOW: {
-      options: [
-        ...(usesV2Form
-          ? []
-          : [
-              {
-                label: "Submit for Supervisor Approval",
-                onClick: () =>
-                  setCurrentView("US_IA_MARK_ELIGIBLE_FOR_APPROVAL"),
-                tooltip: "To confirm all requirements checked",
-              },
-            ]),
-        {
-          label: "Mark as Ineligible",
-          onClick: () => setCurrentView("MARK_INELIGIBLE"),
-          tooltip: "To select a denial reason",
-        },
-      ],
-    },
+    ELIGIBLE_NOW: eligibleNow,
     ACTION_PLAN_REVIEW: {
       buttonLabel: "Review",
       options: [
@@ -266,6 +265,7 @@ export const getEdButtonConfig = ({
         },
       ],
     },
+    DISCHARGE_FORM_REVISION: eligibleNow,
     READY_FOR_DISCHARGE: {
       options: [
         {
