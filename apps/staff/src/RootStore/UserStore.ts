@@ -142,9 +142,9 @@ export default class UserStore {
 
     this.isAuthorized = false;
     this.userIsLoading = true;
-    // Unmasked unless masking is explicitly turned on.
+    // PII should be masked by default unless explicitly turned off.
     this.shouldMaskPII =
-      sessionStorage.getItem(SESSION_SHOULD_MASK_PII) === "true";
+      sessionStorage.getItem(SESSION_SHOULD_MASK_PII) !== "false";
   }
 
   /**

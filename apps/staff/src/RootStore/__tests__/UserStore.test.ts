@@ -2147,8 +2147,8 @@ describe("masking PII", () => {
     sessionStorage.clear();
   });
 
-  test("is unmasked by default", () => {
-    expect(store.getShouldMaskPII()).toBe(false);
+  test("is masked by default", () => {
+    expect(store.getShouldMaskPII()).toBe(true);
   });
 
   test("is unmasked without the showMaskPIIToggle feature variant", () => {
@@ -2161,24 +2161,24 @@ describe("masking PII", () => {
   });
 
   test("saves the new value and reloads the page", () => {
-    store.setShouldMaskPII(true);
-
-    expect(store.getShouldMaskPII()).toBe(true);
-    expect(sessionStorage.getItem(SESSION_SHOULD_MASK_PII)).toBe("true");
-    expect(reload).toHaveBeenCalledTimes(1);
-  });
-
-  test("can turn masking back off", () => {
-    store.setShouldMaskPII(true);
     store.setShouldMaskPII(false);
 
     expect(store.getShouldMaskPII()).toBe(false);
     expect(sessionStorage.getItem(SESSION_SHOULD_MASK_PII)).toBe("false");
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  test("can turn masking back on", () => {
+    store.setShouldMaskPII(false);
+    store.setShouldMaskPII(true);
+
+    expect(store.getShouldMaskPII()).toBe(true);
+    expect(sessionStorage.getItem(SESSION_SHOULD_MASK_PII)).toBe("true");
     expect(reload).toHaveBeenCalledTimes(2);
   });
 
   test("does not reload when the value is unchanged", () => {
-    store.setShouldMaskPII(false);
+    store.setShouldMaskPII(true);
 
     expect(sessionStorage.getItem(SESSION_SHOULD_MASK_PII)).toBeNull();
     expect(reload).not.toHaveBeenCalled();
