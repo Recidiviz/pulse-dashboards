@@ -27,6 +27,7 @@ import { State } from "~@jii/paths";
 import { useCommonTranslations, useUsNycTranslations } from "~@jii/translation";
 
 import { ProgramAttendanceCard } from "../../components/ProgramAttendance/ProgramAttendanceCard";
+import { ProgramAttendanceList } from "../../components/ProgramAttendance/ProgramAttendanceList";
 
 export function PageUsNycProgramAttendance() {
   const { t } = useUsNycTranslations();
@@ -45,6 +46,7 @@ export function PageUsNycProgramAttendance() {
       </HomepageSectionHeading>
       <CopyWrapper>{t(($) => $.programAttendance.subtitle)}</CopyWrapper>
       <ProgramAttendanceCard />
+      <ProgramAttendanceList />
     </PageContainer>
   );
 }
