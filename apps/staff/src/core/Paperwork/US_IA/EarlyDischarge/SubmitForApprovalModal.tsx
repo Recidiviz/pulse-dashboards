@@ -31,8 +31,11 @@ import {
   SendButton,
   StyledModal,
 } from "../../ModalStyles";
-import { ErrorMessage } from "./ErrorMessage";
-import { JurisdictionChargeList, ModalText } from "./ReportModalParts";
+import {
+  JurisdictionChargeList,
+  ModalText,
+  RetryOrContact,
+} from "./ReportModalParts";
 
 const TITLE_ID = "us-ia-ed-submit-for-approval-title";
 
@@ -126,11 +129,7 @@ export const SubmitForApprovalModal = observer(function SubmitForApprovalModal({
           request while it is with them.
         </ModalText>
         {failed && (
-          <ErrorMessage>
-            The report wasn't submitted. Try again, or contact{" "}
-            <a href="mailto:feedback@recidiviz.org">feedback@recidiviz.org</a>{" "}
-            if this keeps happening.
-          </ErrorMessage>
+          <RetryOrContact>The report wasn't submitted.</RetryOrContact>
         )}
       </ModalSection>
       <ModalFooter>

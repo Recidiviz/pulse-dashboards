@@ -836,6 +836,35 @@ export class UsIaEarlyDischargeOpportunity extends OpportunityBase<
     return failedJurisdictions;
   }
 
+  /**
+   * Sends every charge in review back to the officer with the supervisor's
+   * note, recording the current user as the sender.
+   */
+  async requestRevisions(note: string): Promise<void> {
+    if (!this.userCanApprove) {
+      throw new Error("User can't request revisions.");
+    }
+    const trimmedNote = note.trim();
+    if (!trimmedNote) {
+      throw new Error("A note is required.");
+    }
+    const { form } = this;
+    if (!form) {
+      throw new Error("Can't request revisions without a form.");
+    }
+    const chargeExternalIds = [...this.chargesInReviewByJurisdiction.values()]
+      .flat()
+      .map(({ chargeExternalId }) => chargeExternalId);
+    if (chargeExternalIds.length === 0) return;
+    await this.rootStore.firestoreStore.updateUsIaEarlyDischargeChargesRevisionsRequested(
+      this.currentUserEmail,
+      this,
+      chargeExternalIds,
+      form.currentApproverDetails,
+      trimmedNote,
+    );
+  }
+
   private async submitJurisdictionToIcon(
     jurisdiction: string,
     charges: UsIaEarlyDischargeCharge[],

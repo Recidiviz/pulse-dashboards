@@ -32,8 +32,11 @@ import {
   SendButton,
   StyledModal,
 } from "../../ModalStyles";
-import { ErrorMessage } from "./ErrorMessage";
-import { JurisdictionChargeList, ModalText } from "./ReportModalParts";
+import {
+  JurisdictionChargeList,
+  ModalText,
+  RetryOrContact,
+} from "./ReportModalParts";
 
 const TITLE_ID = "us-ia-ed-approve-and-submit-title";
 
@@ -44,17 +47,9 @@ const SendingSection = styled(ModalSection)`
 
 function failureMessage(jurisdictions: string[]) {
   const names = new Intl.ListFormat("en-US").format(jurisdictions);
-  const notSent =
-    jurisdictions.length === 1
-      ? `The discharge order for ${names} wasn't sent.`
-      : `The discharge orders for ${names} weren't sent.`;
-  return (
-    <>
-      {notSent} Try again, or contact{" "}
-      <a href="mailto:feedback@recidiviz.org">feedback@recidiviz.org</a> if this
-      keeps happening.
-    </>
-  );
+  return jurisdictions.length === 1
+    ? `The discharge order for ${names} wasn't sent.`
+    : `The discharge orders for ${names} weren't sent.`;
 }
 
 type ApproveAndSubmitModalProps = {
@@ -161,7 +156,7 @@ export const ApproveAndSubmitModal = observer(function ApproveAndSubmitModal({
             <JurisdictionChargeList chargesByJurisdiction={shown} />
             <ModalText>This can't be undone.</ModalText>
             {retryable.length > 0 && (
-              <ErrorMessage>{failureMessage(retryable)}</ErrorMessage>
+              <RetryOrContact>{failureMessage(retryable)}</RetryOrContact>
             )}
           </ModalSection>
           <ModalFooter>

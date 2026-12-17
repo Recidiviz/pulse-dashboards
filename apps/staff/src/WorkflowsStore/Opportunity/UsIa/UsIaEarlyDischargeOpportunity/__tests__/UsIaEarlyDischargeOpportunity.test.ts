@@ -1127,7 +1127,10 @@ describe("charge statuses", () => {
             : {},
         },
         apiStore: { postExternalRequest: vi.fn() },
-        firestoreStore: { updateUsIaEarlyDischargeChargesApproved: vi.fn() },
+        firestoreStore: {
+          updateUsIaEarlyDischargeChargesApproved: vi.fn(),
+          updateUsIaEarlyDischargeChargesRevisionsRequested: vi.fn(),
+        },
       } as unknown as RootStore;
     }
 
@@ -1628,6 +1631,86 @@ describe("charge statuses", () => {
 
         expect(failedJurisdictions).toBeEmpty();
         expect(captureException).not.toHaveBeenCalled();
+      });
+    });
+
+    describe("requestRevisions", () => {
+      const APPROVER = { externalId: "SUPERVISOR1", name: "Jo Smith" };
+
+      function withForm() {
+        Object.defineProperty(opportunity, "form", {
+          value: { currentApproverDetails: APPROVER },
+        });
+      }
+
+      function revisionsWriter() {
+        return opportunity.rootStore.firestoreStore
+          .updateUsIaEarlyDischargeChargesRevisionsRequested;
+      }
+
+      it("sends every record charge in review back with the trimmed note and the approver's details", async () => {
+        withRecordCharges({ C1: IN_REVIEW, C2: IN_REVIEW, C3: IN_REVIEW }, [
+          ["C1", "POLK"],
+          ["C2", "MONROE"],
+          ["C3", "POLK"],
+          ["C4", "POLK"],
+        ]);
+        asUser();
+        withForm();
+
+        await opportunity.requestRevisions("  Add restitution.  ");
+
+        expect(revisionsWriter()).toHaveBeenCalledOnce();
+        expect(revisionsWriter()).toHaveBeenCalledWith(
+          opportunity.currentUserEmail,
+          opportunity,
+          ["C1", "C3", "C2"],
+          APPROVER,
+          "Add restitution.",
+        );
+      });
+
+      it("throws and writes nothing when the user can't approve", async () => {
+        withRecordCharges({ C1: IN_REVIEW }, [["C1", "POLK"]]);
+        asUser({ canApprove: false });
+        withForm();
+
+        await expect(
+          opportunity.requestRevisions("Add restitution."),
+        ).rejects.toThrow();
+        expect(revisionsWriter()).not.toHaveBeenCalled();
+      });
+
+      it("throws and writes nothing for a note that is empty after trimming", async () => {
+        withRecordCharges({ C1: IN_REVIEW }, [["C1", "POLK"]]);
+        asUser();
+        withForm();
+
+        await expect(opportunity.requestRevisions("   ")).rejects.toThrow();
+        expect(revisionsWriter()).not.toHaveBeenCalled();
+      });
+
+      it("writes nothing when no record charge is in review", async () => {
+        withRecordCharges({ C1: { iconSubmissionStatus: "SUCCESS" } }, [
+          ["C1", "POLK"],
+          ["C2", "POLK"],
+        ]);
+        asUser();
+        withForm();
+
+        await opportunity.requestRevisions("Add restitution.");
+
+        expect(revisionsWriter()).not.toHaveBeenCalled();
+      });
+
+      it("throws and writes nothing without a form", async () => {
+        withRecordCharges({ C1: IN_REVIEW }, [["C1", "POLK"]]);
+        asUser();
+
+        await expect(
+          opportunity.requestRevisions("Add restitution."),
+        ).rejects.toThrow();
+        expect(revisionsWriter()).not.toHaveBeenCalled();
       });
     });
   });

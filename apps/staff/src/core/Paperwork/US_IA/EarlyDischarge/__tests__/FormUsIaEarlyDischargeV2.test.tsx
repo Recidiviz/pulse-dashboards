@@ -110,7 +110,23 @@ vi.mock("../ApproveAndSubmitModal", () => ({
     ) : null,
 }));
 
+vi.mock("../RequestRevisionsModal", () => ({
+  RequestRevisionsModal: ({
+    isOpen,
+    onSent,
+  }: {
+    isOpen: boolean;
+    onSent: () => void;
+  }) =>
+    isOpen ? (
+      <div role="dialog" aria-label="Request revisions">
+        <button onClick={onSent}>Finish sending back</button>
+      </div>
+    ) : null,
+}));
+
 const SUBMIT = "Submit for supervisor approval";
+const REQUEST_REVISIONS = "Request revisions";
 const APPROVE = "Approve and submit to ICON";
 
 function renderForm({
@@ -376,6 +392,59 @@ describe("FormUsIaEarlyDischargeV2", () => {
     await pressApprove();
 
     fireEvent.click(screen.getByRole("button", { name: "Finish approving" }));
+
+    expect(screen.getByText("Early Discharge from Probation")).toHaveFocus();
+  });
+
+  it("a supervisor's menu offers Request revisions before Print", () => {
+    renderForm({
+      charges: { C1: { iconSubmissionStatus: "SUPERVISOR_REVIEW" } },
+      canApproveReport: true,
+    });
+
+    const labels = screen
+      .getAllByRole("button")
+      .map((button) => button.textContent);
+    expect(labels.indexOf(REQUEST_REVISIONS)).toBeGreaterThan(-1);
+    expect(labels.indexOf(REQUEST_REVISIONS)).toBeLessThan(
+      labels.indexOf("Print"),
+    );
+  });
+
+  it("the menu has no Request revisions when the report can't be approved", () => {
+    renderForm({
+      charges: { C1: { iconSubmissionStatus: "SUPERVISOR_REVIEW" } },
+      canApproveReport: false,
+    });
+
+    expect(
+      screen.queryByRole("button", { name: REQUEST_REVISIONS }),
+    ).toBeNull();
+  });
+
+  it("choosing it opens the Request revisions modal", () => {
+    renderForm({
+      charges: { C1: { iconSubmissionStatus: "SUPERVISOR_REVIEW" } },
+      canApproveReport: true,
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: REQUEST_REVISIONS }));
+
+    expect(
+      screen.getByRole("dialog", { name: REQUEST_REVISIONS }),
+    ).toBeInTheDocument();
+  });
+
+  it("moves focus to the form heading after the report is sent back", () => {
+    renderForm({
+      charges: { C1: { iconSubmissionStatus: "SUPERVISOR_REVIEW" } },
+      canApproveReport: true,
+    });
+    fireEvent.click(screen.getByRole("button", { name: REQUEST_REVISIONS }));
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Finish sending back" }),
+    );
 
     expect(screen.getByText("Early Discharge from Probation")).toHaveFocus();
   });

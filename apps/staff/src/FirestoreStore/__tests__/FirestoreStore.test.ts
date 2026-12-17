@@ -984,6 +984,107 @@ describe("FirestoreStore", () => {
       expect(mockSetDoc).not.toHaveBeenCalled();
     });
 
+    test("updateUsIaEarlyDischargeChargesRevisionsRequested", async () => {
+      await store.updateUsIaEarlyDischargeChargesRevisionsRequested(
+        "test-email",
+        opp,
+        ["C1", "C2"],
+        { externalId: "SUPERVISOR1", name: "Jo Smith", title: "Supervisor" },
+        "Add restitution.",
+      );
+      const charge = {
+        iconSubmissionStatus: "REVISIONS_REQUESTED",
+        revisionsRequested: {
+          by: "test-email",
+          date: "mock-timestamp",
+          supervisorDetails: {
+            externalId: "SUPERVISOR1",
+            name: "Jo Smith",
+            title: "Supervisor",
+          },
+          note: "Add restitution.",
+        },
+      };
+      expect(mockSetDoc.mock.calls).toContainEqual([
+        "test-doc-ref",
+        { stateCode: "US_ID", charges: { C1: charge, C2: charge } },
+        { merge: true },
+      ]);
+    });
+
+    // The write merges, so a field left out would keep an earlier sender's
+    // value.
+    test("updateUsIaEarlyDischargeChargesRevisionsRequested deletes supervisor details it doesn't have", async () => {
+      await store.updateUsIaEarlyDischargeChargesRevisionsRequested(
+        "test-email",
+        opp,
+        ["C1"],
+        { externalId: "SUPERVISOR1", name: undefined, title: undefined },
+        "Add restitution.",
+      );
+      expect(mockSetDoc.mock.calls).toContainEqual([
+        "test-doc-ref",
+        {
+          stateCode: "US_ID",
+          charges: {
+            C1: {
+              iconSubmissionStatus: "REVISIONS_REQUESTED",
+              revisionsRequested: {
+                by: "test-email",
+                date: "mock-timestamp",
+                supervisorDetails: {
+                  externalId: "SUPERVISOR1",
+                  name: "mock-delete-fn",
+                  title: "mock-delete-fn",
+                },
+                note: "Add restitution.",
+              },
+            },
+          },
+        },
+        { merge: true },
+      ]);
+    });
+
+    test("updateUsIaEarlyDischargeChargesRevisionsRequested writes empty supervisor details when it has none", async () => {
+      await store.updateUsIaEarlyDischargeChargesRevisionsRequested(
+        "test-email",
+        opp,
+        ["C1"],
+        {},
+        "Add restitution.",
+      );
+      expect(mockSetDoc.mock.calls).toContainEqual([
+        "test-doc-ref",
+        {
+          stateCode: "US_ID",
+          charges: {
+            C1: {
+              iconSubmissionStatus: "REVISIONS_REQUESTED",
+              revisionsRequested: {
+                by: "test-email",
+                date: "mock-timestamp",
+                supervisorDetails: {},
+                note: "Add restitution.",
+              },
+            },
+          },
+        },
+        { merge: true },
+      ]);
+    });
+
+    test("updateUsIaEarlyDischargeChargesRevisionsRequested writes nothing for no charges", async () => {
+      await store.updateUsIaEarlyDischargeChargesRevisionsRequested(
+        "test-email",
+        opp,
+        [],
+        {},
+        "Add restitution.",
+      );
+      expect(mockSetDoc).not.toHaveBeenCalled();
+    });
+
     test("deleteAdjudicationStatus", async () => {
       await store.deleteAdjudicationStatus(opp);
       expect(mockSetDoc.mock.calls).toContainEqual([

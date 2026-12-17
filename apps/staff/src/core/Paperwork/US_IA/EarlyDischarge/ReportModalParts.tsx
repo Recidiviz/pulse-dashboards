@@ -16,11 +16,14 @@
 // =============================================================================
 
 import { rem } from "polished";
+import { ReactNode } from "react";
 import styled from "styled-components";
 
 import { UsIaEarlyDischargeCharge } from "~datatypes";
 import { palette, typography } from "~design-system";
 import { pluralize } from "~utils";
+
+import { ErrorMessage } from "./ErrorMessage";
 
 export const ModalText = styled.p`
   ${typography.Sans14};
@@ -38,6 +41,20 @@ const List = styled.ul`
   border: 1px solid ${palette.slate20};
   border-radius: ${rem(4)};
 `;
+
+/**
+ * Shows a modal's failure message, followed by the next step: try again, or
+ * contact feedback@recidiviz.org.
+ */
+export function RetryOrContact({ children }: { children: ReactNode }) {
+  return (
+    <ErrorMessage>
+      {children} Try again, or contact{" "}
+      <a href="mailto:feedback@recidiviz.org">feedback@recidiviz.org</a> if this
+      keeps happening.
+    </ErrorMessage>
+  );
+}
 
 /**
  * Lists each jurisdiction with its charge count, like "POLK — 2 charges".

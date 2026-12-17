@@ -1735,6 +1735,33 @@ export default class FirestoreStore {
     );
   }
 
+  /**
+   * Sends the given charges back to the officer for revisions, recording the
+   * supervisor who sent them and their note. An empty list returns without
+   * writing.
+   */
+  async updateUsIaEarlyDischargeChargesRevisionsRequested(
+    userEmail: string,
+    opportunity: Opportunity,
+    chargeExternalIds: string[],
+    supervisorDetails: UsIaEarlyDischargeOfficerDetails,
+    note: string,
+  ): Promise<void> {
+    return this.updateUsIaEarlyDischargeCharges(
+      opportunity,
+      chargeExternalIds,
+      {
+        iconSubmissionStatus: "REVISIONS_REQUESTED" as const,
+        revisionsRequested: {
+          by: userEmail,
+          date: serverTimestamp(),
+          supervisorDetails: staffDetailsUpdate(supervisorDetails),
+          note,
+        },
+      },
+    );
+  }
+
   /** Merges the same update into each of the given charges. */
   private async updateUsIaEarlyDischargeCharges(
     opportunity: Opportunity,

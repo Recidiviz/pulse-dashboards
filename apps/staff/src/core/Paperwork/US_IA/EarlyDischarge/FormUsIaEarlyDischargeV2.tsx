@@ -28,6 +28,7 @@ import {
 import { ApproveAndSubmitModal } from "./ApproveAndSubmitModal";
 import { FormChargesStep } from "./FormChargesStep";
 import { FormOrderStep } from "./FormOrderStep";
+import { RequestRevisionsModal } from "./RequestRevisionsModal";
 import { SubmitForApprovalModal } from "./SubmitForApprovalModal";
 import {
   CHARGES_STEP_ID,
@@ -44,6 +45,7 @@ export const FormUsIaEarlyDischargeV2 = observer(
   }) {
     const [showSubmitModal, setShowSubmitModal] = useState(false);
     const [showApproveModal, setShowApproveModal] = useState(false);
+    const [showRevisionsModal, setShowRevisionsModal] = useState(false);
     const [emptySelectionAction, setEmptySelectionAction] = useState<
       "submit" | "print"
     >();
@@ -139,7 +141,17 @@ export const FormUsIaEarlyDischargeV2 = observer(
         downloadButtonLabel=""
         onClickDownload={async () => undefined}
         additionalHeaderButtons={submitButton || approveButton}
-        menuActions={[{ label: "Print", onClick: handlePrintClick }]}
+        menuActions={[
+          ...(form && opportunity.canApproveReport
+            ? [
+                {
+                  label: "Request revisions",
+                  onClick: () => setShowRevisionsModal(true),
+                },
+              ]
+            : []),
+          { label: "Print", onClick: handlePrintClick },
+        ]}
         printable
       >
         <FormChargesStep emptySelectionAction={emptySelectionAction} />
@@ -157,6 +169,14 @@ export const FormUsIaEarlyDischargeV2 = observer(
             isOpen={showApproveModal}
             onClose={() => setShowApproveModal(false)}
             onSendFinished={focusHeading}
+            form={form}
+          />
+        )}
+        {form && (
+          <RequestRevisionsModal
+            isOpen={showRevisionsModal}
+            onClose={() => setShowRevisionsModal(false)}
+            onSent={focusHeading}
             form={form}
           />
         )}
