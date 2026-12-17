@@ -60,7 +60,7 @@ const UsIaMenuButton = observer(function MenuButton({
           setCurrentView,
           markSubmittedAndToast,
           deleteSubmitted,
-          usesSteppedForm: !!usIaEarlyDischargeV2,
+          usesV2Form: !!usIaEarlyDischargeV2,
         });
   return (
     <Dropdown>

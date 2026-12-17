@@ -15,7 +15,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import toast from "react-hot-toast";
 
 import {
   useFeatureVariants,
@@ -23,7 +24,10 @@ import {
 } from "../../../../components/StoreProvider";
 import { RootStore } from "../../../../RootStore";
 import { UsIaEarlyDischargeOpportunity } from "../../../../WorkflowsStore/Opportunity/UsIa";
-import { OpportunitySidePanelProvider } from "../../../WorkflowsJusticeInvolvedPersonProfile/OpportunitySidePanelContext";
+import {
+  OpportunitySidePanelProvider,
+  useOpportunitySidePanel,
+} from "../../../WorkflowsJusticeInvolvedPersonProfile/OpportunitySidePanelContext";
 import {
   deleteSubmitted,
   markSubmittedAndToast,
@@ -36,6 +40,7 @@ vi.mock("../../../../components/StoreProvider", () => ({
 }));
 const useRootStoreMock = vi.mocked(useRootStore);
 const useFeatureVariantsMock = vi.mocked(useFeatureVariants);
+vi.mock("react-hot-toast");
 
 describe("UsIaMenuButton", () => {
   let opportunity: UsIaEarlyDischargeOpportunity;
@@ -114,7 +119,7 @@ describe("UsIaMenuButton", () => {
     },
   );
 
-  it("leaves V1's Submit for Supervisor Approval out for users on the stepped form", () => {
+  it("leaves V1's Submit for Supervisor Approval out for V2 users", () => {
     useFeatureVariantsMock.mockReturnValue({ usIaEarlyDischargeV2: {} });
     opportunity = {
       clientStatus: "ELIGIBLE_NOW",
@@ -136,7 +141,7 @@ describe("UsIaMenuButton", () => {
     ).toEqual(["Mark as Ineligible"]);
   });
 
-  it("leaves V1's Approve Discharge and Forms out for users on the stepped form", () => {
+  it("leaves V1's Approve Discharge and Forms out for V2 users", () => {
     useFeatureVariantsMock.mockReturnValue({ usIaEarlyDischargeV2: {} });
     opportunity = {
       clientStatus: "DISCHARGE_FORM_REVIEW",
@@ -156,5 +161,74 @@ describe("UsIaMenuButton", () => {
     expect(
       screen.getAllByRole("menuitem").map((node) => node.textContent),
     ).toEqual(["Mark as Ineligible"]);
+  });
+
+  describe("on a sent-back action plan", () => {
+    const CurrentView = () => {
+      const { currentView } = useOpportunitySidePanel();
+      return <div data-testid="current-view">{currentView}</div>;
+    };
+
+    const renderAndOpenMenu = () => {
+      opportunity = {
+        clientStatus: "ACTION_PLAN_REVIEW_REVISION",
+        markActionHistoryStale: vi.fn(),
+        person: { displayName: "Jane Doe" },
+        config: { label: "Early Discharge" },
+        tabTitle: () => "Eligible Now",
+      } as unknown as UsIaEarlyDischargeOpportunity;
+
+      render(
+        <OpportunitySidePanelProvider>
+          <UsIaMenuButton
+            opportunity={opportunity}
+            markSubmittedAndToast={vi.fn()}
+            deleteSubmitted={vi.fn()}
+          />
+          <CurrentView />
+        </OpportunitySidePanelProvider>,
+      );
+      fireEvent.click(screen.getByRole("button"));
+    };
+
+    it("withdraws the plan in place for V2 users", async () => {
+      useFeatureVariantsMock.mockReturnValue({ usIaEarlyDischargeV2: {} });
+      renderAndOpenMenu();
+
+      expect(
+        screen.getAllByRole("menuitem").map((node) => node.textContent),
+      ).toEqual(["Edit Action Plan", "Withdraw Action Plan"]);
+
+      fireEvent.click(
+        screen.getByRole("menuitem", { name: "Withdraw Action Plan" }),
+      );
+
+      await waitFor(() => expect(toast).toHaveBeenCalled());
+      expect(opportunity.markActionHistoryStale).toHaveBeenCalled();
+      expect(screen.getByTestId("current-view")).toHaveTextContent(
+        "OPPORTUNITY_PREVIEW",
+      );
+
+      expect(vi.mocked(toast).mock.calls[0][0]).toMatchObject({
+        props: {
+          toastText: expect.stringContaining(
+            "withdrawn Jane Doe's action plan",
+          ),
+        },
+      });
+    });
+
+    it("opens V1's discharge request view from Mark as Eligible", () => {
+      renderAndOpenMenu();
+
+      fireEvent.click(
+        screen.getByRole("menuitem", { name: "Mark as Eligible" }),
+      );
+
+      expect(opportunity.markActionHistoryStale).not.toHaveBeenCalled();
+      expect(screen.getByTestId("current-view")).toHaveTextContent(
+        "US_IA_MARK_ELIGIBLE_FOR_APPROVAL",
+      );
+    });
   });
 });

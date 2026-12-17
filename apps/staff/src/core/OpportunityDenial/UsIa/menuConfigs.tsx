@@ -91,17 +91,13 @@ export const getEdButtonConfig = ({
   setCurrentView,
   markSubmittedAndToast,
   deleteSubmitted,
-  usesSteppedForm = false,
+  usesV2Form = false,
 }: {
   opportunity: UsIaEarlyDischargeOpportunity;
   setCurrentView: (view: OPPORTUNITY_SIDE_PANEL_VIEW) => void;
   markSubmittedAndToast: (subcategory?: string) => Promise<void>;
   deleteSubmitted: () => Promise<void>;
-  /**
-   * The stepped form submits from its own header and keeps no action history,
-   * so the menu leaves out V1's submit and approve options.
-   */
-  usesSteppedForm?: boolean;
+  usesV2Form?: boolean;
 }): MenuLabelWithOptions => {
   const { latestAction, clientStatus } = opportunity;
 
@@ -166,11 +162,27 @@ export const getEdButtonConfig = ({
     );
   };
 
+  const withdrawActionPlanAndToast = async () => {
+    await opportunity.markActionHistoryStale();
+
+    const { displayName } = opportunity.person;
+    toast(
+      <OpportunityStatusUpdateToast
+        toastText={`You have withdrawn ${displayName}'s action plan. ${displayName} is now in the ${opportunity.tabTitle()} tab for ${opportunity.config.label}.`}
+      />,
+      {
+        id: "actionPlanWithdrawalToast",
+        position: "bottom-left",
+        duration: 7000,
+      },
+    );
+  };
+
   // TODO(#8669): Add tooltip copy to menu options
   const menuConfig: EarlyDischargeMenuConfig = {
     ELIGIBLE_NOW: {
       options: [
-        ...(usesSteppedForm
+        ...(usesV2Form
           ? []
           : [
               {
@@ -208,10 +220,15 @@ export const getEdButtonConfig = ({
           label: "Edit Action Plan",
           onClick: () => setCurrentView("MARK_INELIGIBLE"),
         },
-        {
-          label: "Mark as Eligible",
-          onClick: () => setCurrentView("US_IA_MARK_ELIGIBLE_FOR_APPROVAL"),
-        },
+        usesV2Form
+          ? {
+              label: "Withdraw Action Plan",
+              onClick: () => withdrawActionPlanAndToast(),
+            }
+          : {
+              label: "Mark as Eligible",
+              onClick: () => setCurrentView("US_IA_MARK_ELIGIBLE_FOR_APPROVAL"),
+            },
       ],
     },
     SNOOZE_REVIEW: {
@@ -232,8 +249,8 @@ export const getEdButtonConfig = ({
     DISCHARGE_FORM_REVIEW: {
       buttonLabel: "Review",
       options: [
-        // The stepped form has no action history for this to approve.
-        ...(usesSteppedForm
+        // V2 has no action history for this to approve.
+        ...(usesV2Form
           ? []
           : [
               {
