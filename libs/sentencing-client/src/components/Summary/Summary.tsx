@@ -71,6 +71,8 @@ const SummaryOffenseCard: React.FC<{
         <Styled.OffenseColumnTitle>Case Information</Styled.OffenseColumnTitle>
         <div>Case Number: {charge.causeNum || "—"}</div>
         <div>Judge/ Division: {judgeAndDivision || "—"}</div>
+        <div>County: {charge.county || "—"}</div>
+        <div>MoCode: {charge.moCode || "—"}</div>
         {isComplete ? (
           <>
             <div>
