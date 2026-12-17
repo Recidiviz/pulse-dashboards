@@ -20,5 +20,8 @@ COPY apps/@cpa-labeling/backend/app/ ./app/
 COPY apps/@cpa-labeling/backend/alembic/ ./alembic/
 COPY apps/@cpa-labeling/backend/alembic.ini ./
 
+RUN adduser -D -u 1000 appuser && chown -R 1000:1000 /app
+USER 1000
+
 # Run migrations and start server with hot reload
 CMD sh -c "uv run alembic upgrade head && uv run uvicorn app.main:app --reload --host 0.0.0.0 --port 8080"

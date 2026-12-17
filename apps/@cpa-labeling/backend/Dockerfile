@@ -24,5 +24,8 @@ COPY apps/@cpa-labeling/backend/alembic/ ./alembic/
 # Copy pre-built frontend from dist folder
 COPY dist/apps/@cpa-labeling/frontend ./static
 
+RUN adduser -D -u 1000 appuser && chown -R 1000:1000 /app
+USER 1000
+
 # Run with uvicorn via uv
 CMD ["uv", "run", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8080"]
