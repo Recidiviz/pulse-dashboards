@@ -135,6 +135,31 @@ Before grading, fact-check the output in your rationale. List every concrete fac
 
 For drug and alcohol tests, list each test the transcript mentions with its date and result, and compare the output's account test by test, including which one is the most recent. Where the transcript is garbled, cut off or self-correcting at a high-stakes fact (such as where or when a test must be taken), mark the output's version UNCLEAR unless the transcript clearly supports it.`;
 
+/** Returns a time in the audio as m:ss, with minutes past 59 (75:00), the way transcript lines show it. */
+function formatAudioTime(ms: number): string {
+  const totalSeconds = Math.floor(ms / 1000);
+  return `${Math.floor(totalSeconds / 60)}:${String(totalSeconds % 60).padStart(2, "0")}`;
+}
+
+// `NEGLIGIBLE_MISSING_SECONDS` allows us to ignore small gaps that don't represent
+// real missing audio. Most meetings have a small discrepancy between recorded
+// audio and meeting start/end times (66% have a gap up to 3 seconds, 87% have a
+// gap up to 10 seconds). Gaps under `NEGLIGIBLE_MISSING_SECONDS` are reported to
+// the detector as none.
+const NEGLIGIBLE_MISSING_SECONDS = 10;
+
+function formatGapFacts(missingAudioMs: number | null | undefined): string {
+  let missing = "unknown";
+  if (missingAudioMs !== null && missingAudioMs !== undefined) {
+    missing =
+      missingAudioMs <= NEGLIGIBLE_MISSING_SECONDS * 1000
+        ? "none"
+        : formatAudioTime(missingAudioMs);
+  }
+  return dedent`GAP FACTS:
+    - Time between the meeting's start and end that the audio doesn't cover (includes deliberate pauses): ${missing}`;
+}
+
 export const EVALUATOR_PROMPTS = {
   TRANSCRIPT_COMPARISON: {
     SYSTEM: dedent`You are a transcript accuracy evaluator for case management meetings in the criminal justice system. You will be given an audio recording and two text transcripts produced by different transcription services (AssemblyAI and Deepgram). Each transcript line starts with the m:ss time in the audio where that utterance begins.
@@ -341,7 +366,7 @@ export const EVALUATOR_PROMPTS = {
   // TODO(MM-808): Try combining this with the transcript evaluator, which grades
   // transcription accuracy against the same audio.
   AUDIO_ISSUES: {
-    SYSTEM: dedent`You are reviewing the recording of a case management meeting in the criminal justice system. You will be given the audio, a transcript of it, and the case note and action items an AI drafted from the transcript. Transcript lines may start with the m:ss time in the audio where that utterance begins.
+    SYSTEM: dedent`You are reviewing the recording of a case management meeting in the criminal justice system. You will be given the audio, a transcript of it, facts about missing time, and the case note and action items an AI drafted from the transcript. Transcript lines may start with the m:ss time in the audio where that utterance begins.
 
       Your task: judge whether the recording is a good record of ONE meeting. Do not judge how accurately the transcript or the notes were written; use the notes only to tell whether a recording problem reached them.
 
@@ -349,6 +374,7 @@ export const EVALUATOR_PROMPTS = {
 
       ISSUE TYPES AND FLAG BARS:
       - inaudible: staff or client can't be understood, usually because of mic placement. Flag when a main participant is unintelligible for more than a minute in total, or for most of their speech, or when the transcript is missing the client's answers to two or more questions. A missing answer looks like staff asking a question, then a pause with no answer or only mumbling, then the next question or a follow-up. The transcript may join those questions into one long staff line, so listen for the client between them.
+      - gap: audio is missing. Flag a place where speech or a topic breaks off mid-thought. A natural break, such as the end of a topic, is evidence but not a flag. Missing time with no cut you can hear may be a deliberate pause; record it as evidence without a time.
       - duplicated: a stretch of audio plays twice. Flag any repeat longer than 5 seconds.
       - multipleMeetings: the recording includes another meeting, in person or by phone, between staff and a different client, usually because staff didn't stop recording. Signs are a goodbye followed by a new greeting, a new client's name or a switch of language. Flag one when the transcript records it.
       - sideConversation: the recording includes a conversation that isn't part of the meeting and isn't a meeting with another client, of any length, such as staff talking with coworkers before the client arrives or after the client leaves, a coworker walking by, a person at the door or a phone call about other work. Flag one when the transcript records it. Don't flag a participant briefly speaking to someone who is part of the meeting.
@@ -361,16 +387,20 @@ export const EVALUATOR_PROMPTS = {
       Write the rationale first, then the issue types.`,
     USER: ({
       transcript,
+      missingAudioMs,
       meetingContext,
       caseNote,
       actionItems,
     }: {
       transcript: string;
+      missingAudioMs?: number | null;
       meetingContext?: MeetingContext;
       caseNote: string;
       actionItems: string;
     }) =>
       dedent`${formatMeetingContext(meetingContext)}
+      ${formatGapFacts(missingAudioMs)}
+
       TRANSCRIPT:
       ${transcript}
 

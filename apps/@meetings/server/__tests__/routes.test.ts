@@ -2484,9 +2484,18 @@ describe("tasks", () => {
       );
     });
 
-    test("Should run the audio issues detector with the timestamped transcript and notes", async () => {
+    test("Should run the audio issues detector with the timestamped transcript, missing time and notes", async () => {
       const meeting =
         await createMeetingWithSuccessfulPipelineRun("llmaj-audio-issues");
+      const startTime = new Date("2026-11-17T15:00:00Z");
+      await testPrismaClient.meeting.update({
+        where: { id: meeting.id },
+        data: {
+          startTime,
+          endTime: new Date(startTime.getTime() + 100000),
+          durationMs: 70000,
+        },
+      });
       mockRunAllEvaluators.mockClear();
 
       await testServer.inject({
@@ -2500,6 +2509,7 @@ describe("tasks", () => {
         expect.objectContaining({ runAudioIssues: true }),
         expect.objectContaining({
           timestampedBestTranscript: "0:00 [A]: Hello",
+          missingAudioMs: 30000,
           caseNote: "Test case note",
         }),
       );

@@ -295,6 +295,7 @@ const CLEAN_RECORDING: AudioIssuesOutput = {
   version: "1",
   grade: "GOOD",
   inaudible: { flagged: false, evidence: [] },
+  gap: { flagged: false, evidence: [] },
   duplicated: { flagged: false, evidence: [] },
   multipleMeetings: { flagged: false, evidence: [] },
   backgroundNoise: { flagged: false, evidence: [] },

@@ -213,6 +213,7 @@ async function runAudioIssuesInternal(
       {
         text: EVALUATOR_PROMPTS.AUDIO_ISSUES.USER({
           transcript: inputs.timestampedBestTranscript ?? inputs.bestTranscript,
+          missingAudioMs: inputs.missingAudioMs,
           meetingContext: inputs.meetingContext,
           caseNote: inputs.caseNote,
           actionItems: JSON.stringify(inputs.actionItems, null, 2),

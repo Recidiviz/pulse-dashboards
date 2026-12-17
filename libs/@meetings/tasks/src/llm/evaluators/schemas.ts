@@ -101,6 +101,7 @@ const RecordingIssueModelSchema = z.object({
 
 export const RECORDING_ISSUE_TYPES = [
   "inaudible",
+  "gap",
   "duplicated",
   "multipleMeetings",
   "sideConversation",
@@ -113,6 +114,7 @@ export type RecordingIssueType = (typeof RECORDING_ISSUE_TYPES)[number];
 
 export const RECORDING_ISSUE_LABELS: Record<RecordingIssueType, string> = {
   inaudible: "Inaudible",
+  gap: "Gap",
   duplicated: "Duplicated audio",
   multipleMeetings: "Another meeting",
   sideConversation: "Unrelated conversation",
@@ -126,6 +128,7 @@ const audioIssuesShape = <T extends z.ZodTypeAny>(issue: T) =>
     // rationale precedes the flags, as in the other schemas
     rationale: z.string(),
     inaudible: issue,
+    gap: issue,
     duplicated: issue,
     multipleMeetings: issue,
     sideConversation: issue,
@@ -219,6 +222,8 @@ export interface EvaluatorInputs {
   meetingContext?: MeetingContext;
   /** bestTranscript with each line prefixed by its m:ss start in the audio. Only the audio issues detector reads this. */
   timestampedBestTranscript?: string;
+  /** Wall-clock span minus audio length, including deliberate pauses. Null when unknown. Only the audio issues detector reads this. */
+  missingAudioMs?: number | null;
 }
 
 /** What the audio issues detector reads. It reads the case note and action items to determine whether a recording problem affected them. */
@@ -228,6 +233,7 @@ export type AudioIssuesInputs = Pick<
   | "audioPath"
   | "bestTranscript"
   | "timestampedBestTranscript"
+  | "missingAudioMs"
   | "meetingContext"
   | "caseNote"
   | "actionItems"

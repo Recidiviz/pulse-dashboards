@@ -17,4 +17,5 @@
 
 export * from "~@meetings/tasks/llm/evaluators/agents";
 export * from "~@meetings/tasks/llm/evaluators/orchestrator";
+export * from "~@meetings/tasks/llm/evaluators/recording-gaps";
 export * from "~@meetings/tasks/llm/evaluators/schemas";

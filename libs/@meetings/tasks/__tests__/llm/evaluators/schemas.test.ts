@@ -264,6 +264,10 @@ describe("Evaluator Schemas", () => {
       version: "1",
       grade: "BAD",
       inaudible: clean,
+      gap: {
+        flagged: false,
+        evidence: [{ description: "Audio cuts out at 9:05 mid-sentence." }],
+      },
       duplicated: clean,
       multipleMeetings: {
         flagged: true,

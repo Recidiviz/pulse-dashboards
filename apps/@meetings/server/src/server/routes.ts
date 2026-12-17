@@ -62,6 +62,7 @@ import {
 } from "~@meetings/tasks";
 import { TranscriptValidationError } from "~@meetings/tasks/errors";
 import {
+  computeMissingMs,
   createEvaluatorClients,
   EVALUATOR_VERSION,
   runAllEvaluators,
@@ -791,6 +792,11 @@ export function registerTaskRoutes(app: FastifyInstance) {
             transcriptsByProvider,
             bestTranscript,
             timestampedBestTranscript: transcriptsByProvider[bestProvider],
+            missingAudioMs: computeMissingMs(
+              meeting.startTime,
+              meeting.endTime,
+              meeting.durationMs,
+            ),
             caseNote: draftingOutput.caseNote,
             actionItems: verificationOutput.actionItems,
             meetingContext: {

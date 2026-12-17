@@ -401,6 +401,7 @@ describe("Evaluator Agents", () => {
     const output = {
       rationale: "One meeting, clearly audible.",
       inaudible: clean,
+      gap: clean,
       duplicated: clean,
       multipleMeetings: clean,
       backgroundNoise: clean,
@@ -478,6 +479,43 @@ describe("Evaluator Agents", () => {
         { description: "Unparseable time." },
         { description: "No time." },
       ]);
+    });
+
+    test("lists missing time in the prompt", async () => {
+      const generateSpy = spyOnGenerate().mockResolvedValue(output);
+
+      await runAudioIssues(mockGemini, {
+        ...baseInputs,
+        missingAudioMs: 4500000,
+      });
+
+      const prompt = userPrompt(generateSpy);
+      expect(prompt).toContain("(includes deliberate pauses): 75:00");
+    });
+
+    test("reports 10 seconds or less of missing time as none", async () => {
+      const generateSpy = spyOnGenerate().mockResolvedValue(output);
+
+      await runAudioIssues(mockGemini, {
+        ...baseInputs,
+        missingAudioMs: 10000,
+      });
+
+      const prompt = userPrompt(generateSpy);
+      expect(prompt).toContain("(includes deliberate pauses): none");
+      expect(prompt).not.toContain("0:10");
+    });
+
+    test("says when missing time is unknown", async () => {
+      const generateSpy = spyOnGenerate().mockResolvedValue(output);
+
+      await runAudioIssues(mockGemini, {
+        ...baseInputs,
+        missingAudioMs: null,
+      });
+
+      const prompt = userPrompt(generateSpy);
+      expect(prompt).toContain("(includes deliberate pauses): unknown");
     });
 
     test("prefers the timestamped transcript", async () => {
