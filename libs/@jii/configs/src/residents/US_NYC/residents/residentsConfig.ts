@@ -36,4 +36,7 @@ export const usNycResidentsConfig: ResidentsConfig = {
       usNycSentenceDatesV1: parseISO("2026-12-02T09:30:00-05:00"),
     },
   },
+  enabledResidentFlags: {
+    usNycSentenceDatesV1: parseISO("2026-12-21T08:00:00-05:00"),
+  },
 };
