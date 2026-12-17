@@ -163,8 +163,8 @@ type SARLockContext = {
 // returns the caller's Staff row, which is undefined for a Recidiviz user.
 // Staff need SAR access and must be its assignee or their supervisor. A
 // caller without a staff id must be a Recidiviz user. Anyone else gets
-// FORBIDDEN, including a PO who can read the SAR only because it's archived
-// in OPII.
+// FORBIDDEN, including a PO who can read the SAR only because it's Complete
+// and locked.
 async function lockableSARWhere(
   {
     prisma,
@@ -563,6 +563,7 @@ export const sarRouter = router({
             dueDate: true,
             courtDate: true,
             completionDate: true,
+            isManuallyUnlocked: true,
             reportType: true,
             isVictimImpactOnly: true,
             staff: {

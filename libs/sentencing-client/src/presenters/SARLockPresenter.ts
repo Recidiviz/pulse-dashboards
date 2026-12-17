@@ -18,6 +18,8 @@
 import { makeAutoObservable, runInAction } from "mobx";
 import toast from "react-hot-toast";
 
+import { isSARArchived } from "~@sentencing/trpc-types";
+
 import { SAR } from "../api";
 import { downloadSARPdf } from "../components/Summary/SARPdfTemplate";
 import { ERROR_TOAST_DURATION } from "../datastores/constants";
@@ -205,11 +207,17 @@ export class SARLockPresenter {
   }
 
   private async lockAfterDownload(sarData: SAR): Promise<void> {
+    const wasArchived = isSARArchived(sarData);
     try {
       this.applyLockState(
         sarData,
         await this.sentencingStore.apiClient.lockSAR(sarData.id),
       );
+      // Locking a report the officer reopened from Archived moves it back
+      // there, so it leaves their active list.
+      if (!wasArchived && isSARArchived(sarData)) {
+        toast("Downloaded. This report is locked and back in Archived.");
+      }
     } catch (e) {
       console.error("Locking the SAR after its download failed:", e);
       // The lock may not have logged the download, but the PDF still went
@@ -223,8 +231,14 @@ export class SARLockPresenter {
     }
   }
 
+  // Applies the lock state to the loaded report and to its row in the
+  // dashboard list, so the dashboard shows it on the active list or in
+  // Archived without a refresh.
   private applyLockState(sarData: SAR, lockState: SARLockState) {
     sarData.lockedAt = lockState.lockedAt;
     sarData.isManuallyUnlocked = lockState.isManuallyUnlocked;
+    this.sarDetailsPresenter.updateDashboardRow({
+      isManuallyUnlocked: lockState.isManuallyUnlocked,
+    });
   }
 }

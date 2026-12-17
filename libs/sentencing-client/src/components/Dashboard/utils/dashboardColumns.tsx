@@ -34,18 +34,17 @@ import {
 } from "../../CaseDetails/Form/constants";
 import { ReportType } from "../../constants";
 import {
-  ARCHIVED_STATUS,
-  CANCELLED_STATUS,
   CLIENT_FULL_NAME_KEY,
   COURT_DATE_KEY,
   DUE_DATE_KEY,
   ID_KEY,
   OFFENSE_KEY,
+  REOPENED_STATUS,
   STATUS_KEY,
 } from "../constants";
 import * as Styled from "../Dashboard.styles";
-import { CaseListTableCase, CaseStatus, CaseStatusToDisplay } from "../types";
-import { isPSICaseArchived } from "../utils";
+import { CaseListTableCase, CaseStatus } from "../types";
+import { getRowDisplayStatus, isPSICaseArchived } from "../utils";
 
 export const NAME_COLUMN: ColumnDef<CaseListTableCase> = {
   header: "Name",
@@ -87,23 +86,26 @@ const createStatusColumn = (
   isSAR = false,
 ): ColumnDef<CaseListTableCase> => {
   const checkArchived = isSAR ? isSARArchived : isPSICaseArchived;
+  const statusOrder = {
+    InProgress: 0,
+    NotYetStarted: 1,
+    Complete: 2,
+  };
+  // A reopened SAR is active work, so it sorts with In Progress whatever its
+  // status.
+  const statusForSorting = (row: CaseListTableCase) =>
+    getRowDisplayStatus(row, isSAR) === REOPENED_STATUS
+      ? CaseStatus.InProgress
+      : (row.status as CaseStatus);
 
   return {
     header,
     accessorKey: STATUS_KEY,
     cell: (info) => {
-      const statusValue = info.getValue() as CaseStatus;
-      // isCancelled only exists on PSI Cases (StaffCase), not SARs (StaffSAR)
-      const isCancelledStatus =
-        "isCancelled" in info.cell.row.original
-          ? info.cell.row.original.isCancelled
-          : false;
-      const statusOrArchived = checkArchived(info.cell.row.original)
-        ? ARCHIVED_STATUS
-        : CaseStatusToDisplay[statusValue];
-      const statusToDisplay = isCancelledStatus
-        ? CANCELLED_STATUS
-        : statusOrArchived;
+      const statusToDisplay = getRowDisplayStatus(
+        info.cell.row.original,
+        isSAR,
+      );
 
       return (
         <Styled.StatusChip status={statusToDisplay}>
@@ -112,12 +114,6 @@ const createStatusColumn = (
       );
     },
     sortingFn: (a: Row<CaseListTableCase>, b: Row<CaseListTableCase>) => {
-      const statusOrder = {
-        InProgress: 0,
-        NotYetStarted: 1,
-        Complete: 2,
-      };
-
       const isArchivedA = checkArchived(a.original);
       const isArchivedB = checkArchived(b.original);
 
@@ -125,8 +121,8 @@ const createStatusColumn = (
       if (isArchivedA) return 1;
       if (isArchivedB) return -1;
 
-      const caseStatusA = a.original.status as CaseStatus;
-      const caseStatusB = b.original.status as CaseStatus;
+      const caseStatusA = statusForSorting(a.original);
+      const caseStatusB = statusForSorting(b.original);
       const statusComparison =
         caseStatusA &&
         caseStatusB &&

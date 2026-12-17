@@ -24,7 +24,6 @@ import toast from "react-hot-toast";
 import {
   type AppRouter,
   getMostSevereCharges,
-  isSARArchived,
   MostSevereCharge,
   sortChargesBySeverity,
 } from "~@sentencing/trpc-types";
@@ -34,7 +33,7 @@ import {
   HydrationState,
 } from "~hydration-utils";
 
-import { SAR, SARInsightResponse } from "../api";
+import { SAR, SARInsightResponse, StaffSAR } from "../api";
 import { GenderToDisplayName } from "../components/CaseDetails/constants";
 import { MutableSARAttributes } from "../components/CaseDetails/types";
 import {
@@ -323,12 +322,15 @@ export class SARDetailsPresenter implements Hydratable {
   }
 
   /** The section the builder opens on. Complete reports open on Summary,
-   * where the download button lives, unless they're archived; everything
-   * else opens on the first section the officer can see. */
+   * where the download button lives, unless MO closed the investigation in
+   * OPII or the officer reopened them to edit; everything else opens on the
+   * first section the officer can see. */
   get initialSection(): SARSectionName {
-    return this.SARData?.status === "Complete" && !isSARArchived(this.SARData)
-      ? SARSection.SUMMARY
-      : this.SARSections[0];
+    const isWaitingToBeDownloaded =
+      this.SARData?.status === "Complete" &&
+      !this.SARData.completionDate &&
+      !this.lock.isManuallyUnlocked;
+    return isWaitingToBeDownloaded ? SARSection.SUMMARY : this.SARSections[0];
   }
 
   /** Whether a section's data should render on the builder's Summary page;
@@ -788,15 +790,7 @@ export class SARDetailsPresenter implements Hydratable {
     if (this.SARData) {
       this.SARData.status = status;
     }
-    // Keep the dashboard list in sync so it reflects immediately without a refresh
-    const sarList =
-      this.sentencingStore.staffStore.staffInfo?.sentencingAssessmentReports;
-    if (sarList) {
-      const sarInList = sarList.find((sar) => sar.id === this.sarId);
-      if (sarInList) {
-        sarInList.status = status;
-      }
-    }
+    this.updateDashboardRow({ status });
   }
 
   /**
@@ -811,16 +805,19 @@ export class SARDetailsPresenter implements Hydratable {
       this.SARData.reportType = reportType;
       this.SARData.isVictimImpactOnly = isVictimImpactOnly;
     }
-    // Keep the dashboard list in sync so it reflects immediately without a refresh
-    const sarList =
-      this.sentencingStore.staffStore.staffInfo?.sentencingAssessmentReports;
-    if (sarList) {
-      const sarInList = sarList.find((sar) => sar.id === this.sarId);
-      if (sarInList) {
-        sarInList.reportType = reportType;
-        sarInList.isVictimImpactOnly = isVictimImpactOnly;
-      }
-    }
+    this.updateDashboardRow({ reportType, isVictimImpactOnly });
+  }
+
+  /**
+   * Copies fields onto this SAR's row in the dashboard list, so the dashboard
+   * shows the change without a refresh. Must be called inside an action.
+   */
+  updateDashboardRow(fields: Partial<StaffSAR>): void {
+    const sarInList =
+      this.sentencingStore.staffStore.staffInfo?.sentencingAssessmentReports.find(
+        (sar) => sar.id === this.sarId,
+      );
+    if (sarInList) Object.assign(sarInList, fields);
   }
 
   /** Check if a specific charge has all required fields filled */

@@ -593,6 +593,26 @@ describe("SAR router", () => {
   });
 
   describe("getSARsForStaff", () => {
+    test("returns whether each SAR was reopened, so the dashboards can tell it from an archived one", async () => {
+      await testPrismaClient.sentencingAssessmentReport.update({
+        where: { id: fakeSAR.id },
+        data: { isManuallyUnlocked: true },
+      });
+
+      const sars = await makeCallerForStaff(
+        fakeStaff.pseudonymizedId,
+      ).sar.getSARsForStaff({
+        staffPseudonymizedId: fakeStaff.pseudonymizedId,
+      });
+
+      expect(sars.find((s) => s.id === fakeSAR.id)?.isManuallyUnlocked).toBe(
+        true,
+      );
+      expect(
+        sars.find((s) => s.id === fakeLockedSAR.id)?.isManuallyUnlocked,
+      ).toBe(false);
+    });
+
     test("resolves via the caller's own staffPseudonymizedId, ignoring the requested id", async () => {
       const caller = makeCallerForStaff(fakeStaff.pseudonymizedId);
       const sars = await caller.sar.getSARsForStaff({

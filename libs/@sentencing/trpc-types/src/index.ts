@@ -41,17 +41,29 @@ export type MostSevereCharge = {
   offenseClass: string | null;
 };
 
-// SAR: archived once completionDate is set (investigation closed in OPII).
-// completionDate is only ever backfilled from an already-closed investigation,
-// never scheduled ahead, so there's no future-dated case to guard against.
-// Used by the SAR dashboard's archived filtering and the builder's opening
-// section.
-// e.g. { completionDate: new Date("2024-01-01") } → true
-// e.g. { completionDate: null } → false
-export function isSARArchived<T extends { completionDate?: Date | null }>(
-  sar: T,
-): sar is T & { completionDate: Date } {
-  return !!sar.completionDate;
+// SAR: archived once completionDate is set (investigation closed in OPII),
+// unless the officer reopened it to edit (isSARReopened). A reopened report is
+// back on their active list until they download it again, which locks it and
+// clears isManuallyUnlocked. completionDate is only ever backfilled from an
+// already-closed investigation, never scheduled ahead, so there's no
+// future-dated case to guard against.
+// e.g. { completionDate: new Date("2024-01-01"), isManuallyUnlocked: false } → true
+// e.g. { completionDate: new Date("2024-01-01"), isManuallyUnlocked: true } → false
+// e.g. { completionDate: null, isManuallyUnlocked: false } → false
+export function isSARArchived(sar: {
+  completionDate?: Date | null;
+  isManuallyUnlocked?: boolean;
+}): boolean {
+  return !!sar.completionDate && !sar.isManuallyUnlocked;
+}
+
+// SAR: reopened when the officer unlocked it to edit, which keeps it on their
+// active list until they download it again. Only SARs have
+// isManuallyUnlocked, so a PSI case is never reopened.
+// e.g. { isManuallyUnlocked: true } → true
+// e.g. { isManuallyUnlocked: false } → false
+export function isSARReopened(sar: { isManuallyUnlocked?: boolean }): boolean {
+  return !!sar.isManuallyUnlocked;
 }
 
 // Returns the severity rank of a charge as a tuple for comparison.

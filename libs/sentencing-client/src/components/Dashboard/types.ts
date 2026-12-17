@@ -17,10 +17,21 @@
 
 import { SortDirection } from "@tanstack/react-table";
 
-import { Staff, StaffCase, StaffCases, StaffSAR, StaffSARs, Supervisor } from "../../api";
+import {
+  Staff,
+  StaffCase,
+  StaffCases,
+  StaffSAR,
+  StaffSARs,
+  Supervisor,
+} from "../../api";
 import { GeoConfig } from "../../geoConfigs/types";
 import { MutableCaseAttributes } from "../CaseDetails/types";
-import { ARCHIVED_STATUS, CANCELLED_STATUS } from "./constants";
+import {
+  ARCHIVED_STATUS,
+  CANCELLED_STATUS,
+  REOPENED_STATUS,
+} from "./constants";
 
 export type SupervisorStats = Supervisor["supervisorDashboardStats"];
 
@@ -72,7 +83,8 @@ export type ContentRow = { caseId: string; row: ContentCell[] };
 export type RecommendationStatusFilter =
   | CaseStatusToDisplay
   | typeof ARCHIVED_STATUS
-  | typeof CANCELLED_STATUS;
+  | typeof CANCELLED_STATUS
+  | typeof REOPENED_STATUS;
 
 export type AttributeKey =
   | "client.externalId"

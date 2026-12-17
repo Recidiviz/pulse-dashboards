@@ -47,3 +47,4 @@ export const SortKeys = {
 export const ACTIVE_STATUS = "Active";
 export const ARCHIVED_STATUS = "Archived";
 export const CANCELLED_STATUS = "Cancelled";
+export const REOPENED_STATUS = "Reopened";

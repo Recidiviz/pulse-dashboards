@@ -248,6 +248,10 @@ const statusToCSS = {
     color: rgba(76, 12, 28, 1);
     background-color: rgba(255, 220, 229, 1);
   `,
+  Reopened: `
+    color: ${palette.white};
+    background-color: ${palette.data.bermuda};
+  `,
 };
 
 export const StatusChip = styled.div<{

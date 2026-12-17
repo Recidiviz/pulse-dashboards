@@ -34,6 +34,7 @@ const lockedAt = new Date("2026-03-01T15:00:00.000Z");
 const LOCKED_COPY = /Unlocking this report enables edits/;
 const UNLOCKED_COPY = /This report has been reopened for editing/;
 const ARCHIVED_COPY = /This report can no longer be edited/;
+const BACK_ON_ACTIVE_LIST_COPY = /It's back on your active list/;
 
 let sentencingStore: SentencingStore;
 let presenter: SARDetailsPresenter;
@@ -130,6 +131,31 @@ describe("with locking on", () => {
     });
 
     expect(screen.getByText(UNLOCKED_COPY)).toBeInTheDocument();
+  });
+
+  test("says a reopened archived report is back on the active list", async () => {
+    await renderBanner({
+      locking: true,
+      sar: {
+        lockedAt: null,
+        isManuallyUnlocked: true,
+        completionDate: new Date("2026-02-15"),
+      },
+    });
+
+    expect(screen.getByText(BACK_ON_ACTIVE_LIST_COPY)).toBeInTheDocument();
+  });
+
+  test("doesn't mention the active list for a reopened report that wasn't archived", async () => {
+    await renderBanner({
+      locking: true,
+      sar: { lockedAt: null, isManuallyUnlocked: true, completionDate: null },
+    });
+
+    expect(screen.getByText(UNLOCKED_COPY)).toBeInTheDocument();
+    expect(
+      screen.queryByText(BACK_ON_ACTIVE_LIST_COPY),
+    ).not.toBeInTheDocument();
   });
 
   test("shows nothing for an unlocked report", async () => {

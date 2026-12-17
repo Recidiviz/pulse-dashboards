@@ -17,18 +17,29 @@
 
 /* eslint-disable @typescript-eslint/no-non-null-assertion */
 
+import { Row } from "@tanstack/react-table";
 import { fireEvent, render } from "@testing-library/react";
 import moment from "moment";
 import { MemoryRouter } from "react-router-dom";
 
+import { StaffSAR } from "../../../api";
 import { StaffInfoFixture } from "../../../api/offlineFixtures";
 import { SentencingStore } from "../../../datastores/SentencingStore";
 import { StaffPresenter } from "../../../presenters/StaffPresenter";
 import { createMockSentencingStore } from "../../../utils/test";
 import { CaseListTable } from "../CaseListTable";
-import { ACTIVE_STATUS, ARCHIVED_STATUS, CANCELLED_STATUS } from "../constants";
-import { CaseStatusToDisplay } from "../types";
-import { PSI_DASHBOARD_COLUMNS } from "../utils/dashboardColumns";
+import {
+  ACTIVE_STATUS,
+  ARCHIVED_STATUS,
+  CANCELLED_STATUS,
+  REOPENED_STATUS,
+} from "../constants";
+import { CaseListTableCase, CaseStatusToDisplay } from "../types";
+import {
+  PSI_DASHBOARD_COLUMNS,
+  SAR_DASHBOARD_COLUMNS,
+  SAR_STATUS_COLUMN,
+} from "../utils/dashboardColumns";
 
 let sentencingStore: SentencingStore;
 let presenter: StaffPresenter;
@@ -377,4 +388,130 @@ test("show/hide cases when 'Complete' filter is checked/unchecked", async () => 
 
   completeCase = await screen.queryByText(completeName!);
   expect(completeCase).not.toBeNull();
+});
+
+describe("SARs the officer reopened", () => {
+  const completionDate = new Date("2026-02-15");
+
+  function makeSAR(
+    id: string,
+    fullName: string,
+    overrides: Partial<StaffSAR> = {},
+  ): StaffSAR {
+    return {
+      id,
+      status: "Complete",
+      dueDate: new Date("2026-03-01"),
+      courtDate: null,
+      completionDate: null,
+      isManuallyUnlocked: false,
+      reportType: "SAR",
+      isVictimImpactOnly: null,
+      client: { externalId: `ext-${id}`, fullName },
+      ...overrides,
+    } as StaffSAR;
+  }
+
+  const reopenedSAR = makeSAR("reopened", "Reopened Person", {
+    completionDate,
+    isManuallyUnlocked: true,
+  });
+  const archivedSAR = makeSAR("archived", "Archived Person", {
+    completionDate,
+  });
+  const completeSAR = makeSAR("complete", "Complete Person");
+  const inProgressSAR = makeSAR("in-progress", "InProgress Person", {
+    status: "InProgress",
+  });
+
+  function renderSARTable(sars: StaffSAR[]) {
+    return render(
+      <MemoryRouter>
+        <CaseListTable
+          excludedAttributeKeys={[]}
+          caseTableData={sars}
+          staffPseudoId="staff-1"
+          analytics={analytics}
+          columns={SAR_DASHBOARD_COLUMNS}
+          title="Test"
+          isSAR
+        />
+      </MemoryRouter>,
+    );
+  }
+
+  test("shows a reopened archived SAR on the active list with a Reopened chip", () => {
+    const screen = renderSARTable([reopenedSAR, archivedSAR]);
+
+    expect(screen.getByText("Reopened Person")).toBeInTheDocument();
+    expect(screen.getByText(REOPENED_STATUS)).toBeInTheDocument();
+    expect(screen.queryByText("Archived Person")).toBeNull();
+  });
+
+  test("offers a Reopened filter under Active, checked by default", async () => {
+    const screen = renderSARTable([reopenedSAR]);
+    fireEvent.click(await screen.findByText("Status (4)"));
+
+    const reopened = screen.getByLabelText(REOPENED_STATUS, {
+      selector: "input",
+    }) as HTMLInputElement;
+    expect(reopened.checked).toBeTrue();
+  });
+
+  test("shows and hides a reopened SAR with the Reopened filter", async () => {
+    const screen = renderSARTable([reopenedSAR, inProgressSAR, completeSAR]);
+    fireEvent.click(await screen.findByText("Status (4)"));
+
+    // The other filters don't hide it, even though its status is Complete.
+    fireEvent.click(
+      screen.getByLabelText(CaseStatusToDisplay.Complete, {
+        selector: "input",
+      }),
+    );
+    fireEvent.click(
+      screen.getByLabelText(CaseStatusToDisplay.InProgress, {
+        selector: "input",
+      }),
+    );
+    expect(screen.getByText("Reopened Person")).toBeInTheDocument();
+    expect(screen.queryByText("Complete Person")).toBeNull();
+    expect(screen.queryByText("InProgress Person")).toBeNull();
+
+    fireEvent.click(
+      screen.getByLabelText(REOPENED_STATUS, { selector: "input" }),
+    );
+    expect(screen.queryByText("Reopened Person")).toBeNull();
+  });
+
+  test("doesn't offer a Reopened filter on the PSI dashboard", async () => {
+    const screen = render(
+      <MemoryRouter>
+        <CaseListTable
+          excludedAttributeKeys={[]}
+          caseTableData={[]}
+          staffPseudoId="staff-1"
+          analytics={analytics}
+          columns={PSI_DASHBOARD_COLUMNS}
+          title="Test"
+        />
+      </MemoryRouter>,
+    );
+    fireEvent.click(await screen.findByText("Status (3)"));
+
+    expect(
+      screen.queryByLabelText(REOPENED_STATUS, { selector: "input" }),
+    ).toBeNull();
+  });
+
+  test("sorts a reopened SAR with In Progress, ahead of Complete", () => {
+    const sortingFn = SAR_STATUS_COLUMN.sortingFn as (
+      a: Row<CaseListTableCase>,
+      b: Row<CaseListTableCase>,
+    ) => number;
+    const row = (sar: StaffSAR) =>
+      ({ original: sar }) as Row<CaseListTableCase>;
+
+    expect(sortingFn(row(reopenedSAR), row(inProgressSAR))).toBe(0);
+    expect(sortingFn(row(reopenedSAR), row(completeSAR))).toBeLessThan(0);
+  });
 });

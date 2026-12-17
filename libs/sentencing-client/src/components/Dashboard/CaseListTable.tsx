@@ -38,6 +38,7 @@ import {
   CANCELLED_STATUS,
   CLIENT_KEY,
   FULL_NAME_KEY,
+  REOPENED_STATUS,
 } from "./constants";
 import * as Styled from "./Dashboard.styles";
 import { useDetectOutsideClick } from "./hooks";
@@ -48,7 +49,7 @@ import {
   CaseStatusToDisplay,
   RecommendationStatusFilter,
 } from "./types";
-import { isPSICaseArchived } from "./utils";
+import { getRowDisplayStatus, isPSICaseArchived } from "./utils";
 
 type CaseListTableProps = {
   caseTableData: CaseListTableCases;
@@ -77,6 +78,7 @@ type StatusFilter = RecommendationStatusFilter | typeof ACTIVE_STATUS;
 const getUpdatedStatusFilters = (
   status: StatusFilter,
   currentFilters: StatusFilter[],
+  activeStatuses: RecommendationStatusFilter[],
 ): StatusFilter[] => {
   if (status === ACTIVE_STATUS) {
     const includesArchived = currentFilters.includes(ARCHIVED_STATUS);
@@ -87,17 +89,17 @@ const getUpdatedStatusFilters = (
     const cancelledFilter: StatusFilter[] = includesCancelled
       ? [CANCELLED_STATUS]
       : [];
-    const hasNoActiveStatusFilters = !Object.values(CaseStatusToDisplay).some(
-      (status) => currentFilters.includes(status),
+    const hasNoActiveStatusFilters = !activeStatuses.some((status) =>
+      currentFilters.includes(status),
     );
 
     if (hasNoActiveStatusFilters) {
-      return [...Object.values(CaseStatusToDisplay), ...currentFilters];
+      return [...activeStatuses, ...currentFilters];
     }
 
     return currentFilters.length > 0
       ? [...archivedFilter, ...cancelledFilter]
-      : Object.values(CaseStatusToDisplay);
+      : activeStatuses;
   }
 
   return currentFilters.includes(status)
@@ -124,14 +126,17 @@ export const CaseListTable = ({
   const navigate = useNavigate();
   const dropdownRef = useDetectOutsideClick(() => setShowFilterDropdown(false));
   const checkArchived = isSAR ? isSARArchived : isPSICaseArchived;
+  // The statuses under Active in the filter. Only SARs can be reopened.
+  const activeStatuses: RecommendationStatusFilter[] = isSAR
+    ? [...Object.values(CaseStatusToDisplay), REOPENED_STATUS]
+    : Object.values(CaseStatusToDisplay);
 
   const [data, setData] = useState(
     caseTableData.filter((dp) => !checkArchived(dp)),
   );
   const [showFilterDropdown, setShowFilterDropdown] = useState(false);
-  const [statusFilters, setStatusFilters] = useState<StatusFilter[]>([
-    ...Object.values(CaseStatusToDisplay),
-  ]);
+  const [statusFilters, setStatusFilters] =
+    useState<StatusFilter[]>(activeStatuses);
 
   const [sortingOrder, setSortingOrder] = useState(() => {
     const savedSortingOrder = localStorage.getItem(LOCAL_STORAGE_KEY);
@@ -155,9 +160,7 @@ export const CaseListTable = ({
 
   const filterOptions: { key: StatusFilter }[] = [
     { key: ACTIVE_STATUS },
-    ...Object.values(CaseStatusToDisplay).map((status) => ({
-      key: status,
-    })),
+    ...activeStatuses.map((status) => ({ key: status })),
     { key: ARCHIVED_STATUS },
     { key: CANCELLED_STATUS },
   ];
@@ -165,13 +168,15 @@ export const CaseListTable = ({
   const isFilterChecked = (status: StatusFilter) =>
     status === ACTIVE_STATUS
       ? statusFilters.length > 0 &&
-        Object.values(CaseStatusToDisplay).some((filter) =>
-          statusFilters.includes(filter),
-        )
+        activeStatuses.some((filter) => statusFilters.includes(filter))
       : statusFilters.includes(status);
 
   const handleFilterChange = (status: StatusFilter) => {
-    const filters = getUpdatedStatusFilters(status, statusFilters);
+    const filters = getUpdatedStatusFilters(
+      status,
+      statusFilters,
+      activeStatuses,
+    );
     const filtersExcludingActive = filters.filter(
       (item): item is RecommendationStatusFilter => item !== ACTIVE_STATUS,
     );
@@ -180,25 +185,9 @@ export const CaseListTable = ({
     setStatusFilters(filters);
     setData(() => {
       return caseTableData
-        .filter((datapoint) => {
-          const includesArchived = filters.includes(ARCHIVED_STATUS);
-          const includesCancelled = filters.includes(CANCELLED_STATUS);
-          const hasMatchingStatus = filters.includes(
-            CaseStatusToDisplay[datapoint.status],
-          );
-
-          // isCancelled only exists on PSI Cases (StaffCase), not SARs (StaffSAR)
-          if ("isCancelled" in datapoint && datapoint.isCancelled) {
-            // Include the case if it is cancelled and the CANCELLED_STATUS filter is active
-            return includesCancelled;
-          }
-          if (checkArchived(datapoint)) {
-            // Include the case if it is archived and the ARCHIVED_STATUS filter is active
-            return includesArchived;
-          }
-          // Include the case if it matches the selected status filters
-          return hasMatchingStatus;
-        })
+        .filter((datapoint) =>
+          filters.includes(getRowDisplayStatus(datapoint, isSAR)),
+        )
         .sort((a, b) => {
           // Moves archived cases to the bottom of the list
           const dueDateA = moment.utc(a.dueDate);

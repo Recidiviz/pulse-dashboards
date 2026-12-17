@@ -15,10 +15,10 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 // =============================================================================
 
-import { configure } from "mobx";
+import { configure, runInAction } from "mobx";
 import toast from "react-hot-toast";
 
-import { SAR } from "../../api";
+import { SAR, Staff, StaffSAR } from "../../api";
 import { SARDetailsFixture } from "../../api/offlineFixtures";
 import { downloadSARPdf } from "../../components/Summary/SARPdfTemplate";
 import { SentencingStore } from "../../datastores/SentencingStore";
@@ -247,6 +247,80 @@ describe("downloadAndLock", () => {
     );
     expect(presenter.isLocked).toBe(false);
     expect(presenter.lock.isDownloading).toBe(false);
+  });
+});
+
+describe("moving between the active list and Archived", () => {
+  const completionDate = new Date("2026-02-15");
+
+  // Puts the report in the signed-in user's dashboard list, as if they had
+  // opened it from the dashboard, and returns a function that reads the row
+  // back. MobX stores a copy of the row, so the test reads it from the store.
+  function addToDashboard(isManuallyUnlocked: boolean) {
+    const { staffStore } = sentencingStore;
+    runInAction(() => {
+      staffStore.staffInfo = {
+        ...staffStore.staffInfo,
+        sentencingAssessmentReports: [
+          { id: sarId, isManuallyUnlocked } as StaffSAR,
+        ],
+      } as Staff;
+    });
+    return () =>
+      staffStore.staffInfo?.sentencingAssessmentReports.find(
+        (sar) => sar.id === sarId,
+      );
+  }
+
+  test("says it's back in Archived once downloading it locks it", async () => {
+    await loadSAR({ lockedAt: null, isManuallyUnlocked: true, completionDate });
+
+    await presenter.lock.downloadAndLock();
+
+    expect(toast).toHaveBeenCalledWith(
+      "Downloaded. This report is locked and back in Archived.",
+    );
+  });
+
+  test("doesn't say it's back in Archived for a report that was never archived", async () => {
+    await loadSAR({
+      lockedAt: null,
+      isManuallyUnlocked: true,
+      completionDate: null,
+    });
+
+    await presenter.lock.downloadAndLock();
+
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  test("moves back to Archived on the dashboard once downloading it locks it", async () => {
+    await loadSAR({ lockedAt: null, isManuallyUnlocked: true, completionDate });
+    const dashboardRow = addToDashboard(true);
+
+    await presenter.lock.downloadAndLock();
+
+    expect(dashboardRow()?.isManuallyUnlocked).toBe(false);
+  });
+
+  test("'Keep as is and download' leaves a locked archived report in Archived", async () => {
+    await loadSAR({ lockedAt, isManuallyUnlocked: false, completionDate });
+    const dashboardRow = addToDashboard(false);
+
+    await presenter.lock.download();
+
+    expect(sentencingStore.apiClient.lockSAR).not.toHaveBeenCalled();
+    expect(toast).not.toHaveBeenCalled();
+    expect(dashboardRow()?.isManuallyUnlocked).toBe(false);
+  });
+
+  test("moves to the active list on the dashboard once it's unlocked", async () => {
+    await loadSAR({ lockedAt, isManuallyUnlocked: false, completionDate });
+    const dashboardRow = addToDashboard(false);
+
+    await presenter.lock.unlock();
+
+    expect(dashboardRow()?.isManuallyUnlocked).toBe(true);
   });
 });
 

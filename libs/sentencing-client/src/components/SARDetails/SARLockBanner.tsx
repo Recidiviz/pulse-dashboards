@@ -31,7 +31,8 @@ interface SARLockBannerProps {
  * The banner at the top of the SAR builder about whether the report can be
  * edited. With the SARLocking feature variant, a locked report offers to
  * download it as is or to unlock it, and a report the user unlocked says it
- * was reopened. Without it, a report with an OPII completion date shows the
+ * was reopened, and if it was archived, that it's back on the active list.
+ * Without it, a report with an OPII completion date shows the
  * archived banner.
  */
 export const SARLockBanner: React.FC<SARLockBannerProps> = observer(
@@ -73,9 +74,12 @@ export const SARLockBanner: React.FC<SARLockBannerProps> = observer(
     if (lock.isManuallyUnlocked) {
       return (
         <ReportBanner>
-          This report has been reopened for editing. Data updates occur on the
-          standard import cadence rather than in real time. If pending updates
-          are expected, please allow 24 hours prior to re-downloading.
+          This report has been reopened for editing.
+          {SARData?.completionDate &&
+            " It's back on your active list until you download it again."}{" "}
+          Data updates occur on the standard import cadence rather than in real
+          time. If pending updates are expected, please allow 24 hours prior to
+          re-downloading.
         </ReportBanner>
       );
     }
