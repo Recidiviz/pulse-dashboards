@@ -814,8 +814,7 @@ export const sarRouter = router({
 
   // Unlocks the SAR so the user can update and edit it, logs an Unlocked
   // event, and returns its lock state. isManuallyUnlocked tells the app to
-  // show the message for a report the user unlocked, and keeps the import
-  // from locking it again from MO's completion date. See lockableSARWhere for
+  // show the message for a report the user unlocked. See lockableSARWhere for
   // who can unlock it.
   unlockSAR: baseProcedure
     .input(getSARByIDInputSchema)

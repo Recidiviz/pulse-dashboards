@@ -295,34 +295,34 @@ describe("import SAR data", () => {
       );
     });
 
-    test("should not update ORAS data once a SAR is complete", async () => {
-      const completionDate = new Date("2026-10-01T00:00:00.000Z");
-      await createSAR({ assessmentScore: 7 });
+    test("should not update ORAS data on a locked SAR", async () => {
+      const lockedAt = new Date("2026-09-15T00:00:00.000Z");
+      await createSAR({ lockedAt, assessmentScore: 7 });
 
       await importSARs([
-        createSARImportRow({
-          completion_date: completionDate,
-          assessment_score: "12",
-        }),
+        createSARImportRow({ assessment_score: "12", assessment_level: "LOW" }),
       ]);
 
-      expect(await findSAR()).toEqual(
-        expect.objectContaining({ completionDate, assessmentScore: 7 }),
-      );
+      expect((await findSAR())?.assessmentScore).toEqual(7);
     });
   });
 
   describe("lockedAt", () => {
     const COMPLETION_DATE = new Date("2026-10-01T00:00:00.000Z");
 
-    test("should set lockedAt from the completion date", async () => {
+    test("should store the completion date without locking the SAR", async () => {
       await createSAR();
 
       await importSARs([
         createSARImportRow({ completion_date: COMPLETION_DATE }),
       ]);
 
-      expect((await findSAR())?.lockedAt).toEqual(COMPLETION_DATE);
+      expect(await findSAR()).toEqual(
+        expect.objectContaining({
+          lockedAt: null,
+          completionDate: COMPLETION_DATE,
+        }),
+      );
     });
 
     test("should not overwrite a lockedAt that is already set", async () => {
@@ -463,7 +463,7 @@ describe("import SAR data", () => {
       );
     });
 
-    test("should lock a reopened SAR again once it's completed", async () => {
+    test("should not lock a reopened SAR again once MO completes it", async () => {
       const existingLockedAt = new Date("2026-09-15T00:00:00.000Z");
       await createSAR({
         lockedAt: existingLockedAt,
@@ -475,10 +475,15 @@ describe("import SAR data", () => {
         createSARImportRow({ completion_date: COMPLETION_DATE }),
       ]);
 
-      expect((await findSAR())?.lockedAt).toEqual(COMPLETION_DATE);
+      expect(await findSAR()).toEqual(
+        expect.objectContaining({
+          lockedAt: null,
+          completionDate: COMPLETION_DATE,
+        }),
+      );
     });
 
-    test("should lock a SAR first imported as complete, without its ORAS data", async () => {
+    test("should create a SAR first imported as complete unlocked, with its ORAS data", async () => {
       await importSARs([
         createSARImportRow({
           completion_date: COMPLETION_DATE,
@@ -489,14 +494,14 @@ describe("import SAR data", () => {
 
       expect(await findSAR()).toEqual(
         expect.objectContaining({
-          lockedAt: COMPLETION_DATE,
-          assessmentScore: null,
-          ORASLastUpdatedAt: null,
+          lockedAt: null,
+          completionDate: COMPLETION_DATE,
+          assessmentScore: 12,
         }),
       );
     });
 
-    test("should not lock a SAR the user unlocked, and should update its OPII and ORAS data", async () => {
+    test("should leave isManuallyUnlocked set on a SAR the user unlocked, and update its OPII and ORAS data", async () => {
       await createSAR({
         isManuallyUnlocked: true,
         completionDate: COMPLETION_DATE,

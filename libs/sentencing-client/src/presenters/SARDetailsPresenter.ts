@@ -439,7 +439,7 @@ export class SARDetailsPresenter implements Hydratable {
    * Runs save, which writes to the SAR or one of its history records and then
    * applies the change locally, and returns whether it saved. The server
    * rejects the write with CONFLICT when the SAR locked after this page loaded
-   * it, such as when the import recorded its completion. In that case save
+   * it, such as when it was downloaded in another tab. In that case save
    * stops before its local change, and this reloads the SAR so the page shows
    * it as locked, tells the user, and returns false. Any other error is
    * rethrown.

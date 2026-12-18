@@ -2382,8 +2382,8 @@ describe("SAR router", () => {
     });
 
     test("a locked SAR that isn't Complete isn't accessible to an unrelated PO, even once MO closes it in OPII", async () => {
-      // The import locks a SAR when MO sends a completion date, even if the
-      // officer never marked it Complete in the app.
+      // A SAR the officer never marked Complete in the app can still be
+      // locked, by an older import lock from MO's completion date.
       await testPrismaClient.sentencingAssessmentReport.update({
         where: { id: fakeLockedSAR.id },
         data: { completionDate: new Date("2020-01-01") },

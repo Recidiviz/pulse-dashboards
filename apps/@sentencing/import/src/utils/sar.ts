@@ -206,7 +206,6 @@ const EXISTING_SAR_SELECT = {
   isReportTypeLocked: true,
   ORASEnteredManually: true,
   lockedAt: true,
-  isManuallyUnlocked: true,
 } satisfies Prisma.SentencingAssessmentReportSelect;
 
 type ExistingSAR = Prisma.SentencingAssessmentReportGetPayload<{
@@ -244,14 +243,14 @@ function buildOPIIFields(
 
 /**
  * Returns the lock fields to write for sarData, or undefined if the SAR is
- * locked and the import mustn't write to it. A SAR locks when MO completes it,
- * unless the user unlocked it to edit, in which case it stays unlocked until
- * it's downloaded again.
+ * locked and the import mustn't write to it. The import never locks a SAR;
+ * only a download does, so MO completing a report doesn't lock it. It only
+ * clears the lock on a SAR MO reopened.
  */
 function resolveLockFields(
   sarData: SARImportRow,
   existingSAR: ExistingSAR | undefined,
-): SARFieldsOf<"lockedAt"> | undefined {
+): { lockedAt?: null } | undefined {
   if (existingSAR?.lockedAt) {
     // A locked SAR was reopened in MO when MO clears the completion date we
     // had stored. A SAR locked without a completion date stays locked.
@@ -259,8 +258,7 @@ function resolveLockFields(
     return isReopened ? { lockedAt: null } : undefined;
   }
 
-  if (existingSAR?.isManuallyUnlocked || !sarData.completion_date) return {};
-  return { lockedAt: sarData.completion_date };
+  return {};
 }
 
 /**
@@ -382,11 +380,12 @@ async function writeLockedSARCompletionDate(
 }
 
 /**
- * Writes one SAR in a transaction: first its lock fields with its OPII fields,
- * then its ORAS fields if it's unlocked once that write lands. A locked SAR
- * gets only its completion date. Returns the SAR as written, or undefined if
- * nothing was written, and whether its OPII or ORAS data changed. A new SAR
- * and a locked SAR's completion date don't count as changes.
+ * Writes one SAR in a transaction: first its OPII fields, clearing its lock if
+ * MO reopened it, then its ORAS fields if it's unlocked once that write
+ * lands. A locked SAR gets only its completion date. Returns the SAR as
+ * written, or undefined if nothing was written, and whether its OPII or ORAS
+ * data changed. A new SAR and a locked SAR's completion date don't count as
+ * changes.
  */
 async function writeSAR(
   prismaClient: PrismaClient,
@@ -421,15 +420,12 @@ async function writeSAR(
   const written = await prismaClient.$transaction(async (tx) => {
     let updatedSAR;
     if (existingSAR) {
-      // The lock fields go in the same write as the OPII fields, so a SAR that
-      // locks in this row still stores the completion date that locked it. The
-      // where guards against the SAR locking or being unlocked since the
-      // snapshot was read.
+      // The where guards against the SAR being locked or unlocked since the
+      // snapshot was read, for example by a download during the import.
       [updatedSAR] = await tx.sentencingAssessmentReport.updateManyAndReturn({
         where: {
           externalId: sarData.external_id,
           lockedAt: existingSAR.lockedAt,
-          isManuallyUnlocked: existingSAR.isManuallyUnlocked,
         },
         data: {
           ...opiiFields,
@@ -442,7 +438,6 @@ async function writeSAR(
       updatedSAR = await tx.sentencingAssessmentReport.create({
         data: {
           ...opiiFields,
-          ...lockFields,
           staff: staffExists
             ? { connect: { externalId: sarData.staff_id } }
             : undefined,

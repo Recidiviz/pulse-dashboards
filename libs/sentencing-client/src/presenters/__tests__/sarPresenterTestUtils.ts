@@ -69,7 +69,7 @@ export function trpcError(code: string) {
 
 /**
  * Makes the SAR load unlocked and come back locked on every later fetch, as
- * when the import locks it after the page loaded.
+ * when it's downloaded in another tab after the page loaded.
  */
 export function mockSARLocksAfterLoad(
   sentencingStore: SentencingStore,
