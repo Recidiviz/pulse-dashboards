@@ -21,6 +21,9 @@
 import "./pdfjsPolyfills";
 // Includes the invisible OCR text layer, which is what screen readers read
 import "pdfjs-dist/legacy/web/pdf_viewer.css";
+// Resets pdf_viewer.css's `color-scheme: light dark` on `:root`, which stays loaded after the
+// viewer closes and turns any default text color white in dark mode. Must stay below pdf_viewer.css.
+import "./pdfjsOverrides.css";
 
 export { polyfillCssRound } from "./pdfjsPolyfills";
 export { getDocument, PDFWorker } from "pdfjs-dist/legacy/build/pdf.mjs";

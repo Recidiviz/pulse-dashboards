@@ -34,6 +34,7 @@ export const Header = styled.button<{
   border: none;
   padding: ${rem(spacing.md)} 0;
   text-align: left;
+  color: ${palette.pine1};
   cursor: pointer;
 
   &:focus {
