@@ -22,6 +22,7 @@ function makePresenter({
   activeFeatureVariants = {},
   activeSystem = "SUPERVISION",
   activeSystemSearch = [{ searchType: "staff", searchTitleIgnoreCase: true }],
+  assignedToCopy,
   caseloadPersons = [],
   clientsResidentsShowListView,
   currentTenantId = "US_CA",
@@ -39,6 +40,7 @@ function makePresenter({
     searchType: string;
     searchTitleIgnoreCase?: boolean;
   }[];
+  assignedToCopy?: string;
   caseloadPersons?: unknown[];
   clientsResidentsShowListView?: boolean;
   currentTenantId?: string;
@@ -60,7 +62,11 @@ function makePresenter({
   const rootStore = {
     currentTenantId,
     firestoreStore: { updateClientsResidentsViewPreference },
-    tenantStore: { getDisplayIdCopy, labels },
+    tenantStore: {
+      currentTenantConfig: { assignedToCopy },
+      getDisplayIdCopy,
+      labels,
+    },
     userStore: { activeFeatureVariants },
     workflowsStore: {
       activeSystem,
@@ -243,6 +249,20 @@ describe("AllCaseloadsPresenter", () => {
 
     expect(presenter.displayIdHeader).toEqual("Resident ID");
     expect(getDisplayIdCopy).toHaveBeenCalledWith("INCARCERATION");
+  });
+
+  it("defaults the assigned to header", () => {
+    const { presenter } = makePresenter();
+
+    expect(presenter.assignedToHeader).toEqual("Assigned To");
+  });
+
+  it("uses the tenant's assigned to copy for the header", () => {
+    const { presenter } = makePresenter({
+      assignedToCopy: "Supervising Officer",
+    });
+
+    expect(presenter.assignedToHeader).toEqual("Supervising Officer");
   });
 
   it("derives the assigned staff title for supervision", () => {

@@ -176,6 +176,13 @@ export class AllCaseloadsPresenter implements TableViewSelectInterface {
     );
   }
 
+  get assignedToHeader(): string {
+    return (
+      this.rootStore.tenantStore.currentTenantConfig?.assignedToCopy ??
+      "Assigned To"
+    );
+  }
+
   get assignedStaffTitle(): string {
     const {
       tenantStore: { labels },

@@ -60,11 +60,13 @@ type ClientsResidentsColumnDef = ColumnDef<JusticeInvolvedPerson> & {
 
 function buildColumns({
   assignedStaffTitle,
+  assignedToHeader,
   dateHeader,
   displayIdHeader,
   levelHeader,
 }: {
   assignedStaffTitle: string;
+  assignedToHeader: string;
   dateHeader: string;
   displayIdHeader: string;
   levelHeader: string;
@@ -95,7 +97,7 @@ function buildColumns({
       cell: PersonDateCell,
     },
     {
-      header: "Assigned To",
+      header: assignedToHeader,
       id: "ASSIGNED_STAFF_NAME",
       accessorFn: (person) =>
         person.assignedStaffFullName || person.assignedStaffId,
@@ -150,6 +152,7 @@ export const ClientsResidentsAllCaseloadsTable = observer(
 
     const {
       assignedStaffTitle,
+      assignedToHeader,
       dateHeader,
       displayIdHeader,
       enabledColumnIds,
@@ -159,12 +162,14 @@ export const ClientsResidentsAllCaseloadsTable = observer(
       () =>
         buildColumns({
           assignedStaffTitle,
+          assignedToHeader,
           dateHeader,
           displayIdHeader,
           levelHeader,
         }).filter((col) => enabledColumnIds[col.id]),
       [
         assignedStaffTitle,
+        assignedToHeader,
         dateHeader,
         displayIdHeader,
         levelHeader,
