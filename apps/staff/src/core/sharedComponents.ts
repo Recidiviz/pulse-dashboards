@@ -118,6 +118,12 @@ export const TextAreaInput = styled.textarea.attrs({ typeof: "text" })`
   &:focus {
     border-color: ${rgba(palette.slate, 0.1)};
   }
+
+  &[readonly] {
+    background: ${palette.slate05};
+    caret-color: transparent;
+    cursor: default;
+  }
 `;
 
 export const TooltipTealStar = styled(TealStar)`
