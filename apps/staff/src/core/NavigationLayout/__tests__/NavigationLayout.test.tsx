@@ -144,6 +144,37 @@ describe("the mask PII toggle", () => {
     },
   );
 
+  it.each([
+    { shouldMaskPII: true, label: "PII partially masked" },
+    { shouldMaskPII: false, label: "All PII visible" },
+  ])(
+    'shows "$label" in the nav bar when shouldMaskPII is $shouldMaskPII',
+    ({ shouldMaskPII, label }) => {
+      mockShouldMaskPII(shouldMaskPII);
+
+      render(
+        <MemoryRouter>
+          <NavigationLayout />
+        </MemoryRouter>,
+      );
+
+      expect(screen.getByText(label)).toBeInTheDocument();
+    },
+  );
+
+  it("hides the PII status without the showMaskPIIToggle feature variant", () => {
+    useFeatureVariantsMock.mockReturnValue({});
+
+    render(
+      <MemoryRouter>
+        <NavigationLayout />
+      </MemoryRouter>,
+    );
+
+    expect(screen.queryByText("All PII visible")).not.toBeInTheDocument();
+    expect(screen.queryByText("PII partially masked")).not.toBeInTheDocument();
+  });
+
   it("flips right away, then saves the new value", async () => {
     mockShouldMaskPII(false);
 

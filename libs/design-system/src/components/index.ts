@@ -26,6 +26,7 @@ export * from "./Icon";
 export * from "./Loading";
 export * from "./Menubar";
 export * from "./Modal";
+export * from "./PIIStatusPill";
 export * from "./Pill";
 export * from "./RadioGroup";
 export * from "./Stepper";

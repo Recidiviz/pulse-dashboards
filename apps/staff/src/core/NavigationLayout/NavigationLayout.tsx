@@ -32,6 +32,7 @@ import {
   IconSVG,
   Menubar,
   palette,
+  PIIStatusPill,
   Pill,
   spacing,
   Toggle,
@@ -756,6 +757,28 @@ const MaskPIIToggle = observer(function MaskPIIToggle() {
   );
 });
 
+const PIIStatusIndicatorPill = styled(PIIStatusPill)`
+  margin: 0 0 0 ${rem(spacing.md)};
+`;
+
+// Shows on every page, for users who can toggle masking, whether names and
+// other details on screen are real or pseudonymized.
+const PIIStatusIndicator = observer(function PIIStatusIndicator() {
+  const { showMaskPIIToggle } = useFeatureVariants();
+  const { userStore } = useRootStore();
+
+  if (!showMaskPIIToggle) return null;
+
+  const masked = userStore.getShouldMaskPII();
+  // TODO(COS-200): Drop the custom label once all PII is masked.
+  return (
+    <PIIStatusIndicatorPill
+      masked={masked}
+      label={masked ? "PII partially masked" : undefined}
+    />
+  );
+});
+
 type NavigationLayoutProps = {
   backgroundColor?: string;
   isFixed?: boolean;
@@ -764,6 +787,11 @@ type NavigationLayoutProps = {
   children?: React.ReactNode;
   topOffset?: number;
 };
+
+const HeaderStart = styled.div`
+  display: flex;
+  align-items: center;
+`;
 
 export const NavigationLayout: React.FC<NavigationLayoutProps> = observer(
   function NavigationLayout({
@@ -894,10 +922,13 @@ export const NavigationLayout: React.FC<NavigationLayoutProps> = observer(
           topOffset={topOffset}
         >
           <Menubar ariaLabel="Main Navigation">
-            <MainLogo
-              enabled={!isMobile || !isFixed}
-              enabledLanternLogo={isInsightsLanternState && isInsightsView}
-            />
+            <HeaderStart>
+              <MainLogo
+                enabled={!isMobile || !isFixed}
+                enabledLanternLogo={isInsightsLanternState && isInsightsView}
+              />
+              <PIIStatusIndicator />
+            </HeaderStart>
             {!isNaked ? (
               <NavMenu
                 alignBottom={isMobile && isFixed}
