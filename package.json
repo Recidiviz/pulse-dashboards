@@ -50,7 +50,7 @@
     "@looker/sdk-node": "^26.6.1",
     "@material/select": "^14.0.0",
     "@material/textfield": "^14.0.0",
-    "@mdxeditor/editor": "^3.30.1",
+    "@mdxeditor/editor": "4.6.3",
     "@mediabunny/aac-encoder": "1.56.2",
     "@monaco-editor/loader": "1.7.0",
     "@monaco-editor/react": "4.7.0",
