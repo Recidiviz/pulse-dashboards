@@ -18,8 +18,6 @@
 import { makeAutoObservable, runInAction } from "mobx";
 import toast from "react-hot-toast";
 
-import { isSARArchived } from "~@sentencing/trpc-types";
-
 import { SAR } from "../api";
 import { downloadSARPdf } from "../components/Summary/SARPdfTemplate";
 import { ERROR_TOAST_DURATION } from "../datastores/constants";
@@ -80,10 +78,9 @@ export class SARLockPresenter {
 
   /**
    * Whether the Summary page shows the report as downloaded instead of its
-   * Download button. SARLockBanner re-downloads a locked report. The import
-   * also locks reports that are still in progress once MO closes the
-   * investigation, so a report that isn't ready to download never shows as
-   * downloaded.
+   * Download button. SARLockBanner re-downloads a locked report. Some reports
+   * the import locked when MO closed the investigation are still in progress,
+   * so a report that isn't ready to download never shows as downloaded.
    */
   get showDownloaded(): boolean {
     return (
@@ -112,11 +109,11 @@ export class SARLockPresenter {
   }
 
   /**
-   * Whether a download from the Summary page locks the report. lockSAR then
-   * logs the download on the server, so the app logs it only when this is
-   * false.
+   * Whether a download from the Summary page locks the report, and so moves
+   * it to Archived. lockSAR then logs the download on the server, so the app
+   * logs it only when this is false.
    */
-  private get downloadLocks(): boolean {
+  get downloadLocks(): boolean {
     return (
       this.isLockingEnabled &&
       this.canLock &&
@@ -207,17 +204,12 @@ export class SARLockPresenter {
   }
 
   private async lockAfterDownload(sarData: SAR): Promise<void> {
-    const wasArchived = isSARArchived(sarData);
     try {
       this.applyLockState(
         sarData,
         await this.sentencingStore.apiClient.lockSAR(sarData.id),
       );
-      // Locking a report the officer reopened from Archived moves it back
-      // there, so it leaves their active list.
-      if (!wasArchived && isSARArchived(sarData)) {
-        toast("Downloaded. This report is locked and back in Archived.");
-      }
+      toast("Downloaded. This report is locked and moved to Archived.");
     } catch (e) {
       console.error("Locking the SAR after its download failed:", e);
       // The lock may not have logged the download, but the PDF still went
@@ -237,8 +229,6 @@ export class SARLockPresenter {
   private applyLockState(sarData: SAR, lockState: SARLockState) {
     sarData.lockedAt = lockState.lockedAt;
     sarData.isManuallyUnlocked = lockState.isManuallyUnlocked;
-    this.sarDetailsPresenter.updateDashboardRow({
-      isManuallyUnlocked: lockState.isManuallyUnlocked,
-    });
+    this.sarDetailsPresenter.updateDashboardRow(lockState);
   }
 }

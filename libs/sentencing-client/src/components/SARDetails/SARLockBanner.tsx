@@ -31,9 +31,8 @@ interface SARLockBannerProps {
  * The banner at the top of the SAR builder about whether the report can be
  * edited. With the SARLocking feature variant, a locked report offers to
  * download it as is or to unlock it, and a report the user unlocked says it
- * was reopened, and if it was archived, that it's back on the active list.
- * Without it, a report with an OPII completion date shows the
- * archived banner.
+ * was reopened and is back on the active list. Without it, a report with an
+ * OPII completion date shows the archived banner.
  */
 export const SARLockBanner: React.FC<SARLockBannerProps> = observer(
   function SARLockBanner({ presenter }) {
@@ -57,7 +56,7 @@ export const SARLockBanner: React.FC<SARLockBannerProps> = observer(
       return (
         <ReportBanner>
           Unlocking this report enables edits and allows data to pull in at the
-          next import cadence. Wait a day if you are expecting automated
+          next data sync. Wait up to 48 hours if you are expecting automated
           updates, or proceed directly with manual edits.
           <Styled.Actions>
             <Styled.Action disabled={!lock.canDownload} onClick={lock.download}>
@@ -74,12 +73,10 @@ export const SARLockBanner: React.FC<SARLockBannerProps> = observer(
     if (lock.isManuallyUnlocked) {
       return (
         <ReportBanner>
-          This report has been reopened for editing.
-          {SARData?.completionDate &&
-            " It's back on your active list until you download it again."}{" "}
-          Data updates occur on the standard import cadence rather than in real
-          time. If pending updates are expected, please allow 24 hours prior to
-          re-downloading.
+          This report has been reopened for editing. It&apos;s back on your
+          active list until you download it again. Data updates occur at the
+          next data sync rather than in real time. If pending updates are
+          expected, please allow up to 48 hours before re-downloading.
         </ReportBanner>
       );
     }

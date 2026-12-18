@@ -593,7 +593,7 @@ describe("SAR router", () => {
   });
 
   describe("getSARsForStaff", () => {
-    test("returns whether each SAR was reopened, so the dashboards can tell it from an archived one", async () => {
+    test("returns each SAR's lock state, so the dashboards can tell archived and reopened reports apart", async () => {
       await testPrismaClient.sentencingAssessmentReport.update({
         where: { id: fakeSAR.id },
         data: { isManuallyUnlocked: true },
@@ -605,12 +605,15 @@ describe("SAR router", () => {
         staffPseudonymizedId: fakeStaff.pseudonymizedId,
       });
 
-      expect(sars.find((s) => s.id === fakeSAR.id)?.isManuallyUnlocked).toBe(
-        true,
+      expect(sars.find((s) => s.id === fakeSAR.id)).toEqual(
+        expect.objectContaining({ lockedAt: null, isManuallyUnlocked: true }),
       );
-      expect(
-        sars.find((s) => s.id === fakeLockedSAR.id)?.isManuallyUnlocked,
-      ).toBe(false);
+      expect(sars.find((s) => s.id === fakeLockedSAR.id)).toEqual(
+        expect.objectContaining({
+          lockedAt: expect.any(Date),
+          isManuallyUnlocked: false,
+        }),
+      );
     });
 
     test("resolves via the caller's own staffPseudonymizedId, ignoring the requested id", async () => {
@@ -2382,8 +2385,8 @@ describe("SAR router", () => {
     });
 
     test("a locked SAR that isn't Complete isn't accessible to an unrelated PO, even once MO closes it in OPII", async () => {
-      // A SAR the officer never marked Complete in the app can still be
-      // locked, by an older import lock from MO's completion date.
+      // An older import lock, set from MO's completion date, can lock a SAR
+      // the officer never marked Complete in the app.
       await testPrismaClient.sentencingAssessmentReport.update({
         where: { id: fakeLockedSAR.id },
         data: { completionDate: new Date("2020-01-01") },

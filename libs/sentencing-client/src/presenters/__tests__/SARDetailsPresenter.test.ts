@@ -265,11 +265,9 @@ describe("saveORASData", () => {
   });
 
   it("reloads the insight after saving a new most severe offense", async () => {
-    // A completed SAR is locked, and a locked SAR's offense can't change.
-    vi.spyOn(sentencingStore.apiClient, "getSARDetails").mockResolvedValue({
-      ...SARDetailsFixture[sarId],
-      completionDate: null,
-    });
+    vi.spyOn(sentencingStore.apiClient, "getSARDetails").mockResolvedValue(
+      SARDetailsFixture[sarId],
+    );
     vi.spyOn(sentencingStore.apiClient, "getSARInsight").mockResolvedValue(
       null as never,
     );
@@ -295,7 +293,6 @@ describe("saveORASData", () => {
   it("doesn't reload the insight when the most severe offense stays the same", async () => {
     vi.spyOn(sentencingStore.apiClient, "getSARDetails").mockResolvedValue({
       ...SARDetailsFixture[sarId],
-      completionDate: null,
       mostSevereOffenseName: "Burglary",
     });
     vi.spyOn(sentencingStore.apiClient, "getSARInsight").mockResolvedValue(
@@ -597,7 +594,6 @@ describe("initialSection", () => {
   async function hydrateWith(overrides: Partial<SAR>) {
     vi.spyOn(sentencingStore.apiClient, "getSARDetails").mockResolvedValue({
       ...SARDetailsFixture[sarId],
-      completionDate: null,
       ...overrides,
     });
     await presenter.hydrate();
@@ -609,27 +605,26 @@ describe("initialSection", () => {
     expect(presenter.initialSection).toBe(SARSection.SUMMARY);
   });
 
-  it("opens an archived complete report on Case Information", async () => {
+  it("opens a complete and locked report on Case Information", async () => {
     await hydrateWith({
       status: "Complete",
-      completionDate: new Date("2026-01-15"),
+      lockedAt: new Date("2026-01-15"),
     });
 
     expect(presenter.initialSection).toBe(SARSection.CASE_INFORMATION);
   });
 
-  it("opens a complete report the officer reopened from Archived on Case Information", async () => {
+  it("opens a complete but unlocked report on Summary, even with a completion date", async () => {
     await hydrateWith({
       status: "Complete",
       completionDate: new Date("2026-01-15"),
       lockedAt: null,
-      isManuallyUnlocked: true,
     });
 
-    expect(presenter.initialSection).toBe(SARSection.CASE_INFORMATION);
+    expect(presenter.initialSection).toBe(SARSection.SUMMARY);
   });
 
-  it("opens a complete report the officer reopened on Case Information, even if it was never archived", async () => {
+  it("opens a complete report the officer reopened on Case Information", async () => {
     await hydrateWith({
       status: "Complete",
       lockedAt: null,
@@ -797,7 +792,6 @@ describe("saving a report that locked after the page loaded", () => {
       );
       const reloaded = {
         ...SARDetailsFixture[sarId],
-        completionDate: lockDate,
         lockedAt: lockDate,
       };
 

@@ -35,9 +35,8 @@ function humanStatus(status: SARByClient["status"]): string {
 }
 
 /** The row's label, which says why the row can or can't be downloaded. Both
- * dates are the lock date. A locked SAR that isn't Complete was locked by the
- * import, which used to lock SARs on the day MO closed the investigation in
- * OPII whether or not they were Complete. */
+ * dates are the lock date. A locked SAR that isn't Complete has an older lock
+ * from the import, dated the day MO closed the investigation in OPII. */
 function rowLabel(sar: SARByClient): string {
   if (sar.lockedAt) {
     const date = formatDate(sar.lockedAt, "MM/dd/yyyy");

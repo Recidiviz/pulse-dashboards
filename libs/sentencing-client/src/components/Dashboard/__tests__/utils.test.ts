@@ -31,55 +31,35 @@ import {
 } from "../utils";
 
 describe("isSARArchived", () => {
-  const completionDate = new Date("2026-02-15");
-
-  it("is true for a SAR with a completion date", () => {
-    expect(isSARArchived({ completionDate, isManuallyUnlocked: false })).toBe(
+  it("is true for a locked SAR", () => {
+    expect(isSARArchived({ lockedAt: new Date("2026-02-15T18:30:00Z") })).toBe(
       true,
     );
   });
 
-  it("is false for a SAR with a completion date that the officer reopened", () => {
-    expect(isSARArchived({ completionDate, isManuallyUnlocked: true })).toBe(
-      false,
-    );
-  });
-
-  it("is false for a SAR without a completion date", () => {
-    expect(
-      isSARArchived({ completionDate: null, isManuallyUnlocked: false }),
-    ).toBe(false);
+  it("is false for an unlocked SAR", () => {
+    expect(isSARArchived({ lockedAt: null })).toBe(false);
   });
 });
 
 describe("getRowDisplayStatus", () => {
-  const completionDate = new Date("2026-02-15");
+  const lockedAt = new Date("2026-02-15T18:30:00Z");
   const pastDueDate = new Date("2020-01-01");
 
-  it("shows a reopened archived SAR as Reopened", () => {
+  it("shows a SAR the officer reopened as Reopened", () => {
     const row = {
       status: "Complete",
-      completionDate,
+      lockedAt: null,
       isManuallyUnlocked: true,
     } as StaffSAR;
 
     expect(getRowDisplayStatus(row, true)).toBe(REOPENED_STATUS);
   });
 
-  it("shows a reopened SAR that was never archived as Reopened", () => {
+  it("shows a locked SAR as Archived", () => {
     const row = {
       status: "Complete",
-      completionDate: null,
-      isManuallyUnlocked: true,
-    } as StaffSAR;
-
-    expect(getRowDisplayStatus(row, true)).toBe(REOPENED_STATUS);
-  });
-
-  it("shows a SAR with a completion date as Archived", () => {
-    const row = {
-      status: "Complete",
-      completionDate,
+      lockedAt,
       isManuallyUnlocked: false,
     } as StaffSAR;
 
@@ -89,7 +69,7 @@ describe("getRowDisplayStatus", () => {
   it("shows any other SAR with its own status", () => {
     const row = {
       status: "InProgress",
-      completionDate: null,
+      lockedAt: null,
       isManuallyUnlocked: false,
     } as StaffSAR;
 

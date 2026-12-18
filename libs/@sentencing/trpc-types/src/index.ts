@@ -41,20 +41,15 @@ export type MostSevereCharge = {
   offenseClass: string | null;
 };
 
-// SAR: archived once completionDate is set (investigation closed in OPII),
-// unless the officer reopened it to edit (isSARReopened). A reopened report is
-// back on their active list until they download it again, which locks it and
-// clears isManuallyUnlocked. completionDate is only ever backfilled from an
-// already-closed investigation, never scheduled ahead, so there's no
-// future-dated case to guard against.
-// e.g. { completionDate: new Date("2024-01-01"), isManuallyUnlocked: false } → true
-// e.g. { completionDate: new Date("2024-01-01"), isManuallyUnlocked: true } → false
-// e.g. { completionDate: null, isManuallyUnlocked: false } → false
-export function isSARArchived(sar: {
-  completionDate?: Date | null;
-  isManuallyUnlocked?: boolean;
-}): boolean {
-  return !!sar.completionDate && !sar.isManuallyUnlocked;
+// SAR: archived while it's locked. Downloading a report locks it and moves it
+// to Archived; "Update and make edits" clears lockedAt (and sets
+// isManuallyUnlocked, see isSARReopened), which moves it back to the active
+// list until the next download. OPII's completion date doesn't archive a
+// report.
+// e.g. { lockedAt: new Date("2026-02-15T18:30:00Z") } → true
+// e.g. { lockedAt: null } → false
+export function isSARArchived(sar: { lockedAt?: Date | null }): boolean {
+  return !!sar.lockedAt;
 }
 
 // SAR: reopened when the officer unlocked it to edit, which keeps it on their

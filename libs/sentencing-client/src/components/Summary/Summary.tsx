@@ -223,7 +223,10 @@ export const Summary: React.FC<SummaryProps> = observer(function Summary({
               <Styled.DownloadTitle>Download SAR</Styled.DownloadTitle>
               <Styled.DownloadSubtitle>
                 Clicking &ldquo;Download&rdquo; will generate and save the PDF
-                directly.
+                directly
+                {presenter.lock.downloadLocks
+                  ? ", and it will move this report to your Archive list. You may reopen the report for editing if needed."
+                  : "."}
               </Styled.DownloadSubtitle>
             </Styled.DownloadHeaderText>
             {presenter.lock.showDownloaded ? (

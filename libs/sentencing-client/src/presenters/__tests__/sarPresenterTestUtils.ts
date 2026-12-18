@@ -78,12 +78,10 @@ export function mockSARLocksAfterLoad(
   vi.mocked(sentencingStore.apiClient.getSARDetails)
     .mockResolvedValueOnce({
       ...SARDetailsFixture[sarId],
-      completionDate: null,
       lockedAt: null,
     })
     .mockResolvedValue({
       ...SARDetailsFixture[sarId],
-      completionDate: lockDate,
       lockedAt: lockDate,
     });
 }

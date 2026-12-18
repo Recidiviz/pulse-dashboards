@@ -322,13 +322,13 @@ export class SARDetailsPresenter implements Hydratable {
   }
 
   /** The section the builder opens on. Complete reports open on Summary,
-   * where the download button lives, unless MO closed the investigation in
-   * OPII or the officer reopened them to edit; everything else opens on the
-   * first section the officer can see. */
+   * where the download button lives, unless they're locked or the officer
+   * reopened them to edit; everything else opens on the first section the
+   * officer can see. */
   get initialSection(): SARSectionName {
     const isWaitingToBeDownloaded =
       this.SARData?.status === "Complete" &&
-      !this.SARData.completionDate &&
+      !this.isLocked &&
       !this.lock.isManuallyUnlocked;
     return isWaitingToBeDownloaded ? SARSection.SUMMARY : this.SARSections[0];
   }

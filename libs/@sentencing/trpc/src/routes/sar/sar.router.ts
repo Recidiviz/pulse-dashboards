@@ -562,7 +562,7 @@ export const sarRouter = router({
             status: true,
             dueDate: true,
             courtDate: true,
-            completionDate: true,
+            lockedAt: true,
             isManuallyUnlocked: true,
             reportType: true,
             isVictimImpactOnly: true,

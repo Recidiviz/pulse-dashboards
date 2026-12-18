@@ -391,7 +391,7 @@ test("show/hide cases when 'Complete' filter is checked/unchecked", async () => 
 });
 
 describe("SARs the officer reopened", () => {
-  const completionDate = new Date("2026-02-15");
+  const lockedAt = new Date("2026-02-15T18:30:00Z");
 
   function makeSAR(
     id: string,
@@ -403,7 +403,7 @@ describe("SARs the officer reopened", () => {
       status: "Complete",
       dueDate: new Date("2026-03-01"),
       courtDate: null,
-      completionDate: null,
+      lockedAt: null,
       isManuallyUnlocked: false,
       reportType: "SAR",
       isVictimImpactOnly: null,
@@ -413,12 +413,9 @@ describe("SARs the officer reopened", () => {
   }
 
   const reopenedSAR = makeSAR("reopened", "Reopened Person", {
-    completionDate,
     isManuallyUnlocked: true,
   });
-  const archivedSAR = makeSAR("archived", "Archived Person", {
-    completionDate,
-  });
+  const archivedSAR = makeSAR("archived", "Archived Person", { lockedAt });
   const completeSAR = makeSAR("complete", "Complete Person");
   const inProgressSAR = makeSAR("in-progress", "InProgress Person", {
     status: "InProgress",
@@ -440,7 +437,7 @@ describe("SARs the officer reopened", () => {
     );
   }
 
-  test("shows a reopened archived SAR on the active list with a Reopened chip", () => {
+  test("shows a reopened SAR on the active list with a Reopened chip, and a locked one in Archived", () => {
     const screen = renderSARTable([reopenedSAR, archivedSAR]);
 
     expect(screen.getByText("Reopened Person")).toBeInTheDocument();

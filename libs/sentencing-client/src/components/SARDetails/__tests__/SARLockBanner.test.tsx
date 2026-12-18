@@ -114,7 +114,7 @@ describe("with locking on", () => {
     expect(screen.getByText("Keep as is and download")).toBeEnabled();
   });
 
-  test("shows the locked banner, not the archived one, for an archived report", async () => {
+  test("shows the locked banner, not the OPII one, for a locked report with a completion date", async () => {
     await renderBanner({
       locking: true,
       sar: { lockedAt, completionDate: lockedAt },
@@ -133,35 +133,19 @@ describe("with locking on", () => {
     expect(screen.getByText(UNLOCKED_COPY)).toBeInTheDocument();
   });
 
-  test("says a reopened archived report is back on the active list", async () => {
+  test("says a reopened report is back on the active list", async () => {
     await renderBanner({
       locking: true,
-      sar: {
-        lockedAt: null,
-        isManuallyUnlocked: true,
-        completionDate: new Date("2026-02-15"),
-      },
+      sar: { lockedAt: null, isManuallyUnlocked: true },
     });
 
     expect(screen.getByText(BACK_ON_ACTIVE_LIST_COPY)).toBeInTheDocument();
   });
 
-  test("doesn't mention the active list for a reopened report that wasn't archived", async () => {
-    await renderBanner({
-      locking: true,
-      sar: { lockedAt: null, isManuallyUnlocked: true, completionDate: null },
-    });
-
-    expect(screen.getByText(UNLOCKED_COPY)).toBeInTheDocument();
-    expect(
-      screen.queryByText(BACK_ON_ACTIVE_LIST_COPY),
-    ).not.toBeInTheDocument();
-  });
-
   test("shows nothing for an unlocked report", async () => {
     const { container } = await renderBanner({
       locking: true,
-      sar: { lockedAt: null, isManuallyUnlocked: false, completionDate: null },
+      sar: { lockedAt: null, isManuallyUnlocked: false },
     });
 
     expect(container).toBeEmptyDOMElement();

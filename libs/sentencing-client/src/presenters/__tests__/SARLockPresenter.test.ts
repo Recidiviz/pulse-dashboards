@@ -251,19 +251,17 @@ describe("downloadAndLock", () => {
 });
 
 describe("moving between the active list and Archived", () => {
-  const completionDate = new Date("2026-02-15");
-
   // Puts the report in the signed-in user's dashboard list, as if they had
   // opened it from the dashboard, and returns a function that reads the row
   // back. MobX stores a copy of the row, so the test reads it from the store.
-  function addToDashboard(isManuallyUnlocked: boolean) {
+  function addToDashboard(
+    row: Pick<StaffSAR, "lockedAt" | "isManuallyUnlocked">,
+  ) {
     const { staffStore } = sentencingStore;
     runInAction(() => {
       staffStore.staffInfo = {
         ...staffStore.staffInfo,
-        sentencingAssessmentReports: [
-          { id: sarId, isManuallyUnlocked } as StaffSAR,
-        ],
+        sentencingAssessmentReports: [{ id: sarId, ...row } as StaffSAR],
       } as Staff;
     });
     return () =>
@@ -272,55 +270,58 @@ describe("moving between the active list and Archived", () => {
       );
   }
 
-  test("says it's back in Archived once downloading it locks it", async () => {
-    await loadSAR({ lockedAt: null, isManuallyUnlocked: true, completionDate });
+  test("says it moved to Archived once downloading it locks it", async () => {
+    await loadSAR({ lockedAt: null, isManuallyUnlocked: false });
 
     await presenter.lock.downloadAndLock();
 
     expect(toast).toHaveBeenCalledWith(
-      "Downloaded. This report is locked and back in Archived.",
+      "Downloaded. This report is locked and moved to Archived.",
     );
   });
 
-  test("doesn't say it's back in Archived for a report that was never archived", async () => {
-    await loadSAR({
+  test("moves to Archived on the dashboard once downloading it locks it", async () => {
+    await loadSAR({ lockedAt: null, isManuallyUnlocked: true });
+    const dashboardRow = addToDashboard({
       lockedAt: null,
       isManuallyUnlocked: true,
-      completionDate: null,
     });
 
     await presenter.lock.downloadAndLock();
 
-    expect(toast).not.toHaveBeenCalled();
+    expect(dashboardRow()).toEqual(
+      expect.objectContaining({ lockedAt, isManuallyUnlocked: false }),
+    );
   });
 
-  test("moves back to Archived on the dashboard once downloading it locks it", async () => {
-    await loadSAR({ lockedAt: null, isManuallyUnlocked: true, completionDate });
-    const dashboardRow = addToDashboard(true);
-
-    await presenter.lock.downloadAndLock();
-
-    expect(dashboardRow()?.isManuallyUnlocked).toBe(false);
-  });
-
-  test("'Keep as is and download' leaves a locked archived report in Archived", async () => {
-    await loadSAR({ lockedAt, isManuallyUnlocked: false, completionDate });
-    const dashboardRow = addToDashboard(false);
+  test("'Keep as is and download' leaves a locked report in Archived", async () => {
+    await loadSAR({ lockedAt, isManuallyUnlocked: false });
+    const dashboardRow = addToDashboard({
+      lockedAt,
+      isManuallyUnlocked: false,
+    });
 
     await presenter.lock.download();
 
     expect(sentencingStore.apiClient.lockSAR).not.toHaveBeenCalled();
     expect(toast).not.toHaveBeenCalled();
-    expect(dashboardRow()?.isManuallyUnlocked).toBe(false);
+    expect(dashboardRow()).toEqual(
+      expect.objectContaining({ lockedAt, isManuallyUnlocked: false }),
+    );
   });
 
   test("moves to the active list on the dashboard once it's unlocked", async () => {
-    await loadSAR({ lockedAt, isManuallyUnlocked: false, completionDate });
-    const dashboardRow = addToDashboard(false);
+    await loadSAR({ lockedAt, isManuallyUnlocked: false });
+    const dashboardRow = addToDashboard({
+      lockedAt,
+      isManuallyUnlocked: false,
+    });
 
     await presenter.lock.unlock();
 
-    expect(dashboardRow()?.isManuallyUnlocked).toBe(true);
+    expect(dashboardRow()).toEqual(
+      expect.objectContaining({ lockedAt: null, isManuallyUnlocked: true }),
+    );
   });
 });
 
