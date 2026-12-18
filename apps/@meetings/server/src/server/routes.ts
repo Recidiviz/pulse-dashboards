@@ -78,6 +78,7 @@ import {
 } from "~@meetings/tasks/llm/utils";
 import { getAgencyConfig } from "~@meetings/trpc/routes/config/utils";
 import { getPersonNameTokens } from "~@meetings/trpc/routes/meeting.helpers";
+import { isCaseNoteLocked } from "~@meetings/trpc/routes/meeting/omsWriteback.helpers";
 import { queueTranscriptionTask } from "~@meetings/trpc/routes/meeting/utils";
 import {
   buildMeetingNotificationParams,
@@ -599,6 +600,23 @@ export function registerTaskRoutes(app: FastifyInstance) {
             prisma,
           });
 
+          if (await isCaseNoteLocked(prisma, meetingId)) {
+            await prisma.meeting.update({
+              where: { id: meetingId },
+              data: {
+                postMeetingProcessingStatus:
+                  PostMeetingProcessingStatus.COMPLETED,
+              },
+            });
+            captureMessage(
+              "Discarded regenerated notes: the case note was sent to the OMS",
+              { level: "warning" },
+            );
+            return reply
+              .code(200)
+              .send("Notes discarded - the case note was sent to the OMS.");
+          }
+
           // Always persist staff feedback (it's bundled into the writer agent's
           // single LLM call). The API layer decides whether to surface it based
           // on the agency's staffFeedbackEnabled flag — storing it
@@ -973,6 +991,14 @@ export function registerTaskRoutes(app: FastifyInstance) {
           return reply
             .code(200)
             .send("Nothing to queue - transcript has been redacted.");
+        }
+
+        if (await isCaseNoteLocked(prisma, meetingId)) {
+          return reply
+            .code(409)
+            .send(
+              "Can't reprocess - the case note is being written or was already written to the OMS.",
+            );
         }
 
         if (gcsPath) {

@@ -19,9 +19,26 @@ import {
   ApprovalValue,
   CaseNoteWritebackStatus,
   NoteSection,
+  PostMeetingProcessingStatus,
   Prisma,
   PrismaClient,
 } from "~@meetings/prisma/client";
+
+const PROCESSING_STATUSES: ReadonlySet<PostMeetingProcessingStatus> = new Set([
+  PostMeetingProcessingStatus.STITCHING_QUEUED,
+  PostMeetingProcessingStatus.STITCHING_IN_PROGRESS,
+  PostMeetingProcessingStatus.TRANSCRIPTION_QUEUED,
+  PostMeetingProcessingStatus.TRANSCRIPTION_IN_PROGRESS,
+  PostMeetingProcessingStatus.NOTETAKING_QUEUED,
+  PostMeetingProcessingStatus.NOTETAKING_IN_PROGRESS,
+  PostMeetingProcessingStatus.EVALUATION_IN_PROGRESS,
+]);
+
+export function isMeetingProcessing(
+  status: PostMeetingProcessingStatus,
+): boolean {
+  return PROCESSING_STATUSES.has(status);
+}
 
 const personExternalIdSelect = {
   stablePersonExternalId: true,
@@ -39,6 +56,7 @@ export async function getMeetingForOmsWrite(
       staffEmail: true,
       caseNote: true,
       notetakingPipelineRunId: true,
+      postMeetingProcessingStatus: true,
       client: { select: personExternalIdSelect },
       resident: { select: personExternalIdSelect },
     },

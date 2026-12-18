@@ -22,6 +22,7 @@ import {
   ApprovalValue,
   CaseNoteWritebackStatus,
   NoteSection,
+  PostMeetingProcessingStatus,
 } from "~@meetings/prisma/client";
 import {
   Auth0User,
@@ -309,6 +310,44 @@ describe("meeting.startOmsWrite", () => {
     await expect(startOmsWrite()).rejects.toThrow(
       "The case note must be reviewed before it is written to the OMS",
     );
+  });
+
+  test.each([
+    PostMeetingProcessingStatus.TRANSCRIPTION_QUEUED,
+    PostMeetingProcessingStatus.TRANSCRIPTION_IN_PROGRESS,
+    PostMeetingProcessingStatus.NOTETAKING_QUEUED,
+    PostMeetingProcessingStatus.NOTETAKING_IN_PROGRESS,
+    PostMeetingProcessingStatus.EVALUATION_IN_PROGRESS,
+  ])(
+    "throws PRECONDITION_FAILED while the meeting is %s",
+    async (postMeetingProcessingStatus) => {
+      await testPrismaClient.meeting.update({
+        where: { id: fakeActiveMeeting.id },
+        data: { postMeetingProcessingStatus },
+      });
+
+      await expect(startOmsWrite()).rejects.toMatchObject({
+        data: { code: "PRECONDITION_FAILED" },
+        message:
+          "The case note is being regenerated. Try again when it's ready.",
+      });
+      expect(await getWriteback()).toBeNull();
+    },
+  );
+
+  test("starts the write once processing is completed", async () => {
+    await testPrismaClient.meeting.update({
+      where: { id: fakeActiveMeeting.id },
+      data: {
+        postMeetingProcessingStatus: PostMeetingProcessingStatus.COMPLETED,
+      },
+    });
+
+    await startOmsWrite();
+
+    expect(await getWriteback()).toMatchObject({
+      status: CaseNoteWritebackStatus.IN_PROGRESS,
+    });
   });
 
   test("throws PRECONDITION_FAILED when no staff record has the impersonated user's email", async () => {

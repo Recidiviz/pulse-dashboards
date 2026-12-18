@@ -19,6 +19,7 @@ import { TranscriptUtterance } from "assemblyai";
 import { describe, MockInstance, test, vi } from "vitest";
 
 import {
+  CaseNoteWritebackStatus,
   PostMeetingProcessingStatus,
   TranscriptionProvider,
 } from "~@meetings/prisma/client";
@@ -1546,6 +1547,79 @@ describe("tasks", () => {
       expect(mockCloudTasksClient.createTask).not.toHaveBeenCalled();
     });
 
+    describe("when the case note was sent to the OMS", () => {
+      async function createWriteback(status: CaseNoteWritebackStatus) {
+        await testPrismaClient.caseNoteWriteback.create({
+          data: {
+            meetingId: fakeMeeting.id,
+            status,
+            submittedFields: {},
+            requestedByEmail: fakeMeeting.staffEmail,
+            requestedAt: new Date("2026-11-01"),
+          },
+        });
+      }
+
+      test.each(
+        [
+          CaseNoteWritebackStatus.IN_PROGRESS,
+          CaseNoteWritebackStatus.SUCCESS,
+        ].flatMap((status) =>
+          (["transcription", "notetaking"] as const).map((step) => ({
+            status,
+            step,
+          })),
+        ),
+      )(
+        "Should refuse $step while the write is $status",
+        async ({ status, step }) => {
+          await createWriteback(status);
+          const before = await testPrismaClient.meeting.findUniqueOrThrow({
+            where: { id: fakeMeeting.id },
+          });
+
+          const response = await testServer.inject({
+            method: "POST",
+            url: "/reprocess-meeting",
+            headers: { authorization: `Bearer token` },
+            body: {
+              stateCode: "US_NE",
+              meetingId: fakeMeeting.id,
+              step,
+              gcsPath: "path/to/uploaded-audio.m4a",
+            },
+          });
+
+          expect(response.statusCode).toBe(409);
+          expect(response.body).toContain("Can't reprocess");
+          expect(mockCloudTasksClient.createTask).not.toHaveBeenCalled();
+          expect(
+            await testPrismaClient.meeting.findUniqueOrThrow({
+              where: { id: fakeMeeting.id },
+            }),
+          ).toEqual(before);
+        },
+      );
+
+      test("Should reprocess after the write failed", async () => {
+        await createWriteback(CaseNoteWritebackStatus.FAILURE);
+
+        const response = await testServer.inject({
+          method: "POST",
+          url: "/reprocess-meeting",
+          headers: { authorization: `Bearer token` },
+          body: {
+            stateCode: "US_NE",
+            meetingId: fakeMeeting.id,
+            step: "notetaking",
+          },
+        });
+
+        expect(response.statusCode).toBe(200);
+        expect(mockCloudTasksClient.createTask).toHaveBeenCalledTimes(1);
+      });
+    });
+
     describe("without step", () => {
       test.each([
         PostMeetingProcessingStatus.NOT_STARTED,
@@ -1988,6 +2062,85 @@ describe("tasks", () => {
       expect(updatedMeeting.postMeetingProcessingStatus).toBe(
         PostMeetingProcessingStatus.EVALUATION_IN_PROGRESS,
       );
+    });
+
+    describe("when the case note is sent to the OMS during processing", () => {
+      const meetingId = "sent-during-processing-meeting";
+
+      async function processWithWriteback(status: CaseNoteWritebackStatus) {
+        await testPrismaClient.meeting.create({
+          data: {
+            ...fakeMeeting,
+            id: meetingId,
+            caseNote: "Note sent to the OMS",
+            notetakingPipelineRunId: "approved-run-id",
+            postMeetingProcessingStatus:
+              PostMeetingProcessingStatus.NOTETAKING_QUEUED,
+          },
+        });
+        mockHandleLLMProcessing.mockImplementationOnce(async () => {
+          await testPrismaClient.caseNoteWriteback.create({
+            data: {
+              meetingId,
+              status,
+              submittedFields: {},
+              requestedByEmail: fakeMeeting.staffEmail,
+              requestedAt: new Date("2026-11-01"),
+            },
+          });
+          return {
+            output: {
+              caseNote: "Regenerated note",
+              actionItems: [{ assignee: "CLIENT", task: "New task" }],
+              pipelineRunId: "regenerated-run-id",
+            },
+          };
+        });
+
+        const response = await testServer.inject({
+          method: "POST",
+          url: "/process-notetaking",
+          headers: { authorization: `Bearer token` },
+          body: { stateCode: "US_NE", meetingId },
+        });
+        const meeting = await testPrismaClient.meeting.findUniqueOrThrow({
+          where: { id: meetingId },
+          include: { meetingActionItems: true },
+        });
+        return { response, meeting };
+      }
+
+      test.each([
+        CaseNoteWritebackStatus.IN_PROGRESS,
+        CaseNoteWritebackStatus.SUCCESS,
+      ])("Should keep the sent note if the write is %s", async (status) => {
+        const { response, meeting } = await processWithWriteback(status);
+
+        expect(response.statusCode).toBe(200);
+        expect(response.body).toContain("Notes discarded");
+        expect(meeting).toMatchObject({
+          caseNote: "Note sent to the OMS",
+          notetakingPipelineRunId: "approved-run-id",
+          postMeetingProcessingStatus: PostMeetingProcessingStatus.COMPLETED,
+          meetingActionItems: [],
+        });
+        expect(mockCloudTasksClient.createTask).not.toHaveBeenCalled();
+      });
+
+      test("Should save the new note if the write failed", async () => {
+        const { response, meeting } = await processWithWriteback(
+          CaseNoteWritebackStatus.FAILURE,
+        );
+
+        expect(response.statusCode).toBe(200);
+        expect(meeting).toMatchObject({
+          caseNote: "Regenerated note",
+          notetakingPipelineRunId: "regenerated-run-id",
+          postMeetingProcessingStatus:
+            PostMeetingProcessingStatus.EVALUATION_IN_PROGRESS,
+        });
+        expect(meeting.meetingActionItems).toHaveLength(1);
+      });
     });
 
     test("Should set error status if LLM processing fails", async () => {

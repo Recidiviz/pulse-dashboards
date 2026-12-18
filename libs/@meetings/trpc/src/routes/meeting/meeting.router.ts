@@ -70,6 +70,7 @@ import {
   getStaffExternalId,
   isCaseNoteApproved,
   isCaseNoteLocked,
+  isMeetingProcessing,
 } from "~@meetings/trpc/routes/meeting/omsWriteback.helpers";
 import { queueTranscriptionTask } from "~@meetings/trpc/routes/meeting/utils";
 
@@ -813,6 +814,14 @@ export const meetingRouter = router({
           throw new TRPCError({
             code: "INTERNAL_SERVER_ERROR",
             message: "The meeting has no client or resident",
+          });
+        }
+
+        if (isMeetingProcessing(meeting.postMeetingProcessingStatus)) {
+          throw new TRPCError({
+            code: "PRECONDITION_FAILED",
+            message:
+              "The case note is being regenerated. Try again when it's ready.",
           });
         }
 
