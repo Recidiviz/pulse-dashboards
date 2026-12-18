@@ -16,6 +16,7 @@
 // =============================================================================
 
 import { flush, init } from "@sentry/node";
+import { DateTime } from "luxon";
 import sentryTestkit from "sentry-testkit";
 import {
   MessageInstance,
@@ -39,6 +40,7 @@ import {
   PersonDataForMessage,
   updateMessageStatuses,
 } from "~@jii-texting/utils";
+import { TWILIO_MESSAGE_RETENTION_DAYS } from "~@jii-texting/utils/common/constants";
 import {
   fakeContactOne,
   fakeUsTxPersonOne,
@@ -246,8 +248,7 @@ describe("updateMessageStatuses", () => {
                 body: "Hello world",
                 phoneNumber: fakeUsTxPersonOne.phoneNumber,
                 status: MessageAttemptStatus.IN_PROGRESS,
-                createdTimestamp:
-                  fakeWorkflowExecutionOne.workflowExecutionTime,
+                createdTimestamp: new Date(),
                 workflowExecutionId: fakeWorkflowExecutionOne.id,
               },
             ],
@@ -289,6 +290,23 @@ describe("updateMessageStatuses", () => {
       expect(TwilioAPIClient.prototype.getMessage).not.toBeCalled();
     });
 
+    test("message is older than Twilio's retention window", async () => {
+      // Setup
+      await testUsTxPrismaClient.welcomeMessageAttempt.update({
+        where: {
+          twilioMessageSid: "welcome-message-sid",
+        },
+        data: {
+          createdTimestamp: DateTime.now()
+            .minus({ days: TWILIO_MESSAGE_RETENTION_DAYS + 1 })
+            .toJSDate(),
+        },
+      });
+
+      await updateMessageStatuses(testUsTxPrismaClient, testTwilioClient);
+      expect(TwilioAPIClient.prototype.getMessage).not.toBeCalled();
+    });
+
     describe("person has multiple in progress messages", () => {
       beforeEach(async () => {
         // Add contact reminder message
@@ -304,8 +322,7 @@ describe("updateMessageStatuses", () => {
                   body: "Hello world",
                   phoneNumber: fakeUsTxPersonOne.phoneNumber,
                   status: MessageAttemptStatus.IN_PROGRESS,
-                  createdTimestamp:
-                    fakeWorkflowExecutionOne.workflowExecutionTime,
+                  createdTimestamp: new Date(),
                   workflowExecutionId: fakeWorkflowExecutionOne.id,
                 },
               ],

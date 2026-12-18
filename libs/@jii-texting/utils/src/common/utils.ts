@@ -48,6 +48,7 @@ import {
   EARLIEST_LSU_MESSAGE_SEND_UTC_HOURS,
   MAX_RETRY_ATTEMPTS,
   PROMISES_BATCH_SIZE,
+  TWILIO_MESSAGE_RETENTION_DAYS,
   US_ID_LSU_LEARN_MORE,
   US_ID_LSU_VISIT_LINK,
   US_TX_EARLIEST_MESSAGE_SEND_UTC_HOURS,
@@ -1502,9 +1503,16 @@ export async function updateMessageStatuses(
   prisma: PrismaClient,
   twilio: TwilioAPIClient,
 ) {
+  // Twilio no longer has older messages, so fetching them would always fail
+  // and drag down the success ratio checked below.
+  const oldestFetchableTimestamp = DateTime.now()
+    .minus({ days: TWILIO_MESSAGE_RETENTION_DAYS })
+    .toJSDate();
+
   const welcomeMessages = await prisma.welcomeMessageAttempt.findMany({
     where: {
       status: MessageAttemptStatus.IN_PROGRESS,
+      createdTimestamp: { gte: oldestFetchableTimestamp },
     },
     select: {
       twilioMessageSid: true,
@@ -1515,6 +1523,7 @@ export async function updateMessageStatuses(
   const reminderMessages = await prisma.contactReminderMessageAttempt.findMany({
     where: {
       status: MessageAttemptStatus.IN_PROGRESS,
+      createdTimestamp: { gte: oldestFetchableTimestamp },
     },
     select: {
       twilioMessageSid: true,
