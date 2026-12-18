@@ -291,9 +291,13 @@ export const FormJurisdictionBlock = observer(function FormJurisdictionBlock({
 
   const slug = jurisdictionSlug(jurisdiction);
   const narrativeText = String(narrative ?? "");
-  // While the report is in review, its narratives stay as the officer sent
-  // them.
-  const readOnly = sentToIcon || form.opportunity.hasChargesInSupervisorReview;
+  // While the report is in review, only a viewer who can approve it edits its
+  // narratives. Every draft block is in review then, since only charges in
+  // review are selected.
+  const readOnly =
+    sentToIcon ||
+    (form.opportunity.hasChargesInSupervisorReview &&
+      !form.opportunity.canApproveReport);
   const showNarrativeError =
     !readOnly && submitAttempted && !narrativeText.trim();
   const narrativeErrorId = `${narrativeFieldId(jurisdiction)}-error`;
@@ -327,9 +331,12 @@ export const FormJurisdictionBlock = observer(function FormJurisdictionBlock({
   });
   // A draft's narrative still holds the text of the jurisdiction's most
   // recent submission, so warn before it's edited when ICON rejected that one.
-  const latestOutcome = readOnly
-    ? undefined
-    : form.opportunity.latestIconCharge(jurisdiction)?.details;
+  // Once the officer submits again, the text belongs to the report in review,
+  // so the warning no longer applies.
+  const latestOutcome =
+    sentToIcon || form.opportunity.hasChargesInSupervisorReview
+      ? undefined
+      : form.opportunity.latestIconCharge(jurisdiction)?.details;
   const latestFailure =
     latestOutcome?.status === "FAILURE" ? latestOutcome : undefined;
 

@@ -527,6 +527,78 @@ describe("FormJurisdictionBlock", () => {
         screen.getByText("Sent to Pat Reviewer on Sep 1, 2026"),
       ).toHaveClass("fs-exclude");
     });
+
+    describe("for a viewer who can approve", () => {
+      const renderForApprover = (
+        formData?: Record<string, string>,
+        options: Parameters<typeof renderBlock>[2] = {},
+      ) =>
+        renderInReview(formData, {
+          ...options,
+          opportunityOverrides: {
+            canApproveReport: true,
+            ...options.opportunityOverrides,
+          },
+        });
+
+      it("an approver can edit the narrative, saving it to the jurisdiction's draft field", () => {
+        const form = renderForApprover();
+        vi.useFakeTimers();
+
+        const narrative = screen.getByRole("textbox");
+        expect(narrative).not.toHaveAttribute("readonly");
+        expect(screen.getByText("*Required")).toBeInTheDocument();
+        expect(screen.queryByText(NOTE)).toBeNull();
+
+        fireEvent.change(narrative, { target: { value: "Edited" } });
+        act(() => vi.advanceTimersByTime(REACTIVE_INPUT_UPDATE_DELAY));
+
+        expect(form.updateDraftData).toHaveBeenCalledWith(
+          "narrative-BLACK HAWK",
+          "Edited",
+        );
+      });
+
+      it("an approver sees the narrative error after Approve with it empty", () => {
+        renderForApprover(
+          { "narrative-BLACK HAWK": "" },
+          { submitAttempted: true },
+        );
+
+        expect(screen.getByRole("textbox")).toHaveAccessibleDescription(
+          "Narrative required for BLACK HAWK",
+        );
+      });
+
+      it("an approver doesn't see the failed-report warning when ICON's last answer was a failure", () => {
+        renderForApprover(undefined, {
+          opportunityOverrides: {
+            latestIconCharge: vi.fn().mockReturnValue({
+              chargeExternalId: "FECR002891",
+              details: { status: "FAILURE" },
+            }),
+          },
+        });
+
+        expect(screen.queryByText(/last report failed in ICON/)).toBeNull();
+      });
+
+      it("a block sent to ICON stays read-only for an approver", () => {
+        const form = renderForApprover(undefined, {
+          sentToIcon: true,
+          jurisdictionStatus: { status: "SUCCESS" },
+        });
+        vi.useFakeTimers();
+
+        const narrative = screen.getByRole("textbox");
+        expect(narrative).toHaveAttribute("readonly");
+        expect(screen.queryByText("*Required")).toBeNull();
+        fireEvent.change(narrative, { target: { value: "Edited" } });
+        act(() => vi.advanceTimersByTime(REACTIVE_INPUT_UPDATE_DELAY + 100));
+
+        expect(form.updateDraftData).not.toHaveBeenCalled();
+      });
+    });
   });
 
   describe("submission status", () => {
