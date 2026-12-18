@@ -200,8 +200,12 @@
     "sessionsAttendedDescription": "across all programs"
   },
   "programAttendanceList": {
-    "sessionsBadge": "{{sessionsAttendedCount}} sessions",
-    "mostRecentDate": "Most recent: {{latestProgramAttendedDate, datetime}}"
+    "sessionsBadge_one": "{{count}} session",
+    "sessionsBadge_other": "{{count}} sessions",
+    "mostRecentDate": "Most recent: {{latestProgramAttendedDate, datetime}}",
+    "listHeaderCount_one": "{{count}} program below.",
+    "listHeaderCount_other": "{{count}} programs below.",
+    "listHeaderInstructions": "Most recent session first. Tap on a program to see more."
   },
   "onboardingVideo": {
     "description": "Opportunities shows your court and sentence dates and lists NYC organizations that can help with housing, jobs, health care, and more. Watch this video to learn how it works."

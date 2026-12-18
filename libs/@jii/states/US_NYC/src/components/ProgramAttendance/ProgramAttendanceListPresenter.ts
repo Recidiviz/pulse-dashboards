@@ -69,4 +69,8 @@ export class ProgramAttendanceListPresenter {
       return bDate.getTime() - aDate.getTime();
     });
   }
+
+  get countProgramsAttended(): number {
+    return this.programsAttendedByServiceType.length;
+  }
 }

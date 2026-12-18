@@ -71,6 +71,15 @@ export const ProgramTitle = styled.span`
 
 const ProgramListContainer = styled.div`
   display: flex;
+  flex-direction: column;
+  gap: ${rem(spacing.md)};
+  align-self: stretch;
+
+  border: ${rem(1)} solid ${palette.slate30};
+`;
+
+const ProgramList = styled.div`
+  display: flex;
   padding: ${rem(spacing.xs)} ${rem(spacing.lg)};
   flex-direction: column;
 
@@ -105,6 +114,15 @@ const DateDescription = styled.span`
   color: ${palette.slate85};
 `;
 
+const ProgramAttendanceListHeader = styled.div`
+  ${typography.Sans14};
+  color: ${palette.slate85};
+`;
+
+const HighlightedText = styled.span`
+  color: ${palette.signal.links};
+`;
+
 const ManagedComponent: React.FC<{
   presenter: ProgramAttendanceListPresenter;
 }> = observer(function ManagedComponent({ presenter }) {
@@ -113,33 +131,43 @@ const ManagedComponent: React.FC<{
 
   return (
     <ProgramListContainer>
-      {programsAttendedByServiceType.map((p) => (
-        <ProgramSection key={p.programServiceType}>
-          <ProgramLink to="">
-            <ProgramTextSection>
-              <ProgramTitle>{p.programServiceType}</ProgramTitle>
-              <DateDescription>
-                {t(($) => $.programAttendanceList.mostRecentDate, {
-                  latestProgramAttendedDate: p.latestProgramAttendedDate,
-                  formatParams: {
-                    latestProgramAttendedDate: {
-                      year: "numeric",
-                      month: "short",
-                      day: "numeric",
+      <ProgramAttendanceListHeader>
+        <HighlightedText>
+          {t(($) => $.programAttendanceList.listHeaderCount, {
+            count: presenter.countProgramsAttended,
+          })}
+        </HighlightedText>{" "}
+        {t(($) => $.programAttendanceList.listHeaderInstructions)}
+      </ProgramAttendanceListHeader>
+      <ProgramList>
+        {programsAttendedByServiceType.map((p) => (
+          <ProgramSection key={p.programServiceType}>
+            <ProgramLink to="">
+              <ProgramTextSection>
+                <ProgramTitle>{p.programServiceType}</ProgramTitle>
+                <DateDescription>
+                  {t(($) => $.programAttendanceList.mostRecentDate, {
+                    latestProgramAttendedDate: p.latestProgramAttendedDate,
+                    formatParams: {
+                      latestProgramAttendedDate: {
+                        year: "numeric",
+                        month: "short",
+                        day: "numeric",
+                      },
                     },
-                  },
+                  })}
+                </DateDescription>
+              </ProgramTextSection>
+              <SessionsBadge>
+                {t(($) => $.programAttendanceList.sessionsBadge, {
+                  count: p.totalSessionsAttendedCount,
                 })}
-              </DateDescription>
-            </ProgramTextSection>
-            <SessionsBadge>
-              {t(($) => $.programAttendanceList.sessionsBadge, {
-                sessionsAttendedCount: p.totalSessionsAttendedCount,
-              })}
-            </SessionsBadge>
-            <Chevron size={16} />
-          </ProgramLink>
-        </ProgramSection>
-      ))}
+              </SessionsBadge>
+              <Chevron size={16} />
+            </ProgramLink>
+          </ProgramSection>
+        ))}
+      </ProgramList>
     </ProgramListContainer>
   );
 });
