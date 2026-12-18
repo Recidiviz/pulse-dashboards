@@ -7233,13 +7233,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@fastify/cookie@npm:^11.0.1":
-  version: 11.0.2
-  resolution: "@fastify/cookie@npm:11.0.2"
+"@fastify/cookie@npm:^11.1.2":
+  version: 11.1.5
+  resolution: "@fastify/cookie@npm:11.1.5"
   dependencies:
-    cookie: "npm:^1.0.0"
-    fastify-plugin: "npm:^5.0.0"
-  checksum: 10c0/055aef3260e2a95115e976d820faeacf2513790e99c589c6bfeef06ead181b501a5bd18fb6fa8c507fd2a284cb2e0808e180ab2e64138269f717383e82a75384
+    cookie: "npm:^2.0.0"
+    fastify-plugin: "npm:^6.0.0"
+  checksum: 10c0/91f177b7af04f0cf292b750d98accef873ce1eedc40d9ddc54b8f6282b17be06503d046694644a18d2f69510e36c653ad02db8c9e024ae5b8301b5762962c8c7
   languageName: node
   linkType: hard
 
@@ -7257,6 +7257,13 @@ __metadata:
   version: 4.0.0
   resolution: "@fastify/error@npm:4.0.0"
   checksum: 10c0/074b8a6c350c29a8fc8314298d9457fe0c1ba6e7f160e9ae6ba0e18853f1ec7427d768f966700cbf67a4694f3a9a593c6a23e42ce3ed62e40fecdf8026040d9a
+  languageName: node
+  linkType: hard
+
+"@fastify/error@npm:^4.2.0":
+  version: 4.3.0
+  resolution: "@fastify/error@npm:4.3.0"
+  checksum: 10c0/8ebbdc0f71ec90e62b523d086a6cfff7aebc1c2ab1351b60e3805cc01828b9f8bd81d02396bc46e7d1cef6dea78bd1a2185a52a3087dd5f401dcbd24662f2c39
   languageName: node
   linkType: hard
 
@@ -7286,16 +7293,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@fastify/jwt@npm:^9.0.1, @fastify/jwt@npm:^9.1.0":
-  version: 9.1.0
-  resolution: "@fastify/jwt@npm:9.1.0"
+"@fastify/jwt@npm:^10.2.1, @fastify/jwt@npm:^10.2.5":
+  version: 10.2.9
+  resolution: "@fastify/jwt@npm:10.2.9"
   dependencies:
-    "@fastify/error": "npm:^4.0.0"
+    "@fastify/error": "npm:^4.2.0"
     "@lukeed/ms": "npm:^2.0.2"
-    fast-jwt: "npm:^5.0.0"
-    fastify-plugin: "npm:^5.0.0"
+    fast-jwt: "npm:^6.3.4"
+    fastify-plugin: "npm:^6.0.0"
     steed: "npm:^1.1.3"
-  checksum: 10c0/52eab6c2a3f9803fcf656e8d46d90a62a16ba8308a1a04f4e5edead413bf9efadca76f6cd1f550ead4da5696f6b08965234163d59d30d036c1c1d0c0f662fea0
+  checksum: 10c0/c03cb70874ded9660b4ccc6ffea026d90174c8650e39e6e5a9dfdb7fbf74e192fd48386a7b9c949dcfac1fb2d4b1e391c17d2dade241db1ee6796a044e042591
   languageName: node
   linkType: hard
 
@@ -30117,10 +30124,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"cookie@npm:^1.0.0, cookie@npm:^1.0.1":
+"cookie@npm:^1.0.1":
   version: 1.0.2
   resolution: "cookie@npm:1.0.2"
   checksum: 10c0/fd25fe79e8fbcfcaf6aa61cd081c55d144eeeba755206c058682257cb38c4bd6795c6620de3f064c740695bb65b7949ebb1db7a95e4636efb8357a335ad3f54b
+  languageName: node
+  linkType: hard
+
+"cookie@npm:^2.0.0":
+  version: 2.0.2
+  resolution: "cookie@npm:2.0.2"
+  checksum: 10c0/66d33eaa2371c25ead26065d8f753d5e0a87e6cfcd7cc975c86dcd83b6ac961608be49302874d9c95b353275d4c289e32842770e4feb6ac5a7fdad0a65e2816e
   languageName: node
   linkType: hard
 
@@ -36048,16 +36062,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"fast-jwt@npm:>=6.3.1":
-  version: 6.3.1
-  resolution: "fast-jwt@npm:6.3.1"
+"fast-jwt@npm:>=6.3.4":
+  version: 6.3.7
+  resolution: "fast-jwt@npm:6.3.7"
   dependencies:
     "@lukeed/ms": "npm:^2.0.2"
     asn1.js: "npm:^5.4.1"
     ecdsa-sig-formatter: "npm:^1.0.11"
     mnemonist: "npm:^0.40.0"
     safe-regex2: "npm:^5.1.0"
-  checksum: 10c0/ccd05a2b894bac7af2cdfcbfe2cd81a0ab6b1649b20f3c8df87f6aa4110021d6621aacb3fa5b7264d364ede596075b36fa79dfcf24553c5506c15f15ea308b7f
+  checksum: 10c0/3b585320be182bd35de3261819cf5dee91c27eab4b24cdee9c3f46860874b550d1114f26c969425a794690111c150dadf910f377832524a31040ea313636d5bc
   languageName: node
   linkType: hard
 
@@ -36146,36 +36160,42 @@ __metadata:
   languageName: node
   linkType: hard
 
-"fastify-auth0-verify@npm:^3.0.0":
-  version: 3.0.0
-  resolution: "fastify-auth0-verify@npm:3.0.0"
+"fastify-auth0-verify@npm:^4.1.4":
+  version: 4.1.4
+  resolution: "fastify-auth0-verify@npm:4.1.4"
   dependencies:
-    "@fastify/cookie": "npm:^11.0.1"
-    "@fastify/jwt": "npm:^9.0.1"
-    fastify-jwt-jwks: "npm:^2.0.0"
-    fastify-plugin: "npm:^5.0.1"
-  checksum: 10c0/0ab0b5a9c41384016701f9c8ed17f61c09546c91f8298d6b1021cf7c166c931c0935f1823e78f1ef7b494b46646a6d0e740b0ceb5fc889384ff80adca250ceed
+    "@fastify/cookie": "npm:^11.1.2"
+    "@fastify/jwt": "npm:^10.2.1"
+    fastify-jwt-jwks: "npm:^3.1.1"
+    fastify-plugin: "npm:^6.0.0"
+  checksum: 10c0/f048782647bbbcfd45e2d8dc1d0827fdcbde61d40f3978a677e12814aadb64d81e3fc2298e96e5c74624f7e23a5c503a40192634b97351297e847fb05cec94bb
   languageName: node
   linkType: hard
 
-"fastify-jwt-jwks@npm:^2.0.0":
-  version: 2.0.0
-  resolution: "fastify-jwt-jwks@npm:2.0.0"
+"fastify-jwt-jwks@npm:^3.1.1":
+  version: 3.1.2
+  resolution: "fastify-jwt-jwks@npm:3.1.2"
   dependencies:
-    "@fastify/cookie": "npm:^11.0.1"
-    "@fastify/jwt": "npm:^9.0.1"
-    fastify-plugin: "npm:^5.0.1"
-    http-errors: "npm:^2.0.0"
-    node-cache: "npm:^5.0.1"
-    node-fetch: "npm:^2.6.1"
-  checksum: 10c0/a73eb025b27d702e1c12707d89110b0dee6d690a4ce355562677f72c4e5848f198970238e6e5fbeb428783e597ecfc994c46546ca812d76f8b196fb4655dd865
+    "@fastify/cookie": "npm:^11.1.2"
+    "@fastify/jwt": "npm:^10.2.1"
+    fastify-plugin: "npm:^6.0.0"
+    http-errors: "npm:^2.0.1"
+    node-cache: "npm:^5.1.2"
+  checksum: 10c0/af72a84a15bdc6e173d2be1618b0c5d85bca32354c769463c75979677f4c2106ffb0dc05c10c084669890f4a9cc6a4797ce029d5845d1dd38915640286921bfe
   languageName: node
   linkType: hard
 
-"fastify-plugin@npm:^5.0.0, fastify-plugin@npm:^5.0.1":
+"fastify-plugin@npm:^5.0.0":
   version: 5.0.1
   resolution: "fastify-plugin@npm:5.0.1"
   checksum: 10c0/c5e5932e7b8c5713ff881adeade3e8ee8fc288e8249d79cd193a2a2438eef1ad58ae5814f12835acbf04025dbddf2628787cd845f3e550dee847f494a08f7c5b
+  languageName: node
+  linkType: hard
+
+"fastify-plugin@npm:^6.0.0":
+  version: 6.0.1
+  resolution: "fastify-plugin@npm:6.0.1"
+  checksum: 10c0/01bae91a7b8283232ff16cf7cad24dfe2d4bea9dc0b44a7eecc3f649bfe8ca0479ddabaf2a24690d90dbc5c118bec19c884b44ba2f34be80b72c4413d6f8b1df
   languageName: node
   linkType: hard
 
@@ -38932,6 +38952,19 @@ __metadata:
   languageName: node
   linkType: hard
 
+"http-errors@npm:^2.0.1, http-errors@npm:~2.0.0, http-errors@npm:~2.0.1":
+  version: 2.0.1
+  resolution: "http-errors@npm:2.0.1"
+  dependencies:
+    depd: "npm:~2.0.0"
+    inherits: "npm:~2.0.4"
+    setprototypeof: "npm:~1.2.0"
+    statuses: "npm:~2.0.2"
+    toidentifier: "npm:~1.0.1"
+  checksum: 10c0/fb38906cef4f5c83952d97661fe14dc156cb59fe54812a42cd448fa57b5c5dfcb38a40a916957737bd6b87aab257c0648d63eb5b6a9ca9f548e105b6072712d4
+  languageName: node
+  linkType: hard
+
 "http-errors@npm:~1.6.2":
   version: 1.6.3
   resolution: "http-errors@npm:1.6.3"
@@ -38954,19 +38987,6 @@ __metadata:
     statuses: "npm:>= 1.5.0 < 2"
     toidentifier: "npm:1.0.1"
   checksum: 10c0/f01aeecd76260a6fe7f08e192fcbe9b2f39ed20fc717b852669a69930167053b01790998275c6297d44f435cf0e30edd50c05223d1bec9bc484e6cf35b2d6f43
-  languageName: node
-  linkType: hard
-
-"http-errors@npm:~2.0.0, http-errors@npm:~2.0.1":
-  version: 2.0.1
-  resolution: "http-errors@npm:2.0.1"
-  dependencies:
-    depd: "npm:~2.0.0"
-    inherits: "npm:~2.0.4"
-    setprototypeof: "npm:~1.2.0"
-    statuses: "npm:~2.0.2"
-    toidentifier: "npm:~1.0.1"
-  checksum: 10c0/fb38906cef4f5c83952d97661fe14dc156cb59fe54812a42cd448fa57b5c5dfcb38a40a916957737bd6b87aab257c0648d63eb5b6a9ca9f548e105b6072712d4
   languageName: node
   linkType: hard
 
@@ -47816,7 +47836,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"node-cache@npm:^5.0.1":
+"node-cache@npm:^5.1.2":
   version: 5.1.2
   resolution: "node-cache@npm:5.1.2"
   dependencies:
@@ -53955,7 +53975,7 @@ __metadata:
     "@faker-js/faker": "npm:^9.6.0"
     "@fastify/cors": "npm:^10.0.2"
     "@fastify/formbody": "npm:^8.0.2"
-    "@fastify/jwt": "npm:^9.1.0"
+    "@fastify/jwt": "npm:^10.2.5"
     "@fastify/websocket": "npm:^11.2.0"
     "@firebase/rules-unit-testing": "npm:^2.0.2"
     "@floating-ui/react": "npm:^0.26.1"
@@ -54172,9 +54192,9 @@ __metadata:
     extensionless: "npm:^1.9.9"
     factory.ts: "npm:^1.4.1"
     fast-glob: "npm:^3.3.3"
-    fast-jwt: "npm:^6.3.1"
+    fast-jwt: "npm:^6.3.4"
     fastify: "npm:5.12.5"
-    fastify-auth0-verify: "npm:^3.0.0"
+    fastify-auth0-verify: "npm:^4.1.4"
     fastify-type-provider-zod: "npm:^4.0.0"
     ffprobe-static: "npm:^3.1.0"
     file-saver: "npm:^2.0.5"
