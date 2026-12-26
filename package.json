@@ -100,7 +100,7 @@
     "@visx/text": "^3.3.0",
     "assemblyai": "4.41.5",
     "assert-never": "^1.2.1",
-    "axios": "^1.21.1",
+    "axios": "^1.22.0",
     "axios-mock-adapter": "^2.1.0",
     "body-scroll-lock": "^3.1.5",
     "boring-avatars": "^1.11.2",
